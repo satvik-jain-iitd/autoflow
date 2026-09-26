@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    participant F as Founder (Telegram)
+    participant A as Aurora Bot
+    participant G as Generator
+    participant B as Bareeki (Mongo)
+    participant L as Linter
+    participant N as n8n (LinkRight)
+    participant V as Validator
+
+    F->>A: Send TUC Description
+    A->>G: Trigger Generation Webhook
+    G->>B: Query Node Schemas & Patterns
+    B-->>G: Return High-Fidelity Metadata
+    G->>G: Compose n8n JSON
+    G->>L: Run Static Analysis
+    L-->>G: JSON Passed
+    G->>N: Deploy via REST API (POST /workflows)
+    N-->>V: Trigger Deployment Event
+    V->>N: Run Execution Smoke Test
+    V-->>F: Alert Success on Telegram

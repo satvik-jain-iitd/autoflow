@@ -1,0 +1,37 @@
+{
+  "tuc_id": "TUC-2.2b",
+  "name": "Brand-Creator Semantic Match",
+  "workflow_id": null,
+  "webhook_slug": "miraya-tuc-2-2b-brand-match",
+  "trigger": "webhook",
+  "mock_payload": {
+    "brief": "eco-friendly D2C skincare brand targeting Gen Z women aged 18-25 in India, launching on Instagram"
+  },
+  "assertions": [
+    {
+      "type": "http_status",
+      "expected": 200
+    },
+    {
+      "type": "response_field_exists",
+      "field": "matches"
+    },
+    {
+      "type": "response_field_type",
+      "field": "matches",
+      "expected_type": "array"
+    },
+    {
+      "type": "response_field_min_length",
+      "field": "matches",
+      "min": 0,
+      "note": "0 is valid if no creators embedded yet"
+    },
+    {
+      "type": "latency_ms",
+      "max": 5000
+    }
+  ],
+  "success_criteria": "Returns matches array in <5s. Each match has creator_id + similarity score.",
+  "notes": "Requires at least 1 creator embedded in MongoDB creators collection (TUC-2.2a must have run)."
+}

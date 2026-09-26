@@ -1,0 +1,55 @@
+{
+  "tuc_id": "TUC-2.3",
+  "name": "Pitch Outline Generator",
+  "workflow_id": "bG2Gv9nQgyYQ5gxj",
+  "webhook_slug": "miraya-tuc-2-3-pitch-outline",
+  "trigger": "webhook",
+  "mock_payload": {
+    "brand_name": "GlowUp Skincare",
+    "brief": "D2C skincare brand targeting Gen Z women in India. Launching a new vitamin C serum. Want micro-influencers in beauty/lifestyle niche with 10k-200k followers.",
+    "budget_inr": 75000,
+    "campaign_type": "Instagram Reels"
+  },
+  "assertions": [
+    {
+      "type": "http_status",
+      "expected": 200
+    },
+    {
+      "type": "response_field_exists",
+      "field": "ok"
+    },
+    {
+      "type": "response_field_value",
+      "field": "ok",
+      "expected": true
+    },
+    {
+      "type": "response_field_exists",
+      "field": "pitch_id"
+    },
+    {
+      "type": "response_field_exists",
+      "field": "headline"
+    },
+    {
+      "type": "latency_ms",
+      "max": 30000,
+      "note": "LLM call included — 30s budget"
+    }
+  ],
+  "side_effects": [
+    {
+      "type": "mongodb_doc_created",
+      "collection": "pitch_outlines",
+      "filter_field": "brand_name",
+      "filter_value": "GlowUp Skincare"
+    },
+    {
+      "type": "telegram_message_sent",
+      "note": "Check founders group for pitch outline message"
+    }
+  ],
+  "success_criteria": "Returns {ok:true, pitch_id, headline} in <30s. MongoDB doc created. Telegram message sent.",
+  "notes": "TUC-2.2b must be live for creator match step. Falls back gracefully if no creators embedded."
+}

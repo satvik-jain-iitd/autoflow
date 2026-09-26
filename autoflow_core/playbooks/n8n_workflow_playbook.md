@@ -1,0 +1,365 @@
+# n8n Workflow Playbook — Living Doc
+
+> Self-updating notebook of patterns that work, patterns to avoid, and hard-won
+> discoveries while building Miraya/LinkRight n8n workflows via API.
+> **Append to this file every time you learn something non-obvious.**
+
+Last updated: **2026-05-19** • Maintained by Claude Code
+
+---
+
+## 0. How to use this doc
+
+- Before starting any non-trivial n8n work, scan **§1 (DO)** and **§2 (DON'T)** for relevant entries.
+- When you discover something new, add to the right section with a date and a 1-line example.
+- Reference this from `CLAUDE.md`.
+
+### 0.1 Self-improvement protocol (rules for the agent, not the user)
+
+These rules govern **when** I must update this playbook. Treat each trigger
+as a hard interrupt — pause whatever I'm doing, write the entry, then resume.
+
+| Trigger condition | Required action |
+|-------------------|-----------------|
+| An n8n / API call returned a status code or error I did not expect | Append a §5 recipe with the exact error string + the working fix |
+| A debugging path took more than 3 attempts to converge | Add a `DON'T` entry in §2 describing the dead-end + a `DO` entry in §1 with the working approach |
+| I discovered a new endpoint, header, or parameter not yet in §3 | Add it to §3 with a 1-line use-case |
+| A vendor (LLM, OAuth, etc.) changed behaviour from a previous session | Update §4 + add a dated change-log row in §6 |
+| Two consecutive sessions hit the same surprise | Promote the surprise to a `DON'T` in §2 — it's no longer a one-off |
+| A pattern worked cleanly in 2+ workflows | Promote from "tried once" notes to a §1 `DO` recipe |
+| I caught my own mistake (wrong assumption, sloppy probe) | Add to §6 change log AS A NEGATIVE — what I assumed vs what was true |
+| Before closing a sprint or session, anything new I haven't captured | Run a pre-handoff audit: re-read recent tool transcripts, add any new patterns |
+
+**Hard floor**: minimum one §6 entry per session that touches n8n. If a session
+truly produced nothing new, write "no new learnings — confirms prior playbook".
+Silence usually means I missed a capture, not that nothing happened.
+
+### 0.2 Anti-patterns for THIS doc itself
+
+- **DON'T** write vague rules like "be careful with credentials". Concrete: name the endpoint, paste the error, show the fix.
+- **DON'T** delete prior entries when something gets superseded. Mark them `[superseded YYYY-MM-DD: see §X.Y]` so the history stays auditable.
+- **DON'T** let entries drift from reality. If a vendor model name changes, update §4 + log it in §6.
+
+---
+
+## 1. ✅ Patterns that work
+
+### 1.1 Deploying workflows
+
+- **DO** use `POST /api/v1/workflows` for create, `PUT /api/v1/workflows/{id}` for update.
+  PUT replaces nodes+connections wholesale.
+- **DO** include `webhookId` (UUID v4) at **node root** (not in `parameters`) for any
+  `n8n-nodes-base.webhook` or `formTrigger` node. Without it, the production URL
+  `/webhook/<path>` returns 404 "not registered" — even when the workflow is active.
+
+  ```python
+  node["webhookId"] = str(uuid.uuid4())
+  ```
+
+- **DO** strip `settings` on PUT to only allowed keys:
+  ```python
+  allowed = ("executionOrder", "saveManualExecutions", "callerPolicy",
+             "errorWorkflow", "saveDataErrorExecution",
+             "saveDataSuccessExecution", "saveExecutionProgress", "timezone")
+  ```
+  Otherwise PUT 400s with `"settings must NOT have additional properties"`.
+
+- **DO** activate after every PUT update (`POST /api/v1/workflows/{id}/activate`).
+  PUT may deactivate the workflow.
+
+### 1.2 Folder organisation
+
+- **DO** use n8n internal `/rest` API (NOT `/api/v1`) for folder ops. Login first via
+  `POST /rest/login` with `{emailOrLdapLoginId, password}` and `browser-id` header.
+
+  ```python
+  s.post(f"{B}/rest/login",
+         json={"emailOrLdapLoginId": EMAIL, "password": PASSWORD},
+         headers={"browser-id": "miraya-orga-001", "Content-Type": "application/json"})
+  ```
+
+  Folder endpoints:
+  - `GET /rest/projects/{pid}/folders` — list
+  - `POST /rest/projects/{pid}/folders` body `{"name": "X", "parentFolderId": "..."|null}` — create
+  - `DELETE /rest/projects/{pid}/folders/{fid}` — delete
+  - `PATCH /rest/workflows/{wid}` body `{"parentFolderId": "..."|null}` — move workflow
+
+### 1.3 Multi-vendor LLM pool
+
+- **DO** build a single `MIRAYA-CONFIG-LLM-Pool` workflow with a `Set` node holding
+  keys + control vars. Edit values directly in n8n UI. Other workflows call
+  `/webhook/miraya-config-llm-pool` to fetch the current config at call time.
+- **DO** use a separate `MIRAYA-SUB-llm-call-pool` workflow that fetches config,
+  rotates across vendors per `vendor_priority`, retries on 429 with per-vendor
+  cooldown.
+- **DO** apply `safety_threshold_pct` (default 50%) ONLY to token budgets
+  (`max_tokens`), never to timeouts.
+- **DO** call vendors via direct HTTP Request → their OpenAI-compatible endpoint
+  with `Authorization: Bearer <key>`. Bypasses the langchain wrapper's generic
+  404 masking.
+
+### 1.4 Pre-deploy lint
+
+- **DO** run `workflow_linter.py` (`autoflow_core/engine/`) before every deploy.
+  Catches: localhost in fields, placeholder strings, missing webhook path, AI
+  Agent without Model child node.
+- **DO** scope webhook-path rule to `WEBHOOK_TRIGGER_TYPES = {webhook, formTrigger}`
+  ONLY. The `respondToWebhook` node looks like "webhook" by name but does NOT
+  need a path — early version false-positived 21 prod workflows.
+- **DO** check `node.get("webhookId")` AT ROOT, not in `parameters`, for the
+  empty-path rule.
+
+### 1.5 Validating model names
+
+- **DO** call vendor's `/models` (or `/v1/models`) endpoint to confirm a model
+  name exists BEFORE wiring it into a workflow. Probes used:
+  - Cerebras: `GET https://api.cerebras.ai/v1/models`
+  - Groq: `GET https://api.groq.com/openai/v1/models`
+  - SambaNova: `GET https://api.sambanova.ai/v1/models`
+  - Zhipu: `GET https://open.bigmodel.cn/api/paas/v4/models`
+  - OpenRouter: `GET https://openrouter.ai/api/v1/models` (no auth needed)
+  - Mistral: `GET https://api.mistral.ai/v1/models`
+  - Cohere: `GET https://api.cohere.com/v1/models`
+  - Gemini: `GET https://generativelanguage.googleapis.com/v1beta/models?key=<k>`
+
+### 1.6 Key health checking
+
+- **DO** classify each key by direct vendor-API ping (5-token request, bypassing n8n):
+  - `200` → ALIVE
+  - `401` → DEAD-AUTH (revoke)
+  - `404` body contains "model" → BAD-MODEL (model name wrong; key likely fine)
+  - `400/422` → BAD-CONFIG (payload shape wrong)
+  - `429` → RATE-LIMITED (transient, retry later)
+- **DO** strip whitespace + `# comment` from keys before sending: most "dead"
+  keys are actually live keys with trailing label notes (`csk-...  # fallback 2`).
+
+  ```python
+  clean = key.split()[0]
+  ```
+
+### 1.7 Workflow-scoped persistent state (RPM + quarantine)
+
+- **DO** use n8n's `$getWorkflowStaticData('global')` inside a Code node for
+  per-workflow state that survives across executions. Lighter than MongoDB for
+  low-volume counters; persists in n8n's DB tied to the workflow.
+
+  ```js
+  const sd = $getWorkflowStaticData('global');
+  if (!sd.rpm) sd.rpm = {};         // per-vendor per-minute counters
+  if (!sd.keyState) sd.keyState = {}; // per-key quarantine state
+  ```
+
+- **DO** bucket time-windowed counters per minute (`YYYY-MM-DDTHH:MM`) and
+  garbage-collect buckets older than 2 min to keep staticData small.
+- **DO** quarantine keys after N consecutive failures (3 for 401/403, 2 for 429),
+  set `cooling_until` ISO timestamp, skip during pickN filtering. Reset on any 200.
+- **DON'T** persist secrets in staticData. State is encrypted at rest by n8n but
+  visible in execution data to anyone with workflow access. Use key prefixes
+  (first 18 chars) as identifiers, never full keys.
+
+### 1.8 Inspecting executions
+
+- **DO** request `?includeData=true` on `GET /api/v1/executions` to surface
+  per-node error messages and outputs. Without it, you only see top-level status.
+
+  ```
+  GET /api/v1/executions?workflowId={id}&limit=1&includeData=true
+  ```
+
+- **DO** classify execution errors with the validator's regex set:
+  - `credential` (401/auth) → ACCEPTABLE during build
+  - `transient` (timeout/socket-hang/429) → ACCEPTABLE
+  - `config` (localhost/ECONNREFUSED/missing-required) → BLOCKING
+  - `unknown` → human review
+
+---
+
+## 2. ❌ Patterns to avoid
+
+### 2.1 Wrong assumptions about node behaviour
+
+- **DON'T** assume `respondToWebhook` and `webhook` (trigger) are the same type.
+  Trigger needs path; response doesn't.
+- **DON'T** assume `webhookId` lives in `parameters`. n8n stores it at the
+  **node root**.
+- **DON'T** assume `chainLlm` langchain node will surface useful errors. It wraps
+  vendor errors in a generic `"The resource you are requesting could not be found"`
+  that hides the actual cause (could be model name, payload shape, key, or endpoint).
+  Use direct HTTP Request node instead.
+- **DON'T** assume Variables (`$vars.X`) work on self-hosted n8n. License feature
+  — returns `"Your license does not allow for feat:variables"`. Use a `Set` node
+  in a CONFIG workflow + webhook fetch pattern instead.
+
+### 2.2 Credential pitfalls
+
+- **DON'T** put a hardcoded `chatId`, `documentId`, or any other identifier as
+  a string parameter in a workflow Set/Telegram/Sheets node — the linter rightly
+  rejects placeholders. Pass via webhook body instead:
+  ```
+  "chatId": "={{ $json.body.chat_id }}"
+  ```
+- **DON'T** create one n8n credential per LLM key — credentials can't be picked
+  at runtime. Store keys in a `Set` node as comma-sep strings instead, parsed
+  per call.
+
+### 2.3 Threshold + safety knobs
+
+- **DON'T** apply `safety_threshold_pct` to timeouts. Halving a 25s timeout to
+  12.5s makes slow models (gemini-2.0-flash on long prompts) fail spuriously.
+  Threshold applies to TOKEN BUDGETS only.
+- **DON'T** rely on per-call RPM tracking inside a stateless Code node. Use
+  reactive rate-limiting (catch 429 → switch key/vendor with cooldown). True
+  RPM enforcement needs MongoDB-stored counters (deferred).
+
+### 2.4 Deployment + activation
+
+- **DON'T** call `PUT /api/v1/workflows/{id}` and forget to re-activate — PUT
+  may deactivate.
+- **DON'T** trust the legacy "[MIRAYA] Lead Generation / TUC 1: Indian Lead Firehose"
+  (`S8mQanGs1z1y6RDN`) execution data — it has 14 stale "Failed to parse" errors
+  in its history. They don't reflect current workflow definition.
+- **DON'T** delete a workflow via UI probe scripts — `/rest/workflows/{id}/archive`
+  archives it (sets `isArchived: true`), and any subsequent PATCH returns
+  `"Cannot update an archived workflow"`. Use `POST /rest/workflows/{id}/unarchive`
+  to recover.
+
+### 2.5 Smoke-testing
+
+- **DON'T** trust HTTP 200 from a webhook as proof that the workflow ran
+  correctly. The respondToWebhook returns 200 even when upstream nodes errored
+  — always check `/api/v1/executions?...&includeData=true` for per-node status.
+- **DON'T** assume an empty response body means failure. n8n returns empty body
+  if the final Respond node references `$json` after a node that errored — root
+  cause is in execution data, not the HTTP status.
+
+---
+
+## 3. n8n API endpoints — quick reference
+
+| Endpoint | Purpose |
+|----------|---------|
+| `POST /api/v1/workflows` | Create workflow |
+| `PUT /api/v1/workflows/{id}` | Replace workflow nodes/connections |
+| `POST /api/v1/workflows/{id}/activate` | Activate (required after PUT) |
+| `DELETE /api/v1/workflows/{id}` | Delete (use cleanly named test workflows only) |
+| `GET /api/v1/workflows?limit=200&active=true` | List with filters |
+| `GET /api/v1/executions?workflowId={id}&limit=N&includeData=true` | Inspect runs |
+| `GET /api/v1/credentials?limit=50` | List credentials (NOT values, just names+types) |
+| `POST /api/v1/credentials` | Create credential (each type has different required fields; use schema endpoint) |
+| `GET /api/v1/credentials/schema/{type}` | Get type-specific credential field schema |
+| `GET /api/v1/tags?limit=100` | List tags |
+| `POST /api/v1/tags` | Create tag |
+| `PUT /api/v1/workflows/{id}/tags` | Set tags on workflow |
+| **Internal (session auth required)** | |
+| `POST /rest/login` | Get session cookie |
+| `GET /rest/projects/{pid}/folders` | List folders |
+| `POST /rest/projects/{pid}/folders` | Create folder |
+| `PATCH /rest/workflows/{id}` | Update folder (`parentFolderId`) — must NOT be archived |
+| `POST /rest/workflows/{id}/unarchive` | Restore an archived workflow |
+
+---
+
+## 4. Vendor-specific quirks (LLM APIs)
+
+| Vendor | Endpoint shape | Working model (as of 2026-05-19) | Auth | Notes |
+|--------|----------------|----------------------------------|------|-------|
+| Cerebras | OpenAI-compat | `llama3.1-8b` | Bearer | Model name: NO dashes between version digits |
+| Groq | OpenAI-compat | `llama-3.1-8b-instant` | Bearer | Most generous free tier; first to try |
+| SambaNova | OpenAI-compat | `Meta-Llama-3.3-70B-Instruct` | Bearer | Case-sensitive; 3.3 not 3.1 |
+| Zhipu | OpenAI-compat | `glm-4.5-air` | Bearer | Pay-as-you-go; balance can run out |
+| OpenRouter | OpenAI-compat | `qwen/qwen3.6-flash` | Bearer | Many free models; rate limits vary by model |
+| Mistral | OpenAI-compat | `open-mistral-nemo` | Bearer | Single working key currently |
+| Cohere | Custom shape | `command-r-08-2024` | Bearer | Uses `message` + `preamble`, not `messages` |
+| Gemini | Custom shape | `gemini-2.0-flash` | API key in URL | URL is `models/{model}:generateContent?key={key}` |
+
+---
+
+## 5. Debugging recipes
+
+### 5.1 Webhook returns 404 "not registered" but workflow is active
+
+```python
+# Add webhookId UUID to every webhook node at root, then PUT + activate.
+n["webhookId"] = str(uuid.uuid4())
+```
+
+### 5.2 PUT 400 "settings must NOT have additional properties"
+
+Strip `settings` to the allowed-key list (see §1.1).
+
+### 5.3 Linter false-positive on placeholder
+
+Pass the value via webhook body, not as a literal node parameter:
+```
+"chatId": "={{ $json.body.chat_id }}"
+```
+
+### 5.4 LLM call fails with "resource not found"
+
+1. Hit vendor `/models` endpoint to confirm model name (§1.5).
+2. Strip `# comment` suffix from key (§1.6).
+3. Test key directly with curl, bypassing n8n.
+
+### 5.5 "Cannot update an archived workflow"
+
+```python
+s.post(f"{B}/rest/workflows/{wid}/unarchive", headers=H)
+# then PATCH succeeds
+```
+
+---
+
+## 6. Change log
+
+| Date | Learned | Triggered by |
+|------|---------|--------------|
+| 2026-05-19 | Webhook nodes need `webhookId` UUID at root for prod URL | All 17 MIRAYA webhooks returned 404 |
+| 2026-05-19 | `respondToWebhook` ≠ webhook trigger — linter rule must be scoped | 21 active LinkRight workflows false-failed |
+| 2026-05-19 | Folder ops only via `/rest` internal API + session login | `/api/v1/folders` → 404 |
+| 2026-05-19 | n8n Variables are a licensed feature on self-hosted | Tried `$vars.X`, got license-error |
+| 2026-05-19 | Validator's "resource not found" almost always = wrong model name, not dead key | 28/37 keys "dead" became 21 alive after model fix |
+| 2026-05-19 | LLM keys often have whitespace + `# label` suffix — strip before send | Pool was sending `Bearer csk-...  # fallback 2` |
+| 2026-05-19 | Threshold capping must NOT apply to timeouts — only token budgets | Timeout halved to 12.5s caused gemini failures |
+| 2026-05-19 | `chainLlm` langchain node masks real errors as generic 404 | OpenRouter/Gemini/Cohere all returned same 404 |
+| 2026-05-19 | Probe scripts may archive workflows — always use unarchive endpoint to recover | 2 MIRAYA workflows lost during folder probe |
+| 2026-05-19 | PUT requires stripping `settings` to allowed keys list | Initial PUT 400'd on extra settings fields |
+| 2026-05-19 | (META) Self-improvement protocol established in §0.1 — every n8n session must produce ≥1 change-log entry | User: "make rules for yourself to self improve every mistake and learn from your mistakes" |
+| 2026-05-19 | Diagnostic ordering: when LLM call fails, FIRST probe vendor `/models` endpoint to confirm name, THEN check key health. Saved 28→21 false-dead reclassification | Spent 15 min suspecting keys when model names were the bug |
+| 2026-05-19 | `$getWorkflowStaticData('global')` is the lightest path to per-workflow persistent counters (RPM, key quarantine). MongoDB overkill for this. | Built RPM + quarantine in pool Code node |
+| 2026-05-19 | Pool fair-share semantic: count an attempt against RPM regardless of success/failure. Otherwise hot-retry storms blow past caps. | RPM gate design |
+| 2026-05-19 | Extract HTTP status from error message via regex `\b(40[01-3]|404|408|409|429|5\d\d)\b` — n8n's `httpRequest` helper throws errors with the status code embedded in the message string | Quarantine triage |
+| 2026-05-19 | Adaptive priority pays: a heatmap probe (key × model × vendor) revealed sambanova was top (4/4 alive, 652ms median) while cerebras+groq all 401'd. Reordered `vendor_priority` → sambanova first; cerebras/groq tail. First-attempt success after change. | Subagent probe of /chat/completions |
+| 2026-05-19 | n8n single-workflow GET (`/api/v1/workflows/{id}`) may 403 on workflows with large pinData. Use `?excludePinnedData=true` to bypass. | Audit subagent hit 403 |
+| 2026-05-19 | Vendor model catalog drift is fast — re-probe `/models` per vendor every sprint. Today's working `qwen/qwen3.6-flash` may break tomorrow; `google/gemini-flash-latest` already does. | Heatmap found openrouter+gemini-flash-latest fully dead |
+| 2026-05-19 | n8n Google Sheets node v4.5 needs `documentId` + `sheetName` as `resourceLocator` object format `{__rl: true, value, mode}` — NOT raw expression strings. With raw strings, sheet lookup silently returns 'undefined'. | sub-sheet-upsert returned "Can not get sheet undefined" until resourceLocator wrap |
+| 2026-05-19 | n8n Sheets `matchingColumns` for appendOrUpdate must be a fixed array of column names like `["external_id"]`, NOT a dynamic expression evaluating to array. Expression form silently fails with "Could not get parameter". | Bulk patch needed fixed array literal |
+| 2026-05-19 | n8n MongoDB `insert` operation: the `fields` param is a CSV of $json keys to map. To insert a clean flat document, emit Code node that returns `[{json: <flat doc>}]` and set `fields: "={{ Object.keys($json).join(',') }}"`. Avoid wrapping in `_doc` object — leads to nested storage. | sub-mongo-raw-insert v1 inserted all nulls until pattern fix |
+| 2026-05-19 | n8n MongoDB credential has NO sshTunnel option (Postgres does). If Mongo is on a remote VM, expose via public IP + auth, OR co-locate n8n+Mongo on same host (use 127.0.0.1). | Discovered MongoDB schema lacks tunneling fields |
+| 2026-05-19 | n8n.linkright.in runs natively on the Oracle VM (PID 2985038, port 5678, nginx-fronted with Cloudflare). Egress IP from Mongo log = VM's own public IP (NAT loop). Lockdown: bind 127.0.0.1 + cred uses `mongodb://...@127.0.0.1:27017/...`. | n8n hosting location discovered |
+| 2026-05-19 | Updating n8n credentials via API: public `/api/v1` returns 405 (PUT not allowed) and 400 on PATCH (schema mismatch). Use internal `/rest/credentials/{id}` PATCH with session cookie — succeeds with simplified `{name, type, data:{...}}` payload. | Mongo cred string updated 80.225.198.184 → 127.0.0.1 via internal API |
+| 2026-05-19 | OCI CLI is available locally + on Oracle VM. Security List management via `oci network security-list get/update` with full ingress rules JSON file (`--ingress-security-rules file://...`). | Added + removed 27017 ingress rule programmatically |
+| 2026-05-19 | n8n stores webhook body at `$json.body` for production URL calls — NOT at `$json` root. Set/Code nodes need explicit `$json.body.<field>` to extract user-sent fields. | Reaffirmed during sub-mongo-raw-insert debugging |
+| 2026-05-19 | When patching tab names / sheet IDs in existing workflows via JSON `.replace()`, the strings inside `jsonBody` expressions are stored as-is (no JSON escaping at storage layer). Match `'X'` or `"X"` literal exactly — don't preemptively escape. | First patch attempt found 0 matches (escaped form mismatch) |
+| 2026-05-19 | Telegram **supergroup** chat ID format: the URL `web.telegram.org/k/#-<N>` shows raw ID; API requires `-100<N>` (prepend `-100`). User chat IDs are positive (no prefix). Bot must be ADDED as group member or messages 403. | SMA control group: URL `-3399716516` → API `-1003399716516` |
+| 2026-05-19 | Prefer chat_id via webhook body over hardcoded value in workflow. Lets routing change without re-deploying. Hardcode only when target is invariant (e.g. scheduled weekly cron to fixed admin group). | TUC 1.2c routed via body; TUC 3.2 hardcoded to group |
+| 2026-05-19 | OpenRouter embedding pattern: use `httpRequest` node with `authentication: predefinedCredentialType` + `nodeCredentialType: openRouterApi`. POST to `https://openrouter.ai/api/v1/embeddings` with body `{model: 'openai/text-embedding-3-small', input: <text>}`. Response path for vector: `$json.data[0].embedding` (1536 floats). | TUC 2.2a embedding implementation |
+| 2026-05-19 | Cosine similarity in n8n Code node: fetch all creator embeddings from MongoDB, compute dot product + magnitudes in JS loop, sort descending, slice top-K. Strip `embedding` field from output to avoid large JSON responses. Guard with `Array.isArray(c.embedding) && c.embedding.length === query_embedding.length` to skip un-indexed creators. | TUC 2.2b semantic match implementation |
+| 2026-05-19 | MongoDB `$exists: true` query in n8n: pass as JSON string `'={{ JSON.stringify({ embedding: { $exists: true } }) }}'` — the `mongoDb` node's `query` param takes a stringified filter object. Bare JS object literal fails silently with 0 results. | TUC 2.2b Fetch creators node |
+| 2026-05-19 | Vector search stack decision for self-hosted n8n: use MongoDB as vector store (avoid new infra). Store embedding as flat float array field. Cosine similarity computed in Code node at query time. Viable up to ~10k creators; beyond that, add Qdrant. | Architecture decision for PBO2 creator matching |
+
+---
+
+## 7. Things to try next (research backlog)
+
+- [ ] MongoDB-backed counter for per-vendor RPM enforcement (true rate-limit ceiling).
+- [x] Liquid AI models — **DONE 2026-05-19 (extended benchmark)**. Full findings:
+  - `LiquidAI/lfm2.5-1.2b-instruct` (730MB) — best accuracy (8/10 correct), clean bare JSON, 6.7s single-model / 57s when competing for RAM. Pin exclusively for best throughput.
+  - `LiquidAI/lfm2.5-350m` (379MB, pulled) — **BAD**: copies template placeholders instead of filling values. Disqualified for classification.
+  - `gemma3:1b` (815MB) — fastest (3.9s p50), wraps in ```json (needs stripping). Accuracy inconsistent.
+  - `llama3.2:1b` — **DISQUALIFIED**: scored MamaEarth D2C 0/10 (completely wrong).
+  - `LFM2-350M-Extract` / `LFM2-1.2B-Extract` (fine-tuned for structured extraction) — **NOT on Ollama**, LEAP API only. Worth integrating LEAP as a vendor in llm_pool if free tier is available.
+  - **Final recommendation**: `LiquidAI/lfm2.5-1.2b-instruct` as the local fallback. gemma3:1b as backup (add JSON extraction in Code node). Use Cerebras as primary (external, fast).
+- [ ] Adaptive priority: re-order `vendor_priority` based on recent success rate / latency.
+- [ ] Cost-aware routing: cheaper models first for trivial classifies, premium only when low-confidence.
+- [ ] Auto-quarantine of dead keys (mark in MongoDB; pool skips them with TTL).
+- [ ] Bulk credential rotation script — pull from a secret-manager source of truth (Vaultwarden / 1Password) and re-seed the CONFIG Set node.

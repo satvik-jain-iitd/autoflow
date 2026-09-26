@@ -1,0 +1,38 @@
+{
+  "tuc_id": "TUC-1.3a",
+  "name": "Reply Tracker — Gmail Ingest",
+  "workflow_id": "7d950YmQBE6vs9b4",
+  "trigger": "schedule_poll",
+  "note": "Schedule-triggered — cannot unit test via webhook. Use integration test instead.",
+  "integration_test": {
+    "method": "Send a real reply email to klickbae8yt@gmail.com with subject starting with 'Re:'. Wait 15min for poll cycle. Check MongoDB aurora_email_threads for new doc.",
+    "check_mongodb": {
+      "collection": "aurora_email_threads",
+      "expected_fields": ["message_id", "from_email", "subject", "body_text", "received_at", "is_reply"]
+    },
+    "check_intent_classification": {
+      "collection": "aurora_email_threads",
+      "expected_fields": ["intent", "intent_confidence", "intent_reason"],
+      "wait_after_ingest_ms": 30000
+    }
+  },
+  "assertions": [
+    {
+      "type": "mongodb_doc_created",
+      "collection": "aurora_email_threads",
+      "required_fields": ["message_id", "from_email", "subject", "is_reply", "intent"],
+      "note": "Verify manually after sending test reply email"
+    },
+    {
+      "type": "intent_valid",
+      "field": "intent",
+      "allowed_values": ["interested", "not_interested", "auto_reply", "question", "neutral"]
+    }
+  ],
+  "success_criteria": "Reply email stored in aurora_email_threads with intent tag within 15min of sending.",
+  "test_email": {
+    "to": "klickbae8yt@gmail.com",
+    "subject": "Re: Miraya x TestBrand — Influencer Campaign",
+    "body": "Hi, this sounds interesting! Can we schedule a quick 15-minute call this week to discuss further? We are looking to expand into influencer marketing for our D2C brand."
+  }
+}

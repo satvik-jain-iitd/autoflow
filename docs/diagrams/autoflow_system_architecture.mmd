@@ -1,0 +1,51 @@
+graph TD
+    subgraph "1. Control Plane (Founder Interface)"
+        Founder[Founder / PM]
+        Aurora[Aurora Telegram Bot]
+        Founder -- "Commands / Approvals" --> Aurora
+    end
+
+    subgraph "2. AutoFlow Engine (Oracle VM)"
+        n8n[n8n.linkright.in]
+        Generator[Python Generator]
+        Linter[Workflow Linter]
+        Validator[Post-Deploy Validator]
+        
+        Aurora -- "Webhook" --> n8n
+        n8n -- "Execute" --> Generator
+        Generator -- "JSON" --> Linter
+        Linter -- "Valid JSON" --> n8n
+        n8n -- "Deployed" --> Validator
+    end
+
+    subgraph "3. Knowledge & Data (Hybrid DB)"
+        Bareeki[(Bareeki Node Library - MongoDB)]
+        LeadCRM[(Lead CRM - PostgreSQL)]
+        VectorDB[(Creator Embeddings - MongoDB)]
+        
+        Generator -- "Lookup Schema" --> Bareeki
+        Generator -- "Vector Match" --> VectorDB
+        n8n -- "Sync Leads" --> LeadCRM
+    end
+
+    subgraph "4. Intelligence (Ollama)"
+        Ollama[Local LLMs]
+        Models[Gemma3 / Llama3.2]
+        Ollama -- "Inference" --> Generator
+    end
+
+    subgraph "5. Safety & Scraped Assets"
+        Snippet[DevTools Snippet]
+        RawLake[(Raw HTML/JSON Lake - MongoDB)]
+        Snippet -- "Manual Safe Capture" --> RawLake
+        RawLake -- "Context" --> Generator
+    end
+
+    %% Styling
+    classDef engine fill:#e7f5ff,stroke:#1971c2,stroke-width:2px;
+    classDef db fill:#f8f9fa,stroke:#495057,stroke-width:2px;
+    classDef ai fill:#f3e5f5,stroke:#7b1fa2,stroke-width:2px;
+    
+    class n8n,Generator,Linter,Validator engine;
+    class Bareeki,LeadCRM,VectorDB,RawLake db;
+    class Ollama,Models ai;

@@ -5,7 +5,7 @@ import requests
 import json
 from dotenv import load_dotenv
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 N8N_API_KEY = os.getenv("N8N_API_KEY")
 N8N_BASE_URL = "https://n8n.linkright.in"
 

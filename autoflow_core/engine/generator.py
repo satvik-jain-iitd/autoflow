@@ -5,7 +5,7 @@ from typing import List, Dict, Any
 
 # Load credentials
 from dotenv import load_dotenv
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 MONGO_PASSWORD = os.getenv("MONGODB_ADMIN_PASSWORD", "")
 
 SSH_KEY = os.getenv("ORACLE_SSH_KEY")

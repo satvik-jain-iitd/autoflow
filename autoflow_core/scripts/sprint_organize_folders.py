@@ -18,7 +18,7 @@ import sys
 import requests
 from dotenv import load_dotenv
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 EMAIL = os.getenv("N8N_USER")
 PASSWORD = os.getenv("N8N_PASSWORD")
 PID = "IW9uQ1V084WZWfb2"

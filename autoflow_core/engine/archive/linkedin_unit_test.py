@@ -3,7 +3,7 @@ import time
 import os
 from dotenv import load_dotenv
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 U = os.getenv("LINKEDIN_USER")
 P = os.getenv("LINKEDIN_PASSWORD")
 

@@ -15,7 +15,7 @@ import requests
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 MONGO_PASSWORD = os.getenv("MONGODB_ADMIN_PASSWORD", "")
 _ssh_key_env = os.getenv("ORACLE_SSH_KEY", "~/.ssh/oracle_new")
 SSH_KEY = os.path.expanduser(_ssh_key_env)

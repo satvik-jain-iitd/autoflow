@@ -8,7 +8,7 @@ from typing import List, Dict, Any, Optional
 
 # Load Credentials
 from dotenv import load_dotenv
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 MONGO_PASSWORD = os.getenv("MONGODB_ADMIN_PASSWORD", "")
 N8N_USER = os.getenv("N8N_USER")
 N8N_PASSWORD = os.getenv("N8N_PASSWORD")

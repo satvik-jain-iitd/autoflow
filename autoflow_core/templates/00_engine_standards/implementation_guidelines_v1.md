@@ -15,7 +15,7 @@
 
 - Production credentials: stored in n8n's native credential store. Referenced by ID only.
 - Sandbox/testing credentials: suffix with `-SANDBOX` in credential name.
-- Secrets vault: `autoflow_core/secrets/.env` — NEVER commit, NEVER in n8n JSON.
+- Secrets vault: `~/Desktop/Secrets/autoflow/.env` — NEVER commit, NEVER in n8n JSON.
 - Key rotation: credentials with expiry dates logged in MongoDB `creds.<client>` collection.
 
 ## Error Workflow Attachment

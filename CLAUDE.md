@@ -25,7 +25,7 @@
 | Local LLMs | Ollama on VM: `gemma3:1b`, `llama3.2:1b`, `qwen2.5:1.5b` (bulk/cheap tasks) |
 | Social scheduler | Postiz (Docker on VM) |
 
-**Secrets**: always in `autoflow_core/secrets/.env`. NEVER commit. Already gitignored.
+**Secrets**: always in `~/Desktop/Secrets/autoflow/.env`. NEVER commit. Already gitignored.
 
 ---
 
@@ -112,7 +112,7 @@ Client email sign-off on TUC + data schema = mandatory gate before Build phase.
 7. **Guided setup** — never ask for a technical ID without providing step-by-step extraction guide.
 8. **Stop-and-log mandate** — any error (400, timeout, UI mismatch) → stop, log root cause + fix in session notes BEFORE proceeding.
 9. **Model selection** — never assume. Show Pros/Cons from `autoflow_core/secrets/openrouter_models.txt`. Free-tier `:free` models for benchmarks.
-10. **Secrets** — `autoflow_core/secrets/.env` only. NEVER in code, commits, or logs.
+10. **Secrets** — `~/Desktop/Secrets/autoflow/.env` only. NEVER in code, commits, or logs.
 
 ---
 

@@ -23,13 +23,13 @@ from dotenv import load_dotenv
 
 from workflow_linter import lint_workflow, format_findings, ERR
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 N8N_API_KEY = os.getenv("N8N_API_KEY")
 N8N_BASE = "https://n8n.linkright.in"
 HEADERS = {"X-N8N-API-KEY": N8N_API_KEY, "Content-Type": "application/json"}
 
 # Load full key pool from disk (gitignored)
-KEY_POOL = json.loads(open("autoflow_core/secrets/llm_key_pool.json").read())
+KEY_POOL = json.loads(open(os.path.expanduser("~/Desktop/Secrets/autoflow/llm_key_pool.json")).read())
 
 
 def _id():

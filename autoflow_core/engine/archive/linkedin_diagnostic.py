@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 import time
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 U = os.getenv("LINKEDIN_USER")
 P = os.getenv("LINKEDIN_PASSWORD")
 

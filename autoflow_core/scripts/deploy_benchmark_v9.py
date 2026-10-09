@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 from workflow_linter import lint_workflow, format_findings, ERR
 from workflow_validator import validate_deployed, format_report
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 N8N_API_KEY = os.getenv("N8N_API_KEY")
 N8N_BASE_URL = "https://n8n.linkright.in"
 

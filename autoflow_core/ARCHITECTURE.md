@@ -34,6 +34,6 @@ We employ a strict dual-database architecture to optimize performance and cleanl
 
 ## 3. Secrets & Security Management
 
-*   **Secure Vault:** All raw environment variables and API keys (N8N, LLMs, DBs) are stored in `autoflow_core/secrets/.env`.
+*   **Secure Vault:** All raw environment variables and API keys (N8N, LLMs, DBs) are stored in `~/Desktop/Secrets/autoflow/.env`.
 *   **Git Protection:** The `secrets/` folder and `.env` files are globally ignored via `.gitignore` to prevent repository exposure.
 *   **Integration Credentials:** System-wide credentials (OAuth, API Tokens) are managed via n8n's native secure store and referenced only by their internal IDs.

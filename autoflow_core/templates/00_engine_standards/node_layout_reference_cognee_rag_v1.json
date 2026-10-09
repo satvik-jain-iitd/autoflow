@@ -1,0 +1,608 @@
+{
+  "name": "Company Brain - Cognee RAG Agent (Full, Annotated)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 🧠 Company Brain – Cognee RAG Knowledge Agent\n\n### How it works\nThis workflow builds a company knowledge base using Cognee's graph-based RAG and exposes it as a conversational AI agent. **Ingestion:** a manual trigger downloads a PDF from Google Drive, extracts the text, and adds it to Cognee's `company_brain` dataset — building the knowledge graph. **Query:** when someone asks a question via the n8n chat UI or a Slack message, the Company Brain Agent uses GPT-4o-mini with a Cognee search tool to return a contextually grounded answer. Slack questions get posted back to the channel; web chat questions are returned via a Set node so the chat UI displays the response. A global error trigger catches any failure and posts a structured alert to your Slack ops channel.\n\n### Setup steps\n1. Connect **Cognee API** to both Cognee nodes (`Add Data to Cognee` and `Search in cognee memory in Cognee`).\n2. Connect **Google Drive OAuth2** and set `YOUR_DRIVE_FILE_ID` to your first document for ingestion.\n3. Connect **OpenAI API** to the OpenAI Chat Model node.\n4. Connect **Slack API** to the Slack Trigger and Reply in Slack nodes — set `YOUR_SLACK_CHANNEL_ID`.\n5. Connect **Slack OAuth2** to the Notify Error in Slack node — set `YOUR_SLACK_ERROR_CHANNEL_ID`.\n6. Run `When clicking 'Add to Brain'` manually to ingest your first document.\n7. Activate both the Chat trigger and the Slack trigger.",
+        "height": 720,
+        "width": 844,
+        "color": 2
+      },
+      "id": "ba2e4b49-926f-4358-b756-04784a1087e4",
+      "name": "📌 Overview – How This Workflow Works",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        352,
+        112
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 📄 Document Ingestion Pipeline\nManually triggered. Downloads a PDF from Google Drive, extracts the raw text, and adds it to Cognee's `company_brain` dataset. Run this each time you want to add a new document to the knowledge graph. Extend by looping over a Drive folder for bulk ingestion.",
+        "height": 536,
+        "width": 1200,
+        "color": 7
+      },
+      "id": "dedc0e5a-9942-4f92-818c-bbe26b7c3234",
+      "name": "Section – Document Ingestion Pipeline",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1344,
+        112
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 💬 Dual-Trigger Query Agent\nAccepts questions from the n8n built-in chat UI or a Slack message. Both paths feed the Company Brain Agent, which searches Cognee's knowledge graph, reasons with GPT-4o-mini and conversation memory, and returns a grounded answer.",
+        "height": 872,
+        "width": 988,
+        "color": 7
+      },
+      "id": "dc317c63-71c4-4416-baf2-96a73886437f",
+      "name": "Section – Dual-Trigger Query Agent",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1360,
+        688
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 📣 Response Routing\nAfter the agent responds, a check determines where the question came from. Slack questions get a reply posted back to the channel. Web chat questions flow to **Set Chat Response**, which sets the `output` field — n8n's chat trigger reads this automatically and displays it in the chat window.",
+        "height": 648,
+        "width": 796,
+        "color": 7
+      },
+      "id": "584846dd-c5cd-4749-8e17-52a3578cb6b5",
+      "name": "Section – Response Routing",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2400,
+        704
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## ⚠️ Error Handling\nA workflow-level error trigger catches any node failure. The error details are structured into a Slack alert — workflow name, failed node, error message, and timestamp — and posted to your ops channel.",
+        "height": 456,
+        "width": 964,
+        "color": 7
+      },
+      "id": "382c1c78-99db-4f09-81b8-37867840cb24",
+      "name": "Section – Error Handling",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2576,
+        1504
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## 🔑 Credentials Required\n- **Cognee API** — ingestion + search (both Cognee nodes)\n- **Google Drive OAuth2** — document download\n- **OpenAI API** — GPT-4o-mini LLM\n- **Slack API** — trigger + reply in channel\n- **Slack OAuth2** — error alerts channel\n\nNever hardcode API keys or channel IDs in shared templates.",
+        "height": 360,
+        "width": 400,
+        "color": 3
+      },
+      "id": "82adc6db-60ef-42b9-9be7-19c4a41d63e5",
+      "name": "🔑 Credentials & Configuration",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        3328,
+        992
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "d3d3ff67-621a-4879-905d-abb906bc412d",
+      "name": "When Chat Message Received",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "position": [
+        1424,
+        896
+      ],
+      "webhookId": "3f24b5eb-ee29-4831-86a3-04403445e8e7",
+      "typeVersion": 1.1
+    },
+    {
+      "parameters": {
+        "trigger": [
+          "message"
+        ],
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "cachedResultName": "social"
+        },
+        "options": {}
+      },
+      "id": "12c4c02b-2949-473b-9eb3-5d1274df7303",
+      "name": "Slack Trigger",
+      "type": "n8n-nodes-base.slackTrigger",
+      "position": [
+        1424,
+        1184
+      ],
+      "webhookId": "852da680-c5fe-4947-b017-57ff28c36b9f",
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "cond-slack",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "leftValue": "={{ $('Slack Trigger').isExecuted }}",
+              "rightValue": true
+            },
+            {
+              "id": "b7006a35-db17-430d-9643-6252de54d07f",
+              "operator": {
+                "name": "filter.operator.equals",
+                "type": "string",
+                "operation": "equals"
+              },
+              "leftValue": "",
+              "rightValue": ""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9488d942-d58e-4ae8-8745-2c7ed5223f77",
+      "name": "Triggered via Slack?",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        2448,
+        960
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "cachedResultName": "social"
+        },
+        "text": "={{ $json.output }}",
+        "otherOptions": {}
+      },
+      "id": "4b5896f4-ed53-43ea-95c8-af9c72fd6806",
+      "name": "Reply in Slack",
+      "type": "n8n-nodes-base.slack",
+      "position": [
+        2928,
+        960
+      ],
+      "webhookId": "866f5eae-0ff9-48cc-ad12-8727d944edfb",
+      "typeVersion": 2.3,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {},
+      "id": "49bee3de-30e4-4b5e-b358-665a4c611039",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "position": [
+        2688,
+        1696
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "err-msg",
+              "name": "errorMessage",
+              "type": "string",
+              "value": "={{ $json.error?.message ?? $json.execution?.error?.message ?? $json.message ?? 'Unknown error' }}"
+            },
+            {
+              "id": "err-node",
+              "name": "failedNode",
+              "type": "string",
+              "value": "={{ $json.error?.node?.name ?? $json.execution?.error?.node?.name ?? 'Unknown node' }}"
+            },
+            {
+              "id": "err-workflow",
+              "name": "workflowName",
+              "type": "string",
+              "value": "={{ $workflow.name }}"
+            },
+            {
+              "id": "err-time",
+              "name": "timestamp",
+              "type": "string",
+              "value": "={{ $now.toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "526d550d-16f8-4bbf-b718-97387b98fa52",
+      "name": "Format Error Message",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        3104,
+        1696
+      ],
+      "typeVersion": 3.4
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_SLACK_ERROR_CHANNEL_ID",
+          "cachedResultName": "your-alerts-channel"
+        },
+        "text": "=🚨 *Company Brain workflow error*\n*Workflow:* {{ $json.workflowName }}\n*Node:* {{ $json.failedNode }}\n*Error:* {{ $json.errorMessage }}\n*Time:* {{ $json.timestamp }}",
+        "otherOptions": {}
+      },
+      "id": "94f58416-4b1c-4684-a25e-a22606afb55a",
+      "name": "Notify Error in Slack",
+      "type": "n8n-nodes-base.slack",
+      "position": [
+        3360,
+        1696
+      ],
+      "webhookId": "7f5adc87-c5f3-494e-8d02-be401f3edb3c",
+      "typeVersion": 2.3
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}{{ $json.chatInput }}",
+        "options": {
+          "systemMessage": "You are the Company Brain — an internal knowledge assistant. You have access to a tool called \"Search Company Brain\" which searches the organization's real knowledge graph (docs, SOPs, workflows, past decisions).\n\nRules:\n1. For any question about company processes, past work, decisions, workflows, or internal knowledge, ALWAYS call the Search Company Brain tool first before answering.\n2. If the search returns nothing useful, say so honestly instead of guessing.\n3. Keep answers concise and cite that the info came from the Company Brain when you use it.\n4. For generic questions unrelated to company knowledge, you can answer directly without searching."
+        }
+      },
+      "id": "e9362947-bf6c-47d9-9811-182734b84fd1",
+      "name": "Company Brain Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        1872,
+        976
+      ],
+      "typeVersion": 1.9,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "02aef75c-c9a8-4582-a76e-8eed6f343707",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "position": [
+        1744,
+        1296
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.sessionId ?? ($json.event ? $json.event.channel + ':' + $json.event.user : 'default') }}",
+        "contextWindowLength": 10
+      },
+      "id": "8a07b99e-0f1d-4325-964b-09c85628a716",
+      "name": "Conversation Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "position": [
+        1936,
+        1328
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {},
+      "id": "5773467d-c047-43e6-8760-02cf08ce336f",
+      "name": "When clicking 'Add to Brain'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "position": [
+        1456,
+        384
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "topK": 5,
+        "query": "={{ $fromAI('query', 'The user question to search the company brain knowledge graph for', 'string') }}",
+        "datasets": "={{ [] }}",
+        "resource": "search",
+        "requestOptions": {}
+      },
+      "id": "999effc0-e76e-4c01-a844-f180563e077e",
+      "name": "Search in cognee memory in Cognee",
+      "type": "n8n-nodes-cognee.cogneeTool",
+      "position": [
+        2128,
+        1296
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "dc5404ba-cf42-4928-bdee-f4c2a11f1065",
+      "name": "Extract PDF Text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "position": [
+        2000,
+        384
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "mode": "list",
+          "value": "YOUR_DRIVE_FILE_ID",
+          "cachedResultUrl": "https://drive.google.com/file/d/YOUR_DRIVE_FILE_ID/view?usp=drivesdk",
+          "cachedResultName": "Your_Company_Document.pdf"
+        },
+        "options": {}
+      },
+      "id": "35a087f7-6e72-40ca-b69c-338ba3001283",
+      "name": "Get Document from Google Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "position": [
+        1728,
+        384
+      ],
+      "typeVersion": 3
+    },
+    {
+      "parameters": {
+        "textData": "={{ [$json.text] }}",
+        "datasetName": "company_brain",
+        "requestOptions": {}
+      },
+      "id": "03387cde-078d-4e66-96f5-61c9982a23e7",
+      "name": "Add Data to Cognee",
+      "type": "n8n-nodes-cognee.cognee",
+      "position": [
+        2240,
+        384
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "chat-output",
+              "name": "output",
+              "type": "string",
+              "value": "={{ $('Company Brain Agent').last().json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "ed1b4bb6-1a39-47a9-8da5-b84ab8ce6e74",
+      "name": "Set Chat Response",
+      "type": "n8n-nodes-base.set",
+      "position": [
+        2736,
+        1152
+      ],
+      "typeVersion": 3.4
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "Company Brain Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply in Slack": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Format Error Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract PDF Text": {
+      "main": [
+        [
+          {
+            "node": "Add Data to Cognee",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Company Brain Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Company Brain Agent": {
+      "main": [
+        [
+          {
+            "node": "Triggered via Slack?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Error Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conversation Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Company Brain Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Error Message": {
+      "main": [
+        [
+          {
+            "node": "Notify Error in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Triggered via Slack?": {
+      "main": [
+        [
+          {
+            "node": "Reply in Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set Chat Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Format Error Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Chat Message Received": {
+      "main": [
+        [
+          {
+            "node": "Company Brain Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When clicking 'Add to Brain'": {
+      "main": [
+        [
+          {
+            "node": "Get Document from Google Drive",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Document from Google Drive": {
+      "main": [
+        [
+          {
+            "node": "Extract PDF Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in cognee memory in Cognee": {
+      "ai_tool": [
+        [
+          {
+            "node": "Company Brain Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "41849f69-6253-453b-b500-10f04b7a643b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "384af2c383ebd794c5b6b2f4a2ae0834ccf03bd56bbdf143bc80ef4ee41dfb1f"
+  },
+  "nodeGroups": [],
+  "id": "xzXwS8r1IfRWw8TC",
+  "tags": []
+}

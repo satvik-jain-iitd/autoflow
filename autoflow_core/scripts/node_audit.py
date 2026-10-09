@@ -23,7 +23,7 @@ _orig_getaddrinfo = socket.getaddrinfo
 socket.getaddrinfo = lambda host, *a, **k: [r for r in _orig_getaddrinfo(host, *a, **k)
                                              if r[0] == socket.AF_INET]
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 N8N_BASE = "https://n8n.linkright.in"
 HEADERS  = {"X-N8N-API-KEY": os.getenv("N8N_API_KEY")}
 

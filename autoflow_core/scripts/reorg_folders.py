@@ -5,7 +5,7 @@ orig = socket.getaddrinfo
 def patch(*a, **k): return [r for r in orig(*a, **k) if r[0] == socket.AF_INET]
 socket.getaddrinfo = patch
 
-load_dotenv('autoflow_core/secrets/.env')
+load_dotenv(os.path.expanduser('~/Desktop/Secrets/autoflow/.env'))
 B = 'https://n8n.linkright.in'
 HEAD = {'browser-id': 'miraya-org'}
 PID = 'IW9uQ1V084WZWfb2'

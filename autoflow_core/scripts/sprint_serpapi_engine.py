@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 sys.path.append(os.path.join(os.getcwd(), "autoflow_core/engine"))
 from workflow_linter import lint_workflow, ERR, format_findings
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 
 N8N_BASE = "https://n8n.linkright.in"
 API_KEY = os.getenv("N8N_API_KEY")

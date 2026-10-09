@@ -13,7 +13,7 @@ import time
 import requests
 from dotenv import load_dotenv
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 N8N_API_KEY = os.getenv("N8N_API_KEY")
 B = "https://n8n.linkright.in"
 H = {"X-N8N-API-KEY": N8N_API_KEY}

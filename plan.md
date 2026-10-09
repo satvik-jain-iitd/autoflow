@@ -505,7 +505,7 @@ Date fields: scout_leads=`scouted_at`, drafts/aurora_conversations/email_raw/lea
 #### D. Infra (from CLAUDE.md, verified this session)
 - n8n: https://n8n.linkright.in (self-hosted). API base /api/v1, internal /rest (session login).
 - VM: Oracle ARM 80.225.198.184 (4 OCPU, 24GB), SSH `oracle` / key `~/.ssh/oracle_new`, user opc.
-- MongoDB: native on VM :27017, DB `autoflow`, port firewalled (SSH tunnel only). URI in `autoflow_core/secrets/.env` (MONGODB_URI).
+- MongoDB: native on VM :27017, DB `autoflow`, port firewalled (SSH tunnel only). URI in `~/Desktop/Secrets/autoflow/.env` (MONGODB_URI).
 - Telegram founders group: -1003399716516 (Aurora bot = telegram-sma-v2).
 - LLM pool: SUB LLM Call Pool, vendor_priority mistral,gemini,cohere,cerebras,groq,zhipu,sambanova,openrouter (mistral-first; cerebras keys DEAD).
 - n8n project: "Satvik Jain personal" IW9uQ1V084WZWfb2. Folders: Miraya/ {Aurora, Lead Generation, Outreach, Creator Matching, Content, Observability, Config, Sub-workflows, Evaluations}.

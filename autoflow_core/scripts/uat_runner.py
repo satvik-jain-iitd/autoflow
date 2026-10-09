@@ -14,7 +14,7 @@ Outputs pass/fail per test + root cause on failure.
 import requests, json, time, sys, os, re
 from dotenv import load_dotenv
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 
 N8N_BASE = "https://n8n.linkright.in"
 API_KEY  = os.getenv("N8N_API_KEY")

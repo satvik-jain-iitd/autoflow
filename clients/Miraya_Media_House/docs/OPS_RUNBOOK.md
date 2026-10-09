@@ -19,7 +19,7 @@ The system runs on an Oracle ARM VM (`80.225.198.184`).
 ### Orchestrator (n8n)
 - **UI**: [https://n8n.linkright.in](https://n8n.linkright.in)
 - **API Base**: `/api/v1`
-- **Key Path**: `autoflow_core/secrets/.env` (`N8N_API_KEY`)
+- **Key Path**: `~/Desktop/Secrets/autoflow/.env` (`N8N_API_KEY`)
 
 ---
 

@@ -18,7 +18,7 @@ import json, os, pathlib, subprocess, sys, time
 import requests
 from dotenv import load_dotenv
 
-load_dotenv("autoflow_core/secrets/.env")
+load_dotenv(os.path.expanduser("~/Desktop/Secrets/autoflow/.env"))
 
 N8N_BASE  = "https://n8n.linkright.in"
 N8N_USER  = os.getenv("N8N_USER", "")

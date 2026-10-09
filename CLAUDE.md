@@ -69,7 +69,7 @@ Miraya/
 └── clients/
     └── Miraya_Media_House/
         ├── client_data/, client_mapping/, client_specific_scripts/
-        ├── deployed_workflows/           (n8n JSON exports per workflow)
+        ├── deployed_workflows/           (link to ~/Documents/Miraya/automations/deployed_workflows; client data stays in Miraya)
         ├── linkedin_snippet/             (DevTools snippet — manual capture path)
         └── docs/
             ├── session_summary_*.md
@@ -176,7 +176,7 @@ Before any coding session:
 
 Before ending session:
 1. `bd close <ids>` for completed work
-2. `bd sync` then `git push` (no remote configured yet — local only)
+2. `bd sync` then `git push` (remote: GitHub `autoflow`, private)
 3. Log any failed attempts in session notes for context continuity
 
 <!-- gitnexus:start -->

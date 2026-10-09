@@ -1,0 +1,197 @@
+{
+  "name": "Model Benchmark v2",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "rule": { "interval": [ { "field": "weeks", "weeksInterval": 1, "triggerAtDay": [0], "triggerAtHour": 1 } ] }
+      },
+      "id": "a1000000-0000-4000-8000-000000000002",
+      "name": "Weekly Sunday 01:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 500]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "c1", "name": "bench_dir", "value": "/home/ubuntu/bench", "type": "string" },
+            { "id": "c2", "name": "ollama_url", "value": "http://localhost:11434", "type": "string" },
+            { "id": "c3", "name": "profile", "value": "full", "type": "string" },
+            { "id": "c4", "name": "cooldown_s", "value": 90, "type": "number" },
+            { "id": "c5", "name": "run_id", "value": "={{ $now.toFormat('yyyyLLdd-HHmm') }}", "type": "string" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000003",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [240, 400],
+      "notes": "EDIT bench_dir to the folder that holds bench.py. profile = full | quick."
+    },
+    {
+      "parameters": {
+        "command": "=cd {{ $json.bench_dir }} && OLLAMA_URL={{ $json.ollama_url }} python3 bench.py validate && OLLAMA_URL={{ $json.ollama_url }} python3 bench.py header --run-id {{ $json.run_id }}"
+      },
+      "id": "a1000000-0000-4000-8000-000000000004",
+      "name": "Validate + Header",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [480, 400]
+    },
+    {
+      "parameters": {
+        "command": "=cd {{ $('Config').item.json.bench_dir }} && python3 bench.py models --run-id {{ $('Config').item.json.run_id }}"
+      },
+      "id": "a1000000-0000-4000-8000-000000000005",
+      "name": "Model Order",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [720, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\nconst lines = $input.first().json.stdout.split('\\n').map(s => s.trim()).filter(Boolean);\nreturn lines.map(model => ({ json: { model, ...cfg } }));"
+      },
+      "id": "a1000000-0000-4000-8000-000000000006",
+      "name": "One Item Per Model",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 400]
+    },
+    {
+      "parameters": { "batchSize": 1, "options": {} },
+      "id": "a1000000-0000-4000-8000-000000000007",
+      "name": "Loop Over Models",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [1200, 400]
+    },
+    {
+      "parameters": {
+        "command": "=cd {{ $json.bench_dir }} && OLLAMA_URL={{ $json.ollama_url }} python3 bench.py preflight --model {{ $json.model }}"
+      },
+      "id": "a1000000-0000-4000-8000-000000000008",
+      "name": "Preflight",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [1440, 500],
+      "continueOnFail": true,
+      "notes": "Exit 1 = box busy or another model resident after 5 x 60s waits. The model is skipped, the run continues."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            { "id": "p1", "leftValue": "={{ $json.exitCode }}", "rightValue": 0, "operator": { "type": "number", "operation": "equals" } }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1000000-0000-4000-8000-000000000009",
+      "name": "Box Idle?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1680, 500]
+    },
+    {
+      "parameters": {
+        "command": "=cd {{ $('Loop Over Models').item.json.bench_dir }} && OLLAMA_URL={{ $('Loop Over Models').item.json.ollama_url }} python3 bench.py run --run-id {{ $('Loop Over Models').item.json.run_id }} --model {{ $('Loop Over Models').item.json.model }} --profile {{ $('Loop Over Models').item.json.profile }}",
+        "executeOnce": false
+      },
+      "id": "a1000000-0000-4000-8000-000000000010",
+      "name": "Run Model",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [1920, 400],
+      "continueOnFail": true,
+      "notes": "One model pass. Appends to results/<run_id>.jsonl. Can take 10-100 min per model."
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $('Loop Over Models').item.json.model;\nconst out = $input.first().json;\nreturn [{ json: { model: m, skipped: true, reason: 'preflight failed', preflight: out.stdout } }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000011",
+      "name": "Skip Model",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1920, 620]
+    },
+    {
+      "parameters": { "amount": "={{ $('Config').first().json.cooldown_s }}", "unit": "seconds" },
+      "id": "a1000000-0000-4000-8000-000000000012",
+      "name": "Cool-down",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [2160, 500],
+      "webhookId": "a1000000-0000-4000-8000-0000000000aa"
+    },
+    {
+      "parameters": {
+        "command": "=cd {{ $('Config').first().json.bench_dir }} && python3 bench.py report --run-id {{ $('Config').first().json.run_id }}"
+      },
+      "id": "a1000000-0000-4000-8000-000000000013",
+      "name": "Build Report",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [1440, 240]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Config').first().json;\nconst out = $input.first().json.stdout;\nreturn [{ json: { run_id: cfg.run_id, summary: out, report_md: `${cfg.bench_dir}/report/${cfg.run_id}.md`, report_json: `${cfg.bench_dir}/report/${cfg.run_id}.json` } }];"
+      },
+      "id": "a1000000-0000-4000-8000-000000000014",
+      "name": "Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1680, 240],
+      "notes": "Connect a Gmail / Telegram / Slack node here to get the 10-line summary pushed to you."
+    }
+  ],
+  "connections": {
+    "Manual Trigger": { "main": [ [ { "node": "Config", "type": "main", "index": 0 } ] ] },
+    "Weekly Sunday 01:00": { "main": [ [ { "node": "Config", "type": "main", "index": 0 } ] ] },
+    "Config": { "main": [ [ { "node": "Validate + Header", "type": "main", "index": 0 } ] ] },
+    "Validate + Header": { "main": [ [ { "node": "Model Order", "type": "main", "index": 0 } ] ] },
+    "Model Order": { "main": [ [ { "node": "One Item Per Model", "type": "main", "index": 0 } ] ] },
+    "One Item Per Model": { "main": [ [ { "node": "Loop Over Models", "type": "main", "index": 0 } ] ] },
+    "Loop Over Models": {
+      "main": [
+        [ { "node": "Build Report", "type": "main", "index": 0 } ],
+        [ { "node": "Preflight", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Preflight": { "main": [ [ { "node": "Box Idle?", "type": "main", "index": 0 } ] ] },
+    "Box Idle?": {
+      "main": [
+        [ { "node": "Run Model", "type": "main", "index": 0 } ],
+        [ { "node": "Skip Model", "type": "main", "index": 0 } ]
+      ]
+    },
+    "Run Model": { "main": [ [ { "node": "Cool-down", "type": "main", "index": 0 } ] ] },
+    "Skip Model": { "main": [ [ { "node": "Cool-down", "type": "main", "index": 0 } ] ] },
+    "Cool-down": { "main": [ [ { "node": "Loop Over Models", "type": "main", "index": 0 } ] ] },
+    "Build Report": { "main": [ [ { "node": "Summary", "type": "main", "index": 0 } ] ] }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "executionTimeout": 28800,
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true
+  },
+  "staticData": null,
+  "meta": { "instanceId": "benchmark-v2" },
+  "tags": []
+}

@@ -8,7 +8,7 @@ This is a self-contained static HTML website. In Vercel, import the private `sat
 Add `autoflow.satvik-jain.com` in Vercel Domains, then add only the DNS record Vercel specifies in GoDaddy. Do not change root-domain records for satvik-jain.com.
 
 ## Contact form
-The current form opens the visitor's email application with a prefilled message addressed to hello@satvik-jain.com. Before launch, verify that inbox or replace the mailto flow with a server-side form endpoint / n8n webhook. Never expose webhook secrets in browser code.
+The current enquiry form is a front-end preview only and does not transmit or store submissions. Before launch, connect a verified business inbox through a server-side form endpoint or n8n webhook. Never expose webhook secrets in browser code.
 
 ## Content integrity
 No invented customer logos, testimonials, case studies or performance metrics are used. Add verified proof points when available.

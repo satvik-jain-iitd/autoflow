@@ -59,22 +59,42 @@ AutoFlow strictly operates across 5 phases for every client deployment:
 
 ## 4. Target ICPs Across Our 3 Automation Pillars
 
-AutoFlow targets **SMB and boutique founder-led businesses (`5–150` staff)** across **5 regions** (**India Tier 1**, **India Tier 2**, **UK**, **US**, **UAE**) with active demand, healthy websites, and operational bottlenecks — while strictly filtering out national enterprise chains and low-volume solo freelancers.
+AutoFlow's outbound pipeline (`5,658` unique businesses sourced -> **`4,346` qualified SMB/boutique leads**, **`2,393` Tier A HOT**, `1,312` Anti-ICP filtered out) targets founder-led and mid-market service/commerce businesses across **5 regions**: **India Tier 1** (`1,589`), **India Tier 2** (`1,247`), **US** (`1,069`), **UK** (`901`), and **UAE** (`852`).
 
-### Pillar 1 — Sales, Customer Support & Lead Intake
-1. **Dental, Med Spa & Aesthetic Clinics** — Cosmetic dental clinics, dermatology practices, and med spas needing instant after-hours WhatsApp/web enquiry triage, slot checks, and CRM/calendar booking.
-2. **Interior Design, Architecture & Luxury Real Estate** — Design studios and boutique property brokerages handling high-ticket consultation intake, portfolio qualification, and site-visit scheduling.
-3. **Law, Immigration & Business Setup Firms** — Immigration attorneys, visa/Golden Visa consultancies, and corporate formation firms automating structured client case-intake and document checklists.
-4. **D2C & E-Commerce Brands (plus Boutique Fitness/Pilates)** — Shopify and WooCommerce brands automating order-status lookups, returns, and omnichannel customer support without per-resolution SaaS markups.
+### Qualification & Anti-ICP Rules
+- **Qualified ICP:** Live healthy website (`HTTP 200`), SMB/boutique footprint (`5–150` staff), active demand or ad/tracking pixels, and identifiable workflow stack (WhatsApp, booking tools, web forms, Shopify/WooCommerce, or finance/tax portals).
+- **Strict Anti-ICP (`Tier D`):** National/enterprise chains, broken/parked websites, or low-volume solo freelancers.
 
-### Pillar 2 — Social Media, Content & Personal Branding
-1. **Marketing, Creative & Performance Agencies** — Digital, branding, PR, and SEO agencies scaling multi-client social calendars, ad/content drafts, and approval-gated publishing workflows.
-2. **Podcast & Video Production Studios** — B2B podcast networks and video production houses turning raw recordings, transcripts, and briefs into brand-checked LinkedIn, X, and short-form reel drafts.
-3. **B2B Consultants, Founders & Advisory Firms** — Growth advisors and founder-led B2B teams building consistent executive personal branding and thought-leadership pipelines from internal notes and calls.
-4. **Hospitality, Venues & Lifestyle Brands** — Boutique hotels, restaurants, and consumer experience brands maintaining high-frequency social content pipelines.
+### Pillar 1 — Sales, Customer Support & Lead Intake (`1,915` Qualified · `1,044` Tier A HOT)
+*Regions:* India T1 (`551`), India T2 (`369`), US (`350`), UAE (`342`), UK (`303`) · *Top Stack Signals:* Paid Ads (`1,327`), WhatsApp (`1,240`), Web Forms (`1,158`), Calendly/Booking (`714`)
 
-### Pillar 3 — Finance, Accounting & Back-Office Ops
-1. **Chartered Accountants (CA), CPA, Tax & Audit Firms** — Practices managing GST/VAT, corporate tax, and statutory audits that automate missing client PDF/receipt chasing, extraction, and compliance prep.
-2. **Virtual CFO, Payroll & Outsourced Bookkeeping Firms** — Fractional CFO and FinTech ops teams automating vendor bill capture, Xero/QuickBooks/Tally/Zoho categorization, and human-approved ledger posting.
-3. **Freight Forwarding, Customs Brokers & Logistics Ops** — Import/export forwarders and customs brokers extracting data from commercial invoices, packing lists, and bills of lading with auditable human sign-off.
+| Target ICP Vertical | Qualified Leads | Core Decision Maker | Primary Bottleneck Automated (n8n) |
+|---|---:|---|---|
+| **Dental, Med Spa & Aesthetic Clinics** | `909` | Clinic Founder, Lead Dentist, Practice Manager | After-hours WhatsApp/web enquiry triage, live slot checks, CRM/calendar booking |
+| **Interior Design, Architecture & Real Estate** | `458` (`391` + `67`) | Principal Architect, Studio Founder, Managing Broker | High-ticket project qualification, floor-plan intake, site-visit scheduling |
+| **Law, Immigration & Business Setup Firms** | `325` | Managing Partner, Immigration Counsel, Setup Director | Structured visa/case intake, eligibility triage, client document checklists |
+| **D2C, E-Commerce & Boutique Fitness** | `158` (`147` + `11`) | Brand Founder, Head of CX, Studio Owner | Order-status lookups, returns/support triage, trial class booking |
+
+*(Plus `65` general local service businesses awaiting sub-segment refinement.)*
+
+### Pillar 2 — Social Media, AI Content & Personal Branding (`1,463` Qualified · `792` Tier A HOT)
+*Regions:* India T1 (`444`), India T2 (`306`), US (`306`), UK (`228`), UAE (`179`) · *Top Stack Signals:* Paid Ads (`1,072`), Web Forms (`838`), WhatsApp (`835`), WordPress (`715`), Shopify/Woo (`699`)
+
+| Target ICP Vertical | Qualified Leads | Core Decision Maker | Primary Bottleneck Automated (n8n) |
+|---|---:|---|---|
+| **Marketing, Creative, AI & Digital Agencies** | `1,148` (`1,060` + `88`) | Agency Founder, Creative Director, Head of Content | Multi-client content repurposing, brand-checked drafts, approval-gated publishing |
+| **Podcast & Video Production Studios** | `268` | Studio Founder, Executive Producer | Turning raw shoots, transcripts, and Drive clips into LinkedIn/X/reel packages |
+| **B2B Consultants & Advisory Firms** | `31` | Managing Partner, Principal Consultant | Executive personal branding pipelines from founder notes, calls, and memos |
+| **Hospitality, Venues & Lifestyle Brands** | `12` | Brand Director, Hospitality Founder | Consistent multi-channel social calendars and campaign asset workflows |
+
+*(Plus `4` general content/advisory leads.)*
+
+### Pillar 3 — Finance, Accounting & Back-Office Ops (`968` Qualified · `557` Tier A HOT)
+*Regions:* India T1 (`264`), India T2 (`196`), UK (`189`), US (`166`), UAE (`153`) · *Top Stack Signals:* Finance/Tax Portals (`820`), Web Forms (`562`), Paid Ads (`524`), WhatsApp (`506`)
+
+| Target ICP Vertical | Qualified Leads | Core Decision Maker | Primary Bottleneck Automated (n8n) |
+|---|---:|---|---|
+| **CA, CPA, Accounting & Tax Firms** | `482` (`477` + `5`) | Managing Partner, Senior CA, CPA Principal | Chasing missing client PDFs/GST/VAT receipts, extraction, statutory prep |
+| **Virtual CFO, Payroll & Bookkeeping Firms** | `276` | Fractional CFO, Controller, Operations Director | Vendor bill capture, Xero/QuickBooks/Tally/Zoho coding, approval-gated posting |
+| **Freight Forwarding, Customs & Logistics Ops** | `210` | Operations Director, Customs Head, MD | Commercial invoice, packing list, and bill-of-lading extraction with audit trail |
 

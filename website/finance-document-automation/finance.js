@@ -77,7 +77,7 @@
       targets: [
         { label: "Approval queue", icon: "ui:user-check", sub: "Human sign-off", done: true, cap: true },
         { label: "Ledger draft", icon: "quickbooks", sub: "Staged record", done: true, cap: true },
-        { label: "Exception log", icon: "ui-inbox", sub: "Flagged for review", done: true, cap: true }
+        { label: "Exception log", icon: "ui:inbox", sub: "Flagged for review", done: true, cap: true }
       ]
     };
 

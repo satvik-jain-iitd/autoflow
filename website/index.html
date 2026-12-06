@@ -18,10 +18,15 @@
 <meta property="og:title" content="AutoFlow | Custom n8n &amp; AI Workflows">
 <meta property="og:description" content="Custom n8n workflows for support intake, AI content pipelines, and accounting document chasing with human approval gates.">
 <meta property="og:image" content="https://autoflow.satvik-jain.com/og-image.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AutoFlow: n8n workflows built to take action, connecting lead and support, content and social, and invoices and finance with human sign-off.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="AutoFlow | Custom n8n &amp; AI Workflows">
 <meta name="twitter:description" content="Connect your existing tools with custom n8n workflows and human sign-off for support, content, and finance.">
 <meta name="twitter:image" content="https://autoflow.satvik-jain.com/og-image.png">
+<meta name="twitter:image:alt" content="AutoFlow: n8n workflows built to take action, connecting lead and support, content and social, and invoices and finance with human sign-off.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -110,7 +115,7 @@
       "@id": "https://autoflow.satvik-jain.com/#service-support-intake",
       "name": "Customer Support & Lead Intake n8n Workflows",
       "serviceType": "Lead Intake and Support Automation",
-      "url": "https://autoflow.satvik-jain.com/#verticals",
+      "url": "https://autoflow.satvik-jain.com/customer-support-automation/",
       "provider": {
         "@id": "https://autoflow.satvik-jain.com/#organization"
       },
@@ -121,7 +126,7 @@
       "@id": "https://autoflow.satvik-jain.com/#service-content-social",
       "name": "Social Media & AI Content Creation Pipelines",
       "serviceType": "Content Repurposing Automation",
-      "url": "https://autoflow.satvik-jain.com/#verticals",
+      "url": "https://autoflow.satvik-jain.com/social-media-automation/",
       "provider": {
         "@id": "https://autoflow.satvik-jain.com/#organization"
       },
@@ -132,7 +137,7 @@
       "@id": "https://autoflow.satvik-jain.com/#service-financial-ops",
       "name": "Financial Automations & Document Chasing Workflows",
       "serviceType": "Accounting Document Collection and Staging Automation",
-      "url": "https://autoflow.satvik-jain.com/#verticals",
+      "url": "https://autoflow.satvik-jain.com/finance-document-automation/",
       "provider": {
         "@id": "https://autoflow.satvik-jain.com/#organization"
       },
@@ -2065,7 +2070,14 @@ if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     panels.forEach(function (p) {
       p.hidden = p.id !== targetId;
     });
-    window.dispatchEvent(new CustomEvent('autoflow:vertical-change', { detail: { panelId: targetId } }));
+    var labelEl = tab.querySelector('strong');
+    window.dispatchEvent(new CustomEvent('autoflow:vertical-change', {
+      detail: {
+        panelId: targetId,
+        interactionType: moveFocus ? 'keyboard' : 'click',
+        verticalLabel: labelEl ? labelEl.textContent.trim() : ''
+      }
+    }));
     if (moveFocus) tab.focus();
   }
 
@@ -2186,19 +2198,51 @@ if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     });
   });
 
+  function getInvalidFieldNames() {
+    var invalid = [];
+    if (nameInput.getAttribute('aria-invalid') === 'true') invalid.push('name');
+    if (emailInput.getAttribute('aria-invalid') === 'true') invalid.push('email');
+    if (challengeInput.getAttribute('aria-invalid') === 'true') invalid.push('challenge');
+    return invalid;
+  }
+
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      window.dispatchEvent(new CustomEvent('autoflow:brief-validation-failed', {
+        detail: { attemptedAction: 'clipboard', invalidFields: getInvalidFieldNames() }
+      }));
+      return;
+    }
     var brief = buildBrief();
     syncPreview(brief);
-    await copyBrief(brief);
+    var copied = await copyBrief(brief);
+    window.dispatchEvent(new CustomEvent('autoflow:brief-completed', {
+      detail: {
+        deliveryMethod: 'clipboard',
+        focusArea: verticalInput.value || 'not_selected',
+        clipboardCopied: copied
+      }
+    }));
   });
 
   emailDraftBtn.addEventListener('click', function () {
-    if (!validateForm()) return;
+    if (!validateForm()) {
+      window.dispatchEvent(new CustomEvent('autoflow:brief-validation-failed', {
+        detail: { attemptedAction: 'email_draft', invalidFields: getInvalidFieldNames() }
+      }));
+      return;
+    }
     var brief = buildBrief();
     syncPreview(brief);
     statusEl.textContent = 'Email draft ready. Review the brief in your email app before sending.';
+    window.dispatchEvent(new CustomEvent('autoflow:brief-completed', {
+      detail: {
+        deliveryMethod: 'email_draft',
+        focusArea: verticalInput.value || 'not_selected',
+        clipboardCopied: false
+      }
+    }));
     window.location.href = mailtoLink.href;
   });
 
@@ -2206,12 +2250,29 @@ if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     var brief = previewText.textContent;
     if (!brief) return;
     var ok = await copyBrief(brief);
+    window.dispatchEvent(new CustomEvent('autoflow:brief-followup', {
+      detail: {
+        action: 'copy_again',
+        focusArea: verticalInput.value || 'not_selected',
+        clipboardCopied: ok
+      }
+    }));
     if (ok) {
       copyAgainBtn.textContent = 'Copied';
       setTimeout(function () { copyAgainBtn.textContent = 'Copy brief again'; }, 1800);
     }
   });
+
+  mailtoLink.addEventListener('click', function () {
+    window.dispatchEvent(new CustomEvent('autoflow:brief-followup', {
+      detail: {
+        action: 'launch_email_app',
+        focusArea: verticalInput.value || 'not_selected'
+      }
+    }));
+  });
 })();
 </script>
+<script src="/assets/analytics/posthog.js" defer></script>
 </body>
 </html>

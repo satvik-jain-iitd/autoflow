@@ -290,6 +290,40 @@ img { max-width: 100%; }
   flex-shrink: 0;
 }
 
+.breadcrumb {
+  margin-bottom: 20px;
+}
+.breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.015em;
+  color: var(--muted);
+}
+.breadcrumb li { display: inline-flex; align-items: center; }
+.breadcrumb li + li::before {
+  content: "/";
+  margin: 0 9px;
+  color: var(--line);
+}
+.breadcrumb a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line);
+  transition: color var(--m-in) var(--ease-ui), text-decoration-color var(--m-in) var(--ease-ui);
+}
+.breadcrumb a:hover {
+  color: var(--blue);
+  text-decoration-color: var(--blue);
+}
+.breadcrumb [aria-current="page"] { color: var(--ink); }
+
 h1 {
   font-size: clamp(44px, 5.2vw, 74px);
   /* Keep enough leading for descenders (g, p, y, j). The browser paints the
@@ -585,6 +619,32 @@ h1 .line2 { color: var(--blue); }
   line-height: 1.7;
   color: var(--muted);
   margin: 0;
+}
+
+.summary-facts {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  margin: 20px 0 0;
+  background: var(--line);
+  border: 1px solid var(--line);
+}
+.summary-fact {
+  background: #f7f6f1;
+  padding: 20px 22px;
+}
+.summary-fact dt {
+  font: 500 11px/1.4 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--orange-ink);
+  margin: 0 0 8px;
+}
+.summary-fact dd {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
 }
 
 /* --------------------------------------------------------------------------
@@ -1351,6 +1411,7 @@ footer :focus-visible { outline: 2px solid var(--orange-light); outline-offset: 
   .section { padding: 84px 0; }
   .section-head { grid-template-columns: 1fr; gap: 14px; margin-bottom: 40px; }
   .diff-grid { grid-template-columns: 1fr; }
+  .summary-facts { grid-template-columns: repeat(2, 1fr); }
   .cap-grid { grid-template-columns: repeat(2, 1fr); }
   .calendar-board { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .tier-grid { grid-template-columns: 1fr; }
@@ -1448,6 +1509,8 @@ footer :focus-visible { outline: 2px solid var(--orange-light); outline-offset: 
   .cap-grid { grid-template-columns: 1fr; }
   .calendar-board { grid-template-columns: 1fr; }
   .diff-card, .tier, .usecase, .guard, .related-card { padding: 22px 18px; }
+  .summary-facts { grid-template-columns: 1fr; }
+  .summary-fact { padding: 16px 18px; }
   .tier h3 { font-size: 28px; }
   .cta-band { padding: 56px 0; }
   .footer-links { width: 100%; justify-content: space-between; border-top: 1px solid var(--line-dark); padding-top: 16px; }

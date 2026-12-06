@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f1f0ea">
+<title>The AutoFlow Pilot | One manual job, automated in your own n8n account</title>
+<meta name="description" content="The AutoFlow Pilot automates one manual job in your own n8n Cloud account. A person on your team approves each step before anything goes out.">
+<link rel="canonical" href="https://autoflow.satvik-jain.com/pilot/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #f1f0ea;
+  --paper2: #e8e7df;
+  --paper3: #dce4df;
+  --ink: #101b22;
+  --ink-deep: #0e191f;
+  --ink-tab: #17262f;
+  --blue: #176b8a;
+  --blue2: #8fc5d0;
+  --orange: #d87543;
+  --orange-ink: #a4491e;
+  --orange-light: #e39a69;
+  --muted: #4d5a5f;
+  --muted-dark: #9aa8a6;
+  --body-dark: #c4cfcc;
+  --line: #c9cbc3;
+  --line-dark: #39464a;
+  --ease-ui: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --m-in: 150ms;
+  --m-panel: 200ms;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --sans: "Archivo", Arial, sans-serif;
+  --max: 1240px;
+}
+* { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  background: var(--paper);
+  overflow-x: clip;
+  scrollbar-color: var(--muted) var(--paper);
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+  background: var(--paper);
+  overflow-x: clip;
+  scrollbar-color: var(--muted) var(--paper);
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+button, input, textarea, select { font: inherit; }
+
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+::selection { background: #d5e4e2; color: var(--ink); }
+
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: 12px;
+  z-index: 100;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 18px;
+  font: 500 13px/1.2 var(--sans);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.skip-link {
+  position: fixed;
+  left: 16px;
+  top: 12px;
+  z-index: 100;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 12px 18px;
+  font: 500 13px/1.2 var(--sans);
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.skip-link:focus-visible {
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+}
+.wrap { width: min(var(--max), calc(100% - 80px)); margin-inline: auto; }
+
+.mono, .eyebrow, .index, .nav-meta, .section-index, .small-label {
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.mono, .eyebrow, .index, .nav-meta, .section-index, .small-label {
+  font: 500 12px/1.5 var(--mono);
+  letter-spacing: 0.015em;
+  font-variant-numeric: tabular-nums;
+}
+.muted { color: var(--muted); }
+
+.topline {
+  min-height: 38px;
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  color: var(--muted);
+}
+.site-header {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid var(--line);
+  position: relative;
+  z-index: 20;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  min-height: 44px;
+}
+.brand-mark {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  transform: rotate(-12deg);
+  flex-shrink: 0;
+}
+.brand-mark i { display: block; background: var(--blue); }
+.brand-mark i:nth-child(2) { background: var(--orange); margin-top: 5px; }
+.brand-mark i:nth-child(3) { background: var(--ink); margin-top: 5px; }
+.brand-mark i:nth-child(4) { background: var(--blue2); }
+.brand b { font-weight: 500; color: var(--blue); }
+
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.brand-mark i:nth-child(2) { background: var(--orange); margin-top: 5px; }
+.brand-mark i:nth-child(3) { background: var(--ink); margin-top: 5px; }
+.brand-mark i:nth-child(4) { background: var(--blue2); }
+.brand b { font-weight: 500; color: var(--blue); }
+
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.brand-mark i:nth-child(3) { background: var(--ink); margin-top: 5px; }
+.brand-mark i:nth-child(4) { background: var(--blue2); }
+.brand b { font-weight: 500; color: var(--blue); }
+
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.brand-mark i:nth-child(4) { background: var(--blue2); }
+.brand b { font-weight: 500; color: var(--blue); }
+
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.brand b { font-weight: 500; color: var(--blue); }
+
+.desktop-nav {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font-size: 13px;
+  color: var(--ink);
+}
+.nav-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  padding: 11px 16px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--paper);
+  transition: background var(--m-in) var(--ease-ui), border-color var(--m-in) var(--ease-ui), transform 90ms var(--ease-ui);
+}
+.nav-cta:hover { background: var(--blue); border-color: var(--blue); color: var(--paper); }
+.nav-cta:active { transform: translateY(1px) scale(0.985); }
+
+.mobile-actions { display: none; align-items: center; gap: 10px; }
+
+.menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 76px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+}
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--orange-ink);
+  margin-bottom: 18px;
+}
+.eyebrow::before {
+  content: "";
+  width: 28px;
+  height: 1px;
+  background: var(--orange);
+  flex-shrink: 0;
+}
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 22px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 15px 20px;
+  min-height: 48px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--ink);
+  transition: background var(--m-in) var(--ease-ui), border-color var(--m-in) var(--ease-ui), transform 90ms var(--ease-ui);
+}
+.button:hover { background: var(--blue); border-color: var(--blue); transform: translateY(-1px); }
+.button:active { transform: translateY(1px) scale(0.985); }
+
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: transparent;
+  color: var(--ink);
+  padding: 15px 18px;
+  min-height: 48px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--ink);
+  transition: background var(--m-in) var(--ease-ui), color var(--m-in) var(--ease-ui), transform 90ms var(--ease-ui);
+}
+.button:active { transform: translateY(1px) scale(0.985); }
+
+.button-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  background: transparent;
+  color: var(--ink);
+  padding: 15px 18px;
+  min-height: 48px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--ink);
+  transition: background var(--m-in) var(--ease-ui), color var(--m-in) var(--ease-ui), transform 90ms var(--ease-ui);
+}
+footer { background: var(--ink-deep); color: var(--paper); padding: 38px 0 24px; }
+footer :focus-visible { outline: 2px solid var(--blue2); outline-offset: 2px; }
+.footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  padding-bottom: 26px;
+}
+footer :focus-visible { outline: 2px solid var(--blue2); outline-offset: 2px; }
+.footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  padding-bottom: 26px;
+}
+.footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  padding-bottom: 26px;
+}
+footer .brand { color: var(--paper); }
+footer .brand b { color: var(--blue2); }
+.footer-tag { font-size: 14px; line-height: 1.6; color: var(--body-dark); margin: 0; }
+.footer-links { display: flex; gap: 22px; font-size: 14px; color: var(--paper); }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; }
+.footer-links a:hover { color: var(--blue2); }
+.footer-bottom {
+  border-top: 1px solid var(--line-dark);
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: var(--muted-dark);
+}
+footer .brand b { color: var(--blue2); }
+.footer-tag { font-size: 14px; line-height: 1.6; color: var(--body-dark); margin: 0; }
+.footer-links { display: flex; gap: 22px; font-size: 14px; color: var(--paper); }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; }
+.footer-links a:hover { color: var(--blue2); }
+.footer-bottom {
+  border-top: 1px solid var(--line-dark);
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: var(--muted-dark);
+}
+.footer-tag { font-size: 14px; line-height: 1.6; color: var(--body-dark); margin: 0; }
+.footer-links { display: flex; gap: 22px; font-size: 14px; color: var(--paper); }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; }
+.footer-links a:hover { color: var(--blue2); }
+.footer-bottom {
+  border-top: 1px solid var(--line-dark);
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: var(--muted-dark);
+}
+.footer-links { display: flex; gap: 22px; font-size: 14px; color: var(--paper); }
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; }
+.footer-links a:hover { color: var(--blue2); }
+.footer-bottom {
+  border-top: 1px solid var(--line-dark);
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: var(--muted-dark);
+}
+.footer-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 0; }
+.footer-links a:hover { color: var(--blue2); }
+.footer-bottom {
+  border-top: 1px solid var(--line-dark);
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: var(--muted-dark);
+}
+.footer-links a:hover { color: var(--blue2); }
+.footer-bottom {
+  border-top: 1px solid var(--line-dark);
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: var(--muted-dark);
+}
+.footer-bottom {
+  border-top: 1px solid var(--line-dark);
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  color: var(--muted-dark);
+}
+.footer-bottom a { display: inline-flex; align-items: center; min-height: 44px; }
+.footer-bottom a:hover { color: var(--paper); }
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 960px) {
+  .wrap { width: calc(100% - 48px); }
+  .hero { grid-template-columns: 1fr; padding: 36px 0 64px; min-height: 0; gap: 36px; }
+  .flow-visual { min-height: 320px; }
+  .flow-frame { --p-h: 320px; }
+  .vertical-dg-frame { --p-h: 260px; }
+  .scroll-hint { display: none; }
+  .section { padding: 84px 0; }
+  .section-head { grid-template-columns: 1fr; gap: 14px; margin-bottom: 40px; }
+  .cap-row { grid-template-columns: 52px 1fr 1fr 24px; }
+  .vertical-top, .pipeline-strip, .approach-grid, .faq-grid, .contact-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .pipe-cell:not(:last-child) {
+    border-right: 0;
+    border-bottom: 1px solid var(--line-dark);
+    padding-right: 0;
+    margin-right: 0;
+    padding-bottom: 20px;
+  }
+  .pipe-cell:not(:last-child)::after { display: none; }
+}
+.footer-bottom a:hover { color: var(--paper); }
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 960px) {
+  .wrap { width: calc(100% - 48px); }
+  .hero { grid-template-columns: 1fr; padding: 36px 0 64px; min-height: 0; gap: 36px; }
+  .flow-visual { min-height: 320px; }
+  .flow-frame { --p-h: 320px; }
+  .vertical-dg-frame { --p-h: 260px; }
+  .scroll-hint { display: none; }
+  .section { padding: 84px 0; }
+  .section-head { grid-template-columns: 1fr; gap: 14px; margin-bottom: 40px; }
+  .cap-row { grid-template-columns: 52px 1fr 1fr 24px; }
+  .vertical-top, .pipeline-strip, .approach-grid, .faq-grid, .contact-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .pipe-cell:not(:last-child) {
+    border-right: 0;
+    border-bottom: 1px solid var(--line-dark);
+    padding-right: 0;
+    margin-right: 0;
+    padding-bottom: 20px;
+  }
+  .pipe-cell:not(:last-child)::after { display: none; }
+}
+
+.pilot-hero { padding: 40px 0 32px; }
+.pilot-hero h1 { font-size: clamp(32px, 7.4vw, 56px); line-height: 1.05; max-width: 20ch; }
+.pilot-hero .lede { font-size: 17px; line-height: 1.7; color: #2c373c; max-width: 52ch; margin: 20px 0 24px; }
+.pilot-sec { border-top: 1px solid var(--line); padding: 36px 0; }
+.pilot-sec .wrap { display: grid; gap: 14px; max-width: 760px; margin-inline: auto; }
+.pilot-sec h2 { font-size: 24px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 600; margin: 0; }
+.pilot-sec p { margin: 0; color: #2c373c; }
+.pilot-sec ul, .pilot-sec ol { margin: 0; padding-left: 22px; display: grid; gap: 10px; color: #2c373c; }
+.pilot-sec li::marker { color: var(--orange-ink); font-weight: 600; }
+.pilot-note { font-weight: 600; color: var(--ink) !important; }
+.pilot-cta { border-top: 1px solid var(--line); background: var(--paper2); padding: 40px 0; }
+.pilot-cta .wrap { max-width: 760px; display: grid; gap: 16px; justify-items: start; }
+.pilot-cta h2 { font-size: 24px; line-height: 1.2; margin: 0; letter-spacing: -0.02em; font-weight: 600; }
+.pilot-cta p { margin: 0; color: #2c373c; }
+.pilot-hero .wrap { max-width: 760px; }
+@media (max-width: 960px) { .wrap { width: calc(100% - 48px); } .footer-top { flex-direction: column; align-items: flex-start; } .footer-bottom { flex-direction: column; align-items: flex-start; gap: 4px; } }
+@media (max-width: 640px) { .wrap { width: calc(100% - 40px); } .site-header { min-height: 68px; } .brand { font-size: 18px; } .nav-cta { padding: 10px 12px; font-size: 12px; } .footer-links { flex-wrap: wrap; gap: 4px 22px; } }
+
+</style>
+</head>
+<body id="top">
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="site-header wrap">
+  <a class="brand" href="/" aria-label="AutoFlow home">
+    <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span>auto<b>flow</b></span>
+  </a>
+  <a class="nav-cta" href="/#contact">Scope this workflow <span aria-hidden="true">↗</span></a>
+</header>
+
+<main id="main">
+  <section class="pilot-hero">
+    <div class="wrap">
+      <div class="eyebrow mono">THE PILOT</div>
+      <h1>The Pilot: where most businesses start their automation journey with us.</h1>
+      <p class="lede">One manual job, automated and running, in your own n8n account. It is small, fast and low risk. The full setup comes later, for those who want it.</p>
+      <a class="button" href="/#contact">Scope this workflow <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+
+  <section class="pilot-sec" aria-labelledby="who">
+    <div class="wrap">
+      <h2 id="who">Who it is for</h2>
+      <p>A small business, about 5 to 100 people, with one manual job that hurts every week. For example:</p>
+      <ul>
+        <li>Enquiries that wait for a reply.</li>
+        <li>Content that stalls before it is posted.</li>
+        <li>Month-end paperwork that is typed by hand.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="pilot-sec" aria-labelledby="get">
+    <div class="wrap">
+      <h2 id="get">What you get</h2>
+      <ol>
+        <li>One job, mapped with you on a call.</li>
+        <li>One working automation for that job, built in your own n8n Cloud account.</li>
+        <li>A step where a person on your team approves before anything goes out.</li>
+        <li>Tests on the odd cases, before it goes live.</li>
+        <li>A short handover note: what it does, how to pause it, who to call.</li>
+        <li>Support after it goes live.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="pilot-sec" aria-labelledby="do">
+    <div class="wrap">
+      <h2 id="do">What you do</h2>
+      <ol>
+        <li>Open an n8n Cloud account with your own email and card. We send the steps.</li>
+        <li>Invite us to it.</li>
+        <li>Click "Allow" for each of your tools, for example Google or Slack.</li>
+        <li>Give us one person who knows the job.</li>
+      </ol>
+      <p class="pilot-note">We never ask for a password.</p>
+    </div>
+  </section>
+
+  <section class="pilot-sec" aria-labelledby="not">
+    <div class="wrap">
+      <h2 id="not">What is not in the Pilot</h2>
+      <ul>
+        <li>More than one job.</li>
+        <li>Tools that need a long approval from their maker. We tell you before we start.</li>
+        <li>Health records of patients in the US.</li>
+        <li>Changes after support ends. Those are a small paid change, or the monthly plan.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="pilot-sec" aria-labelledby="limits">
+    <div class="wrap">
+      <h2 id="limits">Honest limits of the Pilot</h2>
+      <ul>
+        <li>The n8n Cloud plan has a limit on runs each month. We tell you the limit of your plan and how many runs your job needs.</li>
+        <li>You can see the workflow. Please do not edit it while support is running, or we cannot stand behind it.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="pilot-sec" aria-labelledby="after">
+    <div class="wrap">
+      <h2 id="after">What comes after</h2>
+      <p><strong>The full setup.</strong> When you want many jobs automated and no limit on runs, we run it for you on our own servers and look after it every month. It takes longer to set up. One fixed monthly fee. This offer opens after the first Pilots are done.</p>
+    </div>
+  </section>
+
+  <section class="pilot-cta" aria-labelledby="cta">
+    <div class="wrap">
+      <h2 id="cta">Have one job in mind?</h2>
+      <p>Tell us what it is. We will scope it with you.</p>
+      <a class="button" href="/#contact">Scope this workflow <span aria-hidden="true">↗</span></a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="footer-top">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span>auto<b>flow</b></span></a>
+      <p class="footer-tag">Custom n8n workflows and human-checked AI systems.</p>
+      <div class="footer-links">
+        <a href="/#capabilities">Capabilities</a>
+        <a href="/#verticals">Use cases</a>
+        <a href="/#approach">Approach</a>
+        <a href="/#contact">Contact <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <div class="footer-bottom mono">
+      <span>© <span id="year"></span> AUTOFLOW / LESS BUSYWORK. MORE PROGRESS.</span>
+      <span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">sitemap.xml</a></span>
+      <a href="https://satvik-jain.com/" target="_blank" rel="noopener">SATVIK JAIN <span aria-hidden="true">↗</span></a>
+    </div>
+  </div>
+</footer>
+<script>document.getElementById('year').textContent=new Date().getFullYear();</script>
+</body>
+</html>

@@ -113,3 +113,20 @@
     }
   }
 })();
+
+/* Open a folded section when a link or the address bar points at it */
+(function () {
+  function openTarget() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return;
+    var el = document.getElementById(id);
+    if (!el) return;
+    var fold = el.matches("details.fold") ? el : (el.querySelector("details.fold") || el.closest("details.fold"));
+    if (fold && !fold.open) {
+      fold.open = true;
+      el.scrollIntoView();
+    }
+  }
+  window.addEventListener("hashchange", openTarget);
+  openTarget();
+})();

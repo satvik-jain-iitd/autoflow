@@ -116,13 +116,14 @@
     { selector: ".mobile-drawer .drawer-cta", id: "mobile_drawer_cta" },
     { selector: ".hero-actions .button", id: "hero_primary_cta" },
     { selector: ".hero-actions .inline-link", id: "hero_secondary_cta" },
-    { selector: ".icp-tags .vertical-cta", id: "vertical_service_page_link" },
-    { selector: ".vertical-foot .vertical-cta", id: "vertical_scope_cta" },
-    { selector: ".approach-link", id: "approach_home_link" },
+    { selector: ".route a", id: "hero_route_stop" },
+    { selector: ".stop__link", id: "vertical_service_page_link" },
+    { selector: ".stops-nav a", id: "pillar_stepper_link" },
+    { selector: ".plan .inline-link", id: "pricing_plan_link" },
     { selector: ".related-card", id: "related_service_card" },
     { selector: ".cta-band .button", id: "bottom_cta_primary" },
-    { selector: ".cta-band .button-secondary", id: "bottom_cta_home" },
-    { selector: 'footer .footer-links a[href$="#contact"]', id: "footer_contact_cta" }
+    { selector: ".cta-band .inline-link", id: "bottom_cta_secondary" },
+    { selector: "footer .footer-cta", id: "footer_contact_cta" }
   ];
 
   function matchCta(target) {
@@ -168,7 +169,7 @@
     var rawHref = el.getAttribute("href") || "";
     if (el.id === "mailto-link" || isBlockedCtaHref(rawHref)) return;
 
-    var textEl = hit.id === "related_service_card" ? el.querySelector("h3") : el;
+    var textEl = hit.id === "related_service_card" ? el.querySelector("b") : el;
     var props = {
       source_page: window.location.pathname || "/",
       cta_id: hit.id,

@@ -100,7 +100,8 @@
         autocapture: false,
         disable_session_recording: true,
         enable_heatmaps: false,
-        respect_dnt: true
+        respect_dnt: true,
+        persistence: "memory"
       });
       window.posthog.register(getPageContext());
     }

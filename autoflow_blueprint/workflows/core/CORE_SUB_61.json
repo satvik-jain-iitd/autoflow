@@ -11,7 +11,7 @@
         60
       ],
       "parameters": {
-        "content": "## FORMAT ALERT\n**What:** Builds the text. Adds DRY RUN and URGENT tags. Skips if the kill switch is on.\n**Needs:** ctx.alert, settings.alert",
+        "content": "## FORMAT ALERT\n**What:** Builds the text. Adds DRY RUN and URGENT tags. Skips if the kill switch is on, or in a dry run with no destination set.\n**Needs:** ctx.alert, settings.alert",
         "width": 800,
         "height": 1080,
         "color": 1
@@ -59,7 +59,7 @@
       "typeVersion": 1.1,
       "position": [
         140,
-        208
+        229
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -68,7 +68,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ctx.alert = { text, urgent, kind, skip, to_chat_id (optional, overrides settings) }\nconst esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const a = Object.assign({ text: '', urgent: false, kind: 'info' }, ctx.alert || {});\n  const cfg = Object.assign({ channel: 'telegram' }, s.alert || {});\n  const tag = (s.dry_run ? '[DRY RUN] ' : '') + (a.urgent ? 'URGENT ' : '');\n  ctx._alert = { channel: cfg.channel, skip: !!a.skip || !!s.kill_switch || cfg.channel === 'off',\n    chat_id: a.to_chat_id || cfg.telegram_chat_id || '', slack_channel: cfg.slack_channel || '', email_to: cfg.email_to || '',\n    email_from: (s.send || {}).from_email || '', webhook_url: cfg.webhook_url || '',\n    html: `<b>${esc(tag + (s.system || ''))}</b> ${esc(a.title || '')}\\n${esc(a.text)}${a.link ? '\\n' + a.link : ''}`,\n    plain: `${tag}${s.system || ''} ${a.title || ''}\\n${a.text}${a.link ? '\\n' + a.link : ''}`, subject: `${tag}${s.system || ''}: ${a.title || a.kind}` };\n  return { json: ctx };\n});\n"
+        "jsCode": "// ctx.alert = { text, urgent, kind, skip, to_chat_id (optional, overrides settings) }\nconst esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const a = Object.assign({ text: '', urgent: false, kind: 'info' }, ctx.alert || {});\n  const cfg = Object.assign({ channel: 'telegram' }, s.alert || {});\n  const tag = (s.dry_run ? '[DRY RUN] ' : '') + (a.urgent ? 'URGENT ' : '');\n  const chat_id = a.to_chat_id || cfg.telegram_chat_id || '';\n  const dest = { telegram: chat_id, slack: cfg.slack_channel, email: cfg.email_to, webhook: cfg.webhook_url }[cfg.channel] || '';\n  let skip = !!a.skip || !!s.kill_switch || cfg.channel === 'off';\n  let skip_reason = a.skip ? 'not needed' : s.kill_switch ? 'kill switch' : cfg.channel === 'off' ? 'alerts are off' : '';\n  if (!skip && !dest) {\n    // No destination yet (fresh install). In a dry run or test this is fine: skip and say so. A live run, or an approval card, must not go quiet.\n    const safe = a.kind === 'error' || ((!!s.dry_run || ctx.test_mode === true || s.test_mode === true) && a.kind !== 'approval');\n    if (!safe) throw new Error(`Alert has nowhere to go: channel \"${cfg.channel}\" has no destination. Fill settings.alert in the Config node (for Telegram: telegram_chat_id)` + (a.kind === 'approval' ? ', or settings.approval.telegram_chat_id for approval cards.' : '.'));\n    skip = true; skip_reason = 'alert destination not set in Config (settings.alert)';\n  }\n  ctx._alert = { channel: cfg.channel, skip, skip_reason,\n    chat_id, slack_channel: cfg.slack_channel || '', email_to: cfg.email_to || '',\n    email_from: (s.send || {}).from_email || '', webhook_url: cfg.webhook_url || '',\n    html: `<b>${esc(tag + (s.system || ''))}</b> ${esc(a.title || '')}\\n${esc(a.text)}${a.link ? '\\n' + a.link : ''}`,\n    plain: `${tag}${s.system || ''} ${a.title || ''}\\n${a.text}${a.link ? '\\n' + a.link : ''}`, subject: `${tag}${s.system || ''}: ${a.title || a.kind}` };\n  return { json: ctx };\n});\n"
       },
       "id": "55b47b27-7bfe-e508-b78e-41c3a293bef2",
       "name": "Format alert",
@@ -76,7 +76,7 @@
       "typeVersion": 2,
       "position": [
         320,
-        208
+        229
       ]
     },
     {
@@ -111,7 +111,7 @@
       "typeVersion": 2.2,
       "position": [
         500,
-        208
+        229
       ]
     },
     {
@@ -224,7 +224,7 @@
       "typeVersion": 3.2,
       "position": [
         680,
-        208
+        229
       ]
     },
     {
@@ -272,11 +272,12 @@
         1140,
         392
       ],
-      "notes": "Credential: Slack app with chat:write.",
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Slack app with chat:write.",
       "notesInFlow": false,
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 3000,
+      "disabled": true
     },
     {
       "parameters": {
@@ -297,11 +298,12 @@
         1140,
         576
       ],
-      "notes": "Credential: SMTP for the sending mailbox.",
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: SMTP for the sending mailbox.",
       "notesInFlow": false,
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 5000
+      "waitBetweenTries": 5000,
+      "disabled": true
     },
     {
       "parameters": {
@@ -330,7 +332,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const starts = $('Format alert').all();\nreturn starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });\n"
+        "jsCode": "const starts = $('Format alert').all();\nreturn starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, reason: ctx._alert.skip_reason || '', at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });\n"
       },
       "id": "f369c440-9c10-eb28-179c-cb89b9b0ead9",
       "name": "Return result",
@@ -488,8 +490,7 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+    "callerPolicy": "workflowsFromSameOwner"
   },
   "pinData": {},
   "meta": {
@@ -497,7 +498,7 @@
       "key": "CORE_SUB_61",
       "kind": "SUB",
       "system": "CORE",
-      "description": "Posts a short alert to the team. MAIN: Telegram. ALT: Slack, email, any webhook. Alerts still go out in dry run, marked DRY RUN, so the team sees what would have happened.",
+      "description": "Posts a short alert to the team. MAIN: Telegram. ALT: Slack, email, any webhook. Alerts still go out in dry run, marked DRY RUN. With no destination set, a dry run skips the alert and says so; a live run stops.",
       "credentials": [
         "MAIN Telegram bot",
         "ALT Slack",

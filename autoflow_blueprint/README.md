@@ -4,8 +4,10 @@ n8n workflow templates for the AutoFlow five-pillar framework (Marketing, Sales,
 
 ## Start here
 
-1. Claude Code: read `SETUP_FOR_CLAUDE_CODE.md` and follow it.
-2. People: open `install/registry.json` to see every workflow, what it does and what it needs.
+1. **A teammate setting this up on a laptop n8n (Docker): read `TEAM_SETUP_GUIDE.md`.** Three commands and two credentials.
+2. Claude Code on a hosted n8n: read `SETUP_FOR_CLAUDE_CODE.md` and follow it.
+3. People: open `install/registry.json` to see every workflow, what it does and what it needs.
+4. What is done, what is not, and every change: `STATUS.md`.
 
 ## What is in this batch
 
@@ -15,7 +17,8 @@ n8n workflow templates for the AutoFlow five-pillar framework (Marketing, Sales,
 | SAL-1 Enquiry Desk: 4 intake MAINs (1 MAIN path, 3 ALT), scorecard, SUB 10 | Built |
 | Demo datasets for SAL-1, 6 industries (`demo_data/sal1/`) | Built |
 | Rule-based dataset generator + tests (`demo_data/generate_demo_dataset.py`) | Built |
-| Installer (`install/install.py`) | Built, dry run tested; not run against a live n8n |
+| Installer (`install/install.py`) | Tested 9 Dec 2026 on two fresh n8n 2.34.6 instances: install, re-run, publish, check |
+| Demo run and scoring (`install/demo_run.py`) | Tested: 40 of 40 enquiries ran end to end in test mode (with a stand-in for the AI model) |
 | Other 24 systems | Not built in this batch |
 
 ## MAIN vs ALT

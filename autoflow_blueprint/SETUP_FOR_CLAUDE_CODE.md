@@ -29,7 +29,7 @@ Secrets live in `~/Desktop/Secrets/` (folder 0700, files 0600). Read keys from t
    - `N8N_RUNNERS_ENABLED=true`.
 3. Render free instances sleep. Approval waits and schedules need an always-on plan. Tell Satvik if the plan is free.
 4. Check: `curl -s -H "X-N8N-API-KEY: $N8N_API_KEY" $N8N_URL/api/v1/workflows?limit=1` returns 200.
-5. Check the n8n version is 1.113 or newer (Data Tables). If older, **ASK FIRST** before upgrading.
+5. Check the n8n version. The installer was tested on 2.34.6 only (Data Tables, publish model). If older, **ASK FIRST** before upgrading.
 
 ## Step 2. Build and test locally
 
@@ -48,9 +48,9 @@ export N8N_URL=...  N8N_API_KEY=...   # from Step 1, for this one shell only
 python3 install/install.py --only SAL-1
 ```
 
-This creates the Data Tables, imports Core and SAL-1 in order, swaps every `@@WF:<key>@@` and `@@TABLE:<name>@@` token for real ids, and writes `install/ids.json`. Run it again to update; it never makes copies.
+This creates the Data Tables, imports Core and SAL-1 in order, swaps every `@@WF:<key>@@` and `@@TABLE:<name>@@` token for real ids, attaches credentials by name, and writes `install/state_<host>.json` (not committed). Run it again to update; it never makes copies and it keeps the Config values, credentials and switched-on nodes that are already on the instance. Careful: n8n re-publishes a published workflow when it is saved.
 
-If `POST /data-tables` fails (older n8n, or the API shape differs), create the tables by hand from `install/datatables.json` (all columns type string), put their ids into `install/ids.json` under `tables`, and run again.
+If `POST /data-tables` fails (older n8n, or the API shape differs), create the tables by hand from `install/datatables.json` (all columns type string), put their ids into `install/state_<host>.json` under `tables`, and run again.
 
 ## Step 4. Every placeholder and what to do with it
 
@@ -63,33 +63,36 @@ If `POST /data-tables` fails (older n8n, or the API shape differs), create the t
 | `settings.ai` | Config node | MAIN: Ollama. On Render there is no local Ollama, so set `provider: openrouter`, `base_url: https://openrouter.ai/api/v1`, and a model, then create credential **Header Auth "AutoFlow AI Key"**: name `Authorization`, value `Bearer <key from Secrets openrouter file>`. Attach it to node `ALT: Call model with key` in CORE SUB 50. |
 | `settings.alert.telegram_chat_id` | Config node | Create a **new** Telegram bot for the client (never Aurora's bot). Credential **Telegram "AutoFlow Telegram"**. Get the group chat id by sending a message and reading `getUpdates`. **ASK FIRST** before creating a bot. |
 | `settings.approval.telegram_chat_id` | Config node | The approver's chat id. Same bot. |
-| `settings.send.from_email`, `from_name` | Config node | The demo mailbox. Credential **SMTP "AutoFlow Demo Mailbox"** on node `MAIN: Email` in CORE SUB 56 and `ALT: Email` in CORE SUB 61. |
+| `settings.send.from_email`, `from_name` | Config node | The demo mailbox. Credential **SMTP "AutoFlow SMTP"** on node `MAIN: Email` in CORE SUB 56 and `ALT: Email` in CORE SUB 61. |
 | `settings.send.whatsapp.phone_number_id` | Config node | ALT only. From Meta Business > WhatsApp > API setup. Credential **Header Auth "AutoFlow WhatsApp Token"** = `Authorization: Bearer <token>`. Add a GET branch that echoes `hub.challenge` to `SAL1 MAIN 04` before pointing Meta at it. |
 | `settings.store.type` | Config node | `datatable` (MAIN). For Supabase tables set `supabase` and `store.supabase.url`, create the same tables in Supabase with a `record_key` text primary key, and credential **Header Auth "AutoFlow Supabase Key"** = `apikey: <service role key>`. |
 | `settings.store.google_sheets.document_id` | Config node | ALT only. One sheet per table, header row = the columns in `install/datatables.json`. |
-| Header Auth **"AutoFlow Test Key"** | every `Test webhook` node | Create one credential: name `X-Test-Key`, value = a random string saved in Secrets. The replay script sends it with `--header "X-Test-Key: <value>"`. |
+| Header Auth **"AutoFlow Test Key"** | every `Test webhook` node | `python3 install/install.py --make-test-key` creates it (header `X-AutoFlow-Test`, random value saved in `~/.autoflow/`, outside the repo). `install/demo_run.py` reads it from there. |
 | IMAP **"AutoFlow Enquiry Inbox"** | `SAL1 MAIN 02` | ALT only. The demo mailbox's IMAP with an app password. |
 
-Credentials cannot be read back through the API. Create each one in the n8n UI or with `POST /credentials`, then open each workflow listed in `install/registry.json` under `credentials` and pick it on the named nodes.
+Credentials cannot be read back through the API. Create each one in the n8n UI with the exact name shown above and run `install.py` again: it attaches credentials by name (the list is at the top of `install/install.py`). n8n refuses to publish a workflow while a switched-on node has no credential, so **"AutoFlow Telegram"**, **"AutoFlow SMTP"** and **"AutoFlow Test Key"** must exist before Step 5. ALT nodes that need a credential arrive switched off.
 
-## Step 5. Test with the demo dataset (dry run, nothing leaves)
+## Step 5. Publish the demo path (ASK FIRST on a server)
 
-```
-python3 demo_data/generate_demo_dataset.py replay --dir demo_data/sal1/dental_clinic \
-   --url $N8N_URL/webhook/sal1-main01-test --header "X-Test-Key: <value>" --delay 3
-```
-
-Each response body carries `result` (intent, urgency, missing_fields, action). Save the responses as `results.json` (a list) and score:
+n8n runs a nested sub-workflow only when it is published, so nothing can be tested before this step.
 
 ```
-python3 demo_data/generate_demo_dataset.py score --dir demo_data/sal1/dental_clinic --results results.json
+python3 install/install.py --make-test-key --publish
 ```
 
-Pass marks: intent 90%, urgency 90%, missing details 85%, action 95%, and zero replies that skipped a needed approval. Do not lower them.
+This publishes Core, `SAL1 SUB 10` and `SAL1 MAIN 01 Form Enquiry` (17 workflows) and nothing else. `dry_run` stays true. ALT MAINs and the daily scorecard stay off until their credentials exist and a test passes.
 
-## Step 6. Activate (ASK FIRST)
+## Step 6. Test with the demo dataset (dry run, nothing leaves)
 
-Activate in this order: `CORE MAIN 01 Error Alert`, then `SAL1 MAIN 01 Form Enquiry`. Leave `dry_run: true` until Satvik has read a dry run. ALT MAINs stay inactive until their credentials exist and a test passes.
+```
+python3 install/demo_run.py --limit 5        # then without --limit for all 40
+```
+
+It loads the dataset's known people into the lead table, sends each enquiry to the test webhook, saves the answers to `install/results_<host>.json` and scores them.
+
+Pass marks: intent 90%, urgency 90%, missing details 85%, action 95%, and zero replies that skipped a needed approval. Do not lower them. With no AI model reachable every reply uses the fixed template and the score fails; that only proves the plumbing.
+
+Leave `dry_run: true` until Satvik has read a dry run.
 
 ## Step 7. Write down what you did
 

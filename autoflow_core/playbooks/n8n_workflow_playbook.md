@@ -223,6 +223,22 @@ Silence usually means I missed a capture, not that nothing happened.
   `"Cannot update an archived workflow"`. Use `POST /rest/workflows/{id}/unarchive`
   to recover.
 
+- **DON'T** give the alert sub-workflow an error workflow that calls it back. On
+  n8n 2.34.6 an Error Alert workflow that calls an Alert SUB, with that SUB's own
+  `errorWorkflow` pointing at Error Alert, loops for ever once the alert channel
+  breaks (about 19,000 runs in minutes on a test n8n, 2026-12-09). Rule: only a
+  MAIN carries `errorWorkflow`; the error workflow ignores failures of itself and
+  of the alert path. A failing SUB already fails its MAIN, so one failure = one alert.
+- **DON'T** expect to publish with a credential missing. n8n 2.x refuses while any
+  ENABLED node lacks a required credential ("Missing required credential"), and
+  while a sub-workflow it calls is unpublished. Ship optional (ALT) credential
+  nodes disabled, publish SUBs before parents.
+- **DON'T** expect a manual editor run to use drafts all the way down. Only the
+  first sub-workflow runs from its draft; a nested one must be published
+  ("Workflow is not active and cannot be executed").
+- **DON'T** drop a key from `settings` in a PUT and expect it to go away. PUT
+  merges settings. To clear `errorWorkflow` send the string `"DEFAULT"`.
+
 ### 2.5 Smoke-testing
 
 - **DON'T** trust HTTP 200 from a webhook as proof that the workflow ran
@@ -346,6 +362,14 @@ s.post(f"{B}/rest/workflows/{wid}/unarchive", headers=H)
 | 2026-05-19 | Cosine similarity in n8n Code node: fetch all creator embeddings from MongoDB, compute dot product + magnitudes in JS loop, sort descending, slice top-K. Strip `embedding` field from output to avoid large JSON responses. Guard with `Array.isArray(c.embedding) && c.embedding.length === query_embedding.length` to skip un-indexed creators. | TUC 2.2b semantic match implementation |
 | 2026-05-19 | MongoDB `$exists: true` query in n8n: pass as JSON string `'={{ JSON.stringify({ embedding: { $exists: true } }) }}'` — the `mongoDb` node's `query` param takes a stringified filter object. Bare JS object literal fails silently with 0 results. | TUC 2.2b Fetch creators node |
 | 2026-05-19 | Vector search stack decision for self-hosted n8n: use MongoDB as vector store (avoid new infra). Store embedding as flat float array field. Cosine similarity computed in Code node at query time. Viable up to ~10k creators; beyond that, add Qdrant. | Architecture decision for PBO2 creator matching |
+| 2026-12-09 | Error-workflow loop: Error Alert -> Alert SUB -> (SUB's errorWorkflow) -> Error Alert. Only MAINs carry `errorWorkflow`; guard the error workflow against its own alert path | ~19,000 runs in minutes on a scratch n8n 2.34.6 while testing the AutoFlow blueprint |
+| 2026-12-09 | n8n 2.x publish is refused while an enabled node lacks a required credential, or a called sub-workflow is unpublished. Ship ALT credential nodes disabled; publish SUBs first | `POST /workflows/{id}/activate` 400 on a fresh instance |
+| 2026-12-09 | Manual (editor) run: first sub-workflow runs from draft, nested sub-workflows must be published | "Workflow is not active and cannot be executed" at the second level |
+| 2026-12-09 | Public API `PUT /workflows/{id}` merges `settings`; `"DEFAULT"` clears `errorWorkflow`. `PUT` on a published workflow re-publishes it at once | SUBs kept an error workflow the new build no longer set |
+| 2026-12-09 | Public API `POST /workflows` rejects `description` (additional property); create, then `PUT` with description and `parentFolderId` | 400 on a fresh install |
+| 2026-12-09 | Form Trigger typeVersion 2.2+: the path lives in `options.path`. A top-level `path` is ignored and the form lands on `/form/<webhookId>` | `/form/sal1-enquiry` returned 404 while the workflow was published |
+| 2026-12-09 | Folders through the public API (`/projects/{id}/folders`) need the free registered licence: 403 `feat:folders` without it | Fresh self-hosted n8n |
+| 2026-12-09 | Test a blueprint on a throwaway local n8n (npm install, `N8N_LISTEN_ADDRESS=127.0.0.1`) before any real instance: it caught a runaway loop, a dead form URL and three installer bugs with zero risk to the live box | AutoFlow blueprint v1 install rehearsal |
 
 ---
 

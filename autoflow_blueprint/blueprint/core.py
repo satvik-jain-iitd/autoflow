@@ -601,7 +601,7 @@ return $input.all().map((item) => {
 def alert():
     w = core("CORE_SUB_61", 61, "Alert Team",
              "Posts a short alert to the team. MAIN: Telegram. ALT: Slack, email, any webhook. Alerts still go out in "
-             "dry run, marked DRY RUN, so the team sees what would have happened.",
+             "dry run, marked DRY RUN. With no destination set, a dry run skips the alert and says so; a live run stops.",
              credentials=["MAIN Telegram bot", "ALT Slack", "ALT SMTP", "ALT Header Auth 'AutoFlow Alert Webhook'"])
     start(w)
     code(w, "Format alert", r"""
@@ -611,8 +611,18 @@ return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const a = Object.assign({ text: '', urgent: false, kind: 'info' }, ctx.alert || {});
   const cfg = Object.assign({ channel: 'telegram' }, s.alert || {});
   const tag = (s.dry_run ? '[DRY RUN] ' : '') + (a.urgent ? 'URGENT ' : '');
-  ctx._alert = { channel: cfg.channel, skip: !!a.skip || !!s.kill_switch || cfg.channel === 'off',
-    chat_id: a.to_chat_id || cfg.telegram_chat_id || '', slack_channel: cfg.slack_channel || '', email_to: cfg.email_to || '',
+  const chat_id = a.to_chat_id || cfg.telegram_chat_id || '';
+  const dest = { telegram: chat_id, slack: cfg.slack_channel, email: cfg.email_to, webhook: cfg.webhook_url }[cfg.channel] || '';
+  let skip = !!a.skip || !!s.kill_switch || cfg.channel === 'off';
+  let skip_reason = a.skip ? 'not needed' : s.kill_switch ? 'kill switch' : cfg.channel === 'off' ? 'alerts are off' : '';
+  if (!skip && !dest) {
+    // No destination yet (fresh install). In a dry run or test this is fine: skip and say so. A live run, or an approval card, must not go quiet.
+    const safe = a.kind === 'error' || ((!!s.dry_run || ctx.test_mode === true || s.test_mode === true) && a.kind !== 'approval');
+    if (!safe) throw new Error(`Alert has nowhere to go: channel "${cfg.channel}" has no destination. Fill settings.alert in the Config node (for Telegram: telegram_chat_id)` + (a.kind === 'approval' ? ', or settings.approval.telegram_chat_id for approval cards.' : '.'));
+    skip = true; skip_reason = 'alert destination not set in Config (settings.alert)';
+  }
+  ctx._alert = { channel: cfg.channel, skip, skip_reason,
+    chat_id, slack_channel: cfg.slack_channel || '', email_to: cfg.email_to || '',
     email_from: (s.send || {}).from_email || '', webhook_url: cfg.webhook_url || '',
     html: `<b>${esc(tag + (s.system || ''))}</b> ${esc(a.title || '')}\n${esc(a.text)}${a.link ? '\n' + a.link : ''}`,
     plain: `${tag}${s.system || ''} ${a.title || ''}\n${a.text}${a.link ? '\n' + a.link : ''}`, subject: `${tag}${s.system || ''}: ${a.title || a.kind}` };
@@ -629,7 +639,7 @@ return $input.all().map((item) => {
          "={{ JSON.stringify({ text: $json._alert.plain, system: $json.settings.system }) }}", on_error=None)
     code(w, "Return result", r"""
 const starts = $('Format alert').all();
-return starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });
+return starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, reason: ctx._alert.skip_reason || '', at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });
 """)
     w.chain("Start", "Format alert", "Skip this alert?")
     noop(w, "Skip: no alert", notes="Lane node: skipped alerts go straight to the return step.")
@@ -639,7 +649,7 @@ return starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._ale
     for i, n in enumerate(["MAIN: Telegram", "ALT: Slack", "ALT: Email", "ALT: Webhook"]):
         w.link("Which alert channel?", n, i)
         w.link(n, "Return result")
-    w.step("FORMAT ALERT", "Builds the text. Adds DRY RUN and URGENT tags. Skips if the kill switch is on.",
+    w.step("FORMAT ALERT", "Builds the text. Adds DRY RUN and URGENT tags. Skips if the kill switch is on, or in a dry run with no destination set.",
            "ctx.alert, settings.alert", "logic", [["Start", "Format alert", "Skip this alert?", "Which alert channel?"]])
     w.step("SEND TO THE TEAM", "MAIN: Telegram. ALT: Slack, email, webhook.", "settings.alert.channel and its credential",
            "write", [["MAIN: Telegram"], ["ALT: Slack"], ["ALT: Email"], ["ALT: Webhook"], ["Skip: no alert"]], stack=True)
@@ -1041,16 +1051,19 @@ def error_alert(settings):
                   "test": "Open any workflow, add a node that throws, run it once.",
                   "stop": "Set kill_switch = true in Config.", "owner": "Satvik"},
            folder="Blueprint / Core", credentials=["Uses CORE SUB 61 credentials"])
-    w.add("Error Trigger", "n8n-nodes-base.errorTrigger", 1, {}, notes="Set as the error workflow on every AutoFlow workflow (install.py does this).")
+    w.add("Error Trigger", "n8n-nodes-base.errorTrigger", 1, {}, notes="Set as the error workflow on every AutoFlow MAIN (install.py does this). Never on a SUB.")
     config(w, "Config", {"system": "CORE", "kill_switch": False, "dry_run": False, "alert": settings["alert"]})
     code(w, "Describe the failure", r"""
 const j = $input.first().json; const e = j.execution || {}; const wf = j.workflow || {};
+// Never report a failure of the alert path itself. That is how an error loop starts.
+const alertPath = [String($workflow.id), '@@WF:CORE_SUB_61@@'];
+if (alertPath.includes(String(wf.id)) || e.mode === 'error' || /^CORE (MAIN 01 Error Alert|SUB 61 Alert Team)$/.test(wf.name || '')) return [];
 return [{ json: { settings: j.settings, alert: { kind: 'error', urgent: true, title: 'Workflow failed',
   text: `${wf.name || 'Unknown workflow'}\nStep: ${e.lastNodeExecuted || '?'}\nError: ${((e.error || {}).message || '').slice(0, 400)}`, link: e.url || '' } } }];
 """)
     run_sub(w, "Alert the team", "CORE_SUB_61")
     w.chain("Error Trigger", "Config", "Describe the failure", "Alert the team")
-    w.step("CATCH THE FAILURE", "n8n calls this when any linked workflow fails.", "Set as errorWorkflow by install.py",
+    w.step("CATCH THE FAILURE", "n8n calls this when a MAIN fails. Failures of the alert path itself are ignored, so it cannot loop.", "Set as errorWorkflow on every MAIN by install.py",
            "error", [["Error Trigger", "Config"]])
     w.step("TELL THE TEAM", "Names the workflow, the step and the error, with a link to the run.",
            "CORE SUB 61, settings.alert", "error", [["Describe the failure", "Alert the team"]])

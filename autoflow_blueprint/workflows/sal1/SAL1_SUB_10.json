@@ -597,7 +597,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({ result: item.json.result }, { record_id: item.json.record_id, path: item.json.path }) }));\n"
+        "jsCode": "return $input.all().map((item) => { const j = item.json; const al = j.alerted || {};\n  if (j.result) j.result.team_alert = al.skipped ? ('skipped: ' + (al.reason || 'no reason given')) : al.channel ? ('sent: ' + al.channel) : '';\n  return { json: Object.assign({ result: j.result }, { record_id: j.record_id, path: j.path }) }; });\n"
       },
       "id": "f44c4acb-f9fb-84e4-b30a-f2fe8d376125",
       "name": "Return result",
@@ -874,8 +874,7 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+    "callerPolicy": "workflowsFromSameOwner"
   },
   "pinData": {},
   "meta": {

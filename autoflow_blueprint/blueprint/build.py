@@ -38,6 +38,9 @@ def folder_for(system):
     return {"CORE": "core"}.get(system, system.lower().replace("-", ""))
 
 
+ALT_NEEDS_CREDENTIAL = {"telegram", "slack", "emailSend", "googleSheets", "googleCalendar"}
+
+
 def main():
     wfs = core.build_core(BASE_SETTINGS) + sal1.build_sal1(BASE_SETTINGS)
     if systems:
@@ -45,6 +48,12 @@ def main():
     registry, fails = [], []
     for w in wfs:
         data = w.placed()
+        # n8n 2.x refuses to publish a workflow while an enabled node lacks its credential.
+        # So every ALT node that needs one arrives switched off. To use it: add the credential, then enable the node.
+        for n in data["nodes"]:
+            if n["name"].startswith("ALT:") and n["type"].split(".")[-1] in ALT_NEEDS_CREDENTIAL:
+                n["disabled"] = True
+                n["notes"] = ("Switched off until you use it. Add the credential, then enable this node. " + (n.get("notes") or "")).strip()
         sub = folder_for(w.system)
         role = "alt" if "ALT intake" in (w.folder or "") else "main"
         d = os.path.join(ROOT, "workflows", sub, role if w.kind == "MAIN" and w.system != "CORE" else "")

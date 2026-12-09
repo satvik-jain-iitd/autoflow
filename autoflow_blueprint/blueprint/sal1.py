@@ -190,7 +190,9 @@ return $input.all().map((item) => {
     run_sub(w, "Alert team", "CORE_SUB_61")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return result", r"""
-return $input.all().map((item) => ({ json: Object.assign({ result: item.json.result }, { record_id: item.json.record_id, path: item.json.path }) }));
+return $input.all().map((item) => { const j = item.json; const al = j.alerted || {};
+  if (j.result) j.result.team_alert = al.skipped ? ('skipped: ' + (al.reason || 'no reason given')) : al.channel ? ('sent: ' + al.channel) : '';
+  return { json: Object.assign({ result: j.result }, { record_id: j.record_id, path: j.path }) }; });
 """)
     w.chain("Start", "Prepare context", "Normalize message", "Match and save lead", "Classify message", "Choose path", "Which path?")
     w.link("Which path?", "Log only", 0)

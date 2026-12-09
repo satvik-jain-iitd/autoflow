@@ -27,7 +27,7 @@
         60
       ],
       "parameters": {
-        "content": "## CATCH THE FAILURE\n**What:** n8n calls this when any linked workflow fails.\n**Needs:** Set as errorWorkflow by install.py",
+        "content": "## CATCH THE FAILURE\n**What:** n8n calls this when a MAIN fails. Failures of the alert path itself are ignored, so it cannot loop.\n**Needs:** Set as errorWorkflow on every MAIN by install.py",
         "width": 440,
         "height": 360,
         "color": 2
@@ -57,9 +57,9 @@
       "typeVersion": 1,
       "position": [
         700,
-        208
+        229
       ],
-      "notes": "Set as the error workflow on every AutoFlow workflow (install.py does this).",
+      "notes": "Set as the error workflow on every AutoFlow MAIN (install.py does this). Never on a SUB.",
       "notesInFlow": false
     },
     {
@@ -76,7 +76,7 @@
       "typeVersion": 3.4,
       "position": [
         880,
-        208
+        229
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -85,7 +85,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const j = $input.first().json; const e = j.execution || {}; const wf = j.workflow || {};\nreturn [{ json: { settings: j.settings, alert: { kind: 'error', urgent: true, title: 'Workflow failed',\n  text: `${wf.name || 'Unknown workflow'}\\nStep: ${e.lastNodeExecuted || '?'}\\nError: ${((e.error || {}).message || '').slice(0, 400)}`, link: e.url || '' } } }];\n"
+        "jsCode": "const j = $input.first().json; const e = j.execution || {}; const wf = j.workflow || {};\n// Never report a failure of the alert path itself. That is how an error loop starts.\nconst alertPath = [String($workflow.id), '@@WF:CORE_SUB_61@@'];\nif (alertPath.includes(String(wf.id)) || e.mode === 'error' || /^CORE (MAIN 01 Error Alert|SUB 61 Alert Team)$/.test(wf.name || '')) return [];\nreturn [{ json: { settings: j.settings, alert: { kind: 'error', urgent: true, title: 'Workflow failed',\n  text: `${wf.name || 'Unknown workflow'}\\nStep: ${e.lastNodeExecuted || '?'}\\nError: ${((e.error || {}).message || '').slice(0, 400)}`, link: e.url || '' } } }];\n"
       },
       "id": "7abff8be-f183-857b-fcd6-619079a3aa49",
       "name": "Describe the failure",

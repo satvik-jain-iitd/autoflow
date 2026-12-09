@@ -97,7 +97,10 @@ class WF:
         settings = {"executionOrder": "v1", "saveManualExecutions": True,
                     "saveDataErrorExecution": "all",
                     "callerPolicy": "workflowsFromSameOwner"}
-        if self.key != "CORE_MAIN_01":
+        # Only a MAIN reports failures. A SUB that fails makes its MAIN fail, so one failure gives one alert.
+        # CORE SUB 61 (the alert itself) must never have an error workflow: Error Alert calls it, and a broken
+        # alert channel would then call Error Alert again, for ever. Seen on a test n8n, 9 Dec 2026.
+        if self.kind == "MAIN" and self.key != "CORE_MAIN_01":
             settings["errorWorkflow"] = "@@WF:CORE_MAIN_01@@"
         return {"name": self.name, "nodes": self.nodes,
                 "connections": self.connections, "settings": settings,
@@ -224,9 +227,11 @@ def webhook(wf, name, path, method="POST", respond="lastNode", auth=True):
 
 def form_trigger(wf, name, path, title, description, fields):
     return wf.add(name, "n8n-nodes-base.formTrigger", V["form"],
-                  {"path": path, "formTitle": title, "formDescription": description,
+                  # From version 2.2 the form path lives under options. Left at the top level n8n ignores it
+                  # and the public form ends up at /form/<a long id> (seen on a test n8n, 9 Dec 2026).
+                  {"formTitle": title, "formDescription": description,
                    "formFields": {"values": fields}, "responseMode": "onReceived",
-                   "options": {"appendAttribution": False}},
+                   "options": {"appendAttribution": False, "path": path}},
                   notes=f"Public form. Path: {path}",
                   webhookId=uid(wf.key, name, "form"))
 

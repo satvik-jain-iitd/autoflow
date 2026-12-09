@@ -1,0 +1,83 @@
+{
+  "name": "CORE SUB 60 Checklist Status",
+  "nodes": [
+    {
+      "id": "396b01ec-482a-1f9a-60e0-0e03abf9d678",
+      "name": "Note 1: COMPARE WITH CHECKLIST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## COMPARE WITH CHECKLIST\n**What:** Marks each item received or missing. Lists files that match nothing.\n**Needs:** ctx.checklist_request",
+        "width": 440,
+        "height": 360,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "0bfe13b4-9e30-194e-a8bb-16cb3a8e201d",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        229
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.checklist_request = { items: [{ key, label, keywords: [] }], received: [{ name, item_key }] }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const r = ctx.checklist_request || { items: [], received: [] };\n  const got = new Set();\n  const matched = (r.received || []).map(f => {\n    let key = f.item_key || '';\n    if (!key) { const n = String(f.name || '').toLowerCase(); const hit = (r.items || []).find(x => (x.keywords || [x.label]).some(k => n.includes(String(k).toLowerCase()))); key = hit ? hit.key : ''; }\n    if (key) got.add(key); return Object.assign({}, f, { item_key: key });\n  });\n  const items = (r.items || []).map(x => ({ key: x.key, label: x.label, status: got.has(x.key) ? 'received' : 'missing' }));\n  ctx.checklist = { items, missing: items.filter(x => x.status === 'missing').map(x => x.label), received: matched,\n    unmatched: matched.filter(f => !f.item_key).map(f => f.name), complete: items.length > 0 && items.every(x => x.status === 'received') };\n  return { json: ctx };\n});\n"
+      },
+      "id": "d1d1e044-76a6-a47a-0d5f-e5c5b8dab267",
+      "name": "Compare with checklist",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        229
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Compare with checklist",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_60",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Compares what has arrived with what is needed and says what is still missing. Matches files to items by keywords in the file name or label. No outside tools.",
+      "credentials": [],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

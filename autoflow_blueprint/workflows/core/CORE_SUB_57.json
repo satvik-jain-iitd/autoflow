@@ -1,0 +1,83 @@
+{
+  "name": "CORE SUB 57 Due Check",
+  "nodes": [
+    {
+      "id": "1a975395-f10d-19e3-0a56-b114eaf57a73",
+      "name": "Note 1: FIND DUE ITEMS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## FIND DUE ITEMS\n**What:** Due now, stop (they replied or a stop rule), escalate (all attempts used), or wait.\n**Needs:** ctx.due_request",
+        "width": 440,
+        "height": 360,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "c65c2707-9f1d-a33b-27bb-b1deb866a47d",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        229
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.due_request = { items, schedule_hours: [24, 72, 168], last_field, attempts_field, stop_if: [{field, op, value}], now }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const r = Object.assign({ schedule_hours: [24, 72, 168], last_field: 'last_outbound_at', attempts_field: 'follow_up_attempts',\n    inbound_field: 'last_inbound_at', items: [] }, ctx.due_request || {});\n  const now = r.now ? new Date(r.now) : new Date();\n  const due = [], escalate = [], stopped = [], waiting = [];\n  for (const row of r.items) {\n    const attempts = Number(row[r.attempts_field] || 0);\n    const last = row[r.last_field] ? new Date(row[r.last_field]) : null;\n    const inbound = row[r.inbound_field] ? new Date(row[r.inbound_field]) : null;\n    if (last && inbound && inbound > last) { stopped.push(Object.assign({}, row, { _why: 'they replied' })); continue; }\n    if ((r.stop_if || []).some(c => (c.op === 'eq' ? String(row[c.field]) === String(c.value) : String(row[c.field]) !== String(c.value)))) { stopped.push(Object.assign({}, row, { _why: 'stop rule' })); continue; }\n    if (attempts >= r.schedule_hours.length) { escalate.push(Object.assign({}, row, { _why: 'all attempts used' })); continue; }\n    const wait = r.schedule_hours[attempts];\n    const base = last || (row.created_at ? new Date(row.created_at) : now);\n    const dueAt = new Date(base.getTime() + wait * 3600e3);\n    if (dueAt <= now) due.push(Object.assign({}, row, { _attempt: attempts + 1, _final: attempts + 1 === r.schedule_hours.length }));\n    else waiting.push(Object.assign({}, row, { _due_at: dueAt.toISOString() }));\n  }\n  ctx.due = { due, escalate, stopped, waiting, checked_at: now.toISOString() };\n  return { json: ctx };\n});\n"
+      },
+      "id": "595b1ede-dea8-eaa3-dfcf-a1bf437a3475",
+      "name": "Find due items",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        229
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Find due items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_57",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Given a list of records and a schedule, says which are due now, which should stop and which should be escalated. Used for follow-ups, reminders, document chasing and deadlines. No outside tools.",
+      "credentials": [],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

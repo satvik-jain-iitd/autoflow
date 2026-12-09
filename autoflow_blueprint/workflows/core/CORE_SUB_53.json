@@ -1,0 +1,307 @@
+{
+  "name": "CORE SUB 53 Classify Message",
+  "nodes": [
+    {
+      "id": "2382593e-ef21-eb29-15ac-a8412578ba88",
+      "name": "Note 1: RULE CHECKS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## RULE CHECKS\n**What:** Spam, auto-reply, known customer and follow-up are decided by fixed rules.\n**Needs:** ctx.message, ctx.person, settings.classify",
+        "width": 620,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "71f7be3e-2271-25d2-a927-94d2bf55a9fe",
+      "name": "Note 2: ASK THE MODEL",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## ASK THE MODEL\n**What:** Builds a prompt from the services list and asks the model for labels.\n**Needs:** settings.services, settings.field_labels, CORE SUB 50",
+        "width": 620,
+        "height": 540,
+        "color": 6
+      }
+    },
+    {
+      "id": "7777a16f-bc1c-1c68-6341-b9fd2b3ecc6b",
+      "name": "Note 3: CHECK AND RETURN",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK AND RETURN\n**What:** Keeps only allowed labels. Falls back to 'unknown' if the model failed.\n**Needs:** Nothing",
+        "width": 440,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "5c435acb-7a00-3bd8-61c4-2aa69759985e",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Clear cases never reach the model. settings.classify can add patterns.\nconst SPAM = [/crypto|bitcoin|forex|casino|lottery|passive income/i, /page one of google|seo (audit|services)|rank(ing)? (higher|on google)/i,\n  /pre-?approved .*loan|loan (is )?approved/i, /click here to claim/i, /attached invoice and confirm payment/i];\nconst NOT_SALES = [/\\b(resume|cv|job|opening|vacanc)/i, /sponsor(ship)?/i, /(website|app) development (services|at low)/i];\nreturn $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message || {}; const p = ctx.person || {}; const cfg = (ctx.settings || {}).classify || {};\n  const extra = (cfg.extra_spam_patterns || []).map(s => new RegExp(s, 'i'));\n  const t = `${m.subject || ''} ${m.text || ''}`;\n  let c = null;\n  if (m.is_auto_reply) c = { intent: 'auto_reply', reason: 'auto-reply headers' };\n  else if (!m.text) c = { intent: 'empty', reason: 'empty message' };\n  else if (SPAM.concat(extra).some(r => r.test(t))) c = { intent: 'spam', reason: 'spam pattern' };\n  else if (NOT_SALES.some(r => r.test(t)) && !p.is_customer) c = { intent: 'other', reason: 'not a sales message' };\n  else if (p.is_customer) c = { intent: 'existing_customer', reason: 'sender is a customer' };\n  else if (p.is_follow_up) c = { intent: 'follow_up', urgency: 'high', service: p.service_interest || '', reason: 'same person wrote again' };\n  ctx.classification = c ? Object.assign({ urgency: 'normal', service: '', missing_fields: [], language: 'en', confidence: 1, source: 'rules', decided: true }, c)\n                         : { decided: false };\n  return { json: ctx };\n});\n"
+      },
+      "id": "1cc40b6f-e960-b463-6321-8b3a06d221b1",
+      "name": "Rule checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c651e99f-5757-c24a-5c7b-60a44f785009",
+              "leftValue": "={{ $json.classification.decided }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "39bc8a33-1ed5-987e-1d60-dcc154252188",
+      "name": "Decided by rules?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message;\n  const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];\n  const services = (s.services || []).map(x => `- ${x.name}: needs ${(x.required_fields || []).join(', ') || 'nothing'}`).join('\\n');\n  const labels = s.field_labels || {};\n  ctx.llm_request = { json: true, max_tokens: 400, temperature: 0,\n    system: `You sort incoming messages for ${(s.business || {}).name || 'a small business'} (${(s.business || {}).industry || 'business'}).`,\n    user: `Services and the details each one needs:\\n${services}\\nDetail keys and meaning: ${JSON.stringify(labels)}\\n\\n` +\n      `Message (channel ${m.channel}${m.service_selected ? ', service picked on form: ' + m.service_selected : ''}):\\n'''${m.subject ? m.subject + '\\n' : ''}${m.text}'''\\n\\n` +\n      `Return JSON with keys: intent (one of ${intents.join(', ')}), urgency (normal or high; high only if they ask to be seen or helped today or within days, or are in pain), ` +\n      `service (exact service name from the list, or \"\" if not clear), missing_fields (detail keys the chosen service needs that the message does not give; ` +\n      `if the service is not clear use [\"service\"]), language (two letters), confidence (0 to 1), reason (under 15 words). ` +\n      `pricing_question = asks price, fee, cost, rates or discount. advice_question = asks for medical, legal, tax or safety advice.` };\n  return { json: ctx };\n});\n"
+      },
+      "id": "7e141ea8-2dcf-5e74-27a7-021ce7597190",
+      "name": "Build prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_50@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 50 LLM Call"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "efb9d0e8-8978-2b08-8637-63c40458db7b",
+      "name": "Ask the model",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        208
+      ],
+      "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Never trust the model blindly: labels must be from the allowed lists.\nconst URGENT = /\\b(today|right away|urgent(ly)?|asap|emergency|severe|within (two|three|five|\\d+) days|expires in)\\b/i;\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const d = (ctx.llm || {}).data || {};\n  const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];\n  const svcs = s.services || [];\n  if (!ctx.llm || !ctx.llm.ok) {\n    ctx.classification = { intent: 'unknown', urgency: URGENT.test(ctx.message.text) ? 'high' : 'normal', service: '', missing_fields: [],\n      language: 'en', confidence: 0, source: 'fallback', reason: 'model failed: ' + ((ctx.llm || {}).error || 'no answer'), decided: true };\n    return { json: ctx };\n  }\n  let intent = intents.includes(d.intent) ? d.intent : 'new_enquiry';\n  let service = (svcs.find(x => x.name.toLowerCase() === String(d.service || '').toLowerCase()) || {}).name || '';\n  if (!service && ctx.message.service_selected) service = (svcs.find(x => x.name.toLowerCase() === ctx.message.service_selected.toLowerCase()) || {}).name || '';\n  const need = service ? ((svcs.find(x => x.name === service) || {}).required_fields || []) : [];\n  let missing = Array.isArray(d.missing_fields) ? d.missing_fields.filter(f => need.includes(f)) : [];\n  if (!service && ['new_enquiry', 'pricing_question', 'advice_question'].includes(intent)) missing = ['service'];\n  let urgency = d.urgency === 'high' || URGENT.test(ctx.message.text) ? 'high' : 'normal';\n  if (urgency === 'high' && !service) missing = [];\n  ctx.classification = { intent, urgency, service, missing_fields: missing, language: d.language || 'en',\n    confidence: Number(d.confidence ?? 0.5), source: 'model', reason: String(d.reason || '').slice(0, 120), decided: true,\n    model_used: ctx.llm.model_used };\n  return { json: ctx };\n});\n"
+      },
+      "id": "00481b91-8868-77d4-2a1f-8fd417bf41ba",
+      "name": "Check answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx.llm_request; return { json: ctx }; });\n"
+      },
+      "id": "01187eb6-cba1-0733-d41e-c43aa45533e4",
+      "name": "Return result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1960,
+        413
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "2b041884-ad83-dcb1-b191-791df4d8f461",
+      "name": "Skip: already decided",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        392
+      ],
+      "notes": "Lane node: carries rule-decided messages past the model.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Rule checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rule checks": {
+      "main": [
+        [
+          {
+            "node": "Decided by rules?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decided by rules?": {
+      "main": [
+        [
+          {
+            "node": "Skip: already decided",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: already decided": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build prompt": {
+      "main": [
+        [
+          {
+            "node": "Ask the model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the model": {
+      "main": [
+        [
+          {
+            "node": "Check answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check answer": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_53",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Gives a message its labels: intent, urgency, service, missing details. Fixed rules decide the clear cases (spam, auto-reply, known customer, follow-up). The AI model decides the rest. Bad AI answers fall back safely.",
+      "credentials": [],
+      "tables": [],
+      "calls": [
+        "CORE_SUB_50"
+      ]
+    }
+  }
+}

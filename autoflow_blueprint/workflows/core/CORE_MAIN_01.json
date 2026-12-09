@@ -1,0 +1,181 @@
+{
+  "name": "CORE MAIN 01 Error Alert",
+  "nodes": [
+    {
+      "id": "ea464550-fe3b-1f55-ee8a-9378e24d19ba",
+      "name": "Note 1: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n**Does:** Catches failures from every AutoFlow workflow and alerts the team.\n**Target:** Same n8n as the systems (Render, laptop or Oracle).\n**Config:** Config node: settings.alert (channel, chat id).\n**Test:** Open any workflow, add a node that throws, run it once.\n**Stop:** Set kill_switch = true in Config.\n**Owner:** Satvik",
+        "width": 360,
+        "height": 360,
+        "color": 5
+      }
+    },
+    {
+      "id": "dfa4665e-dfbe-97c4-df6a-2a8cb5a8f754",
+      "name": "Note 2: CATCH THE FAILURE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        60
+      ],
+      "parameters": {
+        "content": "## CATCH THE FAILURE\n**What:** n8n calls this when any linked workflow fails.\n**Needs:** Set as errorWorkflow by install.py",
+        "width": 440,
+        "height": 360,
+        "color": 2
+      }
+    },
+    {
+      "id": "266905a8-a210-ea58-5df2-c2f2f0e4aaef",
+      "name": "Note 3: TELL THE TEAM",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        60
+      ],
+      "parameters": {
+        "content": "## TELL THE TEAM\n**What:** Names the workflow, the step and the error, with a link to the run.\n**Needs:** CORE SUB 61, settings.alert",
+        "width": 440,
+        "height": 360,
+        "color": 2
+      }
+    },
+    {
+      "parameters": {},
+      "id": "152b295c-3834-dffa-f141-f5df94fbddfe",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        700,
+        208
+      ],
+      "notes": "Set as the error workflow on every AutoFlow workflow (install.py does this).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"CORE\",\n    \"kill_switch\": false,\n    \"dry_run\": false,\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    }\n  }\n}",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "edf169b1-079d-7e04-62ad-947bf08d313c",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        208
+      ],
+      "notes": "All settings for this workflow. Change values here, nowhere else.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json; const e = j.execution || {}; const wf = j.workflow || {};\nreturn [{ json: { settings: j.settings, alert: { kind: 'error', urgent: true, title: 'Workflow failed',\n  text: `${wf.name || 'Unknown workflow'}\\nStep: ${e.lastNodeExecuted || '?'}\\nError: ${((e.error || {}).message || '').slice(0, 400)}`, link: e.url || '' } } }];\n"
+      },
+      "id": "7abff8be-f183-857b-fcd6-619079a3aa49",
+      "name": "Describe the failure",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6d547245-d3a9-78b1-e727-95e487794148",
+      "name": "Alert the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1520,
+        229
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Describe the failure",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Describe the failure": {
+      "main": [
+        [
+          {
+            "node": "Alert the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_MAIN_01",
+      "kind": "MAIN",
+      "system": "CORE",
+      "description": "Runs when any AutoFlow workflow fails. Tells the team which workflow and which step failed, with a link to the run.",
+      "credentials": [
+        "Uses CORE SUB 61 credentials"
+      ],
+      "tables": [],
+      "calls": [
+        "CORE_SUB_61"
+      ]
+    }
+  }
+}

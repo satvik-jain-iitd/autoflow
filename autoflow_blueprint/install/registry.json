@@ -1,0 +1,420 @@
+{
+  "workflows": [
+    {
+      "key": "CORE_SUB_50",
+      "name": "CORE SUB 50 LLM Call",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends one prompt to the AI model named in settings.ai and returns the answer as text and, if asked, as JSON. MAIN: OpenAI-compatible without a key (Ollama on the laptop). ALT: OpenAI-compatible with a key (OpenRouter, OpenAI, Groq) and Anthropic.",
+      "file": "workflows/core/CORE_SUB_50.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "httpHeaderAuth: 'AutoFlow AI Key' (Authorization: Bearer <key>) for ALT keyed",
+        "httpHeaderAuth: 'AutoFlow Anthropic Key' (x-api-key: <key>) for ALT Anthropic"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 1
+    },
+    {
+      "key": "CORE_SUB_51",
+      "name": "CORE SUB 51 Normalize Message",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Turns a message from any channel into one common shape, ctx.message. MAIN: web form. ALT: email, WhatsApp, Telegram, any other webhook. A new channel = one new reader here.",
+      "file": "workflows/core/CORE_SUB_51.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 2
+    },
+    {
+      "key": "CORE_SUB_56",
+      "name": "CORE SUB 56 Send Message",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends ctx.outbound on its channel. Checks the kill switch, dry run, test mode and blocked domains itself, so no caller can skip them. MAIN: email (SMTP). ALT: WhatsApp Cloud API, SMS API, Telegram, webhook.",
+      "file": "workflows/core/CORE_SUB_56.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "MAIN SMTP",
+        "ALT Header Auth 'AutoFlow WhatsApp Token' (Authorization: Bearer)",
+        "ALT Header Auth 'AutoFlow SMS Key'",
+        "ALT Telegram bot",
+        "ALT Header Auth 'AutoFlow Send Webhook'"
+      ],
+      "tables": [],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 3
+    },
+    {
+      "key": "CORE_SUB_57",
+      "name": "CORE SUB 57 Due Check",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Given a list of records and a schedule, says which are due now, which should stop and which should be escalated. Used for follow-ups, reminders, document chasing and deadlines. No outside tools.",
+      "file": "workflows/core/CORE_SUB_57.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [],
+      "tables": [],
+      "nodes": 2,
+      "layout_check": "PASS",
+      "install_order": 4
+    },
+    {
+      "key": "CORE_SUB_60",
+      "name": "CORE SUB 60 Checklist Status",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Compares what has arrived with what is needed and says what is still missing. Matches files to items by keywords in the file name or label. No outside tools.",
+      "file": "workflows/core/CORE_SUB_60.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [],
+      "tables": [],
+      "nodes": 2,
+      "layout_check": "PASS",
+      "install_order": 5
+    },
+    {
+      "key": "CORE_SUB_61",
+      "name": "CORE SUB 61 Alert Team",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Posts a short alert to the team. MAIN: Telegram. ALT: Slack, email, any webhook. Alerts still go out in dry run, marked DRY RUN, so the team sees what would have happened.",
+      "file": "workflows/core/CORE_SUB_61.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "MAIN Telegram bot",
+        "ALT Slack",
+        "ALT SMTP",
+        "ALT Header Auth 'AutoFlow Alert Webhook'"
+      ],
+      "tables": [],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "install_order": 6
+    },
+    {
+      "key": "CORE_SUB_63",
+      "name": "CORE SUB 63 Record Store",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds, adds, updates or lists rows in a named table. MAIN: n8n Data Tables. ALT: Supabase, Google Sheets, or any HTTP API (a CRM bridge). Every table has a record_key column. Callers never talk to a store directly.",
+      "file": "workflows/core/CORE_SUB_63.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "ALT Supabase: Header Auth 'AutoFlow Supabase Key' (apikey: <service key>)",
+        "ALT Google Sheets: Google Sheets OAuth2",
+        "ALT HTTP API: Header Auth 'AutoFlow Store API Key'"
+      ],
+      "tables": [],
+      "nodes": 25,
+      "layout_check": "PASS",
+      "install_order": 7
+    },
+    {
+      "key": "CORE_MAIN_01",
+      "name": "CORE MAIN 01 Error Alert",
+      "kind": "MAIN",
+      "system": "CORE",
+      "demo_role": "main",
+      "description": "Runs when any AutoFlow workflow fails. Tells the team which workflow and which step failed, with a link to the run.",
+      "file": "workflows/core/CORE_MAIN_01.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_61"
+      ],
+      "credentials": [
+        "Uses CORE SUB 61 credentials"
+      ],
+      "tables": [],
+      "nodes": 4,
+      "layout_check": "PASS",
+      "install_order": 8
+    },
+    {
+      "key": "SAL1_MAIN_03",
+      "name": "SAL1 MAIN 03 Daily Scorecard",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "main",
+      "description": "Once a day: counts enquiries, replies, approvals waiting, fallbacks and the average time to first reply, and posts the numbers to the team.",
+      "file": "workflows/sal1/main/SAL1_MAIN_03.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / MAIN intake",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 9
+    },
+    {
+      "key": "CORE_SUB_52",
+      "name": "CORE SUB 52 Match and Save Record",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds the person by email, then phone, then handle. Updates them or adds them. Saves the message against them. Tells the caller if this is a new lead, a follow-up or an existing customer.",
+      "file": "workflows/core/CORE_SUB_52.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "leads (any pillar)",
+        "messages table named in match_request"
+      ],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 10
+    },
+    {
+      "key": "CORE_SUB_53",
+      "name": "CORE SUB 53 Classify Message",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Gives a message its labels: intent, urgency, service, missing details. Fixed rules decide the clear cases (spam, auto-reply, known customer, follow-up). The AI model decides the rest. Bad AI answers fall back safely.",
+      "file": "workflows/core/CORE_SUB_53.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_50"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 11
+    },
+    {
+      "key": "CORE_SUB_54",
+      "name": "CORE SUB 54 Draft Message",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Writes a message (reply, follow-up, reminder) in the business's voice. Checks its own draft for prices, advice and promises. Uses a fixed template when the model fails, so a reply always exists.",
+      "file": "workflows/core/CORE_SUB_54.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_50"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 4,
+      "layout_check": "PASS",
+      "install_order": 12
+    },
+    {
+      "key": "CORE_SUB_55",
+      "name": "CORE SUB 55 Approve",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Asks a named person to approve, edit or reject a draft. The link opens a small n8n form, so it works from any chat app. Sends one reminder if nobody answers. Test mode approves automatically for replays.",
+      "file": "workflows/core/CORE_SUB_55.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_61"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 15,
+      "layout_check": "PASS",
+      "install_order": 13
+    },
+    {
+      "key": "CORE_SUB_58",
+      "name": "CORE SUB 58 Slots and Booking",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds free slots or books one. MAIN: bookings kept in the system's own table (no calendar login needed for a demo). ALT: Google Calendar.",
+      "file": "workflows/core/CORE_SUB_58.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [
+        "ALT Google Calendar OAuth2"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 14
+    },
+    {
+      "key": "CORE_SUB_59",
+      "name": "CORE SUB 59 Read Document",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads a PDF or text and returns the fields asked for, with a check of required fields and totals. Uses CORE SUB 50, so it works with a local or an API model.",
+      "file": "workflows/core/CORE_SUB_59.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_50"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 6,
+      "layout_check": "PASS",
+      "install_order": 15
+    },
+    {
+      "key": "CORE_SUB_62",
+      "name": "CORE SUB 62 Write Run Log",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Writes one row per run to run_log, and one row to decision_log when a classifier decided something. This is what the daily scorecard and model reviews read.",
+      "file": "workflows/core/CORE_SUB_62.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "run_log",
+        "decision_log"
+      ],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 16
+    },
+    {
+      "key": "SAL1_SUB_10",
+      "name": "SAL1 SUB 10 Process Enquiry",
+      "kind": "SUB",
+      "system": "SAL-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Runs the enquiry through every step: read, record, classify, choose a path, draft, approve, send, alert, log. Returns ctx.result for scoring.",
+      "file": "workflows/sal1/SAL1_SUB_10.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk",
+      "calls": [
+        "CORE_SUB_51",
+        "CORE_SUB_52",
+        "CORE_SUB_53",
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_leads",
+        "sal1_enquiries",
+        "core_run_log",
+        "core_decision_log"
+      ],
+      "nodes": 22,
+      "layout_check": "PASS",
+      "install_order": 17
+    },
+    {
+      "key": "SAL1_MAIN_01",
+      "name": "SAL1 MAIN 01 Form Enquiry",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "main",
+      "description": "MAIN intake for the demo. A web form enquiry gets a reply, a lead record and a team alert.",
+      "file": "workflows/sal1/main/SAL1_MAIN_01.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / MAIN intake",
+      "calls": [
+        "SAL1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 18
+    },
+    {
+      "key": "SAL1_MAIN_02",
+      "name": "SAL1 MAIN 02 Email Enquiry",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "alt",
+      "description": "ALT intake. New emails in the enquiry inbox go through the same steps. Auto-replies are logged, not answered.",
+      "file": "workflows/sal1/alt/SAL1_MAIN_02.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / ALT intake",
+      "calls": [
+        "SAL1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook",
+        "IMAP 'AutoFlow Enquiry Inbox'"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 19
+    },
+    {
+      "key": "SAL1_MAIN_04",
+      "name": "SAL1 MAIN 04 WhatsApp Enquiry",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "alt",
+      "description": "ALT intake. WhatsApp messages from the Cloud API go through the same steps; replies go back on WhatsApp.",
+      "file": "workflows/sal1/alt/SAL1_MAIN_04.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / ALT intake",
+      "calls": [
+        "SAL1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 20
+    },
+    {
+      "key": "SAL1_MAIN_05",
+      "name": "SAL1 MAIN 05 Webhook Enquiry",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "alt",
+      "description": "ALT intake. Any system that can POST JSON (website, CRM, ad lead forms) feeds the same steps.",
+      "file": "workflows/sal1/alt/SAL1_MAIN_05.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / ALT intake",
+      "calls": [
+        "SAL1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook",
+        "Header Auth 'AutoFlow Intake Key'"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 21
+    }
+  ]
+}

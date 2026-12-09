@@ -1,0 +1,424 @@
+{
+  "name": "CORE SUB 58 Slots and Booking",
+  "nodes": [
+    {
+      "id": "b8aed409-3f6c-8596-bd19-2e75c04ecb78",
+      "name": "Note 1: READ REQUEST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ REQUEST\n**What:** find_slots or book. Picks the calendar from settings.calendar.type.\n**Needs:** ctx.booking_request, settings.calendar, settings.business.hours",
+        "width": 620,
+        "height": 700,
+        "color": 1
+      }
+    },
+    {
+      "id": "0fa14152-f14e-f7df-afb4-845acfffdd14",
+      "name": "Note 2: CALENDAR",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## CALENDAR\n**What:** MAIN: the bookings table. ALT: Google Calendar.\n**Needs:** ALT: Google Calendar credential",
+        "width": 700,
+        "height": 700,
+        "color": 3
+      }
+    },
+    {
+      "id": "b71f0bd9-3b43-a7df-64dd-30b3af9ccc44",
+      "name": "Note 3: SLOTS OR BOOKING",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        60
+      ],
+      "parameters": {
+        "content": "## SLOTS OR BOOKING\n**What:** Free slots inside working hours, or the booking made.\n**Needs:** Nothing",
+        "width": 260,
+        "height": 700,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "267c3b64-0c15-b28b-634c-747c1e3e58d8",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.booking_request = { action: find_slots|book, duration_min, days_ahead, slot: {start, end}, title, attendee }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const r = Object.assign({ action: 'find_slots', duration_min: 30, days_ahead: 7 }, ctx.booking_request || {});\n  const cal = Object.assign({ type: 'table', calendar_id: '' }, s.calendar || {});\n  const from = new Date(); const to = new Date(Date.now() + r.days_ahead * 864e5);\n  ctx._cal = { type: cal.type, action: r.action, calendar_id: cal.calendar_id, from: from.toISOString(), to: to.toISOString(),\n    start: (r.slot || {}).start || '', end: (r.slot || {}).end || '', title: r.title || 'Meeting', description: r.description || '', attendee: r.attendee || '' };\n  ctx.booking_request = r;\n  if (cal.type === 'table') ctx.store_request = r.action === 'book'\n    ? { action: 'insert', table: 'bookings', data: { record_key: 'B-' + Date.now().toString(36), person_key: (ctx.person || {}).record_key || '', start: ctx._cal.start, end: ctx._cal.end, title: ctx._cal.title, status: 'booked' } }\n    : { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }] };\n  return { json: ctx };\n});\n"
+      },
+      "id": "6e7ae168-2550-e783-f81e-516699458948",
+      "name": "Read request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "9a67b4b1-0f29-265a-1381-1c673d35a56b",
+                    "leftValue": "={{ $json._cal.type }}",
+                    "rightValue": "table",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "table"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b211d8bd-f2fe-e170-5e88-f989ada42f77",
+                    "leftValue": "={{ $json._cal.type }}",
+                    "rightValue": "google",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "google"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3e34468f-d563-6676-fbbf-192e8b1bd1a1",
+      "name": "Which calendar?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "586d263f-b376-7ad7-157d-76738645fa5b",
+      "name": "MAIN: Read or write bookings table",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "696dd389-6841-f5ca-9184-ae31c77b65d6",
+                    "leftValue": "={{ $json._cal.action }}",
+                    "rightValue": "find_slots",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "find_slots"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "709d26a7-c6a5-797b-27d8-7451a5abe6e8",
+                    "leftValue": "={{ $json._cal.action }}",
+                    "rightValue": "book",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "book"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0c16305f-7f95-75ae-b3b5-b35f8f93a104",
+      "name": "ALT: Google action?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $json._cal.calendar_id }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $json._cal.from }}",
+        "timeMax": "={{ $json._cal.to }}",
+        "options": {
+          "singleEvents": true
+        }
+      },
+      "id": "cceda608-13bb-0dc3-75c5-27eda639fc27",
+      "name": "ALT: Google busy times",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1400,
+        392
+      ],
+      "notes": "Credential: Google Calendar.",
+      "notesInFlow": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "={{ $json._cal.calendar_id }}",
+          "mode": "id"
+        },
+        "start": "={{ $json._cal.start }}",
+        "end": "={{ $json._cal.end }}",
+        "additionalFields": {
+          "summary": "={{ $json._cal.title }}",
+          "description": "={{ $json._cal.description }}",
+          "attendees": [
+            "={{ $json._cal.attendee }}"
+          ]
+        }
+      },
+      "id": "2a98e359-28f4-85d7-6413-b7635dfc4309",
+      "name": "ALT: Google book",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1400,
+        576
+      ],
+      "notes": "Credential: Google Calendar.",
+      "notesInFlow": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Works out free slots inside working hours from busy times (table rows or calendar events).\nconst ctx0 = $('Read request').first().json; const s = ctx0.settings || {}; const h = (s.business || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] };\nconst r = ctx0.booking_request; const ctx = Object.assign({}, ctx0);\nif (r.action === 'book') { ctx.booking = { status: 'booked', start: ctx0._cal.start, end: ctx0._cal.end, at: new Date().toISOString() }; delete ctx._cal; delete ctx.store_request; return [{ json: ctx }]; }\nconst busy = [];\nfor (const it of $input.all()) { const j = it.json || {}; const rows = (j.store_result && j.store_result.rows) || (j.start ? [j] : []);\n  for (const b of rows) { const st = b.start && (b.start.dateTime || b.start); const en = b.end && (b.end.dateTime || b.end); if (st && en) busy.push([new Date(st), new Date(en)]); } }\nconst slots = []; const step = r.duration_min * 60e3;\nfor (let d = 0; d < r.days_ahead && slots.length < (r.max_slots || 6); d++) {\n  const day = new Date(); day.setDate(day.getDate() + d); const wd = (day.getDay() + 6) % 7;\n  if (!h.days.includes(wd)) continue;\n  for (let hr = h.open; hr < h.close; hr += r.duration_min / 60) {\n    const st = new Date(day); st.setHours(Math.floor(hr), Math.round((hr % 1) * 60), 0, 0); const en = new Date(st.getTime() + step);\n    if (st < new Date(Date.now() + 2 * 3600e3) || en.getHours() + en.getMinutes() / 60 > h.close) continue;\n    if (busy.some(([a, b]) => st < b && en > a)) continue;\n    slots.push({ start: st.toISOString(), end: en.toISOString() }); if (slots.length >= (r.max_slots || 6)) break;\n  }\n}\nctx.slots = slots; delete ctx._cal; delete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "87b34e10-e621-38da-43cf-470df0c038e3",
+      "name": "Free slots or booking",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1860,
+        229
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read request": {
+      "main": [
+        [
+          {
+            "node": "Which calendar?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which calendar?": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Read or write bookings table",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Google action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Google action?": {
+      "main": [
+        [
+          {
+            "node": "ALT: Google busy times",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Google book",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Read or write bookings table": {
+      "main": [
+        [
+          {
+            "node": "Free slots or booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Google busy times": {
+      "main": [
+        [
+          {
+            "node": "Free slots or booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Google book": {
+      "main": [
+        [
+          {
+            "node": "Free slots or booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_58",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Finds free slots or books one. MAIN: bookings kept in the system's own table (no calendar login needed for a demo). ALT: Google Calendar.",
+      "credentials": [
+        "ALT Google Calendar OAuth2"
+      ],
+      "tables": [],
+      "calls": [
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

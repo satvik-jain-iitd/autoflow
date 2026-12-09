@@ -1,0 +1,907 @@
+{
+  "name": "SAL1 SUB 10 Process Enquiry",
+  "nodes": [
+    {
+      "id": "dae63be9-efa0-9512-7044-93764018e601",
+      "name": "Note 1: START",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## START\n**What:** Takes the context from an intake MAIN.\n**Needs:** ctx from SAL1 MAIN 01, 02, 04 or 05",
+        "width": 440,
+        "height": 1080,
+        "color": 1
+      }
+    },
+    {
+      "id": "ebf81d73-80aa-7b30-57a8-5fda0c3b2793",
+      "name": "Note 2: READ AND RECORD",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        60
+      ],
+      "parameters": {
+        "content": "## READ AND RECORD\n**What:** Puts the message in one shape. Finds or adds the lead. Saves the enquiry.\n**Needs:** CORE SUB 51, CORE SUB 52, tables sal_leads and sal1_enquiries",
+        "width": 440,
+        "height": 1080,
+        "color": 3
+      }
+    },
+    {
+      "id": "c4a5e0ac-5686-3cc7-a64d-5a607dacf374",
+      "name": "Note 3: UNDERSTAND AND ROUTE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1340,
+        60
+      ],
+      "parameters": {
+        "content": "## UNDERSTAND AND ROUTE\n**What:** Labels the message, then picks one of four paths.\n**Needs:** CORE SUB 53, settings.rules",
+        "width": 620,
+        "height": 1080,
+        "color": 6
+      }
+    },
+    {
+      "id": "a96a4a3a-06c3-4f8a-330a-efb19907b7d9",
+      "name": "Note 4: WRITE, APPROVE, SEND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        60
+      ],
+      "parameters": {
+        "content": "## WRITE, APPROVE, SEND\n**What:** Rows from the top: spam is only logged. A customer goes to Support. AI down: fixed message. Sales: draft, approve if needed, send.\n**Needs:** CORE SUB 54, 55, 56",
+        "width": 1360,
+        "height": 1080,
+        "color": 3
+      }
+    },
+    {
+      "id": "3ef15163-2c20-b42b-f152-25772d4f8c0d",
+      "name": "Note 5: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3720,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** Updates the enquiry, alerts the team, writes the run log, returns ctx.result.\n**Needs:** CORE SUB 63, 61, 62",
+        "width": 1160,
+        "height": 1080,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "85d9c7f0-a3bc-2250-898a-1b4e56fc73dd",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.started_at = ctx.started_at || Date.now();\n  ctx.match_request = { people_table: 'leads', messages_table: 'enquiries', follow_up_days: (ctx.settings.rules || {}).follow_up_days || 14 };\n  return { json: ctx }; });\n"
+      },
+      "id": "91055996-c5d8-380f-cbcb-1a5c54922f41",
+      "name": "Prepare context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_51@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 51 Normalize Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "77bb9ad4-2c7e-0a76-0f4e-c960d202e0af",
+      "name": "Normalize message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        250
+      ],
+      "notes": "Calls CORE SUB 51 Normalize Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_52@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 52 Match and Save Record"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "324ece03-ee6c-5b9a-7bb0-dbaf740e818c",
+      "name": "Match and save lead",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        960,
+        250
+      ],
+      "notes": "Calls CORE SUB 52 Match and Save Record. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_53@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 53 Classify Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0a7949b7-41d9-b93d-4033-0940095dc1b6",
+      "name": "Classify message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1420,
+        208
+      ],
+      "notes": "Calls CORE SUB 53 Classify Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Path rules, in order. One place to change routing for a client.\nreturn $input.all().map((item) => {\n  const ctx = item.json; const c = ctx.classification || {}; const s = ctx.settings; const m = ctx.message; const r = s.rules || {};\n  const svc = (s.services || []).find(x => x.name === c.service) || {};\n  ctx.owner = svc.owner || (s.owners || {}).default || '';\n  if (['spam', 'auto_reply', 'empty', 'other'].includes(c.intent)) ctx.path = 'log_only';\n  else if (c.intent === 'existing_customer') ctx.path = 'support_handoff';\n  else if (c.source === 'fallback' || c.intent === 'unknown') ctx.path = 'fallback';\n  else ctx.path = 'sales_reply';\n  const labels = s.field_labels || {};\n  ctx.draft_request = { purpose: c.intent === 'follow_up' ? 'follow_up_reply' : 'enquiry_reply', to_name: m.sender.name,\n    ask_for: (c.missing_fields || []).map(f => f === 'service' ? 'which service you are interested in' : (labels[f] || f).toLowerCase()),\n    context: `Service: ${c.service || 'not clear'}. Intent: ${c.intent}. Urgency: ${c.urgency}.` +\n      (c.intent === 'pricing_question' ? ' They asked about price: say a team member will share the details; do not state any price.' : '') +\n      (c.intent === 'advice_question' ? ' They asked for advice: say the right person will reply; give no advice.' : '') +\n      (c.urgency === 'high' ? ' It is urgent: say the team has been told and will contact them as soon as possible.' : ''),\n    force_approval: (c.intent === 'pricing_question' && r.price_needs_approval !== false) || (c.intent === 'advice_question' && r.advice_needs_approval !== false) };\n  return { json: ctx };\n});\n"
+      },
+      "id": "1a83df8b-1076-c223-15af-c01848e03d92",
+      "name": "Choose path",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f26f3f0a-f7aa-68a2-7e3c-1b8e2938f826",
+                    "leftValue": "={{ $json.path }}",
+                    "rightValue": "log_only",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "log_only"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "125b669c-5834-c90d-9ccd-ba805ceca0cb",
+                    "leftValue": "={{ $json.path }}",
+                    "rightValue": "support_handoff",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "support_handoff"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "19d41365-a946-073d-59f9-5b8805289133",
+                    "leftValue": "={{ $json.path }}",
+                    "rightValue": "fallback",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "fallback"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4f1e0406-d34f-8f02-020b-22fcc200cefc",
+                    "leftValue": "={{ $json.path }}",
+                    "rightValue": "sales_reply",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sales_reply"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cbe959eb-ecc7-b2d2-9c9f-aeb0478bc985",
+      "name": "Which path?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1780,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "63e2d4b0-bebe-dbaa-9490-b24606068231",
+      "name": "Draft reply",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        760
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const REPLY = { form: 'email', email: 'email', whatsapp: 'whatsapp', telegram: 'telegram', webhook: 'email' };\nreturn $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message; const s = ctx.settings; const d = ctx.draft || {};\n  const ch = REPLY[m.channel] || 'email';\n  ctx.outbound = { channel: ch, to: ch === 'email' ? m.sender.email : (ch === 'whatsapp' ? m.sender.phone_digits || m.sender.handle : m.sender.handle),\n    subject: d.subject || '', text: d.text || '' };\n  ctx.needs_approval = !!d.needs_approval || !(s.rules || {}).auto_send_simple_ack;\n  return { json: ctx };\n});\n"
+      },
+      "id": "cb2d3c59-b54c-1b8f-69dd-0d2b0ee51216",
+      "name": "Prepare outbound",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2460,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f637832-8f67-9281-9a01-d87bf5268493",
+              "leftValue": "={{ $json.needs_approval }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "e9f9895d-585b-0f08-8520-3c53414fcc60",
+      "name": "Needs approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2680,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The model failed. A safe fixed message goes out and the team gets the raw message.\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const b = s.business || {}; const m = ctx.message;\n  const text = `Hi ${(m.sender.name || '').split(' ')[0] || 'there'},\\n\\nThank you for contacting ${b.name || 'us'}. We have your message and a member of our team will reply shortly.\\n\\n${b.signature || 'Team ' + (b.name || '')}`;\n  ctx.draft = { subject: `We have your message`, text, risk_flags: [], needs_approval: false, used_fallback: true, purpose: 'fallback' };\n  ctx.outbound = { channel: m.channel === 'whatsapp' ? 'whatsapp' : 'email', to: m.channel === 'whatsapp' ? m.sender.phone_digits : m.sender.email, subject: ctx.draft.subject, text };\n  ctx.needs_approval = false; return { json: ctx }; });\n"
+      },
+      "id": "fd023ddb-cb5c-4ff8-b690-145fc183580e",
+      "name": "Fixed acknowledgement",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "75995bc4-2750-35b4-540a-a9030eacb2b8",
+      "name": "Ask approver",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2900,
+        944
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision === 'approved') ctx.outbound.text = a.final_text || ctx.outbound.text;\n  else { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'approval ' + (a.decision || 'missing'); }\n  return { json: ctx }; });\n"
+      },
+      "id": "c4d45a67-a3fb-c73b-379a-12ac4ee4859d",
+      "name": "Apply decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3120,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "dc54755a-400e-08fc-0784-4fee8d03163c",
+      "name": "Send reply",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3340,
+        576
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.support_note = 'Existing customer. No sales reply sent. Support should pick this up.'; return { json: ctx }; });\n"
+      },
+      "id": "e522f2e1-797c-95e1-b92b-2271f5a1e724",
+      "name": "Prepare support alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        392
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "28e05eda-b4b3-bea9-9c5a-5747cfb6404c",
+      "name": "Log only",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        208
+      ],
+      "notes": "Spam, auto-replies, job applications and sales pitches. No reply, no alert.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Works out the final status and the result row, then updates the enquiry.\nreturn $input.all().map((item) => {\n  const ctx = item.json; const c = ctx.classification || {}; const sent = ctx.sent || {}; const a = ctx.approval;\n  let action = 'log_only';\n  if (ctx.path === 'support_handoff') action = 'alert_support';\n  else if (ctx.path === 'sales_reply') action = (ctx.draft || {}).needs_approval ? 'reply_after_approval' : 'reply_auto';\n  else if (ctx.path === 'fallback') action = 'reply_auto';\n  const status = ctx.path === 'log_only' ? 'logged' : ctx.path === 'support_handoff' ? 'sent_to_support' : (sent.status || 'drafted');\n  ctx.result = { record_id: ctx.record_id, enquiry_id: ctx.message.external_id || ctx.record_id, intent: c.intent, urgency: c.urgency || 'normal',\n    service: c.service || '', missing_fields: c.missing_fields || [], action, path: ctx.path, status, approval: a ? a.decision : '',\n    sent: sent.status || '', used_fallback: !!(ctx.draft || {}).used_fallback, seconds: Math.round((Date.now() - ctx.started_at) / 1000) };\n  ctx.store_request = { action: 'update', table: 'enquiries', data: { record_key: ctx.record_id, status, intent: c.intent || '', urgency: c.urgency || '',\n    service: c.service || '', missing_fields: (c.missing_fields || []).join('|'), reply_text: (ctx.outbound || {}).text || '',\n    reply_status: sent.status || '', approved_by: a ? (a.by || '') : '', replied_at: sent.status === 'sent' ? sent.at : '',\n    seconds_to_first_reply: sent.status === 'sent' ? ctx.result.seconds : '' } };\n  return { json: ctx };\n});\n"
+      },
+      "id": "f6ae6f3e-677b-d40d-4f6d-d6dc7e020e9a",
+      "name": "Finish record",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5df4eced-eeae-e036-6cb9-68a286494310",
+      "name": "Update enquiry",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3980,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => {\n  const ctx = item.json; const c = ctx.classification || {}; const m = ctx.message; const r = ctx.result;\n  if (ctx.path === 'log_only') { ctx.alert = { skip: true }; return { json: ctx }; }\n  const title = ctx.path === 'support_handoff' ? 'Existing customer wrote in' : ctx.path === 'fallback' ? 'Enquiry needs a person (AI was down)' : 'New enquiry';\n  ctx.alert = { kind: 'enquiry', urgent: c.urgency === 'high', title,\n    text: `${m.sender.name || 'Someone'} (${m.sender.email || m.sender.phone || m.sender.handle})\\nService: ${c.service || 'not clear'} | Intent: ${c.intent}\\n` +\n      `Owner: ${ctx.owner || 'not set'} | Reply: ${r.sent || r.status}\\n\\n\"${m.text.slice(0, 300)}\"` };\n  return { json: ctx };\n});\n"
+      },
+      "id": "1160c0ab-ec0d-4ddd-c8e8-d2719e4f31c9",
+      "name": "Build team alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1a65fb53-1a31-0f09-cdbb-5736d37eb5b2",
+      "name": "Alert team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4340,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9031e31d-0efe-4b7c-73f0-7ef560ecc0d2",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4520,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({ result: item.json.result }, { record_id: item.json.record_id, path: item.json.path }) }));\n"
+      },
+      "id": "f44c4acb-f9fb-84e4-b30a-f2fe8d376125",
+      "name": "Return result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4700,
+        208
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Prepare context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare context": {
+      "main": [
+        [
+          {
+            "node": "Normalize message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize message": {
+      "main": [
+        [
+          {
+            "node": "Match and save lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match and save lead": {
+      "main": [
+        [
+          {
+            "node": "Classify message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify message": {
+      "main": [
+        [
+          {
+            "node": "Choose path",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose path": {
+      "main": [
+        [
+          {
+            "node": "Which path?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which path?": {
+      "main": [
+        [
+          {
+            "node": "Log only",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Prepare support alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fixed acknowledgement",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Draft reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft reply": {
+      "main": [
+        [
+          {
+            "node": "Prepare outbound",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare outbound": {
+      "main": [
+        [
+          {
+            "node": "Needs approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs approval?": {
+      "main": [
+        [
+          {
+            "node": "Ask approver",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask approver": {
+      "main": [
+        [
+          {
+            "node": "Apply decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply decision": {
+      "main": [
+        [
+          {
+            "node": "Send reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fixed acknowledgement": {
+      "main": [
+        [
+          {
+            "node": "Send reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reply": {
+      "main": [
+        [
+          {
+            "node": "Finish record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare support alert": {
+      "main": [
+        [
+          {
+            "node": "Finish record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log only": {
+      "main": [
+        [
+          {
+            "node": "Finish record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finish record": {
+      "main": [
+        [
+          {
+            "node": "Update enquiry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update enquiry": {
+      "main": [
+        [
+          {
+            "node": "Build team alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build team alert": {
+      "main": [
+        [
+          {
+            "node": "Alert team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert team": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL1_SUB_10",
+      "kind": "SUB",
+      "system": "SAL-1",
+      "description": "Runs the enquiry through every step: read, record, classify, choose a path, draft, approve, send, alert, log. Returns ctx.result for scoring.",
+      "credentials": [],
+      "tables": [
+        "sal_leads",
+        "sal1_enquiries",
+        "core_run_log",
+        "core_decision_log"
+      ],
+      "calls": [
+        "CORE_SUB_51",
+        "CORE_SUB_52",
+        "CORE_SUB_53",
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

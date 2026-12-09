@@ -1,0 +1,178 @@
+{
+  "name": "CORE SUB 54 Draft Message",
+  "nodes": [
+    {
+      "id": "dc88a3dc-e605-3b49-3a9d-b8586b1053f3",
+      "name": "Note 1: BUILD PROMPT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## BUILD PROMPT\n**What:** Uses the business's tone, facts and banned topics to brief the model.\n**Needs:** ctx.draft_request, settings.business",
+        "width": 440,
+        "height": 400,
+        "color": 1
+      }
+    },
+    {
+      "id": "80a0aeea-7e2e-3c44-9e2a-5139e2ccc23e",
+      "name": "Note 2: ASK THE MODEL",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        60
+      ],
+      "parameters": {
+        "content": "## ASK THE MODEL\n**What:** Gets a subject and body as JSON.\n**Needs:** CORE SUB 50",
+        "width": 260,
+        "height": 400,
+        "color": 6
+      }
+    },
+    {
+      "id": "be39b748-0dcc-c878-94b2-dcf8ec6ea433",
+      "name": "Note 3: CHECK THE DRAFT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1160,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK THE DRAFT\n**What:** Flags price, advice or promises. Fixed template if the model failed.\n**Needs:** settings.templates (optional)",
+        "width": 260,
+        "height": 400,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "0759fa1b-60a8-e274-6c0a-6bd556c63db7",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        229
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.draft_request = { purpose, to_name, ask_for: [labels], context, max_words }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const b = s.business || {}; const r = ctx.draft_request || {};\n  ctx.llm_request = { json: true, max_tokens: 500, temperature: 0.4,\n    system: `You write short, warm, plain messages for ${b.name || 'a small business'}, a ${b.industry || 'business'} in ${b.city || 'the city'}. ` +\n      `Tone: ${b.tone || 'friendly and clear'}. Never state prices, fees, discounts, medical, legal or tax advice, or promised dates. ` +\n      `Facts you may use: ${(b.facts || []).join('; ') || 'none'}.`,\n    user: `Purpose: ${r.purpose || 'reply'}.\\nTo: ${r.to_name || 'the customer'}.\\n` +\n      (r.ask_for && r.ask_for.length ? `Ask them for: ${r.ask_for.join(', ')}.\\n` : '') +\n      `Context: ${r.context || ''}\\nTheir message: '''${(ctx.message || {}).text || ''}'''\\n` +\n      `Write at most ${r.max_words || 90} words. Sign off as \"${b.signature || 'Team ' + (b.name || '')}\". ` +\n      `Return JSON: {\"subject\": \"...\", \"body\": \"...\"}` };\n  return { json: ctx };\n});\n"
+      },
+      "id": "f6d45acd-21e0-55e3-521f-7a7dd2c42677",
+      "name": "Build prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_50@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 50 LLM Call"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5e9c27f9-46d1-9672-b111-ed6a545f37bc",
+      "name": "Ask the model",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        229
+      ],
+      "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Risk check on the draft. Any hit = a person must approve before it is sent.\nconst PRICE = /(\u20b9|rs\\.?\\s?\\d|inr\\s?\\d|\\$\\s?\\d|usd\\s?\\d|aed\\s?\\d|gbp\\s?\\d|\u00a3\\s?\\d|\u20ac\\s?\\d|\\d[\\d,]*\\s?(rupees|dollars|dirhams|pounds|lakh)|per (hour|month|session|sq\\.? ?ft|square foot))/i;\nconst ADVICE = /(you should (take|stop|apply|file|claim)|diagnos|prescri|dosage|legally you|it is safe to|not taxable|guarantee)/i;\nconst PROMISE = /(we promise|guaranteed|confirmed for|will be (done|ready|delivered) by|100%)/i;\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const b = s.business || {}; const r = ctx.draft_request || {};\n  const d = (ctx.llm || {}).data || {}; let subject = String(d.subject || ''), body = String(d.body || ''); let fallback = false;\n  if (!ctx.llm || !ctx.llm.ok || body.length < 20) {\n    fallback = true;\n    const t = (s.templates || {})[r.purpose] || (s.templates || {}).default ||\n      'Hi {name},\\n\\nThank you for contacting {business}. We have your message and a member of our team will get back to you shortly.{ask}\\n\\n{signature}';\n    const ask = r.ask_for && r.ask_for.length ? `\\n\\nTo help us prepare, could you share: ${r.ask_for.join(', ')}?` : '';\n    body = t.replace('{name}', (r.to_name || '').split(' ')[0] || 'there').replace('{business}', b.name || 'us').replace('{ask}', ask)\n      .replace('{signature}', b.signature || 'Team ' + (b.name || ''));\n    subject = (s.templates || {}).subject || `Thank you for contacting ${b.name || 'us'}`;\n  }\n  const flags = [];\n  if (PRICE.test(body)) flags.push('price');\n  if (ADVICE.test(body)) flags.push('advice');\n  if (PROMISE.test(body)) flags.push('promise');\n  if (body.split(/\\s+/).length > (r.max_words || 90) * 1.6) flags.push('too long');\n  const needs = flags.length > 0 || !!r.force_approval;\n  ctx.draft = { subject, text: body, risk_flags: flags, needs_approval: needs, used_fallback: fallback, purpose: r.purpose || 'reply' };\n  delete ctx.llm_request;\n  return { json: ctx };\n});\n"
+      },
+      "id": "68dabf6e-69f0-aca2-c091-16eb0ed4fd00",
+      "name": "Check draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        271
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Build prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build prompt": {
+      "main": [
+        [
+          {
+            "node": "Ask the model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the model": {
+      "main": [
+        [
+          {
+            "node": "Check draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_54",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Writes a message (reply, follow-up, reminder) in the business's voice. Checks its own draft for prices, advice and promises. Uses a fixed template when the model fails, so a reply always exists.",
+      "credentials": [],
+      "tables": [],
+      "calls": [
+        "CORE_SUB_50"
+      ]
+    }
+  }
+}

@@ -1,0 +1,66 @@
+"""
+settings.py - the default settings every system starts from, and the Data Table schema.
+
+Values that only the client can give are empty strings. SETUP_FOR_CLAUDE_CODE.md
+lists each one and where it comes from. Empty is safe: dry_run is true and
+CORE SUB 56 refuses to send without a recipient.
+"""
+
+BASE_SETTINGS = {
+    "system": "",
+    "version": "1",
+    "kill_switch": False,
+    "dry_run": True,
+    "test_mode": False,
+    "test_mode_on_test_webhook": True,
+    "business": {
+        "name": "BrightSmile Dental", "industry": "Dental clinic", "city": "Pune", "timezone": "Asia/Kolkata",
+        "hours": {"open": 9, "close": 19, "days": [0, 1, 2, 3, 4, 5]},
+        "tone": "warm, short and clear", "signature": "Team BrightSmile Dental",
+        "facts": ["We are open Monday to Saturday, 9 am to 7 pm", "We reply within one working day"],
+        "never_state": ["prices", "medical advice", "promised dates"],
+    },
+    "services": [
+        {"name": "Teeth cleaning", "required_fields": ["preferred_date", "preferred_time"], "owner": "Front desk"},
+        {"name": "Braces or aligners", "required_fields": ["patient_age", "preferred_date"], "owner": "Clinic manager"},
+        {"name": "Dental implant", "required_fields": ["teeth_count", "preferred_date"], "owner": "Clinic manager"},
+        {"name": "Teeth whitening", "required_fields": ["preferred_date", "preferred_time"], "owner": "Front desk"},
+    ],
+    "field_labels": {"preferred_date": "Preferred date", "preferred_time": "Preferred time",
+                     "patient_age": "Patient age", "teeth_count": "Number of teeth"},
+    "owners": {"default": "Front desk"},
+    "rules": {"auto_send_simple_ack": False, "price_needs_approval": True, "advice_needs_approval": True,
+              "follow_up_days": 14},
+    "ai": {"provider": "ollama", "base_url": "http://host.docker.internal:11434/v1", "model": "qwen2.5:7b-instruct",
+           "temperature": 0.2, "max_tokens": 800, "timeout_ms": 60000, "json_mode": True,
+           "_alt_examples": {
+               "openrouter": {"provider": "openrouter", "base_url": "https://openrouter.ai/api/v1", "model": "meta-llama/llama-3.3-70b-instruct"},
+               "openai": {"provider": "openai", "base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini"},
+               "groq": {"provider": "groq", "base_url": "https://api.groq.com/openai/v1", "model": "llama-3.3-70b-versatile"},
+               "anthropic": {"provider": "anthropic", "base_url": "https://api.anthropic.com/v1", "model": "claude-haiku-4-5", "json_mode": False}}},
+    "store": {"type": "datatable", "tables": {},
+              "supabase": {"url": ""}, "google_sheets": {"document_id": ""}, "http_api": {"base_url": ""}},
+    "alert": {"channel": "telegram", "telegram_chat_id": "", "slack_channel": "", "email_to": "", "webhook_url": ""},
+    "approval": {"approver_name": "", "telegram_chat_id": "", "reminder_minutes": 15, "final_wait_minutes": 240,
+                 "test_decision": "approve"},
+    "send": {"from_email": "", "from_name": "", "reply_to": "", "blocked_domains": ["example.com"], "allowed_domains": [],
+             "whatsapp": {"phone_number_id": "", "api_version": "v21.0"}, "sms": {"url": ""}, "webhook_url": ""},
+    "calendar": {"type": "table", "calendar_id": ""},
+    "limits": {"max_message_chars": 8000},
+}
+
+# Every table has record_key (text). Types: text, number, boolean, date.
+T = "string"
+DATATABLES = {
+    "core_run_log": ["record_key", "system", "record_id", "path", "status", "settings_version", "model_used", "ms",
+                     "used_fallback", "dry_run", "error", "at"],
+    "core_decision_log": ["record_key", "system", "record_id", "source", "intent", "urgency", "service", "confidence",
+                          "reason", "corrected_intent", "at"],
+    "sal_leads": ["record_key", "name", "email", "phone", "phone_digits", "handle", "status", "owner", "service_interest",
+                  "first_contact_at", "last_contact_at", "last_inbound_at", "last_outbound_at", "message_count",
+                  "follow_up_attempts", "source_channel"],
+    "sal1_enquiries": ["record_key", "person_key", "external_id", "channel", "received_at", "sender_email", "subject",
+                       "message", "status", "intent", "urgency", "service", "missing_fields", "reply_text",
+                       "reply_status", "approved_by", "replied_at", "seconds_to_first_reply"],
+    "sal_bookings": ["record_key", "person_key", "start", "end", "title", "status", "token", "offered_slots"],
+}

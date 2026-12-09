@@ -1,0 +1,1062 @@
+"""
+core.py - the Core workflows. Built once, used by every system.
+
+Number rule: CORE SUB 50 + the shared sub-workflow number from the blueprint
+(SW-2 Record match and upsert -> CORE SUB 52). 50 and 63 are extra shared parts.
+MAIN path = the option shown in the demo. ALT path = built, off until its
+credential is added. Every adapter Switch lists the MAIN option first.
+"""
+from lib import (WF, code, config, if_, switch, run_sub, start, noop, http, telegram,
+                 email_send, slack, dt_get, dt_write, sheets, wait_form, extract_pdf, gcal)
+
+CORE_KEYS = {}
+
+
+def core(key, num, title, desc, **kw):
+    name = f"CORE SUB {num} {title}"
+    CORE_KEYS[key] = name
+    return WF(key, name, "SUB", "CORE", desc, folder="Blueprint / Core", **kw)
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 50 LLM Call
+# ---------------------------------------------------------------------------
+def llm_call():
+    w = core("CORE_SUB_50", 50, "LLM Call",
+             "Sends one prompt to the AI model named in settings.ai and returns the answer as text and, if asked, as JSON. "
+             "MAIN: OpenAI-compatible without a key (Ollama on the laptop). ALT: OpenAI-compatible with a key "
+             "(OpenRouter, OpenAI, Groq) and Anthropic.",
+             credentials=["httpHeaderAuth: 'AutoFlow AI Key' (Authorization: Bearer <key>) for ALT keyed",
+                          "httpHeaderAuth: 'AutoFlow Anthropic Key' (x-api-key: <key>) for ALT Anthropic"])
+    start(w)
+    code(w, "Build request", r"""
+// Builds one AI request per item. Reads settings.ai and llm_request from the context.
+const KEYLESS = ['ollama', 'lmstudio', 'vllm', 'local'];
+return $input.all().map((item) => {
+  const ctx = item.json;
+  const ai = Object.assign({ provider: 'ollama', base_url: 'http://localhost:11434/v1', model: 'qwen2.5:7b-instruct',
+    temperature: 0.2, max_tokens: 800, timeout_ms: 60000, json_mode: true }, (ctx.settings || {}).ai || {});
+  const req = ctx.llm_request || {};
+  if (!req.user) throw new Error('CORE SUB 50: llm_request.user is empty');
+  const system = (req.system || 'You are a careful assistant for a small business.') +
+    (req.json ? '\nReply with one JSON object only. No text before or after it.' : '');
+  const maxTokens = req.max_tokens || ai.max_tokens;
+  const temperature = req.temperature ?? ai.temperature;
+  let route, url, body;
+  if (ai.provider === 'anthropic') {
+    route = 'alt_anthropic';
+    url = (ai.base_url || 'https://api.anthropic.com/v1').replace(/\/$/, '') + '/messages';
+    body = { model: ai.model, max_tokens: maxTokens, temperature, system, messages: [{ role: 'user', content: req.user }] };
+  } else {
+    route = KEYLESS.includes(ai.provider) ? 'main_no_key' : 'alt_with_key';
+    url = String(ai.base_url).replace(/\/$/, '') + '/chat/completions';
+    body = { model: ai.model, temperature, max_tokens: maxTokens,
+      messages: [{ role: 'system', content: system }, { role: 'user', content: req.user }] };
+    if (req.json && ai.json_mode !== false) body.response_format = { type: 'json_object' };
+  }
+  return { json: { route, url, body, timeout: ai.timeout_ms, provider: ai.provider, model: ai.model, want_json: !!req.json, started: Date.now() } };
+});
+""")
+    switch(w, "Which AI route?", "={{ $json.route }}", ["main_no_key", "alt_with_key", "alt_anthropic"])
+    http(w, "MAIN: Call local model", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
+         notes="MAIN. OpenAI-compatible endpoint with no key, for example Ollama at http://<host>:11434/v1.")
+    http(w, "ALT: Call model with key", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
+         auth="httpHeaderAuth", notes="ALT. Credential: Header Auth 'AutoFlow AI Key' = Authorization: Bearer <key>. OpenRouter, OpenAI, Groq.")
+    http(w, "ALT: Call Anthropic", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
+         auth="httpHeaderAuth", headers={"anthropic-version": "2023-06-01"},
+         notes="ALT. Credential: Header Auth 'AutoFlow Anthropic Key' = x-api-key: <key>.")
+    code(w, "Read answer", r"""
+// Turns any provider's answer into one shape: ctx.llm = { ok, text, data, error, provider, model_used, usage, ms }.
+const reqs = $('Build request').all();
+const starts = $('Start').all();
+return $input.all().map((item, i) => {
+  const r = item.json || {};
+  const q = (reqs[i] || reqs[0]).json;
+  const ctx = (starts[i] || starts[0]).json;
+  let text = '', err = null;
+  if (r.error) err = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));
+  else if (Array.isArray(r.choices)) text = (r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '';
+  else if (Array.isArray(r.content)) text = r.content.filter(c => c.type === 'text').map(c => c.text).join('');
+  else if (r.message && r.message.content) text = r.message.content;
+  else if (typeof r.response === 'string') text = r.response;
+  text = String(text || '').trim();
+  let data = null;
+  if (q.want_json && text) {
+    const clean = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
+    try { data = JSON.parse(clean); } catch (e) {
+      const m = clean.match(/\{[\s\S]*\}/);
+      if (m) { try { data = JSON.parse(m[0]); } catch (e2) { /* stays null */ } }
+    }
+    if (data === null && !err) err = 'answer was not valid JSON';
+  }
+  if (!text && !err) err = 'empty answer';
+  const usage = r.usage || {};
+  return { json: Object.assign({}, ctx, { llm: { ok: !err, text, data, error: err, provider: q.provider,
+    model_used: r.model || q.model, usage, cost: usage.cost ?? null, ms: Date.now() - q.started } }) };
+});
+""")
+    w.link("Start", "Build request")
+    w.link("Build request", "Which AI route?")
+    w.link("Which AI route?", "MAIN: Call local model", 0)
+    w.link("Which AI route?", "ALT: Call model with key", 1)
+    w.link("Which AI route?", "ALT: Call Anthropic", 2)
+    w.link("Which AI route?", "MAIN: Call local model", 3)
+    for n in ("MAIN: Call local model", "ALT: Call model with key", "ALT: Call Anthropic"):
+        w.link(n, "Read answer")
+    w.step("BUILD REQUEST", "Reads settings.ai and the prompt. Picks the route.", "settings.ai, llm_request", "logic",
+           [["Start", "Build request", "Which AI route?"]])
+    w.step("CALL THE MODEL", "MAIN: local model, no key. ALT: keyed model or Anthropic. Retries 3 times.",
+           "ALT only: Header Auth credential", "model",
+           [["MAIN: Call local model"], ["ALT: Call model with key"], ["ALT: Call Anthropic"]], stack=True)
+    w.step("READ THE ANSWER", "One answer shape for every provider. Parses JSON if asked.", "Nothing", "logic",
+           [["Read answer"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 51 Normalize Message
+# ---------------------------------------------------------------------------
+def normalize():
+    w = core("CORE_SUB_51", 51, "Normalize Message",
+             "Turns a message from any channel into one common shape, ctx.message. MAIN: web form. "
+             "ALT: email, WhatsApp, Telegram, any other webhook. A new channel = one new reader here.")
+    start(w)
+    switch(w, "Which channel?", "={{ $json.channel }}", ["form", "email", "whatsapp", "telegram"])
+    common = r"""
+const out = [];
+for (const item of $input.all()) {
+  const ctx = item.json; const raw = ctx.raw || {};
+  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };
+"""
+    code(w, "MAIN: Read form", common + r"""
+  out.push({ json: Object.assign({}, ctx, { message: {
+    channel: 'form', received_at: raw.submittedAt || new Date().toISOString(),
+    sender: { name: String(pick(raw, ['name', 'fullname', 'yourname'])), email: String(pick(raw, ['email', 'emailaddress', 'youremail'])), phone: String(pick(raw, ['phone', 'phonenumber', 'mobile', 'whatsapp'])), handle: '' },
+    subject: '', text: String(pick(raw, ['message', 'enquiry', 'yourmessage', 'details', 'howcanwehelp'])),
+    service_selected: String(pick(raw, ['service', 'serviceinterestedin', 'whatdoyouneed'])), attachments: [], is_auto_reply: false, external_id: '' } }) });
+}
+return out;
+""")
+    code(w, "ALT: Read email", common + r"""
+  let fromName = '', fromEmail = '';
+  if (raw.from && raw.from.value && raw.from.value[0]) { fromName = raw.from.value[0].name || ''; fromEmail = raw.from.value[0].address || ''; }
+  else if (typeof raw.from === 'string') { const m = raw.from.match(/^(.*?)\s*<([^>]+)>/); if (m) { fromName = m[1].replace(/"/g, ''); fromEmail = m[2]; } else fromEmail = raw.from; }
+  const h = raw.headers || {}; const hs = JSON.stringify(h).toLowerCase();
+  const auto = /auto-submitted":"auto|x-autoreply|precedence":"(bulk|auto_reply|junk)|x-auto-response-suppress/.test(hs) || /^(auto(matic)?[ -]?reply|out of office)/i.test(raw.subject || '');
+  const text = String(raw.text || raw.textPlain || (raw.html || '').replace(/<[^>]+>/g, ' ') || '');
+  out.push({ json: Object.assign({}, ctx, { message: {
+    channel: 'email', received_at: raw.date || new Date().toISOString(),
+    sender: { name: fromName, email: fromEmail, phone: '', handle: '' }, subject: String(raw.subject || ''),
+    text: text.split(/\n(?:On .{5,80} wrote:|-----Original Message-----)/)[0], service_selected: '',
+    attachments: Object.keys(item.binary || {}), is_auto_reply: auto, external_id: String(raw.messageId || '') } }) });
+}
+return out;
+""")
+    code(w, "ALT: Read WhatsApp", common + r"""
+  const v = (((raw.entry || [])[0] || {}).changes || [])[0]?.value || raw;
+  const m = (v.messages || [])[0] || {}; const c = (v.contacts || [])[0] || {};
+  out.push({ json: Object.assign({}, ctx, { message: {
+    channel: 'whatsapp', received_at: m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : new Date().toISOString(),
+    sender: { name: (c.profile || {}).name || '', email: '', phone: m.from || '', handle: m.from || '' }, subject: '',
+    text: (m.text || {}).body || (m.button || {}).text || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: m.id || '' } }) });
+}
+return out;
+""")
+    code(w, "ALT: Read Telegram", common + r"""
+  const m = raw.message || raw; const f = m.from || {};
+  out.push({ json: Object.assign({}, ctx, { message: {
+    channel: 'telegram', received_at: m.date ? new Date(m.date * 1000).toISOString() : new Date().toISOString(),
+    sender: { name: [f.first_name, f.last_name].filter(Boolean).join(' '), email: '', phone: '', handle: String((m.chat || {}).id || f.id || '') },
+    subject: '', text: m.text || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: String(m.message_id || '') } }) });
+}
+return out;
+""")
+    code(w, "ALT: Read any webhook", common + r"""
+  // Generic JSON: website forms, CRMs, ad lead forms, the demo replay script.
+  const b = raw.body && typeof raw.body === 'object' ? raw.body : raw;
+  out.push({ json: Object.assign({}, ctx, { message: {
+    channel: b.channel || 'webhook', received_at: b.received_at || new Date().toISOString(),
+    sender: { name: String(b.name || pick(b, ['fullname']) || ''), email: String(b.email || ''), phone: String(b.phone || ''), handle: String(b.handle || '') },
+    subject: String(b.subject || ''), text: String(b.message || b.text || ''), service_selected: String(b.service_selected || b.service || ''),
+    attachments: [], is_auto_reply: false, external_id: String(b.enquiry_id || b.id || '') } }) });
+}
+return out;
+""")
+    code(w, "Check and return", r"""
+// Same checks for every channel. Adds record_id and a list of problems.
+return $input.all().map((item) => {
+  const ctx = item.json; const m = ctx.message;
+  const problems = [];
+  m.text = String(m.text || '').replace(/\s+\n/g, '\n').trim().slice(0, (ctx.settings?.limits?.max_message_chars) || 8000);
+  m.sender.email = String(m.sender.email || '').trim().toLowerCase();
+  m.sender.phone_digits = String(m.sender.phone || '').replace(/\D/g, '').slice(-10);
+  if (!m.text) problems.push('empty message');
+  if (m.sender.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.sender.email)) problems.push('email looks wrong');
+  if (!m.sender.email && !m.sender.phone_digits && !m.sender.handle) problems.push('no way to reply');
+  m.problems = problems;
+  const sys = String(ctx.system || 'SYS').replace('-', '');
+  ctx.record_id = ctx.record_id || `${sys}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  return { json: ctx };
+});
+""")
+    w.link("Start", "Which channel?")
+    for i, n in enumerate(["MAIN: Read form", "ALT: Read email", "ALT: Read WhatsApp", "ALT: Read Telegram", "ALT: Read any webhook"]):
+        w.link("Which channel?", n, i)
+        w.link(n, "Check and return")
+    w.step("PICK THE READER", "Looks at ctx.channel and sends the message to its reader.", "ctx.channel, ctx.raw", "input",
+           [["Start", "Which channel?"]])
+    w.step("READ THE MESSAGE", "MAIN: form. ALT: email, WhatsApp, Telegram, any webhook. Each makes ctx.message.",
+           "Nothing", "input",
+           [["MAIN: Read form"], ["ALT: Read email"], ["ALT: Read WhatsApp"], ["ALT: Read Telegram"], ["ALT: Read any webhook"]], stack=True)
+    w.step("CHECK AND RETURN", "Cleans text, email and phone. Lists problems. Adds record_id.", "settings.limits (optional)",
+           "logic", [["Check and return"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 63 Record Store (the storage adapter every system uses)
+# ---------------------------------------------------------------------------
+def record_store():
+    w = core("CORE_SUB_63", 63, "Record Store",
+             "Finds, adds, updates or lists rows in a named table. MAIN: n8n Data Tables. ALT: Supabase, Google Sheets, "
+             "or any HTTP API (a CRM bridge). Every table has a record_key column. Callers never talk to a store directly.",
+             credentials=["ALT Supabase: Header Auth 'AutoFlow Supabase Key' (apikey: <service key>)",
+                          "ALT Google Sheets: Google Sheets OAuth2", "ALT HTTP API: Header Auth 'AutoFlow Store API Key'"])
+    start(w)
+    code(w, "Read request", r"""
+// ctx.store_request = { action: find|insert|update|list, table, where: [{field, value}], data: {}, limit }
+// 'find' tries each condition in order and returns the first rows found.
+return $input.all().map((item) => {
+  const ctx = item.json; const r = ctx.store_request || {};
+  const st = Object.assign({ type: 'datatable', tables: {} }, (ctx.settings || {}).store || {});
+  if (!['find', 'insert', 'update', 'list'].includes(r.action)) throw new Error('CORE SUB 63: unknown action ' + r.action);
+  if (!r.table) throw new Error('CORE SUB 63: store_request.table is empty');
+  const id = st.tables[r.table] || '';
+  if (st.type === 'datatable' && (!id || String(id).startsWith('@@'))) throw new Error(`CORE SUB 63: table "${r.table}" has no Data Table id in settings.store.tables. Run install/install.py.`);
+  if ((r.action === 'insert' || r.action === 'update') && !(r.data || {}).record_key) throw new Error('CORE SUB 63: data.record_key is required');
+  ctx._store = { type: st.type, action: r.action, table: r.table, table_id: id, where: r.where || [], data: r.data || {}, limit: r.limit || 500,
+    sheet_doc: (st.google_sheets || {}).document_id || '', supabase_url: (st.supabase || {}).url || '', api_url: (st.http_api || {}).base_url || '' };
+  return { json: ctx };
+});
+""")
+    if_(w, "Other store?", "={{ $json._store.type !== 'datatable' }}",
+        notes="True = an ALT store (Supabase, Google Sheets or your own API). False = n8n Data Tables, the default.")
+    noop(w, "ALT: Other store", notes="Carries the ALT path past the Data Tables box.")
+    switch(w, "ALT: Which store?", "={{ $json._store.type }}", ["supabase", "http_api", "google_sheets"], fallback=False)
+    # ---- MAIN: Data Tables
+    switch(w, "MAIN: Which action?", "={{ $json._store.action }}", ["find", "insert", "update", "list"], fallback=False)
+    code(w, "MAIN: One item per condition", r"""
+const s = $input.first().json._store;
+return s.where.filter(c => c && c.field && c.value !== '' && c.value != null).map(c => ({ json: { field: c.field, value: String(c.value) } }));
+""")
+    dt_get(w, "MAIN: Find rows")
+    code(w, "MAIN: Row to write", r"""
+const s = $input.first().json._store;
+return [{ json: Object.assign({}, s.data) }];
+""")
+    dt_write(w, "MAIN: Insert row", "insert")
+    dt_write(w, "MAIN: Update row", "update")
+    code(w, "MAIN: Table to list", r"""
+const s = $input.first().json._store;
+return [{ json: { list: true } }];
+""")
+    dt_get(w, "MAIN: List rows", filtered=False)
+    # ---- ALT: Supabase (PostgREST)
+    code(w, "ALT: Supabase request", r"""
+// PostgREST: /rest/v1/<table>. Table names in Supabase = settings.store.tables keys.
+return $input.all().map((item) => {
+  const s = item.json._store; const base = s.supabase_url.replace(/\/$/, '') + '/rest/v1/' + encodeURIComponent(s.table);
+  let method = 'GET', url = base + '?select=*&limit=' + s.limit, body = null;
+  if (s.action === 'find' && s.where[0]) url = base + `?select=*&${encodeURIComponent(s.where[0].field)}=eq.${encodeURIComponent(s.where[0].value)}`;
+  if (s.action === 'insert') { method = 'POST'; url = base; body = s.data; }
+  if (s.action === 'update') { method = 'PATCH'; url = base + '?record_key=eq.' + encodeURIComponent(s.data.record_key); body = s.data; }
+  return { json: { method, url, body: body ? JSON.stringify(body) : '' } };
+});
+""")
+    w.add("ALT: Call Supabase", "n8n-nodes-base.httpRequest", 4.2,
+          {"method": "={{ $json.method }}", "url": "={{ $json.url }}", "authentication": "genericCredentialType",
+           "genericAuthType": "httpHeaderAuth", "sendHeaders": True,
+           "headerParameters": {"parameters": [{"name": "Prefer", "value": "return=representation"},
+                                               {"name": "Content-Type", "value": "application/json"}]},
+           "sendBody": True, "contentType": "raw", "rawContentType": "application/json", "body": "={{ $json.body }}",
+           "options": {"timeout": 30000}},
+          notes="ALT. Credential: Header Auth 'AutoFlow Supabase Key' (apikey). Also set Authorization: Bearer <same key> if RLS needs it.",
+          retryOnFail=True, maxTries=3, waitBetweenTries=2000, alwaysOutputData=True)
+    # ---- ALT: Google Sheets
+    code(w, "ALT: Sheets request", r"""
+const s = $input.first().json._store; const c = s.where[0] || {};
+const base = { _action: s.action, field: c.field || 'record_key', value: String(c.value || '') };
+return [{ json: s.action === 'insert' || s.action === 'update' ? Object.assign({ _action: s.action }, s.data) : base }];
+""")
+    switch(w, "ALT: Sheets action?", "={{ $json._action }}", ["find", "insert", "list", "update"], fallback=False)
+    sheets(w, "ALT: Sheets find", "read")
+    sheets(w, "ALT: Sheets add", "append")
+    sheets(w, "ALT: Sheets update", "appendOrUpdate")
+    sheets(w, "ALT: Sheets list", "read", filtered=False)
+    # ---- ALT: HTTP API
+    http(w, "ALT: Call store API", "POST", "={{ $json._store.api_url }}/records",
+         "={{ JSON.stringify({ action: $json._store.action, table: $json._store.table, where: $json._store.where, data: $json._store.data, limit: $json._store.limit }) }}",
+         auth="httpHeaderAuth", notes="ALT. Any API that takes {action, table, where, data} and returns {rows: [...]}. Use for a CRM bridge.",
+         on_error=None)
+    COLLECT = r"""
+// Puts the rows back on the original context: ctx.store_result = { rows, count, action, table }.
+const ctx = $('Read request').first().json;
+let rows = [];
+for (const it of $input.all()) {
+  const j = it.json || {};
+  if (Array.isArray(j.rows)) rows = rows.concat(j.rows);
+  else if (Array.isArray(j)) rows = rows.concat(j);
+  else if (Object.keys(j).length && !j.list && !j.method && !j._action && !(Object.keys(j).length === 2 && 'field' in j && 'value' in j)) rows.push(j);
+}
+const s = ctx._store;
+if (s.action === 'list' && s.where.length) rows = rows.filter(r => s.where.every(c => String(r[c.field] ?? '') === String(c.value)));
+if (s.action === 'find') { const seen = new Set(); rows = rows.filter(r => { const k = r.record_key || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; }); }
+delete ctx._store;
+ctx.store_result = { rows: rows.slice(0, s.limit), count: rows.length, action: s.action, table: s.table };
+return [{ json: ctx }];
+"""
+    for nm in ("MAIN: Collect rows", "ALT: Collect rows"):
+        code(w, nm, COLLECT, notes="Ending. Puts the rows on ctx.store_result.")
+    w.chain("Start", "Read request", "Other store?")
+    w.link("Other store?", "ALT: Other store", 0)
+    w.link("Other store?", "MAIN: Which action?", 1)
+    w.link("MAIN: Which action?", "MAIN: One item per condition", 0)
+    w.link("MAIN: Which action?", "MAIN: Row to write", 1)
+    w.link("MAIN: Which action?", "MAIN: Row to write", 2)
+    w.link("MAIN: Which action?", "MAIN: Table to list", 3)
+    w.chain("MAIN: One item per condition", "MAIN: Find rows", "MAIN: Collect rows")
+    switch(w, "MAIN: Insert or update?", "={{ $('Read request').first().json._store.action }}", ["insert", "update"], fallback=False)
+    w.link("MAIN: Row to write", "MAIN: Insert or update?")
+    w.link("MAIN: Insert or update?", "MAIN: Insert row", 0)
+    w.link("MAIN: Insert or update?", "MAIN: Update row", 1)
+    w.link("MAIN: Insert row", "MAIN: Collect rows")
+    w.link("MAIN: Update row", "MAIN: Collect rows")
+    w.chain("MAIN: Table to list", "MAIN: List rows", "MAIN: Collect rows")
+    w.chain("ALT: Other store", "ALT: Which store?")
+    w.link("ALT: Which store?", "ALT: Supabase request", 0)
+    w.link("ALT: Which store?", "ALT: Call store API", 1)
+    w.link("ALT: Which store?", "ALT: Sheets request", 2)
+    w.chain("ALT: Supabase request", "ALT: Call Supabase", "ALT: Collect rows")
+    w.link("ALT: Call store API", "ALT: Collect rows")
+    w.link("ALT: Sheets request", "ALT: Sheets action?")
+    w.link("ALT: Sheets action?", "ALT: Sheets find", 0)
+    w.link("ALT: Sheets action?", "ALT: Sheets add", 1)
+    w.link("ALT: Sheets action?", "ALT: Sheets list", 2)
+    w.link("ALT: Sheets action?", "ALT: Sheets update", 3)
+    for n in ("ALT: Sheets find", "ALT: Sheets add", "ALT: Sheets list", "ALT: Sheets update"):
+        w.link(n, "ALT: Collect rows")
+    N = None
+    w.step("READ REQUEST", "Checks the request and finds the table id in settings.store.tables. Then picks the store.",
+           "ctx.store_request, settings.store", "logic", [["Start", "Read request", "Other store?"]])
+    w.step("MAIN: N8N DATA TABLES", "Find, insert, update or list rows in an n8n Data Table. Shown in the demo. "
+           "The top row only carries the ALT path to the next box.",
+           "Data Tables created by install.py", "write",
+           [["ALT: Other store", N, N, N, N],
+            ["MAIN: Which action?", "MAIN: One item per condition", "MAIN: Find rows", N, "MAIN: Collect rows"],
+            [N, "MAIN: Row to write", "MAIN: Insert or update?", "MAIN: Insert row", N],
+            [N, N, N, "MAIN: Update row", N],
+            [N, "MAIN: Table to list", N, "MAIN: List rows", N]], grid=True)
+    w.step("ALT: SUPABASE, SHEETS, ANY API", "Same four actions on Supabase (REST), Google Sheets or your own API.",
+           "ALT credentials, settings.store.supabase / google_sheets / http_api", "write",
+           [["ALT: Which store?", "ALT: Supabase request", "ALT: Call Supabase", N, "ALT: Collect rows"],
+            [N, "ALT: Call store API", N, N, N],
+            [N, "ALT: Sheets request", "ALT: Sheets action?", "ALT: Sheets find", N],
+            [N, N, N, "ALT: Sheets add", N],
+            [N, N, N, "ALT: Sheets list", N],
+            [N, N, N, "ALT: Sheets update", N]], grid=True)
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 52 Match and Save Record
+# ---------------------------------------------------------------------------
+def match_save():
+    w = core("CORE_SUB_52", 52, "Match and Save Record",
+             "Finds the person by email, then phone, then handle. Updates them or adds them. Saves the message against them. "
+             "Tells the caller if this is a new lead, a follow-up or an existing customer.",
+             tables=["leads (any pillar)", "messages table named in match_request"])
+    start(w)
+    code(w, "Build match keys", r"""
+// ctx.match_request = { people_table: 'leads', messages_table: 'enquiries', follow_up_days: 14 }
+return $input.all().map((item) => {
+  const ctx = item.json; const m = ctx.message || {}; const s = m.sender || {};
+  const mr = Object.assign({ people_table: 'leads', messages_table: 'enquiries', follow_up_days: 14 }, ctx.match_request || {});
+  ctx.match_request = mr;
+  ctx.store_request = { action: 'find', table: mr.people_table, where: [
+    { field: 'email', value: s.email || '' }, { field: 'phone_digits', value: s.phone_digits || '' }, { field: 'handle', value: s.handle || '' }] };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Find the person", "CORE_SUB_63")
+    code(w, "New or existing?", r"""
+return $input.all().map((item) => {
+  const ctx = item.json; const m = ctx.message; const s = m.sender; const mr = ctx.match_request;
+  const rows = (ctx.store_result || {}).rows || []; const found = rows[0];
+  const now = new Date().toISOString();
+  let person;
+  if (found) {
+    const last = found.last_contact_at ? new Date(found.last_contact_at) : null;
+    const days = last ? (Date.now() - last.getTime()) / 864e5 : 999;
+    person = Object.assign({}, found, { last_contact_at: now, last_inbound_at: now, message_count: Number(found.message_count || 0) + 1,
+      name: found.name || s.name, phone: found.phone || s.phone, phone_digits: found.phone_digits || s.phone_digits, handle: found.handle || s.handle });
+    ctx.person = { record_key: found.record_key, is_new: false, is_customer: found.status === 'customer',
+      is_follow_up: found.status !== 'customer' && days <= mr.follow_up_days, service_interest: found.service_interest || '',
+      status: found.status || 'new', owner: found.owner || '', earlier_messages: Number(found.message_count || 0) };
+  } else {
+    const key = 'P-' + now.slice(2, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+    person = { record_key: key, name: s.name, email: s.email, phone: s.phone, phone_digits: s.phone_digits, handle: s.handle,
+      status: 'new', owner: '', service_interest: m.service_selected || '', first_contact_at: now, last_contact_at: now,
+      last_inbound_at: now, last_outbound_at: '', message_count: 1, follow_up_attempts: 0, source_channel: m.channel };
+    ctx.person = { record_key: key, is_new: true, is_customer: false, is_follow_up: false, service_interest: person.service_interest,
+      status: 'new', owner: '', earlier_messages: 0 };
+  }
+  ctx.store_request = { action: found ? 'update' : 'insert', table: mr.people_table, data: person };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Save the person", "CORE_SUB_63")
+    code(w, "Message row", r"""
+return $input.all().map((item) => {
+  const ctx = item.json; const m = ctx.message;
+  ctx.store_request = { action: 'insert', table: ctx.match_request.messages_table, data: {
+    record_key: ctx.record_id, person_key: ctx.person.record_key, external_id: m.external_id || '', channel: m.channel,
+    received_at: m.received_at, sender_email: m.sender.email, subject: m.subject, message: m.text,
+    status: 'received', intent: '', urgency: '', service: '', missing_fields: '', reply_text: '', reply_status: '',
+    approved_by: '', replied_at: '', seconds_to_first_reply: '' } };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Save the message", "CORE_SUB_63")
+    code(w, "Return result", r"""
+return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });
+""")
+    w.chain("Start", "Build match keys", "Find the person", "New or existing?", "Save the person", "Message row",
+            "Save the message", "Return result")
+    w.step("FIND THE PERSON", "Looks the sender up by email, then phone, then handle.", "ctx.message, ctx.match_request",
+           "logic", [["Start", "Build match keys", "Find the person"]])
+    w.step("SAVE THE PERSON", "New person: adds them. Known person: updates last contact. Flags follow-up or customer.",
+           "Table named in match_request.people_table", "write", [["New or existing?", "Save the person"]])
+    w.step("SAVE THE MESSAGE", "Adds one row for this message, linked to the person.",
+           "Table named in match_request.messages_table", "write", [["Message row", "Save the message", "Return result"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 53 Classify Message
+# ---------------------------------------------------------------------------
+def classify():
+    w = core("CORE_SUB_53", 53, "Classify Message",
+             "Gives a message its labels: intent, urgency, service, missing details. Fixed rules decide the clear cases "
+             "(spam, auto-reply, known customer, follow-up). The AI model decides the rest. Bad AI answers fall back safely.")
+    start(w)
+    code(w, "Rule checks", r"""
+// Clear cases never reach the model. settings.classify can add patterns.
+const SPAM = [/crypto|bitcoin|forex|casino|lottery|passive income/i, /page one of google|seo (audit|services)|rank(ing)? (higher|on google)/i,
+  /pre-?approved .*loan|loan (is )?approved/i, /click here to claim/i, /attached invoice and confirm payment/i];
+const NOT_SALES = [/\b(resume|cv|job|opening|vacanc)/i, /sponsor(ship)?/i, /(website|app) development (services|at low)/i];
+return $input.all().map((item) => {
+  const ctx = item.json; const m = ctx.message || {}; const p = ctx.person || {}; const cfg = (ctx.settings || {}).classify || {};
+  const extra = (cfg.extra_spam_patterns || []).map(s => new RegExp(s, 'i'));
+  const t = `${m.subject || ''} ${m.text || ''}`;
+  let c = null;
+  if (m.is_auto_reply) c = { intent: 'auto_reply', reason: 'auto-reply headers' };
+  else if (!m.text) c = { intent: 'empty', reason: 'empty message' };
+  else if (SPAM.concat(extra).some(r => r.test(t))) c = { intent: 'spam', reason: 'spam pattern' };
+  else if (NOT_SALES.some(r => r.test(t)) && !p.is_customer) c = { intent: 'other', reason: 'not a sales message' };
+  else if (p.is_customer) c = { intent: 'existing_customer', reason: 'sender is a customer' };
+  else if (p.is_follow_up) c = { intent: 'follow_up', urgency: 'high', service: p.service_interest || '', reason: 'same person wrote again' };
+  ctx.classification = c ? Object.assign({ urgency: 'normal', service: '', missing_fields: [], language: 'en', confidence: 1, source: 'rules', decided: true }, c)
+                         : { decided: false };
+  return { json: ctx };
+});
+""")
+    if_(w, "Decided by rules?", "={{ $json.classification.decided }}")
+    code(w, "Build prompt", r"""
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message;
+  const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];
+  const services = (s.services || []).map(x => `- ${x.name}: needs ${(x.required_fields || []).join(', ') || 'nothing'}`).join('\n');
+  const labels = s.field_labels || {};
+  ctx.llm_request = { json: true, max_tokens: 400, temperature: 0,
+    system: `You sort incoming messages for ${(s.business || {}).name || 'a small business'} (${(s.business || {}).industry || 'business'}).`,
+    user: `Services and the details each one needs:\n${services}\nDetail keys and meaning: ${JSON.stringify(labels)}\n\n` +
+      `Message (channel ${m.channel}${m.service_selected ? ', service picked on form: ' + m.service_selected : ''}):\n'''${m.subject ? m.subject + '\n' : ''}${m.text}'''\n\n` +
+      `Return JSON with keys: intent (one of ${intents.join(', ')}), urgency (normal or high; high only if they ask to be seen or helped today or within days, or are in pain), ` +
+      `service (exact service name from the list, or "" if not clear), missing_fields (detail keys the chosen service needs that the message does not give; ` +
+      `if the service is not clear use ["service"]), language (two letters), confidence (0 to 1), reason (under 15 words). ` +
+      `pricing_question = asks price, fee, cost, rates or discount. advice_question = asks for medical, legal, tax or safety advice.` };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Ask the model", "CORE_SUB_50")
+    code(w, "Check answer", r"""
+// Never trust the model blindly: labels must be from the allowed lists.
+const URGENT = /\b(today|right away|urgent(ly)?|asap|emergency|severe|within (two|three|five|\d+) days|expires in)\b/i;
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const d = (ctx.llm || {}).data || {};
+  const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];
+  const svcs = s.services || [];
+  if (!ctx.llm || !ctx.llm.ok) {
+    ctx.classification = { intent: 'unknown', urgency: URGENT.test(ctx.message.text) ? 'high' : 'normal', service: '', missing_fields: [],
+      language: 'en', confidence: 0, source: 'fallback', reason: 'model failed: ' + ((ctx.llm || {}).error || 'no answer'), decided: true };
+    return { json: ctx };
+  }
+  let intent = intents.includes(d.intent) ? d.intent : 'new_enquiry';
+  let service = (svcs.find(x => x.name.toLowerCase() === String(d.service || '').toLowerCase()) || {}).name || '';
+  if (!service && ctx.message.service_selected) service = (svcs.find(x => x.name.toLowerCase() === ctx.message.service_selected.toLowerCase()) || {}).name || '';
+  const need = service ? ((svcs.find(x => x.name === service) || {}).required_fields || []) : [];
+  let missing = Array.isArray(d.missing_fields) ? d.missing_fields.filter(f => need.includes(f)) : [];
+  if (!service && ['new_enquiry', 'pricing_question', 'advice_question'].includes(intent)) missing = ['service'];
+  let urgency = d.urgency === 'high' || URGENT.test(ctx.message.text) ? 'high' : 'normal';
+  if (urgency === 'high' && !service) missing = [];
+  ctx.classification = { intent, urgency, service, missing_fields: missing, language: d.language || 'en',
+    confidence: Number(d.confidence ?? 0.5), source: 'model', reason: String(d.reason || '').slice(0, 120), decided: true,
+    model_used: ctx.llm.model_used };
+  return { json: ctx };
+});
+""")
+    code(w, "Return result", r"""
+return $input.all().map((item) => { const ctx = item.json; delete ctx.llm_request; return { json: ctx }; });
+""")
+    w.chain("Start", "Rule checks", "Decided by rules?")
+    noop(w, "Skip: already decided", notes="Lane node: carries rule-decided messages past the model.")
+    w.link("Decided by rules?", "Skip: already decided", 0)
+    w.link("Skip: already decided", "Return result")
+    w.link("Decided by rules?", "Build prompt", 1)
+    w.chain("Build prompt", "Ask the model", "Check answer", "Return result")
+    w.step("RULE CHECKS", "Spam, auto-reply, known customer and follow-up are decided by fixed rules.",
+           "ctx.message, ctx.person, settings.classify", "logic", [["Start", "Rule checks", "Decided by rules?"]])
+    w.step("ASK THE MODEL", "Builds a prompt from the services list and asks the model for labels.",
+           "settings.services, settings.field_labels, CORE SUB 50", "model", [["Build prompt", "Ask the model"], ["Skip: already decided"]], stack=True)
+    w.step("CHECK AND RETURN", "Keeps only allowed labels. Falls back to 'unknown' if the model failed.",
+           "Nothing", "logic", [["Check answer"], ["Return result"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 54 Draft Message
+# ---------------------------------------------------------------------------
+def draft():
+    w = core("CORE_SUB_54", 54, "Draft Message",
+             "Writes a message (reply, follow-up, reminder) in the business's voice. Checks its own draft for prices, "
+             "advice and promises. Uses a fixed template when the model fails, so a reply always exists.")
+    start(w)
+    code(w, "Build prompt", r"""
+// ctx.draft_request = { purpose, to_name, ask_for: [labels], context, max_words }
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const b = s.business || {}; const r = ctx.draft_request || {};
+  ctx.llm_request = { json: true, max_tokens: 500, temperature: 0.4,
+    system: `You write short, warm, plain messages for ${b.name || 'a small business'}, a ${b.industry || 'business'} in ${b.city || 'the city'}. ` +
+      `Tone: ${b.tone || 'friendly and clear'}. Never state prices, fees, discounts, medical, legal or tax advice, or promised dates. ` +
+      `Facts you may use: ${(b.facts || []).join('; ') || 'none'}.`,
+    user: `Purpose: ${r.purpose || 'reply'}.\nTo: ${r.to_name || 'the customer'}.\n` +
+      (r.ask_for && r.ask_for.length ? `Ask them for: ${r.ask_for.join(', ')}.\n` : '') +
+      `Context: ${r.context || ''}\nTheir message: '''${(ctx.message || {}).text || ''}'''\n` +
+      `Write at most ${r.max_words || 90} words. Sign off as "${b.signature || 'Team ' + (b.name || '')}". ` +
+      `Return JSON: {"subject": "...", "body": "..."}` };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Ask the model", "CORE_SUB_50")
+    code(w, "Check draft", r"""
+// Risk check on the draft. Any hit = a person must approve before it is sent.
+const PRICE = /(₹|rs\.?\s?\d|inr\s?\d|\$\s?\d|usd\s?\d|aed\s?\d|gbp\s?\d|£\s?\d|€\s?\d|\d[\d,]*\s?(rupees|dollars|dirhams|pounds|lakh)|per (hour|month|session|sq\.? ?ft|square foot))/i;
+const ADVICE = /(you should (take|stop|apply|file|claim)|diagnos|prescri|dosage|legally you|it is safe to|not taxable|guarantee)/i;
+const PROMISE = /(we promise|guaranteed|confirmed for|will be (done|ready|delivered) by|100%)/i;
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const b = s.business || {}; const r = ctx.draft_request || {};
+  const d = (ctx.llm || {}).data || {}; let subject = String(d.subject || ''), body = String(d.body || ''); let fallback = false;
+  if (!ctx.llm || !ctx.llm.ok || body.length < 20) {
+    fallback = true;
+    const t = (s.templates || {})[r.purpose] || (s.templates || {}).default ||
+      'Hi {name},\n\nThank you for contacting {business}. We have your message and a member of our team will get back to you shortly.{ask}\n\n{signature}';
+    const ask = r.ask_for && r.ask_for.length ? `\n\nTo help us prepare, could you share: ${r.ask_for.join(', ')}?` : '';
+    body = t.replace('{name}', (r.to_name || '').split(' ')[0] || 'there').replace('{business}', b.name || 'us').replace('{ask}', ask)
+      .replace('{signature}', b.signature || 'Team ' + (b.name || ''));
+    subject = (s.templates || {}).subject || `Thank you for contacting ${b.name || 'us'}`;
+  }
+  const flags = [];
+  if (PRICE.test(body)) flags.push('price');
+  if (ADVICE.test(body)) flags.push('advice');
+  if (PROMISE.test(body)) flags.push('promise');
+  if (body.split(/\s+/).length > (r.max_words || 90) * 1.6) flags.push('too long');
+  const needs = flags.length > 0 || !!r.force_approval;
+  ctx.draft = { subject, text: body, risk_flags: flags, needs_approval: needs, used_fallback: fallback, purpose: r.purpose || 'reply' };
+  delete ctx.llm_request;
+  return { json: ctx };
+});
+""")
+    w.chain("Start", "Build prompt", "Ask the model", "Check draft")
+    w.step("BUILD PROMPT", "Uses the business's tone, facts and banned topics to brief the model.",
+           "ctx.draft_request, settings.business", "logic", [["Start", "Build prompt"]])
+    w.step("ASK THE MODEL", "Gets a subject and body as JSON.", "CORE SUB 50", "model", [["Ask the model"]])
+    w.step("CHECK THE DRAFT", "Flags price, advice or promises. Fixed template if the model failed.",
+           "settings.templates (optional)", "logic", [["Check draft"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 61 Alert Team
+# ---------------------------------------------------------------------------
+def alert():
+    w = core("CORE_SUB_61", 61, "Alert Team",
+             "Posts a short alert to the team. MAIN: Telegram. ALT: Slack, email, any webhook. Alerts still go out in "
+             "dry run, marked DRY RUN, so the team sees what would have happened.",
+             credentials=["MAIN Telegram bot", "ALT Slack", "ALT SMTP", "ALT Header Auth 'AutoFlow Alert Webhook'"])
+    start(w)
+    code(w, "Format alert", r"""
+// ctx.alert = { text, urgent, kind, skip, to_chat_id (optional, overrides settings) }
+const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const a = Object.assign({ text: '', urgent: false, kind: 'info' }, ctx.alert || {});
+  const cfg = Object.assign({ channel: 'telegram' }, s.alert || {});
+  const tag = (s.dry_run ? '[DRY RUN] ' : '') + (a.urgent ? 'URGENT ' : '');
+  ctx._alert = { channel: cfg.channel, skip: !!a.skip || !!s.kill_switch || cfg.channel === 'off',
+    chat_id: a.to_chat_id || cfg.telegram_chat_id || '', slack_channel: cfg.slack_channel || '', email_to: cfg.email_to || '',
+    email_from: (s.send || {}).from_email || '', webhook_url: cfg.webhook_url || '',
+    html: `<b>${esc(tag + (s.system || ''))}</b> ${esc(a.title || '')}\n${esc(a.text)}${a.link ? '\n' + a.link : ''}`,
+    plain: `${tag}${s.system || ''} ${a.title || ''}\n${a.text}${a.link ? '\n' + a.link : ''}`, subject: `${tag}${s.system || ''}: ${a.title || a.kind}` };
+  return { json: ctx };
+});
+""")
+    if_(w, "Skip this alert?", "={{ $json._alert.skip }}")
+    switch(w, "Which alert channel?", "={{ $json._alert.channel }}", ["telegram", "slack", "email", "webhook"], fallback=False)
+    telegram(w, "MAIN: Telegram", "={{ $json._alert.chat_id }}", "={{ $json._alert.html }}")
+    slack(w, "ALT: Slack", "={{ $json._alert.slack_channel }}", "={{ $json._alert.plain }}")
+    email_send(w, "ALT: Email", "={{ $json._alert.email_from }}", "={{ $json._alert.email_to }}", "={{ $json._alert.subject }}",
+               "={{ $json._alert.plain }}")
+    http(w, "ALT: Webhook", "POST", "={{ $json._alert.webhook_url }}",
+         "={{ JSON.stringify({ text: $json._alert.plain, system: $json.settings.system }) }}", on_error=None)
+    code(w, "Return result", r"""
+const starts = $('Format alert').all();
+return starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });
+""")
+    w.chain("Start", "Format alert", "Skip this alert?")
+    noop(w, "Skip: no alert", notes="Lane node: skipped alerts go straight to the return step.")
+    w.link("Skip this alert?", "Skip: no alert", 0)
+    w.link("Skip: no alert", "Return result")
+    w.link("Skip this alert?", "Which alert channel?", 1)
+    for i, n in enumerate(["MAIN: Telegram", "ALT: Slack", "ALT: Email", "ALT: Webhook"]):
+        w.link("Which alert channel?", n, i)
+        w.link(n, "Return result")
+    w.step("FORMAT ALERT", "Builds the text. Adds DRY RUN and URGENT tags. Skips if the kill switch is on.",
+           "ctx.alert, settings.alert", "logic", [["Start", "Format alert", "Skip this alert?", "Which alert channel?"]])
+    w.step("SEND TO THE TEAM", "MAIN: Telegram. ALT: Slack, email, webhook.", "settings.alert.channel and its credential",
+           "write", [["MAIN: Telegram"], ["ALT: Slack"], ["ALT: Email"], ["ALT: Webhook"], ["Skip: no alert"]], stack=True)
+    w.step("RETURN", "Marks the alert as sent or skipped.", "Nothing", "logic", [["Return result"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 55 Approve
+# ---------------------------------------------------------------------------
+def approve():
+    w = core("CORE_SUB_55", 55, "Approve",
+             "Asks a named person to approve, edit or reject a draft. The link opens a small n8n form, so it works from "
+             "any chat app. Sends one reminder if nobody answers. Test mode approves automatically for replays.")
+    start(w)
+    if_(w, "Test mode?", "={{ $json.test_mode === true || $json.settings.test_mode === true }}")
+    code(w, "Auto decision for tests", r"""
+return $input.all().map((item) => { const ctx = item.json; const d = ((ctx.settings || {}).approval || {}).test_decision || 'approve';
+  ctx.approval = { decision: d === 'reject' ? 'rejected' : 'approved', final_text: (ctx.draft || {}).text || '', by: 'test mode', at: new Date().toISOString() }; return { json: ctx }; });
+""")
+    code(w, "Build approval card", r"""
+return $input.all().map((item) => {
+  const ctx = item.json; const d = ctx.draft || {}; const o = ctx.outbound || {};
+  ctx.alert = { kind: 'approval', title: 'Approval needed', urgent: (ctx.classification || {}).urgency === 'high',
+    text: `To: ${o.to || ''} (${o.channel || ''})\nWhy: ${(d.risk_flags || []).join(', ') || 'approval rule'}\n\n${d.text || ''}\n\nOpen the link to approve, edit or reject:`,
+    link: $execution.resumeFormUrl, to_chat_id: ((ctx.settings || {}).approval || {}).telegram_chat_id || '' };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Send card to approver", "CORE_SUB_61")
+    wait_form(w, "Wait for decision", "Approve this message", "={{ ($json.draft || {}).text }}",
+              "={{ ($json.settings.approval || {}).reminder_minutes || 15 }}")
+    code(w, "Read decision", r"""
+const card = $('Build approval card').first().json;
+const f = $input.first().json || {};
+const ctx = Object.assign({}, card);
+if (!f.Decision) ctx.approval = { decision: 'timed_out', final_text: (card.draft || {}).text || '', by: '', at: new Date().toISOString() };
+else ctx.approval = { decision: f.Decision === 'Approve' ? 'approved' : 'rejected', final_text: (f['Edited text (optional)'] || '').trim() || (card.draft || {}).text || '',
+  edited: !!(f['Edited text (optional)'] || '').trim(), note: f['Note (optional)'] || '', by: 'approver', at: new Date().toISOString() };
+return [{ json: ctx }];
+""")
+    if_(w, "Timed out?", "={{ $json.approval.decision }}", op="equals", right="timed_out", typ="string")
+    code(w, "Build reminder", r"""
+return $input.all().map((item) => { const ctx = item.json; ctx.alert = { kind: 'approval', title: 'Reminder: approval still waiting', urgent: true,
+  text: (ctx.draft || {}).text || '', link: $execution.resumeFormUrl, to_chat_id: ((ctx.settings || {}).approval || {}).telegram_chat_id || '' }; return { json: ctx }; });
+""")
+    run_sub(w, "Send reminder", "CORE_SUB_61")
+    wait_form(w, "Wait again", "Approve this message (reminder)", "={{ ($json.draft || {}).text }}",
+              "={{ ($json.settings.approval || {}).final_wait_minutes || 240 }}")
+    code(w, "Read final decision", r"""
+const card = $('Build approval card').first().json;
+const f = $input.first().json || {};
+const ctx = Object.assign({}, card);
+ctx.approval = !f.Decision ? { decision: 'timed_out', final_text: '', by: '', at: new Date().toISOString() }
+  : { decision: f.Decision === 'Approve' ? 'approved' : 'rejected', final_text: (f['Edited text (optional)'] || '').trim() || (card.draft || {}).text || '', by: 'approver', at: new Date().toISOString() };
+return [{ json: ctx }];
+""")
+    # One small return node per ending. A sub-workflow returns the last node that ran,
+    # so three endings need no shared node and no link has to cross a box.
+    for nm in ("Return (test)", "Return decision", "Return final"):
+        code(w, nm, r"""
+return $input.all().map((item) => { const ctx = item.json; delete ctx.alert; delete ctx.alerted; return { json: ctx }; });
+""", notes="Ending. Gives back ctx with ctx.approval = approved, rejected or timed_out.")
+    w.chain("Start", "Test mode?")
+    w.link("Test mode?", "Auto decision for tests", 0)
+    w.link("Test mode?", "Build approval card", 1)
+    w.chain("Auto decision for tests", "Return (test)")
+    w.chain("Build approval card", "Send card to approver", "Wait for decision", "Read decision", "Timed out?")
+    w.link("Timed out?", "Build reminder", 0)
+    w.link("Timed out?", "Return decision", 1)
+    w.chain("Build reminder", "Send reminder", "Wait again", "Read final decision", "Return final")
+    w.step("TEST OR REAL?", "In test mode the decision is automatic, so a dataset can be replayed.",
+           "settings.test_mode, settings.approval.test_decision", "logic",
+           [["Start", "Test mode?", None, None], [None, None, "Auto decision for tests", "Return (test)"]], grid=True)
+    w.step("ASK THE APPROVER", "Sends the draft and a form link to the approver, then waits. Ends here if they answer in time.",
+           "settings.approval, CORE SUB 61", "input",
+           [["Build approval card", "Send card to approver", "Wait for decision", "Read decision", "Timed out?", None],
+            [None, None, None, None, None, "Return decision"]], grid=True)
+    w.step("REMIND ONCE", "If nobody answered, sends one reminder, waits longer, then ends with the final answer.",
+           "settings.approval.reminder_minutes, final_wait_minutes", "input",
+           [["Build reminder", "Send reminder", "Wait again", "Read final decision", "Return final"]], grid=True)
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 56 Send Message
+# ---------------------------------------------------------------------------
+def send():
+    w = core("CORE_SUB_56", 56, "Send Message",
+             "Sends ctx.outbound on its channel. Checks the kill switch, dry run, test mode and blocked domains itself, so "
+             "no caller can skip them. MAIN: email (SMTP). ALT: WhatsApp Cloud API, SMS API, Telegram, webhook.",
+             credentials=["MAIN SMTP", "ALT Header Auth 'AutoFlow WhatsApp Token' (Authorization: Bearer)",
+                          "ALT Header Auth 'AutoFlow SMS Key'", "ALT Telegram bot", "ALT Header Auth 'AutoFlow Send Webhook'"])
+    start(w)
+    code(w, "Check switches", r"""
+// ctx.outbound = { channel, to, subject, text, cancelled }
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const o = Object.assign({}, ctx.outbound || {}); const cfg = s.send || {};
+  const blocked = (cfg.blocked_domains || ['example.com']).map(d => d.toLowerCase());
+  const allowed = (cfg.allowed_domains || []).map(d => d.toLowerCase());
+  const dom = String(o.to || '').split('@')[1] || '';
+  let status = 'go', reason = '';
+  if (o.cancelled) { status = 'cancelled'; reason = o.cancel_reason || 'cancelled'; }
+  else if (s.kill_switch) { status = 'blocked'; reason = 'kill switch'; }
+  else if (!o.to) { status = 'blocked'; reason = 'no recipient'; }
+  else if (s.dry_run || ctx.test_mode || s.test_mode) { status = 'dry_run'; reason = 'dry run'; }
+  else if (o.channel === 'email' && blocked.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'blocked domain ' + dom; }
+  else if (o.channel === 'email' && allowed.length && !allowed.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'domain not on allow list'; }
+  ctx._send = Object.assign({ status, reason, from: cfg.from_email || '', from_name: cfg.from_name || '', reply_to: cfg.reply_to || cfg.from_email || '',
+    wa_url: `https://graph.facebook.com/${(cfg.whatsapp || {}).api_version || 'v21.0'}/${(cfg.whatsapp || {}).phone_number_id || ''}/messages`,
+    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);
+  return { json: ctx };
+});
+""")
+    if_(w, "Send for real?", "={{ $json._send.status }}", op="equals", right="go", typ="string")
+    switch(w, "Which channel?", "={{ $json._send.channel }}", ["email", "whatsapp", "sms", "telegram", "webhook"], fallback=False)
+    email_send(w, "MAIN: Email", "={{ $json._send.from_name ? $json._send.from_name + ' <' + $json._send.from + '>' : $json._send.from }}",
+               "={{ $json._send.to }}", "={{ $json._send.subject }}", "={{ $json._send.text }}",
+               reply_to="={{ $json._send.reply_to }}")
+    http(w, "ALT: WhatsApp", "POST", "={{ $json._send.wa_url }}",
+         "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json._send.to, type: 'text', text: { body: $json._send.text } }) }}",
+         auth="httpHeaderAuth", on_error=None,
+         notes="ALT. WhatsApp Cloud API. Free text only inside 24 hours of the customer's last message; otherwise use an approved template.")
+    http(w, "ALT: SMS", "POST", "={{ $json._send.sms_url }}",
+         "={{ JSON.stringify({ to: $json._send.to, text: $json._send.text }) }}", auth="httpHeaderAuth", on_error=None,
+         notes="ALT. Any SMS API that takes {to, text}. Twilio needs a form body: change this node when you pick Twilio.")
+    telegram(w, "ALT: Telegram", "={{ $json._send.to }}", "={{ $json._send.text }}")
+    http(w, "ALT: Webhook", "POST", "={{ $json._send.webhook_url }}", "={{ JSON.stringify($json._send) }}",
+         auth="httpHeaderAuth", on_error=None)
+    code(w, "Record result", r"""
+const starts = $('Check switches').all();
+return starts.map((st, i) => { const ctx = st.json; const sd = ctx._send;
+  ctx.sent = { status: sd.status === 'go' ? 'sent' : sd.status, reason: sd.reason, channel: sd.channel, to: sd.to, at: new Date().toISOString() };
+  delete ctx._send; return { json: ctx }; });
+""")
+    w.chain("Start", "Check switches", "Send for real?")
+    w.link("Send for real?", "Which channel?", 0)
+    noop(w, "Skip: not sending", notes="Lane node: dry run, blocked or cancelled messages go straight to the record step.")
+    w.link("Send for real?", "Skip: not sending", 1)
+    w.link("Skip: not sending", "Record result")
+    for i, n in enumerate(["MAIN: Email", "ALT: WhatsApp", "ALT: SMS", "ALT: Telegram", "ALT: Webhook"]):
+        w.link("Which channel?", n, i)
+        w.link(n, "Record result")
+    w.step("CHECK SWITCHES", "Kill switch, dry run, test mode, blocked domains. Only 'go' sends.",
+           "settings.dry_run, settings.kill_switch, settings.send", "logic", [["Start", "Check switches", "Send for real?", "Which channel?"]])
+    w.step("SEND", "MAIN: email. ALT: WhatsApp, SMS, Telegram, webhook.", "The credential of the channel used", "write",
+           [["MAIN: Email"], ["ALT: WhatsApp"], ["ALT: SMS"], ["ALT: Telegram"], ["ALT: Webhook"], ["Skip: not sending"]], stack=True)
+    w.step("RECORD RESULT", "ctx.sent = sent, dry_run, blocked or cancelled, with the reason.", "Nothing", "logic",
+           [["Record result"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 57 Due Check
+# ---------------------------------------------------------------------------
+def due_check():
+    w = core("CORE_SUB_57", 57, "Due Check",
+             "Given a list of records and a schedule, says which are due now, which should stop and which should be "
+             "escalated. Used for follow-ups, reminders, document chasing and deadlines. No outside tools.")
+    start(w)
+    code(w, "Find due items", r"""
+// ctx.due_request = { items, schedule_hours: [24, 72, 168], last_field, attempts_field, stop_if: [{field, op, value}], now }
+return $input.all().map((item) => {
+  const ctx = item.json; const r = Object.assign({ schedule_hours: [24, 72, 168], last_field: 'last_outbound_at', attempts_field: 'follow_up_attempts',
+    inbound_field: 'last_inbound_at', items: [] }, ctx.due_request || {});
+  const now = r.now ? new Date(r.now) : new Date();
+  const due = [], escalate = [], stopped = [], waiting = [];
+  for (const row of r.items) {
+    const attempts = Number(row[r.attempts_field] || 0);
+    const last = row[r.last_field] ? new Date(row[r.last_field]) : null;
+    const inbound = row[r.inbound_field] ? new Date(row[r.inbound_field]) : null;
+    if (last && inbound && inbound > last) { stopped.push(Object.assign({}, row, { _why: 'they replied' })); continue; }
+    if ((r.stop_if || []).some(c => (c.op === 'eq' ? String(row[c.field]) === String(c.value) : String(row[c.field]) !== String(c.value)))) { stopped.push(Object.assign({}, row, { _why: 'stop rule' })); continue; }
+    if (attempts >= r.schedule_hours.length) { escalate.push(Object.assign({}, row, { _why: 'all attempts used' })); continue; }
+    const wait = r.schedule_hours[attempts];
+    const base = last || (row.created_at ? new Date(row.created_at) : now);
+    const dueAt = new Date(base.getTime() + wait * 3600e3);
+    if (dueAt <= now) due.push(Object.assign({}, row, { _attempt: attempts + 1, _final: attempts + 1 === r.schedule_hours.length }));
+    else waiting.push(Object.assign({}, row, { _due_at: dueAt.toISOString() }));
+  }
+  ctx.due = { due, escalate, stopped, waiting, checked_at: now.toISOString() };
+  return { json: ctx };
+});
+""")
+    w.chain("Start", "Find due items")
+    w.step("FIND DUE ITEMS", "Due now, stop (they replied or a stop rule), escalate (all attempts used), or wait.",
+           "ctx.due_request", "logic", [["Start", "Find due items"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 58 Slots and Booking
+# ---------------------------------------------------------------------------
+def booking():
+    w = core("CORE_SUB_58", 58, "Slots and Booking",
+             "Finds free slots or books one. MAIN: bookings kept in the system's own table (no calendar login needed for a "
+             "demo). ALT: Google Calendar.", credentials=["ALT Google Calendar OAuth2"])
+    start(w)
+    code(w, "Read request", r"""
+// ctx.booking_request = { action: find_slots|book, duration_min, days_ahead, slot: {start, end}, title, attendee }
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const r = Object.assign({ action: 'find_slots', duration_min: 30, days_ahead: 7 }, ctx.booking_request || {});
+  const cal = Object.assign({ type: 'table', calendar_id: '' }, s.calendar || {});
+  const from = new Date(); const to = new Date(Date.now() + r.days_ahead * 864e5);
+  ctx._cal = { type: cal.type, action: r.action, calendar_id: cal.calendar_id, from: from.toISOString(), to: to.toISOString(),
+    start: (r.slot || {}).start || '', end: (r.slot || {}).end || '', title: r.title || 'Meeting', description: r.description || '', attendee: r.attendee || '' };
+  ctx.booking_request = r;
+  if (cal.type === 'table') ctx.store_request = r.action === 'book'
+    ? { action: 'insert', table: 'bookings', data: { record_key: 'B-' + Date.now().toString(36), person_key: (ctx.person || {}).record_key || '', start: ctx._cal.start, end: ctx._cal.end, title: ctx._cal.title, status: 'booked' } }
+    : { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }] };
+  return { json: ctx };
+});
+""")
+    switch(w, "Which calendar?", "={{ $json._cal.type }}", ["table", "google"], fallback=False)
+    run_sub(w, "MAIN: Read or write bookings table", "CORE_SUB_63")
+    switch(w, "ALT: Google action?", "={{ $json._cal.action }}", ["find_slots", "book"], fallback=False)
+    gcal(w, "ALT: Google busy times", "getAll")
+    gcal(w, "ALT: Google book", "create")
+    code(w, "Free slots or booking", r"""
+// Works out free slots inside working hours from busy times (table rows or calendar events).
+const ctx0 = $('Read request').first().json; const s = ctx0.settings || {}; const h = (s.business || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] };
+const r = ctx0.booking_request; const ctx = Object.assign({}, ctx0);
+if (r.action === 'book') { ctx.booking = { status: 'booked', start: ctx0._cal.start, end: ctx0._cal.end, at: new Date().toISOString() }; delete ctx._cal; delete ctx.store_request; return [{ json: ctx }]; }
+const busy = [];
+for (const it of $input.all()) { const j = it.json || {}; const rows = (j.store_result && j.store_result.rows) || (j.start ? [j] : []);
+  for (const b of rows) { const st = b.start && (b.start.dateTime || b.start); const en = b.end && (b.end.dateTime || b.end); if (st && en) busy.push([new Date(st), new Date(en)]); } }
+const slots = []; const step = r.duration_min * 60e3;
+for (let d = 0; d < r.days_ahead && slots.length < (r.max_slots || 6); d++) {
+  const day = new Date(); day.setDate(day.getDate() + d); const wd = (day.getDay() + 6) % 7;
+  if (!h.days.includes(wd)) continue;
+  for (let hr = h.open; hr < h.close; hr += r.duration_min / 60) {
+    const st = new Date(day); st.setHours(Math.floor(hr), Math.round((hr % 1) * 60), 0, 0); const en = new Date(st.getTime() + step);
+    if (st < new Date(Date.now() + 2 * 3600e3) || en.getHours() + en.getMinutes() / 60 > h.close) continue;
+    if (busy.some(([a, b]) => st < b && en > a)) continue;
+    slots.push({ start: st.toISOString(), end: en.toISOString() }); if (slots.length >= (r.max_slots || 6)) break;
+  }
+}
+ctx.slots = slots; delete ctx._cal; delete ctx.store_request; delete ctx.store_result;
+return [{ json: ctx }];
+""")
+    w.chain("Start", "Read request", "Which calendar?")
+    w.link("Which calendar?", "MAIN: Read or write bookings table", 0)
+    w.link("Which calendar?", "ALT: Google action?", 1)
+    w.link("ALT: Google action?", "ALT: Google busy times", 0)
+    w.link("ALT: Google action?", "ALT: Google book", 1)
+    for n in ("MAIN: Read or write bookings table", "ALT: Google busy times", "ALT: Google book"):
+        w.link(n, "Free slots or booking")
+    w.step("READ REQUEST", "find_slots or book. Picks the calendar from settings.calendar.type.",
+           "ctx.booking_request, settings.calendar, settings.business.hours", "logic", [["Start", "Read request", "Which calendar?"]])
+    w.step("CALENDAR", "MAIN: the bookings table. ALT: Google Calendar.", "ALT: Google Calendar credential", "write",
+           [["MAIN: Read or write bookings table", None, None], ["ALT: Google action?", None, "ALT: Google busy times"],
+            [None, None, "ALT: Google book"]], grid=True)
+    w.step("SLOTS OR BOOKING", "Free slots inside working hours, or the booking made.", "Nothing", "logic",
+           [["Free slots or booking"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 59 Read Document
+# ---------------------------------------------------------------------------
+def read_document():
+    w = core("CORE_SUB_59", 59, "Read Document",
+             "Reads a PDF or text and returns the fields asked for, with a check of required fields and totals. "
+             "Uses CORE SUB 50, so it works with a local or an API model.")
+    start(w)
+    if_(w, "Is there a PDF?", "={{ !!($binary && Object.keys($binary).length) }}")
+    extract_pdf(w, "Extract text from PDF")
+    code(w, "Build extraction prompt", r"""
+// ctx.document_request = { kind: 'bill', fields: [{ name, description, required }], text }
+const starts = $('Start').all();
+return $input.all().map((item, i) => {
+  const ctx = Object.assign({}, (starts[i] || starts[0]).json); const r = ctx.document_request || {};
+  const text = String(item.json.text || r.text || '').slice(0, 12000);
+  ctx.document_text = text;
+  ctx.llm_request = { json: true, max_tokens: 900, temperature: 0,
+    system: 'You copy facts from business documents exactly. If a field is not in the document, return null for it. Never guess.',
+    user: `Document kind: ${r.kind || 'document'}\nFields:\n${(r.fields || []).map(f => `- ${f.name}: ${f.description || ''}`).join('\n')}\n` +
+      `Return JSON {"fields": {<name>: <value or null>}, "line_items": [{"description","quantity","unit_price","amount"}], "confidence": 0-1}.\n\nDocument text:\n'''${text}'''` };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Ask the model", "CORE_SUB_50")
+    code(w, "Check fields", r"""
+return $input.all().map((item) => {
+  const ctx = item.json; const r = ctx.document_request || {}; const d = (ctx.llm || {}).data || {}; const f = d.fields || {};
+  const missing = (r.fields || []).filter(x => x.required && (f[x.name] == null || f[x.name] === '')).map(x => x.name);
+  const items = Array.isArray(d.line_items) ? d.line_items : [];
+  const sum = items.reduce((a, x) => a + Number(x.amount || 0), 0);
+  const total = Number(f.total || f.total_amount || 0);
+  const problems = [];
+  if (!ctx.llm || !ctx.llm.ok) problems.push('model failed');
+  if (missing.length) problems.push('missing: ' + missing.join(', '));
+  if (items.length && total && Math.abs(sum - total) > Math.max(1, total * 0.02) && Math.abs(sum - Number(f.subtotal || 0)) > 1) problems.push('line items do not add up to the total');
+  ctx.document = { fields: f, line_items: items, confidence: Number(d.confidence ?? 0), missing, problems, needs_review: problems.length > 0 || Number(d.confidence ?? 0) < 0.7 };
+  delete ctx.llm_request; delete ctx.document_text;
+  return { json: ctx };
+});
+""")
+    w.chain("Start", "Is there a PDF?")
+    w.link("Is there a PDF?", "Extract text from PDF", 0)
+    w.link("Is there a PDF?", "Build extraction prompt", 1)
+    w.link("Extract text from PDF", "Build extraction prompt")
+    w.chain("Build extraction prompt", "Ask the model", "Check fields")
+    w.step("GET THE TEXT", "Takes text from a PDF, or uses document_request.text.", "A PDF in binary 'data', or text",
+           "input", [["Start", "Is there a PDF?", None], [None, None, "Extract text from PDF"]], grid=True)
+    w.step("ASK THE MODEL", "Asks for exactly the fields listed in document_request.fields.", "CORE SUB 50", "model",
+           [["Build extraction prompt", "Ask the model"]])
+    w.step("CHECK FIELDS", "Flags missing required fields, totals that do not add up and low confidence.", "Nothing",
+           "logic", [["Check fields"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 60 Checklist Status
+# ---------------------------------------------------------------------------
+def checklist():
+    w = core("CORE_SUB_60", 60, "Checklist Status",
+             "Compares what has arrived with what is needed and says what is still missing. Matches files to items by "
+             "keywords in the file name or label. No outside tools.")
+    start(w)
+    code(w, "Compare with checklist", r"""
+// ctx.checklist_request = { items: [{ key, label, keywords: [] }], received: [{ name, item_key }] }
+return $input.all().map((item) => {
+  const ctx = item.json; const r = ctx.checklist_request || { items: [], received: [] };
+  const got = new Set();
+  const matched = (r.received || []).map(f => {
+    let key = f.item_key || '';
+    if (!key) { const n = String(f.name || '').toLowerCase(); const hit = (r.items || []).find(x => (x.keywords || [x.label]).some(k => n.includes(String(k).toLowerCase()))); key = hit ? hit.key : ''; }
+    if (key) got.add(key); return Object.assign({}, f, { item_key: key });
+  });
+  const items = (r.items || []).map(x => ({ key: x.key, label: x.label, status: got.has(x.key) ? 'received' : 'missing' }));
+  ctx.checklist = { items, missing: items.filter(x => x.status === 'missing').map(x => x.label), received: matched,
+    unmatched: matched.filter(f => !f.item_key).map(f => f.name), complete: items.length > 0 && items.every(x => x.status === 'received') };
+  return { json: ctx };
+});
+""")
+    w.chain("Start", "Compare with checklist")
+    w.step("COMPARE WITH CHECKLIST", "Marks each item received or missing. Lists files that match nothing.",
+           "ctx.checklist_request", "logic", [["Start", "Compare with checklist"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 62 Write Run Log
+# ---------------------------------------------------------------------------
+def run_log():
+    w = core("CORE_SUB_62", 62, "Write Run Log",
+             "Writes one row per run to run_log, and one row to decision_log when a classifier decided something. "
+             "This is what the daily scorecard and model reviews read.", tables=["run_log", "decision_log"])
+    start(w)
+    code(w, "Build log row", r"""
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {};
+  ctx._keep = Object.assign({}, ctx);
+  ctx.store_request = { action: 'insert', table: 'run_log', data: { record_key: 'R-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    system: s.system || '', record_id: ctx.record_id || '', path: ctx.path || '', status: (ctx.result || {}).status || '',
+    settings_version: s.version || '', model_used: (ctx.llm || {}).model_used || (ctx.classification || {}).model_used || '',
+    ms: ctx.started_at ? Date.now() - ctx.started_at : '', used_fallback: !!((ctx.draft || {}).used_fallback || (ctx.classification || {}).source === 'fallback'),
+    dry_run: !!s.dry_run, error: (ctx.llm || {}).error || '', at: new Date().toISOString() } };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Save run log", "CORE_SUB_63")
+    if_(w, "Decision to log?", "={{ !!($json._keep.classification && $json._keep.classification.source) }}")
+    code(w, "Build decision row", r"""
+return $input.all().map((item) => { const ctx = item.json; const c = ctx._keep.classification;
+  ctx.store_request = { action: 'insert', table: 'decision_log', data: { record_key: 'D-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+    system: (ctx.settings || {}).system || '', record_id: ctx.record_id || '', source: c.source, intent: c.intent, urgency: c.urgency || '',
+    service: c.service || '', confidence: c.confidence ?? '', reason: c.reason || '', corrected_intent: '', at: new Date().toISOString() } };
+  return { json: ctx }; });
+""")
+    run_sub(w, "Save decision", "CORE_SUB_63")
+    code(w, "Return result", r"""
+return $input.all().map((item) => ({ json: item.json._keep || item.json }));
+""")
+    w.chain("Start", "Build log row", "Save run log", "Decision to log?")
+    w.link("Decision to log?", "Build decision row", 0)
+    noop(w, "Skip: no decision", notes="Lane node: runs without a classifier decision skip the decision log.")
+    w.link("Decision to log?", "Skip: no decision", 1)
+    w.link("Skip: no decision", "Return result")
+    w.chain("Build decision row", "Save decision", "Return result")
+    w.step("RUN LOG", "One row per run: system, path, model, time, fallback, error.", "Table run_log", "write",
+           [["Start", "Build log row", "Save run log", "Decision to log?"]])
+    w.step("DECISION LOG", "One row per classifier decision, with a column for a person's correction.",
+           "Table decision_log", "write", [["Build decision row", "Save decision"], ["Skip: no decision"]], stack=True)
+    w.step("RETURN", "Gives back the context unchanged.", "Nothing", "logic", [["Return result"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE MAIN 01 Error Alert
+# ---------------------------------------------------------------------------
+def error_alert(settings):
+    w = WF("CORE_MAIN_01", "CORE MAIN 01 Error Alert", "MAIN", "CORE",
+           "Runs when any AutoFlow workflow fails. Tells the team which workflow and which step failed, with a link to the run.",
+           start={"does": "Catches failures from every AutoFlow workflow and alerts the team.",
+                  "target": "Same n8n as the systems (Render, laptop or Oracle).",
+                  "config": "Config node: settings.alert (channel, chat id).",
+                  "test": "Open any workflow, add a node that throws, run it once.",
+                  "stop": "Set kill_switch = true in Config.", "owner": "Satvik"},
+           folder="Blueprint / Core", credentials=["Uses CORE SUB 61 credentials"])
+    w.add("Error Trigger", "n8n-nodes-base.errorTrigger", 1, {}, notes="Set as the error workflow on every AutoFlow workflow (install.py does this).")
+    config(w, "Config", {"system": "CORE", "kill_switch": False, "dry_run": False, "alert": settings["alert"]})
+    code(w, "Describe the failure", r"""
+const j = $input.first().json; const e = j.execution || {}; const wf = j.workflow || {};
+return [{ json: { settings: j.settings, alert: { kind: 'error', urgent: true, title: 'Workflow failed',
+  text: `${wf.name || 'Unknown workflow'}\nStep: ${e.lastNodeExecuted || '?'}\nError: ${((e.error || {}).message || '').slice(0, 400)}`, link: e.url || '' } } }];
+""")
+    run_sub(w, "Alert the team", "CORE_SUB_61")
+    w.chain("Error Trigger", "Config", "Describe the failure", "Alert the team")
+    w.step("CATCH THE FAILURE", "n8n calls this when any linked workflow fails.", "Set as errorWorkflow by install.py",
+           "error", [["Error Trigger", "Config"]])
+    w.step("TELL THE TEAM", "Names the workflow, the step and the error, with a link to the run.",
+           "CORE SUB 61, settings.alert", "error", [["Describe the failure", "Alert the team"]])
+    return w
+
+
+def build_core(settings):
+    return [llm_call(), normalize(), record_store(), match_save(), classify(), draft(), alert(), approve(), send(),
+            due_check(), booking(), read_document(), checklist(), run_log(), error_alert(settings)]

@@ -1,0 +1,585 @@
+{
+  "name": "CORE SUB 56 Send Message",
+  "nodes": [
+    {
+      "id": "d5588ee5-8dd8-97cc-6bef-493d20325af3",
+      "name": "Note 1: CHECK SWITCHES",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK SWITCHES\n**What:** Kill switch, dry run, test mode, blocked domains. Only 'go' sends.\n**Needs:** settings.dry_run, settings.kill_switch, settings.send",
+        "width": 800,
+        "height": 1260,
+        "color": 1
+      }
+    },
+    {
+      "id": "dacb3679-63d1-c909-a7ef-e93b9d76914c",
+      "name": "Note 2: SEND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        60
+      ],
+      "parameters": {
+        "content": "## SEND\n**What:** MAIN: email. ALT: WhatsApp, SMS, Telegram, webhook.\n**Needs:** The credential of the channel used",
+        "width": 1160,
+        "height": 1260,
+        "color": 3
+      }
+    },
+    {
+      "id": "b2d5f25c-e900-fc00-70c1-b3f342fcfbd0",
+      "name": "Note 3: RECORD RESULT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        60
+      ],
+      "parameters": {
+        "content": "## RECORD RESULT\n**What:** ctx.sent = sent, dry_run, blocked or cancelled, with the reason.\n**Needs:** Nothing",
+        "width": 260,
+        "height": 1260,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "b5bbece1-1ab0-9f60-bbfe-7ce07eebdd0b",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.outbound = { channel, to, subject, text, cancelled }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const o = Object.assign({}, ctx.outbound || {}); const cfg = s.send || {};\n  const blocked = (cfg.blocked_domains || ['example.com']).map(d => d.toLowerCase());\n  const allowed = (cfg.allowed_domains || []).map(d => d.toLowerCase());\n  const dom = String(o.to || '').split('@')[1] || '';\n  let status = 'go', reason = '';\n  if (o.cancelled) { status = 'cancelled'; reason = o.cancel_reason || 'cancelled'; }\n  else if (s.kill_switch) { status = 'blocked'; reason = 'kill switch'; }\n  else if (!o.to) { status = 'blocked'; reason = 'no recipient'; }\n  else if (s.dry_run || ctx.test_mode || s.test_mode) { status = 'dry_run'; reason = 'dry run'; }\n  else if (o.channel === 'email' && blocked.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'blocked domain ' + dom; }\n  else if (o.channel === 'email' && allowed.length && !allowed.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'domain not on allow list'; }\n  ctx._send = Object.assign({ status, reason, from: cfg.from_email || '', from_name: cfg.from_name || '', reply_to: cfg.reply_to || cfg.from_email || '',\n    wa_url: `https://graph.facebook.com/${(cfg.whatsapp || {}).api_version || 'v21.0'}/${(cfg.whatsapp || {}).phone_number_id || ''}/messages`,\n    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);\n  return { json: ctx };\n});\n"
+      },
+      "id": "21ae3b26-6da5-5573-ce78-f7d84cbdc15e",
+      "name": "Check switches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5cfafc4d-9e14-775a-c663-50357c741696",
+              "leftValue": "={{ $json._send.status }}",
+              "rightValue": "go",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "ae897a08-132f-6a78-374e-3f53dd645e3e",
+      "name": "Send for real?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "d0ad7d62-62c2-cfc8-28d1-c4fced5d4085",
+                    "leftValue": "={{ $json._send.channel }}",
+                    "rightValue": "email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0f473835-38f4-b6f4-aa8a-17c34b70ead1",
+                    "leftValue": "={{ $json._send.channel }}",
+                    "rightValue": "whatsapp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "whatsapp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ad8b9606-87cb-ac5d-a9a5-be2b96a6fccd",
+                    "leftValue": "={{ $json._send.channel }}",
+                    "rightValue": "sms",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "sms"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "05113dca-7d4e-0aaf-68a1-673e1af613e9",
+                    "leftValue": "={{ $json._send.channel }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "728a4a64-7a93-7a15-702d-8d87a79a07b9",
+                    "leftValue": "={{ $json._send.channel }}",
+                    "rightValue": "webhook",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "webhook"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9d120137-5821-7357-ad26-a402c3e23e08",
+      "name": "Which channel?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $json._send.from_name ? $json._send.from_name + ' <' + $json._send.from + '>' : $json._send.from }}",
+        "toEmail": "={{ $json._send.to }}",
+        "subject": "={{ $json._send.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json._send.text }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "={{ $json._send.reply_to }}"
+        }
+      },
+      "id": "654e9f69-da52-0821-e707-cf02fbbd137e",
+      "name": "MAIN: Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1140,
+        208
+      ],
+      "notes": "Credential: SMTP for the sending mailbox.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json._send.wa_url }}",
+        "options": {
+          "timeout": "={{ $json.timeout || 60000 }}"
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json._send.to, type: 'text', text: { body: $json._send.text } }) }}"
+      },
+      "id": "958e4909-7cf3-cc02-ac07-b5cf7eb9459e",
+      "name": "ALT: WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        392
+      ],
+      "notes": "ALT. WhatsApp Cloud API. Free text only inside 24 hours of the customer's last message; otherwise use an approved template.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json._send.sms_url }}",
+        "options": {
+          "timeout": "={{ $json.timeout || 60000 }}"
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ to: $json._send.to, text: $json._send.text }) }}"
+      },
+      "id": "4a85bcfd-4a3c-d411-2396-eea0227d5df0",
+      "name": "ALT: SMS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        576
+      ],
+      "notes": "ALT. Any SMS API that takes {to, text}. Twilio needs a form body: change this node when you pick Twilio.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json._send.to }}",
+        "text": "={{ $json._send.text }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true,
+          "appendAttribution": false
+        }
+      },
+      "id": "e669e541-3e41-7759-fef3-cf9de8c20e5d",
+      "name": "ALT: Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        760
+      ],
+      "notes": "Credential: Telegram bot for this client (never Aurora's bot).",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json._send.webhook_url }}",
+        "options": {
+          "timeout": "={{ $json.timeout || 60000 }}"
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json._send) }}"
+      },
+      "id": "e35a2500-2910-8780-d933-7254d301bde8",
+      "name": "ALT: Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        944
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const starts = $('Check switches').all();\nreturn starts.map((st, i) => { const ctx = st.json; const sd = ctx._send;\n  ctx.sent = { status: sd.status === 'go' ? 'sent' : sd.status, reason: sd.reason, channel: sd.channel, to: sd.to, at: new Date().toISOString() };\n  delete ctx._send; return { json: ctx }; });\n"
+      },
+      "id": "ead9f815-e2d1-7ff6-c1e0-8612e3c9adab",
+      "name": "Record result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2500,
+        250
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d555f441-bfc4-a7bb-da89-88a59a67803c",
+      "name": "Skip: not sending",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        1128
+      ],
+      "notes": "Lane node: dry run, blocked or cancelled messages go straight to the record step.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Check switches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check switches": {
+      "main": [
+        [
+          {
+            "node": "Send for real?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send for real?": {
+      "main": [
+        [
+          {
+            "node": "Which channel?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: not sending",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: not sending": {
+      "main": [
+        [
+          {
+            "node": "Record result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which channel?": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: SMS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Email": {
+      "main": [
+        [
+          {
+            "node": "Record result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Record result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: SMS": {
+      "main": [
+        [
+          {
+            "node": "Record result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Telegram": {
+      "main": [
+        [
+          {
+            "node": "Record result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Webhook": {
+      "main": [
+        [
+          {
+            "node": "Record result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_56",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Sends ctx.outbound on its channel. Checks the kill switch, dry run, test mode and blocked domains itself, so no caller can skip them. MAIN: email (SMTP). ALT: WhatsApp Cloud API, SMS API, Telegram, webhook.",
+      "credentials": [
+        "MAIN SMTP",
+        "ALT Header Auth 'AutoFlow WhatsApp Token' (Authorization: Bearer)",
+        "ALT Header Auth 'AutoFlow SMS Key'",
+        "ALT Telegram bot",
+        "ALT Header Auth 'AutoFlow Send Webhook'"
+      ],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

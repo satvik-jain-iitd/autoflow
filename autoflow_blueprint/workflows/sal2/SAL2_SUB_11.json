@@ -1,0 +1,1266 @@
+{
+  "name": "SAL2 SUB 11 Book Slot",
+  "nodes": [
+    {
+      "id": "f237580f-d588-1f49-e8d8-6dcd8452d00d",
+      "name": "Note 1: CHECK THE LINK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK THE LINK\n**What:** Finds the offer by its token. An unknown, used or expired link ends here with a short page.\n**Needs:** Table sal_bookings (CORE SUB 63)",
+        "width": 1800,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "020014dd-afcd-c936-eba3-82d820e97f2e",
+      "name": "Note 2: BOOK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2060,
+        60
+      ],
+      "parameters": {
+        "content": "## BOOK\n**What:** Checks the time again (CORE SUB 58) and books it. If someone else got the same time first, or it is no longer free, the offer is marked and fresh times are sent (SAL2 SUB 10).\n**Needs:** settings.booking",
+        "width": 3340,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "56f5df99-78b2-688c-5f8a-9953bd828c4b",
+      "name": "Note 3: CLOSE THE REST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5600,
+        60
+      ],
+      "parameters": {
+        "content": "## CLOSE THE REST\n**What:** The other offered times expire; a booking this one replaces is cancelled.\n**Needs:** Table sal_bookings",
+        "width": 620,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "5a7d26f9-3f48-7c70-09d4-77b2b2c84822",
+      "name": "Note 4: CONFIRM",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6420,
+        60
+      ],
+      "parameters": {
+        "content": "## CONFIRM\n**What:** The owner's confirmation template, approved by a person, then sent; the team is told.\n**Needs:** settings.templates.sal2_confirm, settings.alert",
+        "width": 1340,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "bad21467-0179-107e-2509-57f0b2ee09e8",
+      "name": "Note 5: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7960,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** Result, page text and a run-log row.\n**Needs:** Table core_run_log",
+        "width": 620,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "33de0703-ca00-30e6-9219-a0669b8c57ff",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const t = String((ctx.raw || {}).t || (ctx.raw || {}).token || '').trim();\n  ctx.click_token = t; ctx.record_id = t.slice(0, 8);\n  ctx.store_request = { action: 'find', table: 'bookings', where: [{ field: 'token', value: t || '__none__' }] }; return { json: ctx }; });\n"
+      },
+      "id": "cbbdfe27-d91a-0b71-1d28-968110f633a9",
+      "name": "Read click",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b53490ca-0373-bc90-3054-412999f51541",
+      "name": "Find the offer",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        580,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const row = ((ctx.store_result || {}).rows || [])[0] || null; const b = ctx.settings.booking || {};\n  let stop = '';\n  if (!ctx.click_token || !row) stop = 'invalid';\n  else if (row.status === 'booked') stop = 'already_booked';\n  else if (row.status !== 'offered') stop = 'expired';\n  else if (row.expires_at && Date.parse(row.expires_at) < Date.parse(ctx.now)) stop = 'expired';\n  ctx.offer_row = row; ctx.stop = stop;\n  if (!stop) ctx.booking_request = { action: 'check', slot: { start: row.start, end: row.end }, buffer_min: b.buffer_min || 0, max_per_day: b.max_per_day || 0, now: ctx.now };\n  return { json: ctx }; });\n"
+      },
+      "id": "aee1f786-24b6-11d6-2217-ef74c24c0e7f",
+      "name": "Check offer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3cd3f6e0-9640-d538-90ec-ffa985377b41",
+              "leftValue": "={{ !$json.stop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "251fbfe4-8ed7-f5ef-5d94-88a707d53dd3",
+      "name": "Offer still open?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_58@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 58 Slots and Booking"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "2eb33642-f92d-bcee-1c67-10f345fe0037",
+      "name": "Check the slot again",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2140,
+        208
+      ],
+      "notes": "Calls CORE SUB 58 Slots and Booking. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "74e75b3c-e74f-88e8-fea9-6291df051cb9",
+              "leftValue": "={{ ($json.slot_check || {}).free === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "1f268a01-e75a-dc4e-81b9-cdb525f3b446",
+      "name": "Slot free?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: ctx.offer_row.record_key, status: 'booked', booked_at: ctx.now, updated_at: ctx.now } };\n  return { json: ctx }; });\n"
+      },
+      "id": "0ab03828-f7a9-f06d-e2d0-7cdfc66187ea",
+      "name": "Mark booked",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4751c9aa-2d46-5f93-4cae-ebab54855ad2",
+      "name": "Save booking",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2800,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }] }; return { json: ctx }; });\n"
+      },
+      "id": "2a865847-b64b-da4f-571f-520cbb683123",
+      "name": "Read booked again",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9d1ec908-9265-4148-eaae-be8f1f5b7a38",
+      "name": "List booked",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3240,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Two people may click the same time at once. Both rows are 'booked' for a moment; the earlier booking wins, the other is undone.\nreturn $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row; const s0 = Date.parse(me.start), e0 = Date.parse(me.end);\n  const rows = ((ctx.store_result || {}).rows || []).filter(r => r.record_key !== me.record_key && Date.parse(r.start) < e0 && Date.parse(r.end) > s0);\n  const myAt = ctx.now;\n  const beaten = rows.some(r => (r.booked_at || '') < myAt || ((r.booked_at || '') === myAt && r.record_key < me.record_key));\n  ctx.lost_race = beaten;\n  ctx.store_request = beaten ? { action: 'update', table: 'bookings', data: { record_key: me.record_key, status: 'conflict', updated_at: ctx.now } }\n    : { action: 'list', table: 'bookings', where: [{ field: 'offer_key', value: me.offer_key }] };\n  return { json: ctx }; });\n"
+      },
+      "id": "30169f35-3cdb-d18b-823e-15be46e28d4b",
+      "name": "Who won?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3460,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "869802e6-e99b-d3c2-8999-b997f2debaf2",
+              "leftValue": "={{ $json.lost_race === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b595c03c-6d84-b99d-61dd-d59b43d9e9d1",
+      "name": "Lost the race?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a896ebe0-fb8c-129f-a321-5ba99f6bcc78",
+      "name": "Read my other offers",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5680,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The other times in this offer expire. If this booking replaces an earlier one (a change asked for in SUP-3), that one is cancelled.\nconst ctx = $input.first().json; const me = ctx.offer_row;\nconst ups = ((ctx.store_result || {}).rows || []).filter(r => r.record_key !== me.record_key && r.status === 'offered')\n  .map(r => ({ action: 'update', table: 'bookings', data: { record_key: r.record_key, status: 'expired', updated_at: ctx.now } }));\nif (me.replaces_booking) ups.push({ action: 'update', table: 'bookings', data: { record_key: me.replaces_booking, status: 'cancelled', outcome: 'rescheduled', updated_at: ctx.now } });\nconst list = ups.length ? ups : [{ action: 'find', table: 'bookings', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "1a0134bf-d470-72fa-1328-f44a8543eb00",
+      "name": "Close the rest",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5860,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "58944f73-f1fc-375c-127a-2c94922fdb31",
+      "name": "Save closed offers",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        6040,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${g('day')} ${g('month')}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\nconst fmtDate = (iso, tz) => { if (!iso) return ''; return new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)); };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $('Who won?').first().json); const s = ctx.settings; const me = ctx.offer_row; const tz = (s.business || {}).timezone;\nctx.booking = { record_key: me.record_key, start: me.start, end: me.end, status: 'booked' };\nctx.draft_request = { template_key: 'sal2_confirm', to_name: me.name, fields: { service: me.service || 'your', when: fmtTime(me.start, tz), timezone: tz || 'UTC', place: (s.booking || {}).place } };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "5584ec90-8240-19f0-73de-b05681e9953a",
+      "name": "Build confirmation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "93aab7e8-d633-72c3-6eee-8940bbe83e86",
+      "name": "Write confirmation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        6680,
+        208
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.offer_row.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });\n"
+      },
+      "id": "229c8a27-f64c-d203-efba-7b7c6688d911",
+      "name": "Confirmation to send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6860,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7ed533a3-95fb-372f-72ea-0331ad70df0c",
+      "name": "Approve confirmation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        7040,
+        392
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  ctx.alert = { kind: 'info', title: 'Meeting booked', text: `${ctx.offer_row.name} (${ctx.offer_row.email}): ${ctx.offer_row.service}, ${ctx.offer_row.start}` };\n  return { json: ctx }; });\n"
+      },
+      "id": "f8bba962-489f-01eb-4d95-abdfaf4eae9e",
+      "name": "Send if approved",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        7220,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b0dc5f41-f78c-af09-1c92-3e47ac3d353f",
+      "name": "Send confirmation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        7400,
+        392
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c6759cc3-9678-887f-1887-89215c7a36c6",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        7580,
+        392
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The time went to someone else (or is no longer free). Mark this offer and send fresh times.\nreturn $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row;\n  ctx.taken = true;\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: me.record_key, status: ctx.lost_race ? 'conflict' : 'taken', updated_at: ctx.now } };\n  return { json: ctx }; });\n"
+      },
+      "id": "ac24997c-7374-94af-e2d9-897850e4ec83",
+      "name": "Slot is taken",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3900,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "712df0a9-0e8c-55db-42ed-9acf10660cea",
+      "name": "Save taken",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4120,
+        392
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row;\n  return { json: { system: ctx.system, channel: 'reoffer', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at,\n    raw: { name: me.name, email: me.email, phone: me.phone, service: me.service, lead_key: me.person_key, replaces_booking: me.replaces_booking }, offer_row: me, lost_race: ctx.lost_race } }; });\n"
+      },
+      "id": "cd9aa4d4-1145-d5a4-a21e-d364a7cd7b7f",
+      "name": "New offer request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4340,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SAL2_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "SAL2 SUB 10 Offer Slots"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a168ee0a-2736-e01d-8dd0-1a0b9fd7add2",
+      "name": "Offer new times",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4560,
+        392
+      ],
+      "notes": "Calls SAL2 SUB 10 Offer Slots. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${g('day')} ${g('month')}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\nconst fmtDate = (iso, tz) => { if (!iso) return ''; return new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)); };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// One result whatever the path: booked, taken (new times sent), already booked, expired or invalid. page = what the person sees.\nconst ctx = Object.assign({}, $input.first().json); const tz = ((ctx.settings || {}).business || {}).timezone;\nlet status, page;\nif (ctx.stop) { status = ctx.stop; }\nelse if (ctx.booking) status = 'booked';\nelse status = 'taken';\nconst biz = ((ctx.settings || {}).business || {}).name || 'us';\nconst row = ctx.offer_row || {};\npage = { booked: `Thank you. Your meeting is booked for ${fmtTime(row.start, tz)}. A confirmation is on its way.`,\n  already_booked: `This time is already booked for you: ${fmtTime(row.start, tz)}.`,\n  taken: `Sorry, that time was just taken. We have sent you new times by email.`,\n  expired: `This link has expired. Please reply to our email and we will send new times.`,\n  invalid: `This link is not valid. Please contact ${biz}.` }[status];\nctx.result = { status, record_key: row.record_key || '', start: row.start || '', page,\n  new_offer: status === 'taken' ? ((ctx.result || {}).offer_key || '') : '', send_status: (ctx.sent || {}).status || '' };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'book:' + status;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "2986dc2b-e33e-953d-5e39-d2fddf8673a9",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "90060ec5-5890-2efb-3fa9-f472f679ad4c",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        8220,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "8782bbe1-6c05-d2ab-7b5e-0c4b9c72bba8",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        8400,
+        208
+      ],
+      "notes": "Ending. ctx.result and ctx.page_html.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${g('day')} ${g('month')}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\nconst fmtDate = (iso, tz) => { if (!iso) return ''; return new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)); };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// One result whatever the path: booked, taken (new times sent), already booked, expired or invalid. page = what the person sees.\nconst ctx = Object.assign({}, $input.first().json); const tz = ((ctx.settings || {}).business || {}).timezone;\nlet status, page;\nif (ctx.stop) { status = ctx.stop; }\nelse if (ctx.booking) status = 'booked';\nelse status = 'taken';\nconst biz = ((ctx.settings || {}).business || {}).name || 'us';\nconst row = ctx.offer_row || {};\npage = { booked: `Thank you. Your meeting is booked for ${fmtTime(row.start, tz)}. A confirmation is on its way.`,\n  already_booked: `This time is already booked for you: ${fmtTime(row.start, tz)}.`,\n  taken: `Sorry, that time was just taken. We have sent you new times by email.`,\n  expired: `This link has expired. Please reply to our email and we will send new times.`,\n  invalid: `This link is not valid. Please contact ${biz}.` }[status];\nctx.result = { status, record_key: row.record_key || '', start: row.start || '', page,\n  new_offer: status === 'taken' ? ((ctx.result || {}).offer_key || '') : '', send_status: (ctx.sent || {}).status || '' };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'book:' + status;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "2a0c35b4-1395-44bd-fd2a-e4c85d35778b",
+      "name": "Stop: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9641a501-df03-5287-7f75-8b2f7418d5fa",
+      "name": "Stop: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1460,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "52a7372b-2f54-4912-dcf0-ee70bb8bd1b9",
+      "name": "Stop: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        392
+      ],
+      "notes": "Ending. ctx.result and ctx.page_html.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${g('day')} ${g('month')}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\nconst fmtDate = (iso, tz) => { if (!iso) return ''; return new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)); };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// One result whatever the path: booked, taken (new times sent), already booked, expired or invalid. page = what the person sees.\nconst ctx = Object.assign({}, $input.first().json); const tz = ((ctx.settings || {}).business || {}).timezone;\nlet status, page;\nif (ctx.stop) { status = ctx.stop; }\nelse if (ctx.booking) status = 'booked';\nelse status = 'taken';\nconst biz = ((ctx.settings || {}).business || {}).name || 'us';\nconst row = ctx.offer_row || {};\npage = { booked: `Thank you. Your meeting is booked for ${fmtTime(row.start, tz)}. A confirmation is on its way.`,\n  already_booked: `This time is already booked for you: ${fmtTime(row.start, tz)}.`,\n  taken: `Sorry, that time was just taken. We have sent you new times by email.`,\n  expired: `This link has expired. Please reply to our email and we will send new times.`,\n  invalid: `This link is not valid. Please contact ${biz}.` }[status];\nctx.result = { status, record_key: row.record_key || '', start: row.start || '', page,\n  new_offer: status === 'taken' ? ((ctx.result || {}).offer_key || '') : '', send_status: (ctx.sent || {}).status || '' };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'book:' + status;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "3d3b85e4-c92d-c4e7-82ce-f29e44a402ef",
+      "name": "Taken: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4780,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1259cf34-dd1a-a248-7d96-f54123cac0c9",
+      "name": "Taken: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5000,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "6f99a322-e9ba-39ae-1686-397fe7190cbb",
+      "name": "Taken: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5220,
+        392
+      ],
+      "notes": "Ending. ctx.result and ctx.page_html.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "ac55703d-1bfa-aafa-11e2-7bcd5195c59f",
+      "name": "Not free any more",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2580,
+        392
+      ],
+      "notes": "Lane node: carries a slot that is no longer free along the empty row to 'Slot is taken'.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read click",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read click": {
+      "main": [
+        [
+          {
+            "node": "Find the offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the offer": {
+      "main": [
+        [
+          {
+            "node": "Check offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check offer": {
+      "main": [
+        [
+          {
+            "node": "Offer still open?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer still open?": {
+      "main": [
+        [
+          {
+            "node": "Check the slot again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Build result": {
+      "main": [
+        [
+          {
+            "node": "Stop: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Stop: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the slot again": {
+      "main": [
+        [
+          {
+            "node": "Slot free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot free?": {
+      "main": [
+        [
+          {
+            "node": "Mark booked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not free any more",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not free any more": {
+      "main": [
+        [
+          {
+            "node": "Slot is taken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark booked": {
+      "main": [
+        [
+          {
+            "node": "Save booking",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save booking": {
+      "main": [
+        [
+          {
+            "node": "Read booked again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read booked again": {
+      "main": [
+        [
+          {
+            "node": "List booked",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List booked": {
+      "main": [
+        [
+          {
+            "node": "Who won?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who won?": {
+      "main": [
+        [
+          {
+            "node": "Lost the race?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lost the race?": {
+      "main": [
+        [
+          {
+            "node": "Slot is taken",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read my other offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot is taken": {
+      "main": [
+        [
+          {
+            "node": "Save taken",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save taken": {
+      "main": [
+        [
+          {
+            "node": "New offer request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New offer request": {
+      "main": [
+        [
+          {
+            "node": "Offer new times",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer new times": {
+      "main": [
+        [
+          {
+            "node": "Taken: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Taken: Build result": {
+      "main": [
+        [
+          {
+            "node": "Taken: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Taken: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Taken: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read my other offers": {
+      "main": [
+        [
+          {
+            "node": "Close the rest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Close the rest": {
+      "main": [
+        [
+          {
+            "node": "Save closed offers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save closed offers": {
+      "main": [
+        [
+          {
+            "node": "Build confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build confirmation": {
+      "main": [
+        [
+          {
+            "node": "Write confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write confirmation": {
+      "main": [
+        [
+          {
+            "node": "Confirmation to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Confirmation to send": {
+      "main": [
+        [
+          {
+            "node": "Approve confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve confirmation": {
+      "main": [
+        [
+          {
+            "node": "Send if approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send if approved": {
+      "main": [
+        [
+          {
+            "node": "Send confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send confirmation": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL2_SUB_11",
+      "kind": "SUB",
+      "system": "SAL-2",
+      "description": "Books the slot behind a clicked link: checks the token, checks the slot again, books it, closes the other offered times and sends the confirmation. A taken slot gets new times offered.",
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_58",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL2_SUB_10"
+      ]
+    }
+  }
+}

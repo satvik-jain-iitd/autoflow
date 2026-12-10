@@ -371,6 +371,33 @@
       "install_order": 19
     },
     {
+      "key": "SAL2_SUB_10",
+      "name": "SAL2 SUB 10 Offer Slots",
+      "kind": "SUB",
+      "system": "SAL-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds free slots for a lead, saves each one as an offer with its own link, and sends the offer after approval. Returns ctx.result (offered, no slots, or not sent).",
+      "file": "workflows/sal2/SAL2_SUB_10.json",
+      "folder": "Blueprint / SAL-2 First Meeting Booked",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_58",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 22,
+      "layout_check": "PASS",
+      "install_order": 20
+    },
+    {
       "key": "SAL1_MAIN_01",
       "name": "SAL1 MAIN 01 Form Enquiry",
       "kind": "MAIN",
@@ -388,7 +415,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 20
+      "install_order": 21
     },
     {
       "key": "SAL1_MAIN_02",
@@ -409,7 +436,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 21
+      "install_order": 22
     },
     {
       "key": "SAL1_MAIN_04",
@@ -429,7 +456,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 22
+      "install_order": 23
     },
     {
       "key": "SAL1_MAIN_05",
@@ -450,7 +477,75 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 23
+      "install_order": 24
+    },
+    {
+      "key": "SAL2_MAIN_01",
+      "name": "SAL2 MAIN 01 Offer Slots",
+      "kind": "MAIN",
+      "system": "SAL-2",
+      "demo_role": "main",
+      "description": "Sends a lead two or three free meeting times, each with its own booking link, after a person approves the message.",
+      "file": "workflows/sal2/main/SAL2_MAIN_01.json",
+      "folder": "Blueprint / SAL-2 First Meeting Booked",
+      "calls": [
+        "SAL2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 25
+    },
+    {
+      "key": "SAL2_SUB_11",
+      "name": "SAL2 SUB 11 Book Slot",
+      "kind": "SUB",
+      "system": "SAL-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Books the slot behind a clicked link: checks the token, checks the slot again, books it, closes the other offered times and sends the confirmation. A taken slot gets new times offered.",
+      "file": "workflows/sal2/SAL2_SUB_11.json",
+      "folder": "Blueprint / SAL-2 First Meeting Booked",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_58",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL2_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 37,
+      "layout_check": "PASS",
+      "install_order": 26
+    },
+    {
+      "key": "SAL2_MAIN_02",
+      "name": "SAL2 MAIN 02 Slot Picked",
+      "kind": "MAIN",
+      "system": "SAL-2",
+      "demo_role": "main",
+      "description": "Runs when a lead clicks one of the offered times: books it if it is still free and shows a short page.",
+      "file": "workflows/sal2/main/SAL2_MAIN_02.json",
+      "folder": "Blueprint / SAL-2 First Meeting Booked",
+      "calls": [
+        "SAL2_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "install_order": 27
     }
   ]
 }

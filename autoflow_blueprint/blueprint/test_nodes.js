@@ -339,6 +339,13 @@ check('58: check says a free slot is free', s58.slot_check && s58.slot_check.fre
 s58 = slots58({ action: 'check', now: MON, slot: { start: '2027-03-01T00:30:00.000Z', end: '2027-03-01T01:00:00.000Z' } }, []);
 check('58: check refuses a slot outside working hours', s58.slot_check && s58.slot_check.free === false && s58.slot_check.reason === 'outside working hours', s58.slot_check);
 
+s58 = slots58({ action: 'find_slots', now: MON, duration_min: 30, buffer_min: 15, min_notice_hours: 2, max_slots: 1 }, [{ start: '2027-03-01T06:00:00.000Z', end: '2027-03-01T06:30:00.000Z' }]);
+check('58: a 15-minute buffer keeps the next slot clear of a booking', s58.slots[0].start === '2027-03-01T07:00:00.000Z', s58.slots);
+s58 = slots58({ action: 'find_slots', now: MON, duration_min: 30, max_per_day: 2, min_notice_hours: 2, max_slots: 1 }, [{ start: '2027-03-01T08:00:00.000Z', end: '2027-03-01T08:30:00.000Z' }, { start: '2027-03-01T09:00:00.000Z', end: '2027-03-01T09:30:00.000Z' }]);
+check('58: a day with max_per_day bookings is full -> next working day', s58.slots[0].start === '2027-03-02T03:30:00.000Z', s58.slots);
+s58 = slots58({ action: 'check', now: MON, max_per_day: 2, slot: { start: '2027-03-01T06:00:00.000Z', end: '2027-03-01T06:30:00.000Z' } }, [{ start: '2027-03-01T08:00:00.000Z', end: '2027-03-01T08:30:00.000Z' }, { start: '2027-03-01T09:00:00.000Z', end: '2027-03-01T09:30:00.000Z' }]);
+check('58: check refuses a slot on a full day', s58.slot_check.free === false && s58.slot_check.reason === 'day is full', s58.slot_check);
+
 // ---- CORE SUB 65 Payment Link and CORE SUB 66 File Intake (11 Dec 2026)
 const PAY = code('CORE_SUB_65.json', 'Make link');
 const pay = (req, payments) => run(PAY, { settings: { business: { name: 'Acme Traders' }, payments: payments || {} }, payment_request: req }).payment;

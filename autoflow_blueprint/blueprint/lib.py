@@ -29,7 +29,7 @@ V = {
     "errorTrigger": 1, "imap": 2, "http": 4.2, "extract": 1, "respond": 1.1,
     "wait": 1.1, "webhook": 2, "execWf": 1.2, "execTrigger": 1.1,
     "dataTable": 1, "telegram": 1.2, "email": 2.1, "form": 2.2, "noOp": 1,
-    "sheets": 4.5, "slack": 2.3, "gcal": 1.3,
+    "sheets": 4.5, "slack": 2.3, "gcal": 1.3, "crypto": 2, "respondWh": 1.1,
 }
 
 NAMES = {}  # workflow key -> full name, filled by register()
@@ -46,8 +46,9 @@ def uid(*parts):
 
 class WF:
     def __init__(self, key, name, kind, system, description, start=None,
-                 credentials=None, tables=None, calls=None, folder=None):
+                 credentials=None, tables=None, calls=None, folder=None, settings=None):
         register(key, name)
+        self.extra_settings = settings or {}
         self.key, self.name, self.kind, self.system = key, name, kind, system
         self.description = description
         self.start = start
@@ -102,6 +103,7 @@ class WF:
         # alert channel would then call Error Alert again, for ever. Seen on a test n8n, 9 Dec 2026.
         if self.kind == "MAIN" and self.key != "CORE_MAIN_01":
             settings["errorWorkflow"] = "@@WF:CORE_MAIN_01@@"
+        settings.update(self.extra_settings)
         return {"name": self.name, "nodes": self.nodes,
                 "connections": self.connections, "settings": settings,
                 "pinData": {},
@@ -198,12 +200,13 @@ def switch(wf, name, expr, keys, fallback=True, notes=None):
                   {"rules": {"values": vals}, "options": opts}, notes=notes)
 
 
-def run_sub(wf, name, key, wait=True, notes=None):
+def run_sub(wf, name, key, wait=True, notes=None, each=False):
+    """each=True: the sub-workflow runs once per item, one after another (n8n waits for each)."""
     wf.calls.add(key)
     return wf.add(name, "n8n-nodes-base.executeWorkflow", V["execWf"],
                   {"workflowId": {"__rl": True, "value": f"@@WF:{key}@@", "mode": "id",
                                   "cachedResultName": NAMES.get(key, key)},
-                   "mode": "once", "options": {"waitForSubWorkflow": wait}},
+                   "mode": "each" if each else "once", "options": {"waitForSubWorkflow": wait}},
                   notes=notes or f"Calls {NAMES.get(key, key)}. The installer fills in its id.")
 
 
@@ -385,3 +388,17 @@ def gcal(wf, name, op):
                                   "attendees": ["={{ $json._cal.attendee }}"]}}
     return wf.add(name, "n8n-nodes-base.googleCalendar", V["gcal"], p,
                   notes="Credential: Google Calendar.", alwaysOutputData=True)
+
+
+def token(wf, name, field="token", notes=None):
+    """A random hex token per item (n8n Crypto node, cryptographically random). Used for one-time links."""
+    return wf.add(name, "n8n-nodes-base.crypto", V["crypto"],
+                  {"action": "generate", "dataPropertyName": field, "encodingType": "hex", "stringLength": 32},
+                  notes=notes or "Makes a random token for a one-time link.")
+
+
+def respond_html(wf, name, html_expr, notes=None):
+    return wf.add(name, "n8n-nodes-base.respondToWebhook", V["respondWh"],
+                  {"respondWith": "text", "responseBody": html_expr,
+                   "options": {"responseHeaders": {"entries": [{"name": "Content-Type", "value": "text/html; charset=utf-8"}]}}},
+                  notes=notes or "Sends the page the person sees after clicking the link.")

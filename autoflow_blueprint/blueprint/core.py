@@ -1012,7 +1012,7 @@ def booking():
              "demo). ALT: Google Calendar.", credentials=["ALT Google Calendar OAuth2"])
     start(w)
     code(w, "Read request", r"""
-// ctx.booking_request = { action: find_slots|check|book, duration_min, days_ahead, min_notice_hours, max_slots, slot: {start, end}, title, attendee, now }
+// ctx.booking_request = { action: find_slots|check|book, duration_min, buffer_min, max_per_day, days_ahead, min_notice_hours, max_slots, slot: {start, end}, title, attendee, now }
 // Times are worked out in settings.business.timezone (11 Dec 2026; before, the n8n server's time zone was used).
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const r = Object.assign({ action: 'find_slots', duration_min: 30, days_ahead: 7, min_notice_hours: 2 }, ctx.booking_request || {});
@@ -1048,12 +1048,18 @@ const atLocal = (y, m, d, hr) => { const guess = Date.UTC(y, m, d, Math.floor(hr
 const busy = [];
 for (const it of $input.all()) { const j = it.json || {}; const rows = (j.store_result && j.store_result.rows) || (j.start ? [j] : []);
   for (const b of rows) { const st = b.start && (b.start.dateTime || b.start); const en = b.end && (b.end.dateTime || b.end); if (st && en) busy.push([Date.parse(st), Date.parse(en)]); } }
+// buffer_min keeps a gap around every booking; max_per_day closes a day that already has that many bookings.
+const pad = Number(r.buffer_min || 0) * 60e3;
+const dayKey = (ms) => { const p = localParts(ms); return p.y + '-' + p.m + '-' + p.d; };
+const perDay = {}; for (const [a] of busy) perDay[dayKey(a)] = (perDay[dayKey(a)] || 0) + 1;
+const dayFull = (ms) => !!r.max_per_day && (perDay[dayKey(ms)] || 0) >= r.max_per_day;
+const clash = (st, en) => busy.filter(([a, b]) => st < b + pad && en > a - pad).length;
 const inHours = (st, en) => { const a = localParts(st), b = localParts(en - 1);
   return h.days.includes(a.wd) && a.y === b.y && a.m === b.m && a.d === b.d && a.hr >= h.open && localParts(en).hr <= h.close + 1e-9 && (localParts(en).hr > a.hr || localParts(en).hr === 0 && h.close >= 24); };
 if (r.action === 'check') {
   const st = Date.parse(ctx0._cal.start), en = Date.parse(ctx0._cal.end);
-  const clashes = busy.filter(([a, b]) => st < b && en > a).length;
-  const reason = !(st && en && en > st) ? 'bad slot' : !inHours(st, en) ? 'outside working hours' : st < nowMs ? 'in the past' : clashes ? 'taken' : '';
+  const clashes = clash(st, en);
+  const reason = !(st && en && en > st) ? 'bad slot' : !inHours(st, en) ? 'outside working hours' : st < nowMs ? 'in the past' : clashes ? 'taken' : dayFull(st) ? 'day is full' : '';
   ctx.slot_check = { free: !reason, clashes, reason, start: ctx0._cal.start, end: ctx0._cal.end };
   delete ctx._cal; delete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];
 }
@@ -1063,8 +1069,8 @@ for (let d = 0; d < r.days_ahead && slots.length < max; d++) {
   if (!h.days.includes(day.wd)) continue;
   for (let hr = h.open; hr + r.duration_min / 60 <= h.close + 1e-9; hr += r.duration_min / 60) {
     const st = atLocal(day.y, day.m, day.d, hr); const en = st + step;
-    if (st < earliest) continue;
-    if (busy.some(([a, b]) => st < b && en > a)) continue;
+    if (st < earliest || dayFull(st)) continue;
+    if (clash(st, en)) continue;
     slots.push({ start: new Date(st).toISOString(), end: new Date(en).toISOString() }); if (slots.length >= max) break;
   }
 }

@@ -60,6 +60,13 @@ FOLDER_OF = {  # the "folder" label in install/registry.json -> folder key
     "Blueprint / SAL-1 Enquiry Desk / MAIN intake": "sal1",
     "Blueprint / SAL-1 Enquiry Desk / ALT intake": "sal1_alt",
 }
+# The pillar systems (SAL-2 onward) add their folders here; build.py writes install/folders.json.
+_extra = os.path.join(ROOT, "install", "folders.json")
+if os.path.exists(_extra):
+    _f = json.load(open(_extra))
+    FOLDERS += [tuple(x) for x in _f.get("folders", []) if tuple(x) not in FOLDERS]
+    FOLDER_OF.update(_f.get("folder_of", {}))
+
 # Credentials are attached by NAME: create one in n8n with exactly this name and run install.py again.
 # These are the same names the notes inside the workflows use.
 TEST_KEY = ("httpHeaderAuth", "AutoFlow Test Key")
@@ -209,6 +216,8 @@ def main():
     ap.add_argument("--reset-config", action="store_true", help="put the repo's settings back into every Config node (default: keep what is on the instance)")
     ap.add_argument("--publish", action="store_true",
                     help="after installing, PUBLISH the demo path: Core, SAL1 SUB 10 and SAL1 MAIN 01 Form. Off by default; nothing else is ever switched on")
+    ap.add_argument("--publish-system", action="append", default=[],
+                    help="with --publish: also publish this system's SUBs and MAIN-path MAINs (ALT intake stays off), for example SAL-2. Repeat for more")
     a = ap.parse_args()
 
     reg = load("install/registry.json")["workflows"]
@@ -278,6 +287,16 @@ def main():
     for name, cols in wanted_tables.items():
         if name in have:
             state["tables"][name] = have[name]
+            # A newer build may add columns to a table that exists (for example sal_bookings for SAL-2 and SUP-3).
+            try:
+                got = {c["name"] for c in (api("GET", f"/data-tables/{have[name]}").get("columns") or [])}
+            except ApiError:
+                got = None
+            if got is not None:
+                for c in cols:
+                    if c != "id" and c not in got:
+                        api("POST", f"/data-tables/{have[name]}/columns", {"name": c, "type": "string"})
+                        print(f"column   {name}.{c}")
             continue
         res = api("POST", "/data-tables", {"name": name, "columns": [{"name": c, "type": "string"} for c in cols if c != "id"]})
         state["tables"][name] = res["id"]
@@ -460,7 +479,8 @@ def main():
         print("TEAM_SETUP_GUIDE.md, step 4 says how. Then run this command again.")
     elif a.publish:
         published = True
-        demo = [r for r in reg if r["system"] == "CORE" or r["key"] in ("SAL1_SUB_10", "SAL1_MAIN_01")]
+        demo = [r for r in reg if r["system"] == "CORE" or r["key"] in ("SAL1_SUB_10", "SAL1_MAIN_01")
+                or (r["system"] in a.publish_system and r.get("demo_role") != "alt")]
         okc, failed = 0, []
         for _ in range(3):            # a parent can only be published after its SUBs, so go round until nothing changes
             failed, progress = [], False

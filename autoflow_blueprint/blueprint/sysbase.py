@@ -1,0 +1,142 @@
+"""
+sysbase.py - shared parts for the pillar systems built after SAL-1 (SAL-2, SAL-3, SUP-3, FIN-1, ...).
+
+Every system follows the same skeleton as SAL-1:
+  MAIN = its triggers + a Test webhook -> Config -> Kill switch on? -> Build context -> Run the system's SUB.
+  SUB  = one job. It talks to tables only through CORE SUB 63, writes messages through CORE SUB 54 (system
+         templates: facts from the record), asks a person through CORE SUB 55 and sends through CORE SUB 56.
+The context (ctx) always carries: system, channel, raw (what the trigger received), settings, test_mode, now.
+In test mode raw.now sets the clock, so a replay can play out days in seconds.
+"""
+import copy
+import json
+
+from lib import WF, NAMES, code, config, if_, noop, run_sub, webhook
+
+CORE_TABLES = {"run_log": "@@TABLE:core_run_log@@", "decision_log": "@@TABLE:core_decision_log@@"}
+
+TARGET = ("Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.")
+
+
+def settings_for(base, system, tables, templates, **extra):
+    """tables: {key used in store_request: Data Table name}. templates: the owner's message templates."""
+    s = copy.deepcopy(base)
+    s["system"] = system
+    s["store"]["tables"] = dict(CORE_TABLES, **{k: f"@@TABLE:{v}@@" for k, v in tables.items()})
+    s["templates"] = templates
+    for k, v in extra.items():
+        s[k] = v
+    return s
+
+
+def start_box(does, test, config_note=""):
+    return {"does": does, "target": TARGET,
+            "config": "Config node: business, store, templates, approval, send, switches. " + config_note,
+            "test": test, "stop": "Set kill_switch = true in Config, or deactivate the workflow.", "owner": "Satvik"}
+
+
+HAND_OVER = r"""
+// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.
+const TRIGGERS = __TRIGGERS__;
+let fromTest = false, channel = 'unknown';
+try { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }
+if (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }
+const out = [];
+for (const item of $input.all()) {
+  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;
+  let raw;
+  if (fromTest) raw = j.body || j;
+  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});
+  else raw = j;
+  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;
+  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();
+  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },
+    binary: item.binary });
+}
+return out;
+"""
+
+
+def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path, test_note,
+         link_reply=None, wf_settings=None):
+    """triggers: [{"make": fn(w) -> node name, "channel": text, "what": text, "needs": text}].
+    link_reply: an expression for the HTML page, when a trigger is a link a person clicks (channel 'link')."""
+    w = WF(key, name, "MAIN", system, desc,
+           start=start_box(desc, f"POST a JSON body to the test webhook {test_path}. {test_note} "
+                                 "Test mode: nothing is sent, approvals are automatic.".strip()),
+           folder=folder, credentials=["Header Auth 'AutoFlow Test Key' on the test webhook"], settings=wf_settings)
+    names = [t["make"](w) for t in triggers]
+    # n8n refuses a workflow that has a Respond to Webhook node while a webhook answers with its last node,
+    # so when a link gets a page, the test webhook also answers through a Respond node (seen on n8n 2.34.6, 11 Dec 2026).
+    webhook(w, "Test webhook", test_path, respond="responseNode" if link_reply else "lastNode")
+    config(w, "Config", settings)
+    if_(w, "Kill switch on?", "={{ $json.settings.kill_switch }}")
+    noop(w, "Stopped by kill switch")
+    tmap = [{"node": n, "channel": t["channel"]} for n, t in zip(names, triggers)]
+    code(w, "Build context", HAND_OVER.replace("__TRIGGERS__", json.dumps(tmap)))
+    sub_title = NAMES.get(sub_key, sub_key)  # the SUB is built first, so its full name is known
+    run_sub(w, f"Run {sub_title}", sub_key)
+    for n in names:
+        w.link(n, "Config")
+    w.link("Test webhook", "Config")
+    w.chain("Config", "Kill switch on?")
+    w.link("Kill switch on?", "Stopped by kill switch", 0)
+    w.link("Kill switch on?", "Build context", 1)
+    w.chain("Build context", f"Run {sub_title}")
+    w.step("TRIGGERS", "; ".join(t["what"] for t in triggers) + ". The test webhook replays a dataset row.",
+           "; ".join(t["needs"] for t in triggers if t.get("needs")) or "Nothing", "input",
+           [[n] for n in names] + [["Test webhook"]])
+    w.step("SETTINGS AND SAFETY", "Loads every setting. Stops here if the kill switch is on.",
+           "Config node", "logic", [["Config", "Kill switch on?"], ["Stopped by kill switch"]])
+    if link_reply:
+        from lib import respond_html
+        if_(w, "Answer a link?", "={{ $json.channel === 'link' }}",
+            notes="True when a person clicked the link: they get a page. The test webhook gets the JSON result.")
+        respond_html(w, "Show page", link_reply)
+        w.add("Return result", "n8n-nodes-base.respondToWebhook", 1.1, {"respondWith": "firstIncomingItem", "options": {}},
+              notes="Ending for the test webhook: answers with the result as JSON.")
+        w.chain(f"Run {sub_title}", "Answer a link?")
+        w.link("Answer a link?", "Show page", 0)
+        w.link("Answer a link?", "Return result", 1)
+        w.step("HAND OVER", f"Builds the context and runs {sub_title}.", f"{sub_title} id (install.py fills it)", "logic",
+               [["Build context", f"Run {sub_title}"]])
+        w.step("REPLY", "A person who clicked the link sees a short page. The test webhook gets the result.", "Nothing",
+               "logic", [["Answer a link?", "Show page"], [None, "Return result"]], grid=True)
+    else:
+        w.step("HAND OVER", f"Builds the context and runs {sub_title}. The test webhook gets the result back.",
+               f"{sub_title} id (install.py fills it)", "logic", [["Build context", f"Run {sub_title}"]])
+    return w
+
+
+# ---- small Code snippets used by several systems --------------------------------------------------------------
+
+# Formats an ISO time in the business's time zone: "Mon 1 Mar, 11:30 am".
+FMT_TIME_JS = r"""
+const fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);
+  const g = (t) => (p.find(x => x.type === t) || {}).value || '';
+  return `${g('weekday')} ${g('day')} ${g('month')}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };
+const fmtDate = (iso, tz) => { if (!iso) return ''; return new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)); };
+const fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';
+  const sym = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');
+  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+"""
+
+# Local calendar helpers in the business time zone (same method as CORE SUB 58).
+TZ_JS = r"""
+const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));
+  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };
+const localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };
+const inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);
+  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };
+const daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };
+"""
+
+
+def spread(name_from, items_expr_js):
+    """JS for a Code node that turns one ctx into one item per entry of a list (for an each-item sub-workflow call)."""
+    return r"""
+const ctx = $input.first().json;
+const list = """ + items_expr_js + r""";
+return list.map((x, i) => ({ json: Object.assign({}, ctx, { _each: x, _i: i }) }));
+"""

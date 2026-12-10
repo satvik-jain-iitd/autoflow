@@ -90,6 +90,9 @@ def main():
         json.dump({"workflows": ordered}, f, indent=2)
     with open(os.path.join(ROOT, "install", "datatables.json"), "w") as f:
         json.dump(DATATABLES, f, indent=2)
+    if systems:
+        with open(os.path.join(ROOT, "install", "folders.json"), "w") as f:
+            json.dump({"folders": systems.SYSTEM_FOLDERS, "folder_of": systems.FOLDER_OF}, f, indent=2)
     print(f"built {len(registry)} workflows; layout PASS {len(registry) - len(fails)}, FAIL {len(fails)}")
     for k, msg in fails:
         print(f"--- {k}\n{msg[:1500]}")

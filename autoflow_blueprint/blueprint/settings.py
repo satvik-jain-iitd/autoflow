@@ -70,5 +70,9 @@ DATATABLES = {
     "sal1_enquiries": ["record_key", "person_key", "external_id", "channel", "received_at", "sender_email", "subject",
                        "message", "status", "intent", "urgency", "service", "missing_fields", "reply_text",
                        "reply_status", "approved_by", "replied_at", "seconds_to_first_reply"],
-    "sal_bookings": ["record_key", "person_key", "start", "end", "title", "status", "token", "offered_slots"],
+    "sal_bookings": ["record_key", "person_key", "start", "end", "title", "status", "token", "offered_slots",
+                     # SAL-2 and SUP-3 (11 Dec 2026)
+                     "offer_key", "name", "email", "phone", "service", "owner", "expires_at", "booked_at", "replaces_booking",
+                     "reminder_24_sent_at", "reminder_2_sent_at", "confirmed_at", "reschedule_count", "outcome", "outcome_at",
+                     "updated_at"],
 }

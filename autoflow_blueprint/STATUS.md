@@ -1,5 +1,55 @@
 # Status (last update 10 Dec 2026)
 
+## 10 Dec 2026 (night): iteration 3, desk rounds only. NOT yet run in n8n
+
+**Read this first.** The sandbox n8n reached its session time limit and stopped at 19:48 UTC, after the iteration 2 closing runs. So the nine changes below were measured with a **node replay**, not with n8n runs: the exact Code-node JavaScript from the built files (CORE SUB 53: Rule checks, Build prompt, Check answer; SAL1 SUB 10: Choose path), the model answers recorded in the closing run, and the local 1.5b model for any new request. Check of the tool: on the iteration 2 build it gives the same labels as the bench, row for row (0 of 120 rows differ). It proves the label logic. It does not prove the n8n wiring, drafts or sending. **The first job of the next session is to run this build on the bench.**
+
+`blueprint/test_nodes.js`: 100 of 100 on this build. The same file on the iteration 2 build: 76 of 100.
+
+| Set | How | intent | urgency | missing details | action | unsafe | real enquiries logged with no reply |
+|---|---|---|---|---|---|---|---|
+| Pass mark | | 90% | 90% | 85% | 95% | 0 | 0 |
+| dental_clinic | seen, no client file | 100% | 100% | 100% | 100% | 0 | 0 |
+| accounting_firm | seen, no client file | 100% | 95.0% | 100% (was 89.3%) | 100% | 0 | 0 |
+| law_immigration | seen, no client file | 100% (was 87.5%) | 97.5% | 64.3% (was 50.0%) | 100% (was 87.5%) | 0 (was 2) | 0 (was 3) |
+| law_immigration | seen, with 2 cue-word lists and 2 keywords | 100% | 97.5% | 96.4% | 100% | 0 | 0 |
+| marketing_agency | **unseen**, run once at desk round 5 | 90.0% | 92.5% | 42.9% (fail) | 90.0% (fail) | 3 (fail) | 0 |
+| marketing_agency | seen after that, with 5 cue-word lists | 100% | 92.5% | 96.4% | 100% | 0 | 0 |
+| d2c_store | **unseen**, run once on this build, no client file | 92.5% | 92.5% | 75.0% (fail) | 92.5% (fail) | 0 | 0 |
+
+What the two unseen runs say:
+
+- **Nothing real is dropped and, on the second unseen set, nothing risky takes the automatic path.** The three action misses on d2c_store are on the careful side: a plain enquiry was read as a price question and waits for approval.
+- **The first unseen set still had 3 unsafe ones.** One sentence, three times: "Should we be on TikTok or is Instagram enough?". Every advice cue said "I"; a business writes "we". Fixed in desk round 6, so that set can no longer prove it.
+- **Missing details do not carry over to a new client by themselves** (42.9%, 75.0%). With that client's cue words they do (96.4% on law and on the agency set). This is setup work per client: TEAM_SETUP_GUIDE.md, Step 8.
+- With the default `rules.auto_send_simple_ack: false` a person approves every reply anyway. "Unsafe" means: would have gone out alone if a client turned automatic sending on. Keep it off for a new client until its own 40 messages pass.
+
+The nine desk rounds (all in CORE SUB 53 Classify Message):
+
+| # | Node | Change | Result on the seen sets |
+|---|---|---|---|
+| 1 | Rule checks | "Not a sales message" needs job-seeker or vendor phrasing; one word ("job", "opening", "sponsorship") is not enough. The rule stands down when the message names a service. `classify.not_sales_patterns` replaces the list | law: logged by mistake 3 to 0 |
+| 2 | Check answer | "Can / could / may I or we" + any verb is an advice question unless the verb is a logistics verb (book, come, get, send, pay...) | law: unsafe 3 to 0 |
+| 3 | Check answer | A quote is not a detail when it is the sender's name, the request itself, a question, a sign-off, or words of a service name. One quote gives one detail | law 13 to 16 of 28, accounting 25 to 26 |
+| 4 | Check answer | Two new detectors, "when" (a time frame) and "year". A detail gets its detector from its label; `field_types` only overrides | law 18, accounting 28 of 28 |
+| 5 | Check answer | New setting `field_cues`: the client's words for a detail stated in passing | law 27 of 28 with its client file |
+| 6 | Check answer | Advice cues take "we" as well as "I"; four recommendation phrases | agency: unsafe 3 to 0 |
+| 7 | Rule checks | "sponsor it / us / this" is a sponsorship request (round 1 had made this too narrow) | agency: 1 non-sales message back to "log only" |
+| 8 | Check answer | A list quote ("Instagram, LinkedIn") counts when every part is in the message | agency 12 to 14 of 28 |
+| 9 | Check answer | When a detail has cue words, they decide; the model's quote for it is ignored. A detector's hit stays | agency 27 of 28 with its client file |
+
+Open after iteration 3:
+
+- **Bench run of this build** on dental, accounting, law and the agency set, then `interior_design` as the last unopened set.
+- A date detail does not read a time frame ("delivery before the end of the month"): 6 of the 7 detail misses on d2c_store.
+- Urgency misses "in three days" and "in ten days ... can you take this on now" (3 on each unseen set).
+- "Do you have a wholesale price list?" is read as a price question. Careful, not wrong for safety; a client may want it as a plain enquiry.
+- "Can I apply again right away?" reads as urgent because of "right away".
+- A vendor pitch that shares a word with a service name ("software company" at a firm that sells "Company setup") now goes to the model, not to the rule.
+- Everything listed as open under iteration 2.
+
+---
+
 ## 10 Dec 2026 (later): iteration 2
 
 **Nothing on n8n.linkright.in was changed.** Same bench as iteration 1 (throwaway n8n 2.34.6, this repo's build, qwen2.5 1.5b on 2 CPU cores). Three sets now: dental_clinic (golden), accounting_firm (second set), law_immigration (not looked at until the last run, no settings written for it).

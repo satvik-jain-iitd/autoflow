@@ -206,5 +206,97 @@ check('form reader: fields by label, email cleaned, service picked', m.sender.em
 m = finish(reader('ALT: Read any webhook', { channel: 'webhook', raw: { body: { name: 'A', message: '' } } })).message;
 check('empty message and no way to reply are listed as problems', m.problems.includes('empty message') && m.problems.includes('no way to reply'), m.problems);
 
+// ---- iteration 3: the not-sales rule, the wider advice cue, quotes that are not details, detectors from the label, client cue words
+const VISA = { business: { name: 'Meridian Visa and Legal', industry: 'Law firm' },
+  services: [{ name: 'Work visa', required_fields: ['nationality', 'destination', 'job_offer', 'timeline'] }, { name: 'Student visa', required_fields: ['nationality', 'destination', 'admission_status'] },
+    { name: 'Company setup', required_fields: ['business_activity', 'destination', 'timeline'] }],
+  field_labels: { nationality: 'Nationality', destination: 'Destination country', job_offer: 'Job offer', admission_status: 'Admission status', business_activity: 'Business activity', timeline: 'Timeline' } };
+const RULE_CHECKS = code('CORE_SUB_53.json', 'Rule checks');
+const rules = (text, settings, extra) => run(RULE_CHECKS, Object.assign({ settings: settings || VISA, message: { text, subject: '', service_selected: '' }, person: {} }, extra || {})).classification;
+c = rules('I hold a passport from Brazil. This is for Germany. I already have a job offer.');
+check('"I already have a job offer" is not decided by the not-sales rule', c.decided === false, c);
+c = rules('Hi, I am looking for a job and have attached my resume. Do you have any openings?');
+check('a job seeker is still "other" by rule', c.intent === 'other' && c.source === 'rules', c);
+c = rules('I am looking for a job. Can you also help with a work visa?');
+check('job-seeker words plus one of our services: the rule stands down', c.decided === false, c);
+c = rules('We are opening a company in Dubai next year.');
+check('"opening a company" is not a job opening', c.decided === false, c);
+c = rules('We would like to discuss a brand sponsorship campaign with your creators.', Object.assign({}, VISA, { services: [{ name: 'Influencer campaign', required_fields: [] }] }));
+check('the word "sponsorship" alone does not drop a message', c.decided === false, c);
+c = rules('Would you sponsor our college fest this year?');
+check('"sponsor our ..." is still "other" by rule', c.intent === 'other', c);
+c = rules('We are a software company offering website and app development at low rates. Can we schedule a call?', SETTINGS);
+check('a vendor pitch is still "other" by rule', c.intent === 'other', c);
+c = rules('Please send your rate card for billboards.', Object.assign({}, VISA, { classify: { not_sales_patterns: ['rate card'] } }));
+check('settings.classify.not_sales_patterns replaces the list', c.intent === 'other', c);
+c = rules('Hi, I am looking for a job and have attached my resume.', Object.assign({}, VISA, { classify: { not_sales_patterns: ['rate card'] } }));
+check('... and the built-in list is then off', c.decided === false, c);
+
+const visa = (text, data, more) => run(CHECK_ANSWER, Object.assign({ settings: Object.assign({}, VISA, more || {}), message: { text, subject: '', service_selected: '', sender: { name: 'Pooja Shah' } }, llm: { ok: true, data, model_used: 'test' } })).classification;
+const wv = (details) => ({ intent: 'new_enquiry', urgency: 'normal', service: 'Work visa', details: details || {} });
+c = visa('I want a work visa. Can I travel while my application is being processed?', wv());
+check('"Can I travel while ..." is an advice question', c.intent === 'advice_question', c.intent);
+c = visa('My last visa was refused. Can we apply again next month?', wv());
+check('"Can we apply again" is an advice question', c.intent === 'advice_question', c.intent);
+c = classify('Can I get an appointment for scaling and cleaning?', base);
+check('"Can I get an appointment" stays a new enquiry', c.intent === 'new_enquiry', c.intent);
+c = classify('Can I please book a slot for teeth cleaning?', base);
+check('"Can I please book" stays a new enquiry', c.intent === 'new_enquiry', c.intent);
+c = classify('I can come after 6 pm on Friday for teeth cleaning.', base);
+check('"I can come" is not a question at all', c.intent === 'new_enquiry', c.intent);
+
+c = visa('I am looking for help with a work permit.\nPooja', wv({ nationality: 'Pooja', destination: null, job_offer: null, timeline: null }));
+check('the sender\'s name is not a detail', c.missing_fields.includes('nationality'), c.missing_fields);
+c = visa('I need help applying for a work visa. This is for Germany. How much do you charge for the whole process?', Object.assign(wv({ nationality: null, destination: 'Germany', job_offer: 'I need help applying for a work visa', timeline: 'How much do you charge for the whole process?' }), { intent: 'pricing_question' }));
+check('the request sentence and a question are not details', JSON.stringify(c.missing_fields) === '["nationality","job_offer","timeline"]', c.missing_fields);
+c = visa('I want a work visa. I am from India.\nLooking forward to hearing from you', wv({ nationality: 'India', destination: null, job_offer: null, timeline: 'Looking forward to hearing from you' }));
+check('a sign-off is not a detail', c.missing_fields.includes('timeline') && !c.missing_fields.includes('nationality'), c.missing_fields);
+c = visa('I want a work visa. I hold a passport from the Philippines.', wv({ nationality: 'Philippines', destination: 'Philippines', job_offer: null, timeline: null }));
+check('one quote gives only one detail: the second use does not count', c.missing_fields.includes('destination') && !c.missing_fields.includes('nationality'), c.missing_fields);
+c = visa('I am interested in company setup. This is for Canada.', { intent: 'new_enquiry', urgency: 'normal', service: 'Company setup', details: { business_activity: 'company setup', destination: 'Canada', timeline: null } });
+check('words of a service name are not a detail', c.missing_fields.includes('business_activity') && !c.missing_fields.includes('destination'), c.missing_fields);
+
+c = visa('I want to register a company. The business is a bakery. This is for the UAE. I need this done as early as possible.', { intent: 'new_enquiry', urgency: 'normal', service: 'Company setup', details: { business_activity: 'bakery', destination: 'UAE', timeline: null } });
+check('label "Timeline" gets the time-frame detector with no setting', c.missing_fields.length === 0, c.missing_fields);
+c = visa('I want to register a company. The business is a bakery. This is for the UAE.', { intent: 'new_enquiry', urgency: 'normal', service: 'Company setup', details: { business_activity: 'bakery', destination: 'UAE', timeline: 'bakery' } });
+check('... and a wrong model quote for it is ignored', JSON.stringify(c.missing_fields) === '["timeline"]', c.missing_fields);
+c = visa('I want to register a company. The business is a bakery. This is for the UAE. We open in the monsoon.', { intent: 'new_enquiry', urgency: 'normal', service: 'Company setup', details: { business_activity: 'bakery', destination: 'UAE', timeline: 'in the monsoon' } }, { field_types: { timeline: 'none' } });
+check('field_types "none" hands the detail back to the model', c.missing_fields.length === 0, c.missing_fields);
+const TAX = Object.assign({}, SETTINGS, { services: [{ name: 'Tax return filing', required_fields: ['entity_type', 'tax_year'] }], field_labels: { entity_type: 'Entity type', tax_year: 'Tax year' }, field_types: {} });
+c = run(CHECK_ANSWER, { settings: TAX, message: { text: 'I need help filing my tax return. I am a freelancer. It is for the last two years.', subject: '' }, llm: { ok: true, data: { intent: 'new_enquiry', service: 'Tax return filing', details: { entity_type: 'freelancer', tax_year: '2022' } }, model_used: 'test' } }).classification;
+check('label "Tax year" gets the year detector: "the last two years"', c.missing_fields.length === 0, c.missing_fields);
+c = classify('Next Tuesday works for me. I can come before 11 am.', base, { settings: Object.assign({}, SETTINGS, { field_types: {} }) });
+check('date and time are found from the labels when field_types is empty', c.missing_fields.length === 0, c.missing_fields);
+
+c = visa('I want a work visa. I am from India. This is for Canada. I do not have an offer yet. I need it within two months.', wv({ nationality: 'India', destination: 'Canada', job_offer: null, timeline: null }));
+check('without cue words "I do not have an offer yet" is missed', JSON.stringify(c.missing_fields) === '["job_offer"]', c.missing_fields);
+c = visa('I want a work visa. I am from India. This is for Canada. I do not have an offer yet. I need it within two months.', wv({ nationality: 'India', destination: 'Canada', job_offer: null, timeline: null }), { field_cues: { job_offer: ['offer'] } });
+check('settings.field_cues: the client word "offer" shows the detail was given', c.missing_fields.length === 0, c.missing_fields);
+c = visa('I want a work visa. I am from India. This is for Canada. Do you have special offers?', wv({ nationality: 'India', destination: 'Canada', job_offer: null, timeline: null }), { field_cues: { job_offer: ['offer'] } });
+check('a cue word matches whole words only', c.missing_fields.includes('job_offer'), c.missing_fields);
+
+// ---- iteration 3, after the first unseen check: "we" in advice cues, "sponsor it", list quotes, cue words decide
+const AGENCY = { business: { name: 'Brightside Creative', industry: 'Marketing agency' },
+  services: [{ name: 'Social media management', required_fields: ['company', 'channels', 'budget'] }, { name: 'Paid ads', required_fields: ['company', 'budget', 'goal'] }],
+  field_labels: { company: 'Company', channels: 'Channels', budget: 'Monthly budget', goal: 'Goal' } };
+const agency = (text, data, more) => run(CHECK_ANSWER, { settings: Object.assign({}, AGENCY, more || {}), message: { text, subject: '', service_selected: '', sender: { name: 'Karan Mehta' } }, llm: { ok: true, data, model_used: 'test' } }).classification;
+const ads = (details) => ({ intent: 'new_enquiry', urgency: 'normal', service: 'Paid ads', details: details || {} });
+c = agency('We want to start running paid ads. Should we be on TikTok or is Instagram enough?', ads());
+check('"Should we ..." is an advice question (a business writes "we")', c.intent === 'advice_question', c.intent);
+c = agency('We want paid ads. Which platform would you recommend for a cafe?', ads());
+check('"would you recommend" is an advice question', c.intent === 'advice_question', c.intent);
+c = agency('We want to start running paid ads next month.', ads());
+check('"we want to start" is not a question: stays a new enquiry', c.intent === 'new_enquiry', c.intent);
+c = rules('We are organising a college fest and would like you to sponsor it.', AGENCY);
+check('"sponsor it" is a sponsorship request: "other" by rule', c.intent === 'other', c);
+c = agency('We need someone to run our social media. We are active on Instagram and LinkedIn.', { intent: 'new_enquiry', urgency: 'normal', service: 'Social media management', details: { company: null, channels: 'Instagram, LinkedIn', budget: null } });
+check('a list quote counts when every part is in the message', !c.missing_fields.includes('channels'), c.missing_fields);
+c = agency('We need someone to run our social media. We are active on Instagram.', { intent: 'new_enquiry', urgency: 'normal', service: 'Social media management', details: { company: null, channels: 'Instagram, LinkedIn', budget: null } });
+check('... and does not count when one part is not', c.missing_fields.includes('channels'), c.missing_fields);
+c = agency('We want to start running paid ads. We are a chain of three cafes.', ads({ company: 'Karan', budget: null, goal: 'start running paid ads' }), { field_cues: { company: ['we are a'], goal: ['the goal is'] } });
+check('cue words decide: company found by "we are a", goal missing although the model quoted the request', JSON.stringify(c.missing_fields) === '["budget","goal"]', c.missing_fields);
+c = visa('I want to register a company. The business is a bakery. This is for the UAE. I need this within two months.', { intent: 'new_enquiry', urgency: 'normal', service: 'Company setup', details: { business_activity: 'bakery', destination: 'UAE', timeline: null } }, { field_cues: { timeline: ['launch before'] } });
+check('a detail with a detector and cue words is given when either one finds it', c.missing_fields.length === 0, c.missing_fields);
+
 console.log(`${total - failed} of ${total} node checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

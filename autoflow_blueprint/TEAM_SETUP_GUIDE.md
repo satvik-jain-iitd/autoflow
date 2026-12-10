@@ -265,6 +265,28 @@ This step was **not** machine-tested, because it needs a real Telegram bot and a
 
 ---
 
+## Step 8. Before a new client: its own words, and its own 40 messages
+
+The demo passes for a dental clinic. A new kind of business uses new words, and on first contact the labels are wrong in places (measured on four other industries, see STATUS.md). So do this for every new client, before anything is switched on for them:
+
+1. **Keep `rules` > `auto_send_simple_ack` at `false`.** Then a person approves every reply. Do not change it until step 4 passes.
+2. **Collect 30 to 40 real past messages of this client** and mark, for each one, what it is (enquiry, price question, advice question, not sales) and which details it gives.
+3. **Write the client's words into Config** (SAL1 MAIN 01 > Config). All of these are optional lists; add only what the messages show:
+
+| Setting | What to write | Example |
+|---|---|---|
+| `services` > `keywords` | other words customers use for a service | `"keywords": ["permit"]` for "Work visa" |
+| `field_cues` | for a detail, the words that show it was given | `"job_offer": ["offer"]`, `"company": ["we are a"]` |
+| `classify` > `extra_advice_patterns` | questions that need an expert | `"can we claim"` |
+| `classify` > `extra_price_patterns` | this client's price words | `"retainer"` |
+| `classify` > `not_sales_patterns` | replaces the built-in list of "not a sales message" phrases | for an agency that sells sponsorships |
+
+4. **Replay the 40 messages** (`install/demo_run.py --dir <folder>`) and score them. Go on only when: no real enquiry is logged without a reply, no advice or price question takes the automatic path, and missing details are right in 85% or more.
+
+Details with a label that says "date", "time", "timeline" or "year" need no cue words: a fixed detector reads them.
+
+---
+
 ## Updating later
 
 ```
@@ -354,10 +376,11 @@ Tested on 9 Dec 2026 on two brand-new n8n 2.34.6 instances. They ran from npm in
 Not tested:
 
 - **Docker itself**, and Windows.
-- **A real AI model.** The 40-enquiry run used a keyword stand-in in place of a model, so its scores say nothing about real quality. Ollama was not run.
+- **Ollama and the default 7B model.** The 9 Dec run used a keyword stand-in in place of a model. On 10 Dec a real local model (qwen2.5 1.5b, run with llama.cpp) labelled and answered the demo sets; the scores are in `STATUS.md`. Ollama itself and `qwen2.5:7b-instruct` were not run.
 - **Real Telegram delivery, the approval card and its link, real email sending.**
 - **Folders through the installer** on an n8n that has the licence.
-- **All ALT paths**: email, WhatsApp and webhook intake; Slack; Google Sheets and Calendar; Supabase; the daily scorecard.
+- **Most ALT paths**: email intake as a whole run; Slack; Google Sheets and Calendar; Supabase. WhatsApp intake, webhook intake and the daily scorecard had one dry run each on 10 Dec (sandbox, stand-in credentials).
+- **The 10 Dec (night) changes to CORE SUB 53 in n8n.** They passed a node replay and 100 node tests, not yet an n8n run. See `STATUS.md`.
 
 Found and fixed during this test (details in `STATUS.md`):
 

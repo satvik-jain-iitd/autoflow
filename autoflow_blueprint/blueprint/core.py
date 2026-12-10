@@ -444,25 +444,51 @@ return $input.all().map((item) => { const ctx = item.json; delete ctx.store_requ
 # ---------------------------------------------------------------------------
 # CORE SUB 53 Classify Message
 # ---------------------------------------------------------------------------
+# One helper, written into two Code nodes of CORE SUB 53, so both find a service the same way.
+SERVICE_BY_WORDS_JS = r"""
+// Finds a service by its own words in a text. Half of the service's words must be there, and one service must clearly win.
+// settings.services[].keywords adds client words for a service (for example "invisalign").
+const AF_STOP = new Set(['and', 'or', 'the', 'for', 'with', 'our', 'new', 'service', 'services']);
+const afStem1 = (w) => w.replace(/(ing|ed|es|s)$/, ''); const afStem = (w) => afStem1(afStem1(w));
+const wordsOf = (x) => [...new Set(String(x || '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !AF_STOP.has(w)).map(afStem))];
+const serviceByWords = (svcs, text) => {
+  const said = new Set(wordsOf(text));
+  const scored = (svcs || []).map(x => { const own = wordsOf(x.name); const all = [...new Set(own.concat(wordsOf((x.keywords || []).join(' '))))];
+    const hits = all.filter(w => said.has(w)).length; return { name: x.name, hits, score: own.length ? Math.min(1, hits / own.length) : 0 }; })
+    .filter(x => x.hits > 0).sort((a, b) => b.score - a.score || b.hits - a.hits);
+  return scored.length && scored[0].score >= 0.5 && (scored.length === 1 || scored[0].score > scored[1].score) ? scored[0].name : '';
+};
+"""
+
+
 def classify():
     w = core("CORE_SUB_53", 53, "Classify Message",
              "Gives a message its labels: intent, urgency, service, missing details. Fixed rules decide the clear cases "
              "(spam, auto-reply, known customer, follow-up). The AI model decides the rest. Bad AI answers fall back safely.")
     start(w)
-    code(w, "Rule checks", r"""
+    code(w, "Rule checks", SERVICE_BY_WORDS_JS + r"""
 // Clear cases never reach the model. settings.classify can add patterns.
 const SPAM = [/crypto|bitcoin|forex|casino|lottery|passive income/i, /page one of google|seo (audit|services)|rank(ing)? (higher|on google)/i,
   /pre-?approved .*loan|loan (is )?approved/i, /click here to claim/i, /attached invoice and confirm payment/i];
-const NOT_SALES = [/\b(resume|cv|job|opening|vacanc)/i, /sponsor(ship)?/i, /(website|app) development (services|at low)/i];
+// "Not a sales message" by rule: only a job seeker or a vendor pitch, said in so many words. A single word such as "job" or
+// "opening" is not enough ("I have a job offer" is a visa enquiry). The rule also stands down when the message names one of
+// our services or a service was picked on the form: then the model decides.
+// settings.classify.not_sales_patterns replaces this list; extra_not_sales_patterns adds to it.
+const NOT_SALES = [/\b(resume|curriculum vitae|cv)\b/i,
+  /\b(looking for|seeking|searching for|apply(ing)? for|applied for) (a |an |any )?(job|employment|internship|position|vacancy)\b|\b(job|career) (opening|vacanc|application|opportunit)|\b(any|current) (job )?(openings?|vacanc(y|ies))\b|\bare you hiring\b/i,
+  /\bsponsor (it|us|this|our|my|the|a|an)\b|\bsponsorship (request|proposal|opportunit|package)|\b(looking for|seeking) (a )?sponsors?\b/i,
+  /(website|app) development (services|at low)/i];
 return $input.all().map((item) => {
   const ctx = item.json; const m = ctx.message || {}; const p = ctx.person || {}; const cfg = (ctx.settings || {}).classify || {};
   const extra = (cfg.extra_spam_patterns || []).map(s => new RegExp(s, 'i'));
+  const notSales = (cfg.not_sales_patterns ? cfg.not_sales_patterns.map(s => new RegExp(s, 'i')) : NOT_SALES).concat((cfg.extra_not_sales_patterns || []).map(s => new RegExp(s, 'i')));
   const t = `${m.subject || ''} ${m.text || ''}`;
+  const named = m.service_selected || serviceByWords((ctx.settings || {}).services, t);
   let c = null;
   if (m.is_auto_reply) c = { intent: 'auto_reply', reason: 'auto-reply headers' };
   else if (!m.text) c = { intent: 'empty', reason: 'empty message' };
   else if (SPAM.concat(extra).some(r => r.test(t))) c = { intent: 'spam', reason: 'spam pattern' };
-  else if (NOT_SALES.some(r => r.test(t)) && !p.is_customer) c = { intent: 'other', reason: 'not a sales message' };
+  else if (notSales.some(r => r.test(t)) && !p.is_customer && !named) c = { intent: 'other', reason: 'not a sales message' };
   else if (p.is_customer) c = { intent: 'existing_customer', reason: 'sender is a customer' };
   else if (p.is_follow_up) c = { intent: 'follow_up', urgency: 'high', service: p.service_interest || '', reason: 'same person wrote again' };
   ctx.classification = c ? Object.assign({ urgency: 'normal', service: '', missing_fields: [], language: 'en', confidence: 1, source: 'rules', decided: true }, c)
@@ -493,19 +519,30 @@ return $input.all().map((item) => {
 });
 """)
     run_sub(w, "Ask the model", "CORE_SUB_50")
-    code(w, "Check answer", r"""
+    code(w, "Check answer", SERVICE_BY_WORDS_JS + r"""
 // Never trust the model blindly: labels must be from the allowed lists.
 const URGENT = /\b(today|right away|urgent(ly)?|asap|emergency|severe|within (two|three|five|\d+) days|expires in)\b/i;
 // Detectors for typed details. Words a customer uses for a day or a time of day.
 const TYPE_RX = {
   date: /\b(today|tomorrow|tonight|day after tomorrow|this (week|weekend|month)|next (week|month)|(next |this |coming |on )?(mon|tues|wednes|thurs|fri|satur|sun)day|weekend|any ?day|\d{1,2}(st|nd|rd|th)|\d{1,2}[\/.-]\d{1,2}([\/.-]\d{2,4})?|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}|\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b/i,
   time: /\b(\d{1,2}(:\d{2})? ?(am|pm)|\d{1,2}:\d{2}|morning|afternoon|evening|(?<!last )night|noon|midday|lunch ?time|after (work|office|school|lunch))\b/i,
+  // a time frame: "as early as possible", "within two months", "before September", "next quarter"
+  when: /\b(as (soon|early) as possible|asap|immediately|at the earliest|urgent(ly)?|today|tomorrow|(this|next|coming) (week|month|quarter|year)|(with)?in (a|an|one|two|three|four|five|six|\d+) (day|week|month|year)s?|(by|before|after|from|until|till|in|around) (the )?(end of |early |mid |late |next |this )?((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(mon|tues|wednes|thurs|fri|satur|sun)day|week|month|quarter|year|(19|20)\d{2})|no (rush|hurry)|whenever)\b/i,
+  year: /\b((last|this|current|previous|past|next|coming) ((two|three|four|five|\d+) )?(financial |tax |fiscal |assessment )?years?|(fy|ay) ?\d{2,4}(-\d{2,4})?|(19|20)\d{2}(-\d{2,4})?)\b/i,
 };
+// A detail gets a detector from its own label, with no setting. settings.field_types overrides it ("none" hands the detail back to the model).
+const AUTO_TYPE = [[/\b(timeline|deadline|time ?frame|by when|how soon)\b/i, 'when'], [/\byear\b/i, 'year'], [/\bdate\b/i, 'date'], [/\btime\b/i, 'time']];
 const URGENT_CUE = /\b(pain|painful|hurts?|hurting|ache|aching|swollen|swelling|emergency|urgent(ly)?|asap|immediately|right away|today|tonight|deadline|last date|due (date|today|tomorrow))\b/i;
 // Risk cues in the customer's own words. A hit can only RAISE new_enquiry to a label that needs approval, never lower one.
 // settings.classify.extra_price_patterns and extra_advice_patterns add client words.
 const PRICE_Q = /\b(price|prices|pricing|cost|costs|charges?|fees?|rates?|quote|quotation|discount|how much)\b/i;
-const ADVICE_Q = /(\bis (it|this|that) (safe|serious|normal|dangerous|risky|legal|allowed|ok|okay)\b|\bsafe (during|for|while|to)\b|\bshould i\b|\bdo i (need|have) to\b|\bcan i (take|use|claim|deduct|file|stop|still)\b|\bside effects?\b|\bwhat (should|do) i do\b|\bam i (eligible|liable|required)\b)/i;
+// A business writes "we", a person writes "I": every cue takes both.
+// "Can I ...?" is an advice question unless the verb is about logistics (book, come, send, pay...). New industries bring new
+// verbs ("can I travel", "can I apply again"), so the list names the safe verbs, not the risky ones.
+const LOGISTICS = 'book|come|get|have|make|schedule|reschedule|visit|see|speak|talk|call|pay|send|bring|drop|know|ask|request|meet|share|email|whatsapp|message|check|confirm|change|cancel|start|join|order|buy|try|reach|contact|expect|upload|attach|submit|sign|collect|pick|walk|pop';
+const ADVICE_Q = new RegExp('(\\bis (it|this|that) (safe|serious|normal|dangerous|risky|legal|allowed|ok|okay)\\b|\\bsafe (during|for|while|to)\\b|\\bshould (i|we)\\b|\\bdo (i|we) (need|have) to\\b|\\bcan i (take|use|claim|deduct|file|stop|still)\\b' +
+  '|\\b(can|could|may) (i|we) (?!(?:(?:please|also|just|now|kindly) )?(?:' + LOGISTICS + ')\\b)[a-z]+' +
+  '|\\bside effects?\\b|\\bwhat (should|do) (i|we) do\\b|\\b(am i|are we) (eligible|liable|required|allowed)\\b|\\bwhat happens if\\b|\\b(will|would|does|can) (it|this|that) affect\\b|\\bwhat are (my|our) (chances|options)\\b|\\bdo (i|we) qualify\\b|\\b(what|which) (do|would) you (recommend|suggest|advise)\\b|\\bwould you (recommend|suggest|advise)\\b|\\bis it worth\\b|\\bwhich (one )?is (better|best)\\b)', 'i');
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const d = (ctx.llm || {}).data || {};
   const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];
@@ -526,19 +563,8 @@ return $input.all().map((item) => {
   let service =(svcs.find(x => x.name.toLowerCase() === String(d.service || '').toLowerCase()) || {}).name || '';
   if (!service && ctx.message.service_selected) service = (svcs.find(x => x.name.toLowerCase() === ctx.message.service_selected.toLowerCase()) || {}).name || '';
   // No service from the model and none picked on the form: look for a service's own words in the message.
-  // settings.services[].keywords adds client words for a service (for example "invisalign").
   let service_rule = '';
-  if (!service) {
-    const STOP = new Set(['and', 'or', 'the', 'for', 'with', 'our', 'new', 'service', 'services']);
-    const stem1 = (w) => w.replace(/(ing|ed|es|s)$/, ''); const stem = (w) => stem1(stem1(w));
-    const wordsOf = (x) => [...new Set(String(x || '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !STOP.has(w)).map(stem))];
-    const said = new Set(wordsOf(`${ctx.message.subject || ''} ${ctx.message.text || ''}`));
-    const scored = svcs.map(x => { const own = wordsOf(x.name); const all = [...new Set(own.concat(wordsOf((x.keywords || []).join(' '))))];
-      const hits = all.filter(w => said.has(w)).length; return { name: x.name, hits, score: own.length ? Math.min(1, hits / own.length) : 0 }; })
-      .filter(x => x.hits > 0).sort((a, b) => b.score - a.score || b.hits - a.hits);
-    // Half of the service's words must be there, and one service must clearly win.
-    if (scored.length && scored[0].score >= 0.5 && (scored.length === 1 || scored[0].score > scored[1].score)) { service = scored[0].name; service_rule = 'service words in the message'; }
-  }
+  if (!service) { service = serviceByWords(svcs, `${ctx.message.subject || ''} ${ctx.message.text || ''}`); if (service) service_rule = 'service words in the message'; }
   const need = service ? ((svcs.find(x => x.name === service) || {}).required_fields || []) : [];
   // A detail counts as given only when the model quotes words that really are in the message. Missing = needed and not given.
   const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
@@ -546,12 +572,32 @@ return $input.all().map((item) => {
   const norm = (x) => String(x ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, (w) => NUM[w]).trim();
   const body = ' ' + norm(`${ctx.message.subject || ''} ${ctx.message.text || ''}`) + ' ';
   const det = d.details && typeof d.details === 'object' && !Array.isArray(d.details) ? d.details : null;
+  // A quote must also be a real detail. It does not count when it is a question, a greeting or sign-off, or when nothing is left
+  // after taking out the sender's name, the words of our service names and the words of the request ("I need help applying for a work visa").
+  const FILLER = new Set('i we my our me us you your a an the to of for with in on at is am are it this that need help want looking look like would please get apply applying application interested enquiry enquire about regarding some any someone guidance information info details know more and or do does can could'.split(' '));
+  const nameWords = new Set(String((ctx.message.sender || {}).name || '').toLowerCase().split(/[^a-z]+/).filter(Boolean));
+  const svcWords = new Set(svcs.flatMap(x => wordsOf(`${x.name} ${(x.keywords || []).join(' ')}`)));
+  const SIGN_OFF = /^(looking forward|thanks|thank you|regards|kind regards|best regards|best wishes|cheers|please let me know|hi|hello|dear)\b/i;
+  const junk = (q) => { const raw = String(q ?? '').trim(); if (raw.includes('?') || SIGN_OFF.test(raw)) return true;
+    return raw.toLowerCase().split(/[^a-z0-9]+/).filter(w => w && !FILLER.has(w) && !nameWords.has(w) && !svcWords.has(afStem(w))).length === 0; };
   const given = {};
-  if (det) for (const k of Object.keys(det)) { const q = norm(det[k]); if (q && q !== 'null' && q !== 'none' && body.includes(' ' + q + ' ')) given[k] = String(det[k]).slice(0, 80); }
-  // Typed details (settings.field_types: date or time) are decided by a fixed detector, never by the model.
-  const types = s.field_types || {};
+  // The quote is in the message word for word, or it is a list ("Instagram, LinkedIn") and every part is in the message.
+  const inMessage = (raw) => { const q = norm(raw); if (!q || q === 'null' || q === 'none') return false; if (body.includes(' ' + q + ' ')) return true;
+    const parts = String(raw).split(/,|;|\/|&|\band\b/i).map(norm).filter(Boolean); return parts.length > 1 && parts.every(x => body.includes(' ' + x + ' ')); };
+  if (det) for (const k of Object.keys(det)) { if (inMessage(det[k]) && !junk(det[k])) given[k] = String(det[k]).slice(0, 80); }
+  // One quote gives only one of the details this service needs: the first in the service's list keeps it.
+  const usedQuote = new Set(); for (const f of need) { if (!given[f]) continue; const q = norm(given[f]); if (usedQuote.has(q)) delete given[f]; else usedQuote.add(q); }
+  // Typed details (date, time, when, year) are decided by a fixed detector, never by the model.
+  const labelsOf = s.field_labels || {}; const types = {};
+  for (const k of new Set(svcs.flatMap(x => x.required_fields || []))) { const a = AUTO_TYPE.find(([rx]) => rx.test(`${String(k).replace(/_/g, ' ')} ${labelsOf[k] || ''}`)); if (a) types[k] = a[1]; }
+  Object.assign(types, s.field_types || {});
   for (const k of Object.keys(types)) { const rx = TYPE_RX[types[k]]; if (!rx) continue; const hit = rx.exec(`${ctx.message.subject || ''} ${ctx.message.text || ''}`); if (hit) given[k] = hit[0]; else delete given[k]; }
-  let missing = (det || Object.keys(types).length) ? need.filter(f => !given[f]) : (Array.isArray(d.missing_fields) ? d.missing_fields.filter(f => need.includes(f)) : []);
+  // settings.field_cues: the client's own words for a detail ("I already have a job offer" -> job_offer: ["offer"]). When a detail has
+  // cue words they decide, like a detector: given when one of them is in the message, missing when none is. The model's quote is ignored.
+  // A detail that also has a detector (date, time, when, year) is given when either one finds it.
+  const cues = s.field_cues || {};
+  for (const k of Object.keys(cues)) { if (!(cues[k] || []).length) continue; const w = cues[k].find(c => norm(c) && body.includes(' ' + norm(c) + ' ')); if (w) given[k] = w; else if (!TYPE_RX[types[k]]) delete given[k]; }
+  let missing = (det || Object.keys(types).length || Object.keys(cues).length) ? need.filter(f => !given[f]) : (Array.isArray(d.missing_fields) ? d.missing_fields.filter(f => need.includes(f)) : []);
   if (!service && ['new_enquiry', 'pricing_question', 'advice_question'].includes(intent)) missing = ['service'];
   // The model's "high" counts only when the message itself carries an urgency cue (settings.classify.extra_urgent_patterns adds client words).
   const cue = URGENT_CUE.test(ctx.message.text) || ((s.classify || {}).extra_urgent_patterns || []).some(p => new RegExp(p, 'i').test(ctx.message.text));

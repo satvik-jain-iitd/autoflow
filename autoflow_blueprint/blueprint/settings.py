@@ -28,8 +28,13 @@ BASE_SETTINGS = {
     ],
     "field_labels": {"preferred_date": "Preferred date", "preferred_time": "Preferred time",
                      "patient_age": "Patient age", "teeth_count": "Number of teeth"},
-    # A detail with a type here is found by a fixed detector, not by the model. Types: date, time.
+    # A detail with a type is found by a fixed detector, not by the model. Types: date, time, when (a time frame), year.
+    # The type is taken from the label by itself ("Preferred date", "Timeline", "Tax year"). Write it here only to change it;
+    # "none" hands the detail back to the model.
     "field_types": {"preferred_date": "date", "preferred_time": "time"},
+    # The client's own words for a detail that people state in passing. When a detail has cue words, they decide.
+    # Example for a visa firm: {"job_offer": ["offer"], "admission_status": ["admission", "admitted", "applied"]}
+    "field_cues": {},
     "owners": {"default": "Front desk"},
     # risky_reply_by_template: a price or advice question gets a fixed reply; the model does not write it.
     "rules": {"auto_send_simple_ack": False, "price_needs_approval": True, "advice_needs_approval": True,

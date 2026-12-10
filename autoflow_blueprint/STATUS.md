@@ -1,4 +1,58 @@
-# Status (last update 10 Dec 2026)
+# Status (last update 11 Dec 2026)
+
+## 11 Dec 2026: pillar systems, wave 1 (SAL-2, SAL-3, SUP-3, FIN-1, FIN-3, OPS-2)
+
+Branch `feat/autoflow-pillar-systems`, built on `feat/autoflow-blueprint-improve-2026-12-10`. Plan: the TUC sheet v1
+(Claude Doc "AutoFlow TUC sheet v1"). **Nothing on n8n.linkright.in was changed.** Every number below comes from a
+replay on a throwaway sandbox n8n 2.34.6 on this computer: test mode on, dry run on, approvals automatic, every
+address in example.com. Each pass mark was written in the TUC sheet before any run and was not moved.
+
+At the end of the wave all six replays were run again on the final build: same results.
+
+| System | What it does | Replay | Pass mark (from the sheet) | Result |
+|---|---|---|---|---|
+| SAL-2 First meeting booked | 2-3 real slots with one link each; first click wins; confirmation | 40 scenarios incl. 2 races | slots free and in hours 100%, 0 double bookings, confirmations with date/time/place 100%, bad links refused 100% | 100%, 0, 100%, 100%: PASS |
+| SAL-3 Follow-up of quiet leads | day 2, 5, 10, closing note day 21; any reply, booking or opt-out stops it | 60 lead histories, 45 daily runs | 0 messages after a stop, right step and day 100%, drafts name the lead's service 90%+, never over max touches | 0, 100% (177/177), 93.2%, 0: PASS |
+| SUP-3 Reminders and rescheduling | 24 h and 2 h reminders with confirm/change/cancel; quiet hours; change rebooks through SAL-2 | 50 visits, 941 runs every 15 min, 32 planted answers | reminders inside their window 100%, 0 for cancelled visits, reply meaning 95%+, 0 double bookings after a change | 100%, 0, 100%, 0: PASS |
+| FIN-1 Overdue invoices chased | notes at -5, 0, +3, +7, +15; call by a person at +30; skips paid, promised, disputed | 80 invoices, 65 runs, 46 events | 0 notes on paid/promised/disputed, right stage on right day 100%, amounts equal the row 100%, 0 out of hours | 0, 100% (297/297), 100%, 0: PASS |
+| FIN-3 Missing documents chased | one checklist per client and period; every file checked; chase only what is missing | 30 clients, 102 planted files | checklist status right 100%, reminders list only missing items 100%, bad files flagged 90%+ | 100%, 100%, 100%: PASS |
+| OPS-2 Customer onboarding | welcome pack, one intake form, project with template tasks, ready only when all is in | 25 customers, 105 status checks | ready only when all is in 100%, reminders only for missing items 100%, every project gets its tasks with owners 100% | 100%, 100%, 100%: PASS |
+
+Tests on the final build: node tests 158 of 158, system tests 126 of 126, layout 60 of 60 workflows PASS.
+
+What changed in Core (backward compatible, old behaviour still tested):
+
+- CORE 57 Due Check: calendar-day mode (working days, holidays, one touch a day, catch up to today's step), hours-before
+  mode (stages before an event, quiet hours, no reminder when booked inside the span), a reason per stop rule.
+- CORE 58 Slots: buffer between meetings, a cap per day, a `check` action.
+- CORE 54 Draft: owner templates for system messages (facts from the record only), optional template fields.
+- New: CORE 65 Payment Link (the link on the row, or a UPI link; Razorpay is ALT), CORE 66 File Intake (upload link,
+  files saved per request).
+
+Choices made while building (say no to any of them and it changes):
+
+- Wave 1 messages come from the owner's templates, not the model. Every amount, date and link comes from the record.
+- A person approves every message. SUP-3, FIN-3 and OPS-2 have `auto_send: false` in Config; switching it on lets that
+  message type go alone (rule 2 of the sheet). FIN-1's planned "batch approval up to +7 days" became one approval per
+  note, which is simpler and safer.
+- SUP-3 reads replies in words with fixed rules; anything unclear goes to a person. The model (CORE 53) is not used
+  there: a wrong "cancel" costs a visit.
+- FIN-3 checks files with rules (dates in the text, readable, locked). CORE 59 (model) is not on the main path.
+- FIN-1 puts the invoice link in the note; CORE 56 cannot attach a PDF yet.
+- New protected webhooks (replies in words, a commitment from another system) reuse the AutoFlow Intake Key.
+
+Open after wave 1:
+
+- `settings.intake.base_url` must be set before any link goes out (offer, answer, upload, intake). Empty: the links are
+  relative and the message is flagged for the approver.
+- SAL-1 does not write `last_outbound_at` on the lead; SAL-3 counts the quiet from the lead's last message.
+- The word lists for SUP-3 and FIN-1 replies were written by me together with the test replies. Real replies need one
+  replay before any automatic step is switched on.
+- OPS-2 intake forms are built from the same service list as Config; a new service needs a rebuild.
+- SUP-3 has no waiting list yet ("offer the freed slot").
+- Live run on n8n.linkright.in: not done, needs Satvik's "haan" per system.
+
+---
 
 ## 10 Dec 2026 (night): iteration 3, desk rounds only. NOT yet run in n8n
 

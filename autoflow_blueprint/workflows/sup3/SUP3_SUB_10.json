@@ -1,0 +1,471 @@
+{
+  "name": "SUP3 SUB 10 Reminder Run",
+  "nodes": [
+    {
+      "id": "014a3910-f307-91d7-bca8-64f8e6ec7cb2",
+      "name": "Note 1: WHO NEEDS A REMINDER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## WHO NEEDS A REMINDER\n**What:** Booked visits in the next 25 hours. CORE SUB 57 (hours before): 24-hour reminder, 2-hour reminder, or wait; nothing in quiet hours; never for a cancelled visit.\n**Needs:** Table sal_bookings, settings.reminders",
+        "width": 1340,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "a336ab46-e5fd-5ead-fa10-a70ae73d1be1",
+      "name": "Note 2: SEND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        60
+      ],
+      "parameters": {
+        "content": "## SEND\n**What:** SUP3 SUB 13 once per due reminder, one after another.\n**Needs:** SUP3 SUB 13",
+        "width": 480,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "9589e403-fbf6-e447-5fe7-9fb65bca38e5",
+      "name": "Note 3: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2280,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** Result and a run-log row.\n**Needs:** Table core_run_log",
+        "width": 620,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "37c8e23e-0f7c-c175-2082-52c88e85bc6b",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "4a5a39ee-922b-29a8-e425-fef209325477",
+      "name": "Ask for visits",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f569492e-a195-3ad2-e199-cb04b9127608",
+      "name": "List booked visits",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Only visits in the next 25 hours. A service left out of same_day_for gets no 2-hour reminder.\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const R = s.reminders || {};\n  const t = Date.parse(ctx.now); const rows = (ctx.store_result || {}).rows || [];\n  const same = R.same_day_for === 'all' || !R.same_day_for ? null : new Set(R.same_day_for);\n  const items = rows.filter(r => { const st = Date.parse(r.start); return st > t && st - t <= 25 * 3600e3; })\n    .map(r => (same && !same.has(r.service)) ? Object.assign({}, r, { reminder_2_sent_at: r.reminder_2_sent_at || 'not needed' }) : r);\n  ctx.due_request = { mode: 'hours_before', items, event_field: 'start', created_field: 'booked_at',\n    stages: (R.stages || []).map(x => ({ key: x.key, hours: x.hours, latest_hours: x.latest_hours, sent_field: x.sent_field })),\n    quiet: R.quiet, business: s.business, now: ctx.now, stop_if: [{ field: 'status', op: 'ne', value: 'booked', why: 'not booked' }] };\n  delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx }; });\n"
+      },
+      "id": "34daab81-a6e9-1fad-f133-39024a9ebc92",
+      "name": "Prepare reminders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_57@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 57 Due Check"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "375eeaea-961d-1317-30ae-53ab0b19fcdb",
+      "name": "Which are due?",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const d = ctx.due || {};\n  const keep = ['record_key', 'name', 'email', 'phone', 'service', 'start', 'end', 'answer_token', '_stage', '_sent_field'];\n  ctx.due_visits = (d.due || []).map(r => Object.fromEntries(keep.map(k => [k, r[k]])));\n  ctx.summary = { due: ctx.due_visits.length, quiet: !!d.quiet, waiting: (d.waiting || []).length };\n  delete ctx.due; delete ctx.due_request;\n  return { json: ctx }; });\n"
+      },
+      "id": "c335be3e-9e24-a1be-5908-52382346558c",
+      "name": "Plan the run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0e331101-25c1-1e2c-04da-0f0965f97fe0",
+              "leftValue": "={{ ($json.due_visits || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "1121bc96-ca05-ddda-df7e-06c33bcfec30",
+      "name": "Anyone due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.due_visits.map((B) => ({ json: Object.assign({}, slim, { _each: B }) }));\n"
+      },
+      "id": "abda4321-d23a-0f4d-d0b7-6857e39ed496",
+      "name": "One item per visit",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SUP3_SUB_13@@",
+          "mode": "id",
+          "cachedResultName": "SUP3 SUB 13 Send One Reminder"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c1920616-f8ab-5e8d-2da5-86a03da23cf1",
+      "name": "Send one reminder",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1900,
+        208
+      ],
+      "notes": "Calls SUP3 SUB 13 Send One Reminder. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "9a599fb8-50ee-5cb7-5698-7bb4b39c6fbb",
+      "name": "Nobody due",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        392
+      ],
+      "notes": "Lane node: nothing due in this run.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Plan the run').first().json);\nlet sent = []; try { sent = $('Send one reminder').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent });\nctx.path = 'reminders:' + sent.length; ctx.record_id = ctx.now; delete ctx.due_visits;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "0562565a-030e-5429-0ebf-a8489760bb62",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "aab4deb9-dea5-5dcf-9e65-5dfa96290dd8",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2540,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "5d03595c-a117-18be-dc26-e1639771f968",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        208
+      ],
+      "notes": "Ending. ctx.result: due, sent, waiting, quiet.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Ask for visits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for visits": {
+      "main": [
+        [
+          {
+            "node": "List booked visits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List booked visits": {
+      "main": [
+        [
+          {
+            "node": "Prepare reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare reminders": {
+      "main": [
+        [
+          {
+            "node": "Which are due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which are due?": {
+      "main": [
+        [
+          {
+            "node": "Plan the run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the run": {
+      "main": [
+        [
+          {
+            "node": "Anyone due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone due?": {
+      "main": [
+        [
+          {
+            "node": "One item per visit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nobody due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per visit": {
+      "main": [
+        [
+          {
+            "node": "Send one reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send one reminder": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nobody due": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP3_SUB_10",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "description": "Every 15 minutes: finds the booked visits whose 24-hour or 2-hour reminder is due (CORE SUB 57, quiet hours) and runs SUP3 SUB 13 for each. Cancelled visits never get one.",
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SUP3_SUB_13"
+      ]
+    }
+  }
+}

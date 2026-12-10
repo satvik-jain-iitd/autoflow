@@ -1,0 +1,228 @@
+{
+  "name": "SUP3 SUB 12 Mark Outcome",
+  "nodes": [
+    {
+      "id": "46c79f8c-060b-7046-6224-19d9b4e1d9e0",
+      "name": "Note 1: SAVE THE OUTCOME",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE THE OUTCOME\n**What:** Attended or no-show, saved on the visit.\n**Needs:** Table sal_bookings (CORE SUB 63)",
+        "width": 620,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "id": "efad1b1e-6f05-4981-8d0c-30abb31000ed",
+      "name": "Note 2: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** Result and a run-log row.\n**Needs:** Table core_run_log",
+        "width": 620,
+        "height": 340,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "68adf9c0-7d74-435e-4df6-60e972fa1dc4",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const key = String(r.booking || r.Booking || r.record_key || '').trim();\n  const o = String(r.outcome || r.Outcome || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');\n  ctx.outcome = ['attended', 'no_show'].includes(o) ? o : '';\n  ctx.record_id = key;\n  ctx.store_request = key && ctx.outcome ? { action: 'update', table: 'bookings', data: { record_key: key, outcome: ctx.outcome, outcome_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'bookings', where: [{ field: 'record_key', value: '__none__' }] };\n  return { json: ctx }; });\n"
+      },
+      "id": "3491ecd3-ad39-4020-b49a-78fca7893b24",
+      "name": "Read outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "eba02d67-a99c-f2b2-11a7-b5a02918133a",
+      "name": "Save outcome",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.result = { status: ctx.outcome ? 'saved' : 'not saved: booking and outcome (attended or no-show) are needed', record_key: ctx.record_id, outcome: ctx.outcome };\n  ctx.path = 'outcome:' + (ctx.outcome || 'none'); return { json: ctx }; });\n"
+      },
+      "id": "d31b8098-3345-ed6f-7948-5e0aef02e9b1",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bdf8fda3-662b-6082-cc83-8b2f90936210",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "3bba7cc1-d91d-ffee-261c-800726b130f5",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read outcome": {
+      "main": [
+        [
+          {
+            "node": "Save outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save outcome": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP3_SUB_12",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "description": "Saves what happened at a visit (attended or no-show), so no-shows can be counted.",
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

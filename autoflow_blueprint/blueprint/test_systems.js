@@ -116,5 +116,120 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('SAL-3 write: the final step uses the closing note', wr.draft_request.template_key === 'sal3_close', wr.draft_request);
 }
 
+// ---------------- SUP-3
+{
+  const S = { business: Object.assign({}, BIZ, { holidays: [] }), booking: { place: 'BrightSmile Dental, FC Road, Pune' }, intake: { base_url: 'https://n8n.example.in' },
+    reminders: { stages: [{ key: 'r24', hours: 24, latest_hours: 3, sent_field: 'reminder_24_sent_at', template: 'sup3_r24' }, { key: 'r2', hours: 2, latest_hours: 0.5, sent_field: 'reminder_2_sent_at', template: 'sup3_r2' }],
+      same_day_for: ['Dental implant'], quiet: { start: 21, end: 8 }, prep_notes: { 'Dental implant': 'Bring your X-rays.' }, default_prep: 'Please come 10 minutes early.', answer_path: 'sup3-answer' } };
+  const MEAN = code('SUP3_SUB_11', 'Find the meaning');
+  const visit = { record_key: 'B1', status: 'booked', email: 'asha@example.com', phone: '+91 98765 43210', start: '2027-03-03T05:30:00.000Z', end: '2027-03-03T06:00:00.000Z' };
+  const mean = (text, from, rows, now) => run(MEAN, [{ settings: S, now: now || '2027-03-02T06:00:00.000Z', answer: { token: '', action: '', from: from || 'asha@example.com', text }, store_result: { rows: rows || [visit] } }])[0];
+  const cases = [['Yes, I will be there', 'confirm'], ['ok see you tomorrow', 'confirm'], ['Haan ji, theek hai', 'confirm'], ['👍', 'confirm'],
+    ['Please cancel my appointment', 'cancel'], ["Sorry I can't come tomorrow", 'cancel'], ['nahi aa paunga kal', 'cancel'],
+    ['Can we reschedule to Friday?', 'change'], ["I can't make it, can we move it to next week?", 'change'], ['Need a different time please', 'change'],
+    ['kisi aur din ho sakta hai?', 'change'], ['Is there parking near the clinic?', 'unclear'], ['Who is the doctor?', 'unclear'], ['No change needed, see you', 'confirm']];
+  for (const [t, want] of cases) { const m = mean(t); check(`SUP-3 words: "${t}" -> ${want}`, m.meaning === want, m.meaning); }
+  let m = mean('Yes. Is there parking?');
+  check('SUP-3 words: a confirm with a question also flags the question', m.meaning === 'confirm' && m.question === true && m.next === 'confirm', m);
+  m = mean('Is there parking?');
+  check('SUP-3 words: unclear goes to a person', m.next === 'person' && m.answer_status === 'to_person', m);
+  m = mean('yes', '9876543210');
+  check('SUP-3 words: a reply from the phone number finds the visit', m.visit && m.visit.record_key === 'B1', m.visit);
+  m = mean('yes', 'someone@example.com');
+  check('SUP-3 words: no booked visit for this person -> a person', m.next === 'person' && !m.visit, m);
+  m = mean('yes', 'asha@example.com', [visit, Object.assign({}, visit, { record_key: 'B0', start: '2027-03-02T09:00:00.000Z', end: '2027-03-02T09:30:00.000Z' })]);
+  check('SUP-3 words: matched to the NEXT booked visit', m.visit.record_key === 'B0', m.visit);
+  const link = (action, row, now) => run(MEAN, [{ settings: S, now: now || '2027-03-02T06:00:00.000Z', answer: { token: 'tok', action, from: '', text: '' }, store_result: { rows: row ? [row] : [] } }])[0];
+  check('SUP-3 link: cancel link -> cancel', link('cancel', visit).next === 'cancel', link('cancel', visit));
+  check('SUP-3 link: an unknown token -> invalid page', link('confirm', null).answer_status === 'invalid' && link('confirm', null).next === 'stop', 0);
+  check('SUP-3 link: a made-up action -> a person', link('delete', visit).next === 'person', link('delete', visit).next);
+  check('SUP-3 link: an already cancelled visit -> no change', link('confirm', Object.assign({}, visit, { status: 'cancelled' })).answer_status === 'already_cancelled', 0);
+  check('SUP-3 link: a visit in the past -> no change', link('cancel', visit, '2027-03-04T06:00:00.000Z').answer_status === 'past', 0);
+
+  const PREP = code('SUP3_SUB_10', 'Prepare reminders');
+  const pr = run(PREP, [{ settings: S, now: '2027-03-02T06:00:00.000Z', store_result: { rows: [visit, Object.assign({}, visit, { record_key: 'B2', service: 'Dental implant' }),
+    Object.assign({}, visit, { record_key: 'B3', start: '2027-03-05T05:30:00.000Z' }), Object.assign({}, visit, { record_key: 'B4', start: '2027-03-01T05:30:00.000Z' })] } }])[0];
+  const ids = pr.due_request.items.map(x => x.record_key);
+  check('SUP-3 prepare: only visits in the next 25 hours', ids.join(',') === 'B1,B2', ids);
+  check('SUP-3 prepare: a service not in same_day_for gets no 2-hour reminder', pr.due_request.items[0].reminder_2_sent_at === 'not needed' && !pr.due_request.items[1].reminder_2_sent_at, pr.due_request.items);
+  check('SUP-3 prepare: CORE 57 in hours-before mode, cancelled visits stopped', pr.due_request.mode === 'hours_before' && pr.due_request.stop_if[0].value === 'booked', pr.due_request);
+
+  const WRITE = code('SUP3_SUB_13', 'Write reminder');
+  const each = Object.assign({}, visit, { name: 'Asha Rao', service: 'Dental implant', _stage: 'r24', _sent_field: 'reminder_24_sent_at' });
+  let wr = run(WRITE, [{ settings: S, now: '2027-03-02T06:00:00.000Z', token: 'newtok', _each: each }])[0];
+  const f = wr.draft_request.fields;
+  check('SUP-3 write: 24-hour reminder says tomorrow, the time, the place and the prep note', wr.draft_request.template_key === 'sup3_r24' && f.day_word === 'tomorrow' && f.when === 'Wed 3 Mar, 11:00 am' && f.prep === 'Bring your X-rays.' && /FC Road/.test(f.place), f);
+  check('SUP-3 write: three answer links with one token', f.confirm_link === 'https://n8n.example.in/webhook/sup3-answer?t=newtok&a=confirm' && f.cancel_link.endsWith('t=newtok&a=cancel'), f);
+  check('SUP-3 write: marked as asked before the approval', wr.store_request.data.reminder_24_sent_at === 'asked 2027-03-02T06:00:00.000Z' && wr.store_request.data.answer_token === 'newtok', wr.store_request);
+  wr = run(WRITE, [{ settings: S, now: '2027-03-03T03:45:00.000Z', token: 'newtok', _each: Object.assign({}, each, { answer_token: 'oldtok', _stage: 'r2', _sent_field: 'reminder_2_sent_at', service: 'Teeth cleaning' }) }])[0];
+  check('SUP-3 write: 2-hour reminder keeps the first token, says today, default prep note', wr.draft_request.template_key === 'sup3_r2' && wr.draft_request.fields.day_word === 'today' && wr.draft_request.fields.change_link.includes('t=oldtok') && wr.draft_request.fields.prep === 'Please come 10 minutes early.' && wr.draft_request.fields.time === '11:00 am', wr.draft_request.fields);
+
+  const SAVE = code('SUP3_SUB_13', 'Save reminder');
+  const sv = (st, test, ap) => run(SAVE, [{ settings: S, now: 'NOW', test_mode: test, visit: each, sent: { status: st }, outbound: ap === 'rejected' ? { cancel_reason: 'not approved: rejected' } : {}, approval: { decision: ap || 'approved' }, draft: { text: 'x' }, ask_person: true }])[0];
+  check('SUP-3 save: sent -> the time', sv('sent', false).store_request.data.reminder_24_sent_at === 'NOW', 0);
+  check('SUP-3 save: test-mode dry run -> the time', sv('dry_run', true).store_request.data.reminder_24_sent_at === 'NOW', 0);
+  check('SUP-3 save: a live dry run is marked, so the approver is not asked every 15 minutes', sv('dry_run', false).store_request.data.reminder_24_sent_at === 'dry run NOW', 0);
+  check('SUP-3 save: rejected -> not sent, with the reason', sv('cancelled', false, 'rejected').store_request.data.reminder_24_sent_at === 'not sent: not approved: rejected', sv('cancelled', false, 'rejected').store_request.data);
+
+  const OUT = code('SUP3_SUB_12', 'Read outcome');
+  let oc = run(OUT, [{ now: 'NOW', raw: { Booking: 'O-1-0', Outcome: 'No-show' } }])[0];
+  check('SUP-3 outcome: the form saves no_show', oc.store_request.action === 'update' && oc.store_request.data.outcome === 'no_show', oc.store_request);
+  oc = run(OUT, [{ now: 'NOW', raw: { Booking: 'O-1-0', Outcome: 'maybe' } }])[0];
+  check('SUP-3 outcome: an unknown outcome writes nothing', oc.store_request.action === 'find', oc.store_request);
+}
+
+// ---------------- FIN-1
+{
+  const BZ = Object.assign({}, BIZ, { holidays: ['2027-10-02'] });
+  const C = { days: [-5, 0, 3, 7, 15, 30], labels: ['-5', '0', '+3', '+7', '+15', '+30'], call_from_stage: 6, max_per_run: 60, currency: 'INR',
+    msme_note: true, msme_from_stage: 4, udyam_no: 'UDYAM-MH-26-0001234', msme_text: '\n\nMSME note ({udyam_no}).' };
+  const S = { business: BZ, chase: C, payments: { provider: 'upi', upi_id: '' }, dry_run: true };
+  const PREP = code('FIN1_SUB_10', 'Prepare invoices');
+  const inv = (o) => Object.assign({ record_key: 'I1', invoice_no: 'INV-1', customer_name: 'Ravi Kumar', customer_email: 'ravi@example.com', amount: '11800', paid_amount: '', status: 'open', due_date: '2027-09-20', last_stage: '' }, o);
+  const rows = [inv(), inv({ record_key: 'I2', paid_amount: '11800' }), inv({ record_key: 'I3', dispute: 'Yes' }), inv({ record_key: 'I4', promise_date: '2027-09-30' }),
+    inv({ record_key: 'I5', promise_date: '2027-09-20' }), inv({ record_key: 'I6', customer_email: '' }), inv({ record_key: 'I7', paid_amount: '5000' })];
+  const pr = run(PREP, [{}], { 'Check the day': [{ settings: S, now: '2027-09-27T05:20:00.000Z', today_local: '2027-09-27' }], 'List invoices': [{ store_result: { rows } }] })[0];
+  const ids = pr.due_request.items.map(x => x.record_key).join(',');
+  check('FIN-1 prepare: paid, disputed, promised (date not passed) and no-email invoices get no note', ids === 'I1,I5,I7', ids);
+  check('FIN-1 prepare: their new status is planned (paid, disputed, with_owner)', JSON.stringify(pr.stops.map(x => [x.record_key, x.status])) === JSON.stringify([['I2', 'paid'], ['I3', 'disputed'], ['I6', 'with_owner']]), pr.stops);
+  check('FIN-1 prepare: a promise pauses (not a stop)', pr.promised.join(',') === 'I4', pr.promised);
+  check('FIN-1 prepare: CORE 57 from the due date, catching up to today', pr.due_request.anchor_field === 'due_date' && pr.due_request.catch_up === 'latest' && pr.due_request.days[0] === -5, pr.due_request);
+
+  const PLAN = code('FIN1_SUB_11', 'Plan the note');
+  let pn = run(PLAN, [{ settings: S, _each: Object.assign(inv({ paid_amount: '1800', pay_link: '' }), { _attempt: 4 }) }])[0];
+  check('FIN-1 plan: the balance is amount minus paid', pn.balance === 10000 && pn.payment_request.amount === 10000 && pn.stage_label === '+7' && pn.is_call === false, pn);
+  pn = run(PLAN, [{ settings: S, _each: Object.assign(inv(), { _attempt: 6 }) }])[0];
+  check('FIN-1 plan: stage 6 (+30) is a call', pn.is_call === true, pn.is_call);
+  const WRITE = code('FIN1_SUB_11', 'Write note');
+  const wn = (stage, extra, pay) => run(WRITE, [Object.assign({ settings: S, now: '2027-09-27T05:20:00.000Z', stage, balance: 10000, payment: pay || { ok: false },
+    invoice: inv(Object.assign({ customer_type: 'business', pdf_ref: '' }, extra || {})) })])[0].draft_request;
+  let dr = wn(4);
+  check('FIN-1 write: amount and date from the row, days overdue counted', dr.template_key === 'fin1_s4' && dr.fields.amount_due === '₹10,000.00' && dr.fields.due_date === '20 Sep 2027' && dr.fields.days_overdue === '7', dr.fields);
+  check('FIN-1 write: no pay link -> the bank details line', /bank details/.test(dr.fields.pay_line) && dr.fields.invoice_line === '', dr.fields);
+  check('FIN-1 write: the MSME line only for a business, from stage 4, when switched on', /UDYAM-MH-26-0001234/.test(dr.fields.msme_line) && wn(3).fields.msme_line === '' && wn(4, { customer_type: 'person' }).fields.msme_line === '', dr.fields.msme_line);
+  dr = wn(2, { pdf_ref: 'https://files.example.com/INV-1.pdf' }, { ok: true, link: 'upi://pay?pa=x' });
+  check('FIN-1 write: pay link and invoice link when there are', dr.fields.pay_line.includes('upi://pay?pa=x') && dr.fields.invoice_line.includes('INV-1.pdf'), dr.fields);
+  const SAVE = code('FIN1_SUB_11', 'Save the stage');
+  const sv = (st, dec, test) => run(SAVE, [{ now: 'NOW', test_mode: test, stage: 3, stage_label: '+3', balance: 10, invoice: inv(), sent: { status: st }, approval: { decision: dec }, payment: {}, draft: { text: 'x' }, draft_request: { fields: { amount_due: '₹10.00' } } }])[0];
+  check('FIN-1 save: sent -> stage saved', sv('dry_run', 'approved', true).store_request.data.last_stage === '3', 0);
+  check('FIN-1 save: no answer -> nothing changes', sv('cancelled', 'timed_out', true).store_request.action === 'find', 0);
+  check('FIN-1 save: a person said no -> with the owner', sv('cancelled', 'rejected', true).store_request.data.status === 'with_owner', 0);
+
+  const MEAN = code('FIN1_SUB_12', 'Find the meaning');
+  const rr = (text, today) => run(MEAN, [{ now: 'NOW', today_local: today || '2027-09-27', reply: { from: 'ravi@example.com', text, invoice_no: '' },
+    store_result: { rows: [inv(), inv({ record_key: 'I9', invoice_no: 'INV-9', due_date: '2027-08-01' })] } }])[0];
+  const R1 = [['We have already paid this via NEFT, UTR 12345', 'paid', ''], ['The amount on the invoice is wrong', 'dispute', ''],
+    ['We will pay on 5th October', 'promise', '2027-10-05'], ['Will transfer by Friday', 'promise', '2027-10-01'], ['payment kal kar denge', 'promise', '2027-09-28'],
+    ['We will pay next week', 'promise', '2027-10-04'], ['Will pay soon', 'unclear', ''], ['Who is this?', 'unclear', ''], ['Will release the payment by 15/10', 'promise', '2027-10-15'],
+    ['We never received the goods, so we will not pay', 'dispute', '']];
+  for (const [t, m, d] of R1) { const x = rr(t); check(`FIN-1 reply: "${t}" -> ${m}${d ? ' ' + d : ''}`, x.meaning === m && x.promise_date === d, [x.meaning, x.promise_date]); }
+  let x = rr('Paid INV-1 yesterday');
+  check('FIN-1 reply: the invoice named in the reply is the one', x.invoice.record_key === 'I1', x.invoice.record_key);
+  x = rr('We have paid');
+  check('FIN-1 reply: no number -> the oldest open invoice', x.invoice.record_key === 'I9', x.invoice.record_key);
+  x = run(MEAN, [{ now: 'NOW', today_local: '2027-09-27', reply: { from: 'x@example.com', text: 'paid', invoice_no: '' }, store_result: { rows: [] } }])[0];
+  check('FIN-1 reply: nobody found -> a person', x.next === 'person', x.next);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

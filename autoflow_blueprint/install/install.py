@@ -80,6 +80,7 @@ CRED_BY_TYPE = {            # node type -> (credential type, name)
 CRED_BY_NODE = {            # node name -> (credential type, name)
     "Test webhook": TEST_KEY,
     "Enquiry webhook": ("httpHeaderAuth", "AutoFlow Intake Key"),
+    "Reply in words": ("httpHeaderAuth", "AutoFlow Intake Key"),   # SUP-3: the same forwarder that posts enquiries
     "New email": ("imap", "AutoFlow Enquiry Inbox"),
     "ALT: Call model with key": ("httpHeaderAuth", "AutoFlow AI Key"),
     "ALT: Call Anthropic": ("httpHeaderAuth", "AutoFlow Anthropic Key"),

@@ -112,11 +112,14 @@ def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path
 
 # Formats an ISO time in the business's time zone: "Mon 1 Mar, 11:30 am".
 FMT_TIME_JS = r"""
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);
-  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);
+  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);
   const g = (t) => (p.find(x => x.type === t) || {}).value || '';
-  return `${g('weekday')} ${g('day')} ${g('month')}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };
-const fmtDate = (iso, tz) => { if (!iso) return ''; return new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso)); };
+  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };
+// Month names are fixed here: some Node versions write "Sept", others "Sep".
+const fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));
+  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };
 const fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';
   const sym = { INR: '₹', USD: '$', EUR: '€', GBP: '£', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');
   return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };

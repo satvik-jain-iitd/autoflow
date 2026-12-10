@@ -638,7 +638,7 @@ def draft():
     start(w)
     code(w, "Build prompt", r"""
 // ctx.draft_request = { purpose, to_name, ask_for: [labels], context, max_words }
-// or, for a system message: { template_key, fields: {name: value}, to_name, force_approval } (the model is not called)
+// or, for a system message: { template_key, fields: {name: value}, optional_fields: [names that may be empty], to_name, force_approval } (the model is not called)
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const b = s.business || {}; const r = ctx.draft_request || {};
   if (r.template_key) { r.template_only = true; ctx.draft_request = r; }
@@ -710,7 +710,7 @@ return $input.all().map((item) => {
     f.name = f.name || (r.to_name || '').trim().split(' ')[0] || 'there'; f.business = f.business || b.name || 'us'; f.signature = f.signature || sign;
     const sysFlags = [];
     const fill = (t) => String(t || '').replace(/\{([a-z0-9_]+)\}/g, (m, k) => {
-      const v = f[k]; if (v === undefined || v === null || String(v).trim() === '') { sysFlags.push('missing field: ' + k); return ''; } return String(v); });
+      const v = f[k]; if (v === undefined || v === null || String(v).trim() === '') { if (!(r.optional_fields || []).includes(k)) sysFlags.push('missing field: ' + k); return ''; } return String(v); });
     if (!T[r.template_key]) sysFlags.push('no template: ' + r.template_key);
     const text = fill(T[r.template_key]); const subj = fill(T[r.template_key + '_subject'] || T.subject || b.name || '');
     const flagsSys = Array.from(new Set(sysFlags));
@@ -976,8 +976,9 @@ def due_check():
     code(w, "Find due items", r"""
 // ctx.due_request = { items, now, stop_if: [{field, op: eq|ne, value, why}], attempts_field, inbound_field, ... }
 // Hour mode (default):  schedule_hours: [24, 72, 168], last_field  -> attempt N is due schedule_hours[N] hours after last_field.
+// Hours-before mode:    mode: 'hours_before', stages [{key, hours, latest_hours, sent_field}], event_field, created_field, quiet
 // Calendar-day mode:    mode: 'calendar_days', days: [2, 5, 10, 21], anchor_field, last_field, business {timezone, hours, holidays},
-//                       max_attempts, max_per_run -> step N is due on the anchor's local date + days[N]; a closed day or a
+//                       max_attempts, max_per_run, catch_up ('next' or 'latest') -> step N is due on the anchor's local date + days[N]; a closed day or a
 //                       holiday moves it to the next working day; never two touches on one local day; a late run sends only
 //                       the next step; an inbound message after the anchor stops it.
 const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));
@@ -1007,15 +1008,41 @@ return $input.all().map((item) => {
       const why = stopWhy(row, r.stop_if); if (why) { stopped.push(Object.assign({}, row, { _why: why })); continue; }
       if (attempts >= plan.length) { escalate.push(Object.assign({}, row, { _why: 'all attempts used' })); continue; }
       if (isNaN(anchor)) { stopped.push(Object.assign({}, row, { _why: 'no start date' })); continue; }
-      const dueDay = nextWorkday(addDays(ymdOf(anchor, tz), plan[attempts]), biz);
+      const dayOf = (k) => nextWorkday(addDays(ymdOf(anchor, tz), plan[k]), biz);
+      // catch_up 'latest': a record found late gets the step meant for today (an overdue invoice is not sent the 'due soon' note).
+      let k = attempts; if (r.catch_up === 'latest') while (k + 1 < plan.length && dayOf(k + 1) <= today) k++;
+      const dueDay = dayOf(k);
       const lastDay = row[r.last_field] ? ymdOf(Date.parse(row[r.last_field]), tz) : '';
       if (dueDay <= today && workday(today, biz) && lastDay !== today)
-        due.push(Object.assign({}, row, { _attempt: attempts + 1, _final: attempts + 1 === plan.length, _due_day: dueDay }));
+        due.push(Object.assign({}, row, { _attempt: k + 1, _final: k + 1 === plan.length, _due_day: dueDay, _skipped: k - attempts }));
       else waiting.push(Object.assign({}, row, { _due_day: dueDay <= today ? nextWorkday(addDays(today, 1), biz) : dueDay }));
     }
     due.sort((a, b) => (a._due_day + String(a[anchorField])).localeCompare(b._due_day + String(b[anchorField])));
     if (Number(r.max_per_run) > 0 && due.length > Number(r.max_per_run)) held.push(...due.splice(Number(r.max_per_run)));
     ctx.due = { due, escalate, stopped, waiting, held, today, checked_at: now.toISOString() };
+    return { json: ctx };
+  }
+  if (r.mode === 'hours_before') {
+    // stages: [{ key, hours, latest_hours, sent_field }]. A stage is due from (event - hours) to (event - latest_hours) while its
+    // sent_field is empty. Booked (created_field) inside that span: skipped. quiet {start, end} local hours: wait.
+    const tz = (r.business || {}).timezone || 'UTC'; const q = r.quiet || null;
+    const hr = (() => { const ms = now.getTime(); const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return d.getUTCHours() + d.getUTCMinutes() / 60; })();
+    const quiet = q ? (q.start > q.end ? (hr >= q.start || hr < q.end) : (hr >= q.start && hr < q.end)) : false;
+    for (const row of r.items) {
+      const why = stopWhy(row, r.stop_if); if (why) { stopped.push(Object.assign({}, row, { _why: why })); continue; }
+      const ev = Date.parse(row[r.event_field || 'start']); if (isNaN(ev)) { stopped.push(Object.assign({}, row, { _why: 'no event time' })); continue; }
+      const made = row[r.created_field] ? Date.parse(row[r.created_field]) : NaN; const t = now.getTime();
+      let pick = null;
+      for (const st of (r.stages || []).slice().sort((a, b) => b.hours - a.hours)) {
+        if (String(row[st.sent_field] || '').trim()) continue;
+        const from = ev - st.hours * 3600e3, to = ev - (st.latest_hours || 0) * 3600e3;
+        if (!isNaN(made) && made > from) continue;
+        if (t >= from && t <= to) pick = st;
+      }
+      if (pick && !quiet) due.push(Object.assign({}, row, { _stage: pick.key, _sent_field: pick.sent_field }));
+      else if (ev > t) waiting.push(Object.assign({}, row, { _quiet: !!pick }));
+    }
+    ctx.due = { due, escalate, stopped, waiting, held, quiet, checked_at: now.toISOString() };
     return { json: ctx };
   }
   for (const row of r.items) {

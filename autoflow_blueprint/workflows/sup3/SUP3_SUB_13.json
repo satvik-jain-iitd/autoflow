@@ -1,0 +1,510 @@
+{
+  "name": "SUP3 SUB 13 Send One Reminder",
+  "nodes": [
+    {
+      "id": "4b1fb07c-ef2d-04ba-a150-8b4f3e3c5c3a",
+      "name": "Note 1: WRITE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## WRITE\n**What:** Answer links (one token per visit), the prep note and the owner's template (CORE SUB 54). Marked as asked first, so a slow approval is not asked twice.\n**Needs:** settings.reminders, settings.templates.sup3_*",
+        "width": 1340,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "59e53bc9-f215-8150-1af0-2e5faaaf4df8",
+      "name": "Note 2: APPROVE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        60
+      ],
+      "parameters": {
+        "content": "## APPROVE\n**What:** A person approves (CORE SUB 55) unless reminders send by themselves.\n**Needs:** settings.approval",
+        "width": 480,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "58e5a1ee-3154-dacc-3a61-f3088beb2dc9",
+      "name": "Note 3: SEND AND SAVE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2280,
+        60
+      ],
+      "parameters": {
+        "content": "## SEND AND SAVE\n**What:** CORE SUB 56 sends; the time it went out (or why not) is saved on the visit.\n**Needs:** settings.send, Table sal_bookings",
+        "width": 800,
+        "height": 540,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "d6090c2f-4a2d-2b9f-21a6-d56a08aed099",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "token",
+        "encodingType": "hex",
+        "stringLength": 32
+      },
+      "id": "e773a185-62f3-50f5-bef5-9a4f173e4c96",
+      "name": "Make answer token",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ],
+      "notes": "Makes a random token for a one-time link.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// ctx._each = one due visit from SUP3 SUB 10. The answer token is made once per visit and kept for the second reminder.\nreturn $input.all().map((item) => { const ctx = item.json; const B = ctx._each || {}; const s = ctx.settings; const R = s.reminders || {};\n  const tz = (s.business || {}).timezone; const tok = B.answer_token || ctx.token;\n  const stage = (R.stages || []).find(x => x.key === B._stage) || {};\n  const base = String((s.intake || {}).base_url || '').replace(/\\/$/, '') + '/webhook/' + (R.answer_path || 'sup3-answer') + '?t=' + tok + '&a=';\n  const local = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));\n  const gap = Math.round((Date.parse(local(Date.parse(B.start))) - Date.parse(local(Date.parse(ctx.now)))) / 864e5);\n  const day_word = gap === 0 ? 'today' : gap === 1 ? 'tomorrow' : 'on ' + fmtDate(B.start, tz);\n  const time = fmtTime(B.start, tz).split(', ').pop();\n  ctx.visit = Object.assign({}, B, { answer_token: tok });\n  ctx.record_id = B.record_key;\n  ctx.draft_request = { template_key: stage.template || 'sup3_r24', to_name: B.name, fields: { service: B.service || 'your', when: fmtTime(B.start, tz),\n    time, day_word, place: (s.booking || {}).place || (s.business || {}).name, prep: (R.prep_notes || {})[B.service] || R.default_prep || '',\n    confirm_link: base + 'confirm', change_link: base + 'change', cancel_link: base + 'cancel' } };\n  // Mark the reminder as asked before the approval, so the next 15-minute run does not ask again.\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: B.record_key, answer_token: tok, [B._sent_field]: 'asked ' + ctx.now, updated_at: ctx.now } };\n  delete ctx.token;\n  return { json: ctx }; });\n"
+      },
+      "id": "c0aef23f-08f5-e20e-d90a-9e5f32ae547c",
+      "name": "Write reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "42f4f282-d2d5-4df0-97bf-6ff27ec63ac2",
+      "name": "Hold the reminder",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "cde34ae8-fdfc-216d-0b86-4b255ae22c52",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.visit.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !((ctx.settings.reminders || {}).auto_send === true) || (ctx.draft.risk_flags || []).length > 0;\n  return { json: ctx }; });\n"
+      },
+      "id": "6df24e2c-31c9-c26e-9916-689e008d8117",
+      "name": "Reminder to send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "785eb8d2-c5a1-7dfa-8d73-afda4925b45f",
+              "leftValue": "={{ $json.ask_person === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "345a56a9-9e41-00a2-f843-327494172ac8",
+      "name": "Ask a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1220,
+        208
+      ],
+      "notes": "True unless the owner set reminders.auto_send = true after approving the template once (rule 2 of the TUC sheet).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8e45b032-066b-53c2-dd32-4fbdbf2bdc49",
+      "name": "Approve reminder",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        229
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "c28a395f-b02e-f99b-337c-560b3269e111",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        229
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d52ba754-0bf2-a11e-59da-83a5d1fd2192",
+      "name": "Sends by itself",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        413
+      ],
+      "notes": "Lane node: the owner switched reminders to send without approval.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fa83dfed-350b-4071-97db-84633b6f2063",
+      "name": "Send reminder",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2360,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The time it went out, or why it did not. Any value stops the next run from sending this stage again.\nreturn $input.all().map((item) => { const ctx = item.json; const B = ctx.visit; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  const val = ok ? ctx.now : st === 'dry_run' ? 'dry run ' + ctx.now : 'not sent: ' + ((ctx.outbound || {}).cancel_reason || (ctx.sent || {}).reason || st);\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: B.record_key, [B._sent_field]: val, updated_at: ctx.now } };\n  ctx.result = { record_key: B.record_key, stage: B._stage, start: B.start, sent_at: ok ? ctx.now : '', send_status: st,\n    approval: (ctx.approval || {}).decision || (ctx.ask_person ? '' : 'auto'), text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
+      },
+      "id": "9611ca73-853f-f1df-ee68-aa7c26d00cb7",
+      "name": "Save reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "60214051-2d8b-7535-8f88-75b573afb331",
+      "name": "Save it",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2720,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: { result: item.json.result } }));\n"
+      },
+      "id": "268ecd4a-2d7b-6d8e-4464-d55184ff4d14",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2900,
+        208
+      ],
+      "notes": "Ending. Only ctx.result goes back.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Make answer token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make answer token": {
+      "main": [
+        [
+          {
+            "node": "Write reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write reminder": {
+      "main": [
+        [
+          {
+            "node": "Hold the reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hold the reminder": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Reminder to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reminder to send": {
+      "main": [
+        [
+          {
+            "node": "Ask a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask a person?": {
+      "main": [
+        [
+          {
+            "node": "Approve reminder",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sends by itself",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve reminder": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sends by itself": {
+      "main": [
+        [
+          {
+            "node": "Send reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send reminder": {
+      "main": [
+        [
+          {
+            "node": "Save reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save reminder": {
+      "main": [
+        [
+          {
+            "node": "Save it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save it": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP3_SUB_13",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "description": "Sends one visit reminder: the owner's template with the prep note and the confirm, change and cancel links. A person approves it unless the owner switched reminders to send by themselves. Saves when it went out.",
+      "credentials": [],
+      "tables": [
+        "sal_bookings"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

@@ -1,0 +1,702 @@
+{
+  "name": "FIN1 SUB 11 Send One Note",
+  "nodes": [
+    {
+      "id": "dd92e0fc-5080-5865-07b2-2522dd89b1f3",
+      "name": "Note 1: PLAN",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## PLAN\n**What:** The balance (amount minus paid) and the stage. The +30 stage is a call: the owner is told (bottom row) and nothing goes to the customer.\n**Needs:** settings.chase",
+        "width": 1800,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "054b597e-9f63-104c-4feb-1060b96a51b3",
+      "name": "Note 2: WRITE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2060,
+        60
+      ],
+      "parameters": {
+        "content": "## WRITE\n**What:** Pay link (CORE SUB 65: the link on the row, or UPI), then the stage's template with every number from the row (CORE SUB 54).\n**Needs:** settings.payments, settings.templates.fin1_*",
+        "width": 800,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "b8483cc3-94d8-53e5-36fc-4354a7c28359",
+      "name": "Note 3: APPROVE AND SEND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3060,
+        60
+      ],
+      "parameters": {
+        "content": "## APPROVE AND SEND\n**What:** A person approves every note (CORE SUB 55); CORE SUB 56 sends.\n**Needs:** settings.approval, settings.send",
+        "width": 620,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "6ef09057-6fa7-5074-ca8a-e75fa4b605bc",
+      "name": "Note 4: SAVE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3880,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE\n**What:** The stage on the invoice and one row in the note log.\n**Needs:** Tables fin_invoices, fin_reminder_log",
+        "width": 980,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "60d48147-96ae-16f4-928b-7303f9d0ef81",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; };\nconst balanceOf = (I) => Math.round((num(I.amount) - num(I.paid_amount)) * 100) / 100;\n\nreturn $input.all().map((item) => { const ctx = item.json; const I = ctx._each || {}; const c = ctx.settings.chase || {};\n  ctx.invoice = I; ctx.record_id = I.record_key; ctx.balance = balanceOf(I);\n  ctx.stage = I._attempt; ctx.stage_label = (c.labels || [])[I._attempt - 1] || String(I._attempt);\n  ctx.is_call = I._attempt >= (c.call_from_stage || 99);\n  ctx.payment_request = { amount: ctx.balance, currency: I.currency || c.currency || 'INR', ref: I.invoice_no, existing_link: I.pay_link || '',\n    customer: { name: I.customer_name, email: I.customer_email } };\n  return { json: ctx }; });\n"
+      },
+      "id": "a0ed3720-74a0-0170-f85c-0491db84586e",
+      "name": "Plan the note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ea022773-ec5b-85db-acd2-3d9a5eed99a6",
+              "leftValue": "={{ $json.is_call === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "f7ee83a8-2ea5-5921-f253-c3a4858df92f",
+      "name": "A call?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        208
+      ],
+      "notes": "True for the +30 stage: a person phones the customer. Nothing is sent to the customer.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice; const c = ctx.settings.chase || {};\n  ctx.alert = { kind: 'info', urgent: true, title: 'Please call about an overdue invoice',\n    text: `${I.customer_name} (${I.customer_email || 'no email'}): invoice ${I.invoice_no}, ${fmtMoney(ctx.balance, I.currency || c.currency)} due since ${fmtDate(I.due_date, (ctx.settings.business || {}).timezone)}. Please phone them and send a statement of account.` };\n  return { json: ctx }; });\n"
+      },
+      "id": "7b6a4307-93f0-32fb-ec7d-71bda931bf94",
+      "name": "Call note for the owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "385d8231-0962-82b9-de1c-0435b08a8915",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1020,
+        392
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;\n  ctx.store_request = { action: 'update', table: 'invoices', data: { record_key: I.record_key, last_stage: String(ctx.stage), last_reminder_at: ctx.now, status: 'with_owner', updated_at: ctx.now } };\n  ctx.result = { record_key: I.record_key, invoice_no: I.invoice_no, stage: ctx.stage, label: ctx.stage_label, kind: 'call', balance: ctx.balance, outcome: 'owner_told' };\n  return { json: ctx }; });\n"
+      },
+      "id": "d65ce274-b6ce-8162-501a-370542e0c421",
+      "name": "Save the call stage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "89726a4a-1e81-a38a-53c3-1c7b081375e0",
+      "name": "Save call",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1460,
+        392
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: { result: item.json.result } }));\n"
+      },
+      "id": "358de6c0-303d-c6e0-2324-04c01e127f54",
+      "name": "Call: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        392
+      ],
+      "notes": "Ending for the call stage.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_65@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 65 Payment Link"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d59f9b51-91a8-c794-0331-131146a2935d",
+      "name": "Get the pay link",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2140,
+        229
+      ],
+      "notes": "Calls CORE SUB 65 Payment Link. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Every number in the note comes from the row: the balance (amount minus paid), the invoice number, the due date.\nreturn $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice; const s = ctx.settings; const c = s.chase || {};\n  const tz = (s.business || {}).timezone; const cur = I.currency || c.currency || 'INR';\n  const overdue = Math.max(0, daysBetween(Date.parse(I.due_date), Date.parse(ctx.now), tz));\n  const pay = (ctx.payment || {}).ok ? `\\n\\nYou can pay here: ${ctx.payment.link}` : '\\n\\nOur bank details are on the invoice.';\n  const msme = c.msme_note === true && String(I.customer_type || '').toLowerCase() === 'business' && ctx.stage >= (c.msme_from_stage || 4) && c.udyam_no\n    ? String(c.msme_text || '').replace('{udyam_no}', c.udyam_no) : '';\n  ctx.draft_request = { template_key: 'fin1_s' + ctx.stage, to_name: I.customer_name, optional_fields: ['invoice_line', 'msme_line'],\n    fields: { invoice_no: I.invoice_no, amount_due: fmtMoney(ctx.balance, cur), due_date: fmtDate(I.due_date, tz), days_overdue: String(overdue),\n      pay_line: pay, invoice_line: I.pdf_ref ? `\\n\\nInvoice: ${I.pdf_ref}` : '', msme_line: msme } };\n  return { json: ctx }; });\n"
+      },
+      "id": "d86edc9c-206a-6b2e-2abd-7e40efe9caa7",
+      "name": "Write note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a4623b5c-4413-6ac0-f3d4-c588a861691b",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2500,
+        229
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.invoice.customer_email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.draft.needs_approval = true; return { json: ctx }; });\n"
+      },
+      "id": "64921c77-8fcd-04a2-a072-a27f2ab0925e",
+      "name": "Note to send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2680,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "664f3400-e7d0-b892-c8e1-0813ad1187ce",
+      "name": "Approve note",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3140,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "bf826cad-32f2-2b2b-ab8a-d7b6306ce3e9",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a123584d-3bf3-f1a3-c149-e32f89d4d157",
+      "name": "Send note",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3500,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Sent (or a dry run in test mode): the stage is saved. A person said no: the chase pauses with the owner. No answer: nothing\n// changes, so the note is due again on the next run.\nreturn $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;\n  const st = (ctx.sent || {}).status || ''; const dec = (ctx.approval || {}).decision || '';\n  const moved = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  let data = null, outcome = 'waiting';\n  if (moved) { data = { record_key: I.record_key, last_stage: String(ctx.stage), last_reminder_at: ctx.now, pay_link: I.pay_link || (ctx.payment || {}).link || '', updated_at: ctx.now }; outcome = 'sent'; }\n  else if (dec === 'rejected') { data = { record_key: I.record_key, status: 'with_owner', updated_at: ctx.now }; outcome = 'paused'; }\n  ctx.store_request = data ? { action: 'update', table: 'invoices', data } : { action: 'find', table: 'invoices', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { record_key: I.record_key, invoice_no: I.invoice_no, stage: ctx.stage, label: ctx.stage_label, skipped: I._skipped || 0, kind: 'note',\n    balance: ctx.balance, amount_text: ctx.draft_request.fields.amount_due, send_status: st, approval: dec, outcome,\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
+      },
+      "id": "c9501997-bd84-10ce-aab2-9c3a68837555",
+      "name": "Save the stage",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3960,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8eb35a4d-4b8c-d512-2516-cc5214d69a7e",
+      "name": "Save invoice",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4140,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.result;\n  ctx.store_request = { action: 'insert', table: 'reminder_log', data: { record_key: r.record_key + '-' + r.stage + '-' + Date.parse(ctx.now).toString(36),\n    invoice_key: r.record_key, invoice_no: r.invoice_no, stage: String(r.stage), stage_label: r.label, amount_due: String(r.balance),\n    sent_at: r.outcome === 'sent' ? ctx.now : '', send_status: r.send_status, channel: 'email', approval: r.approval } };\n  return { json: ctx }; });\n"
+      },
+      "id": "8b715ea6-5490-d0b7-5ef2-d5a7cd42b097",
+      "name": "Log the note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "ed87f8a7-1e5f-5180-b19f-9b0432dfc5fd",
+      "name": "Save log row",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: { result: item.json.result } }));\n"
+      },
+      "id": "52ae9312-0362-4a63-e484-c34d4a88bf45",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4680,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Plan the note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the note": {
+      "main": [
+        [
+          {
+            "node": "A call?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A call?": {
+      "main": [
+        [
+          {
+            "node": "Call note for the owner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get the pay link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call note for the owner": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Save the call stage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the call stage": {
+      "main": [
+        [
+          {
+            "node": "Save call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save call": {
+      "main": [
+        [
+          {
+            "node": "Call: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the pay link": {
+      "main": [
+        [
+          {
+            "node": "Write note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write note": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Note to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note to send": {
+      "main": [
+        [
+          {
+            "node": "Approve note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve note": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send note": {
+      "main": [
+        [
+          {
+            "node": "Save the stage",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the stage": {
+      "main": [
+        [
+          {
+            "node": "Save invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save invoice": {
+      "main": [
+        [
+          {
+            "node": "Log the note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log the note": {
+      "main": [
+        [
+          {
+            "node": "Save log row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save log row": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN1_SUB_11",
+      "kind": "SUB",
+      "system": "FIN-1",
+      "description": "Sends one invoice the note for its stage: amounts and dates from the row, a pay link, approval by a person, then the send. Saves the stage and a log row. The +30 stage is a phone call: the owner is told, nothing is sent.",
+      "credentials": [],
+      "tables": [
+        "fin_invoices",
+        "fin_reminder_log"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_63",
+        "CORE_SUB_65"
+      ]
+    }
+  }
+}

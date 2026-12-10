@@ -346,6 +346,13 @@ check('58: a day with max_per_day bookings is full -> next working day', s58.slo
 s58 = slots58({ action: 'check', now: MON, max_per_day: 2, slot: { start: '2027-03-01T06:00:00.000Z', end: '2027-03-01T06:30:00.000Z' } }, [{ start: '2027-03-01T08:00:00.000Z', end: '2027-03-01T08:30:00.000Z' }, { start: '2027-03-01T09:00:00.000Z', end: '2027-03-01T09:30:00.000Z' }]);
 check('58: check refuses a slot on a full day', s58.slot_check.free === false && s58.slot_check.reason === 'day is full', s58.slot_check);
 
+// ---- CORE SUB 54 optional fields (11 Dec 2026, FIN-1: a pay line or an invoice link may be empty)
+const T_OPT = { fin1_s1: 'Hi {name},\n\nInvoice {invoice_no} for {amount_due} is due on {due_date}.{pay_line}\n\n{signature}' };
+let dOpt = sysDraft({ template_key: 'fin1_s1', to_name: 'Ravi Kumar', fields: { invoice_no: 'INV-7', amount_due: '₹1,180.00', due_date: '15 Mar 2027', pay_line: '' }, optional_fields: ['pay_line'] }, T_OPT);
+check('54 optional: an empty optional field is not flagged', dOpt.risk_flags.length === 0 && dOpt.text.includes('due on 15 Mar 2027.\n\nTeam BrightSmile Dental'), dOpt);
+dOpt = sysDraft({ template_key: 'fin1_s1', to_name: 'Ravi Kumar', fields: { invoice_no: 'INV-7', amount_due: '', due_date: '15 Mar 2027', pay_line: '' }, optional_fields: ['pay_line'] }, T_OPT);
+check('54 optional: a required field left empty is still flagged', dOpt.risk_flags.includes('missing field: amount_due') && dOpt.needs_approval, dOpt.risk_flags);
+
 // ---- CORE SUB 57 Due Check, calendar-day mode (11 Dec 2026, for SAL-3, SUP-3, FIN-1, FIN-3)
 // Step k is due on (anchor's local date + days[k]); a closed day or a holiday moves it to the next working day.
 const DUE57 = code('CORE_SUB_57.json', 'Find due items');
@@ -383,6 +390,48 @@ d57 = due57([L({ record_key: 'A', anchor: '2027-02-25T05:00:00.000Z' }), L({ rec
 check('57 days: max_per_run keeps the oldest due and holds the rest', d57.due.map(x => x.record_key).join(',') === 'C,A' && d57.held.length === 1, d57);
 d57 = run(DUE57, { due_request: { items: [{ record_key: 'H', last_outbound_at: '2027-03-01T00:00:00Z', follow_up_attempts: 0 }], schedule_hours: [24], now: '2027-03-02T01:00:00Z' } }).due;
 check('57: hour mode still works as before', d57.due.length === 1 && d57.due[0]._attempt === 1, d57);
+
+// ---- CORE SUB 57 calendar mode with catch_up 'latest' (11 Dec 2026, for FIN-1: an invoice found late gets the stage for today)
+const INV = (o) => Object.assign({ record_key: 'I1', due: '2027-03-15T00:00:00.000Z', stage: 0 }, o);
+const fin57 = (items, now, extra) => run(DUE57, { due_request: Object.assign({ mode: 'calendar_days', days: [-5, 0, 3, 7, 15, 30], anchor_field: 'due',
+  attempts_field: 'stage', last_field: 'last', business: BIZ57, items, now, catch_up: 'latest' }, extra || {}) }).due;
+let f57 = fin57([INV()], '2027-03-08T05:10:00.000Z');
+check('57 latest: 7 days before due -> waiting for day -5 (10 Mar was a holiday -> 11 Mar)', f57.due.length === 0 && f57.waiting[0]._due_day === '2027-03-11', f57);
+f57 = fin57([INV()], '2027-03-11T05:10:00.000Z');
+check('57 latest: negative days work: stage 1 due 5 days before', f57.due.length === 1 && f57.due[0]._attempt === 1 && f57.due[0]._skipped === 0, f57);
+f57 = fin57([INV()], '2027-03-26T05:10:00.000Z');
+check('57 latest: found 11 days late -> the +7 stage (4), stages 1-3 skipped', f57.due.length === 1 && f57.due[0]._attempt === 4 && f57.due[0]._skipped === 3, f57);
+f57 = fin57([INV({ stage: 4, last: '2027-03-26T05:10:00.000Z' })], '2027-04-20T05:10:00.000Z');
+check('57 latest: +36 days -> the +30 stage, final', f57.due.length === 1 && f57.due[0]._attempt === 6 && f57.due[0]._final === true, f57);
+f57 = fin57([INV()], '2027-03-26T05:10:00.000Z', { catch_up: 'next' });
+check('57 next: the default still sends only the next step', f57.due.length === 1 && f57.due[0]._attempt === 1, f57);
+
+// ---- CORE SUB 57 Due Check, hours-before mode (11 Dec 2026, for SUP-3 reminders)
+// A stage is due from (event - hours) until (event - latest_hours); booked inside that span -> skipped; quiet hours wait.
+const STG = [{ key: 'r24', hours: 24, latest_hours: 3, sent_field: 'r24_at' }, { key: 'r2', hours: 2, latest_hours: 0.5, sent_field: 'r2_at' }];
+const hb = (items, now, extra) => run(DUE57, { due_request: Object.assign({ mode: 'hours_before', event_field: 'start', created_field: 'booked_at', stages: STG,
+  quiet: { start: 21, end: 8 }, business: BIZ57, items, now, stop_if: [{ field: 'status', op: 'ne', value: 'booked', why: 'not booked' }] }, extra || {}) }).due;
+const BK = (o) => Object.assign({ record_key: 'B1', status: 'booked', start: '2027-03-03T05:30:00.000Z', booked_at: '2027-03-01T04:00:00.000Z' }, o); // Wed 3 Mar 11:00 India
+let h57 = hb([BK()], '2027-03-02T05:00:00.000Z');
+check('57 before: 24 h 30 min ahead -> waiting', h57.due.length === 0 && h57.waiting.length === 1, h57);
+h57 = hb([BK()], '2027-03-02T05:31:00.000Z');
+check('57 before: 23 h 59 min ahead -> the 24-hour reminder is due', h57.due.length === 1 && h57.due[0]._stage === 'r24' && h57.due[0]._sent_field === 'r24_at', h57);
+h57 = hb([BK({ r24_at: '2027-03-02T05:31:00.000Z' })], '2027-03-02T09:00:00.000Z');
+check('57 before: already sent -> waiting for the next stage', h57.due.length === 0 && h57.waiting.length === 1, h57);
+h57 = hb([BK({ r24_at: '2027-03-02T05:31:00.000Z' })], '2027-03-03T03:45:00.000Z');
+check('57 before: 1 h 45 min ahead -> the 2-hour reminder is due', h57.due.length === 1 && h57.due[0]._stage === 'r2', h57);
+h57 = hb([BK()], '2027-03-03T03:00:00.000Z');
+check('57 before: 24-hour reminder missed past its latest time -> not sent late, 2-hour one waits', h57.due.length === 0, h57);
+h57 = hb([BK({ booked_at: '2027-03-02T10:00:00.000Z' })], '2027-03-02T10:15:00.000Z');
+check('57 before: booked inside the 24-hour span -> no 24-hour reminder', h57.due.length === 0, h57);
+h57 = hb([BK({ status: 'cancelled' })], '2027-03-02T05:31:00.000Z');
+check('57 before: a cancelled booking never gets a reminder', h57.due.length === 0 && h57.stopped.length === 1 && h57.stopped[0]._why === 'not booked', h57);
+h57 = hb([BK({ start: '2027-03-03T03:30:00.000Z', r24_at: 'x' })], '2027-03-03T01:45:00.000Z'); // 9:00 slot, now 7:15 India
+check('57 before: quiet hours -> waits even when due', h57.due.length === 0 && h57.waiting.length === 1, h57);
+h57 = hb([BK({ start: '2027-03-03T03:30:00.000Z', r24_at: 'x' })], '2027-03-03T02:30:00.000Z'); // 8:00 India
+check('57 before: first run after quiet hours sends it', h57.due.length === 1 && h57.due[0]._stage === 'r2', h57);
+h57 = hb([BK({ r24_at: 'asked 2027-03-02T05:31:00.000Z' })], '2027-03-02T05:46:00.000Z');
+check('57 before: any value in the sent field (asked, not sent) counts as handled', h57.due.length === 0, h57);
 
 // ---- CORE SUB 65 Payment Link and CORE SUB 66 File Intake (11 Dec 2026)
 const PAY = code('CORE_SUB_65.json', 'Make link');

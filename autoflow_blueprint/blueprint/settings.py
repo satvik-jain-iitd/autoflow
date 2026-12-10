@@ -76,5 +76,11 @@ DATATABLES = {
                      # SAL-2 and SUP-3 (11 Dec 2026)
                      "offer_key", "name", "email", "phone", "service", "owner", "expires_at", "booked_at", "replaces_booking",
                      "reminder_24_sent_at", "reminder_2_sent_at", "confirmed_at", "reschedule_count", "outcome", "outcome_at",
-                     "updated_at"],
+                     "updated_at", "answer_token"],
+    # FIN-1 (11 Dec 2026). Amounts as text with digits only (e.g. 12400.50). Dates YYYY-MM-DD.
+    "fin_invoices": ["record_key", "invoice_no", "customer_key", "customer_name", "customer_email", "customer_type", "amount",
+                     "currency", "issue_date", "due_date", "status", "paid_amount", "last_stage", "last_reminder_at",
+                     "promise_date", "dispute", "pay_link", "pdf_ref", "updated_at"],
+    "fin_reminder_log": ["record_key", "invoice_key", "invoice_no", "stage", "stage_label", "amount_due", "sent_at",
+                         "send_status", "channel", "approval"],
 }

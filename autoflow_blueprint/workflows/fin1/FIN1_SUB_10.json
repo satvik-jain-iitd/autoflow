@@ -1,0 +1,743 @@
+{
+  "name": "FIN1 SUB 10 Chase Run",
+  "nodes": [
+    {
+      "id": "9a5e58d4-532e-5c45-5fc3-0c62bd6dae23",
+      "name": "Note 1: CHECK THE DAY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK THE DAY\n**What:** Only on a working day, in business hours, not on a holiday. Otherwise the bottom row ends the run.\n**Needs:** settings.business",
+        "width": 1360,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "c3887099-74da-9c61-e239-bdd066b78272",
+      "name": "Note 2: WHO IS DUE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        60
+      ],
+      "parameters": {
+        "content": "## WHO IS DUE\n**What:** Open invoices. Paid, disputed or promised ones get no note. CORE SUB 57: the stage due today; an invoice found late gets today's stage, not an old one.\n**Needs:** Table fin_invoices, settings.chase",
+        "width": 980,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "e69f283b-28d0-c978-98c3-fdf591d9cb44",
+      "name": "Note 3: CHASE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        60
+      ],
+      "parameters": {
+        "content": "## CHASE\n**What:** FIN1 SUB 11 once per due invoice, one after another.\n**Needs:** FIN1 SUB 11",
+        "width": 480,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "ad9bab73-926b-2416-7bf4-a5959329972d",
+      "name": "Note 4: SAVE AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3480,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE AND FINISH\n**What:** Paid, disputed and no-email invoices get their new status; a new dispute tells the owner. Then the result and a run-log row.\n**Needs:** Tables fin_invoices, core_run_log, settings.alert",
+        "width": 1340,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e1dacdb4-b74b-b8c7-a06a-4d9c05ea7420",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};\n  const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;\n  ctx.not_now = inBusinessHours(ms, biz) ? '' : ((biz.holidays || []).includes(ctx.today_local) ? 'holiday' : 'outside business hours');\n  ctx.store_request = { action: 'list', table: 'invoices', where: [{ field: 'status', value: 'open' }], limit: 100000 };\n  return { json: ctx }; });\n"
+      },
+      "id": "22d5cbf2-cc87-97ca-617b-aecbb25e755f",
+      "name": "Check the day",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "af240ae5-5d4f-c87e-8102-29b587c97ba0",
+              "leftValue": "={{ !$json.not_now }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8c8739a4-3f09-46bf-8fcc-8d1ee8a93ba3",
+      "name": "Working time?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = Object.assign({}, item.json);\n  ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'chase:not now'; ctx.record_id = ctx.today_local;\n  delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "e4c6bd65-e226-fc3f-c4c6-010a8edfb6f0",
+      "name": "Not now: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4ecf1a60-8852-2a15-6b38-74564848556b",
+      "name": "Not now: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1020,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "83c1897a-75b2-47b0-ab30-ac57f12a8b61",
+      "name": "Not now: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ],
+      "notes": "Ending outside working time: nothing was read or sent.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c3ea275e-ff59-5bf2-30c1-209da4cca9d2",
+      "name": "List invoices",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1700,
+        229
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; };\nconst balanceOf = (I) => Math.round((num(I.amount) - num(I.paid_amount)) * 100) / 100;\n\n// Payment check first: paid (balance 0), disputed and promised invoices get no note. A promise pauses until its date.\nconst ctx = Object.assign({}, $('Check the day').first().json); const s = ctx.settings; const c = s.chase || {};\nconst rows = ($('List invoices').first().json.store_result || {}).rows || [];\nconst yes = (x) => ['true', 'yes', '1', 'y'].includes(String(x || '').trim().toLowerCase());\nconst items = [], stops = [], promised = [];\nfor (const I of rows) {\n  const bal = balanceOf(I);\n  if (bal <= 0) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'paid', why: 'paid' }); continue; }\n  if (yes(I.dispute)) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'disputed', why: 'dispute', customer: I.customer_name, balance: bal }); continue; }\n  if (I.promise_date && String(I.promise_date).slice(0, 10) >= ctx.today_local) { promised.push(I.record_key); continue; }\n  if (!I.customer_email) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'with_owner', why: 'no email' }); continue; }\n  items.push(Object.assign({}, I, { last_stage: Number(I.last_stage || 0) }));\n}\nctx.stops = stops; ctx.promised = promised;\nctx.due_request = { mode: 'calendar_days', items, days: c.days || [-5, 0, 3, 7, 15, 30], max_per_run: c.max_per_run || 0, catch_up: 'latest',\n  anchor_field: 'due_date', attempts_field: 'last_stage', last_field: 'last_reminder_at', inbound_field: '_none', business: s.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "e0e72ff3-515f-e8a6-0c89-a2b66164c88e",
+      "name": "Prepare invoices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_57@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 57 Due Check"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a08b9d3d-0d07-7320-0431-a4ee2cf60970",
+      "name": "Who is due?",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2060,
+        229
+      ],
+      "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; const d = ctx.due || {};\nconst keep = ['record_key', 'invoice_no', 'customer_key', 'customer_name', 'customer_email', 'customer_type', 'amount', 'paid_amount', 'currency',\n  'due_date', 'pay_link', 'pdf_ref', '_attempt', '_final', '_due_day', '_skipped'];\nctx.due_invoices = (d.due || []).map(r => Object.fromEntries(keep.map(k => [k, r[k]])));\nctx.summary = { today: d.today, due: ctx.due_invoices.length, held: (d.held || []).length, waiting: (d.waiting || []).length,\n  done: (d.escalate || []).length, promised: ctx.promised.length, stopped: ctx.stops.map(x => ({ record_key: x.record_key, invoice_no: x.invoice_no, why: x.why })) };\ndelete ctx.due; delete ctx.due_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "74a7c68b-be96-bcbb-2b59-57d5c73baa03",
+      "name": "Plan the run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "febc533d-4ec0-945d-3374-7e31b2dcb483",
+              "leftValue": "={{ ($json.due_invoices || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "2823a723-2e45-dc7c-7fbd-d96fd0414104",
+      "name": "Anyone due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.due_invoices.map((I) => ({ json: Object.assign({}, slim, { _each: I }) }));\n"
+      },
+      "id": "55eae556-b89f-7c7b-56b6-a063818b3167",
+      "name": "One item per invoice",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:FIN1_SUB_11@@",
+          "mode": "id",
+          "cachedResultName": "FIN1 SUB 11 Send One Note"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4534f87b-84eb-2c3e-1884-36dbdea6e49d",
+      "name": "Chase one invoice",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3100,
+        208
+      ],
+      "notes": "Calls FIN1 SUB 11 Send One Note. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "8de1dc0b-bd26-7e31-9fe1-97d251e93b24",
+      "name": "Nobody due",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        392
+      ],
+      "notes": "Lane node: no note due today.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Saves the new status of paid, disputed and no-email invoices, so they are not read again. A new dispute tells the owner.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nctx.sent_list = []; try { ctx.sent_list = $('Chase one invoice').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst ups = writes ? ctx.stops.map(x => ({ action: 'update', table: 'invoices', data: { record_key: x.record_key, status: x.status, updated_at: ctx.now } })) : [];\nconst disputes = ctx.stops.filter(x => x.why === 'dispute');\nctx.alert = disputes.length ? { kind: 'info', title: 'Disputed invoices: chase stopped', text: disputes.map(x => `${x.invoice_no} (${x.customer}): ${x.balance}`).join('\\n') } : { skip: true };\nconst list = ups.length ? ups : [{ action: 'find', table: 'invoices', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "8c581a9b-0754-443b-cca1-e7222f06cf37",
+      "name": "Status updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3560,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c56c2965-2d63-fb3e-7de2-2b9776b071cf",
+      "name": "Save statuses",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3740,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $input.first().json }];\n"
+      },
+      "id": "8eeaf492-2dc1-339c-802d-206fb755eb22",
+      "name": "One alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3920,
+        208
+      ],
+      "notes": "Back to one item after the per-row saves.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "996c30fd-dbf1-d50e-f6d9-3bb4ab93fbde",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4100,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Status updates').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });\nctx.path = 'chase:done'; ctx.record_id = ctx.today_local;\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_invoices; delete ctx.stops; delete ctx.alert;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "c8a61682-de2c-0dfd-7772-180de8070d00",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4280,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c8890574-f9b5-45e2-eaeb-756f460e7132",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4460,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "13cc5cdd-d071-d812-2e41-7de5d664f797",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4640,
+        208
+      ],
+      "notes": "Ending. ctx.result: today, due, sent, stopped, promised, waiting.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Check the day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the day": {
+      "main": [
+        [
+          {
+            "node": "Working time?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Working time?": {
+      "main": [
+        [
+          {
+            "node": "List invoices",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not now: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not now: Build result": {
+      "main": [
+        [
+          {
+            "node": "Not now: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not now: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Not now: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List invoices": {
+      "main": [
+        [
+          {
+            "node": "Prepare invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare invoices": {
+      "main": [
+        [
+          {
+            "node": "Who is due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who is due?": {
+      "main": [
+        [
+          {
+            "node": "Plan the run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the run": {
+      "main": [
+        [
+          {
+            "node": "Anyone due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone due?": {
+      "main": [
+        [
+          {
+            "node": "One item per invoice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nobody due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per invoice": {
+      "main": [
+        [
+          {
+            "node": "Chase one invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chase one invoice": {
+      "main": [
+        [
+          {
+            "node": "Status updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nobody due": {
+      "main": [
+        [
+          {
+            "node": "Status updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status updates": {
+      "main": [
+        [
+          {
+            "node": "Save statuses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save statuses": {
+      "main": [
+        [
+          {
+            "node": "One alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One alert": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN1_SUB_10",
+      "kind": "SUB",
+      "system": "FIN-1",
+      "description": "The daily chase: reads open invoices, skips paid, promised and disputed ones, finds the stage each one is due for (CORE SUB 57, calendar days from the due date) and runs FIN1 SUB 11 for each.",
+      "credentials": [],
+      "tables": [
+        "fin_invoices",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "FIN1_SUB_11"
+      ]
+    }
+  }
+}

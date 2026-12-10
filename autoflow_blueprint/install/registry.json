@@ -398,6 +398,57 @@
       "install_order": 20
     },
     {
+      "key": "FIN1_SUB_11",
+      "name": "FIN1 SUB 11 Send One Note",
+      "kind": "SUB",
+      "system": "FIN-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends one invoice the note for its stage: amounts and dates from the row, a pay link, approval by a person, then the send. Saves the stage and a log row. The +30 stage is a phone call: the owner is told, nothing is sent.",
+      "file": "workflows/fin1/FIN1_SUB_11.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_63",
+        "CORE_SUB_65"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_invoices",
+        "fin_reminder_log"
+      ],
+      "nodes": 20,
+      "layout_check": "PASS",
+      "install_order": 21
+    },
+    {
+      "key": "FIN1_SUB_10",
+      "name": "FIN1 SUB 10 Chase Run",
+      "kind": "SUB",
+      "system": "FIN-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "The daily chase: reads open invoices, skips paid, promised and disputed ones, finds the stage each one is due for (CORE SUB 57, calendar days from the due date) and runs FIN1 SUB 11 for each.",
+      "file": "workflows/fin1/FIN1_SUB_10.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "FIN1_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_invoices",
+        "core_run_log"
+      ],
+      "nodes": 21,
+      "layout_check": "PASS",
+      "install_order": 22
+    },
+    {
       "key": "SAL3_SUB_11",
       "name": "SAL3 SUB 11 Send One Follow-up",
       "kind": "SUB",
@@ -419,7 +470,7 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 21
+      "install_order": 23
     },
     {
       "key": "SAL3_SUB_10",
@@ -445,7 +496,139 @@
       ],
       "nodes": 23,
       "layout_check": "PASS",
-      "install_order": 22
+      "install_order": 24
+    },
+    {
+      "key": "SUP3_SUB_11",
+      "name": "SUP3 SUB 11 Handle Answer",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads a customer's answer to a reminder (a link or words): confirm saves it, change offers new times through SAL2 SUB 10, cancel frees the slot and tells the team, anything unclear goes to a person.",
+      "file": "workflows/sup3/SUP3_SUB_11.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL2_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 33,
+      "layout_check": "PASS",
+      "install_order": 25
+    },
+    {
+      "key": "SUP3_SUB_13",
+      "name": "SUP3 SUB 13 Send One Reminder",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends one visit reminder: the owner's template with the prep note and the confirm, change and cancel links. A person approves it unless the owner switched reminders to send by themselves. Saves when it went out.",
+      "file": "workflows/sup3/SUP3_SUB_13.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings"
+      ],
+      "nodes": 14,
+      "layout_check": "PASS",
+      "install_order": 26
+    },
+    {
+      "key": "FIN1_SUB_12",
+      "name": "FIN1 SUB 12 Read Reply",
+      "kind": "SUB",
+      "system": "FIN-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads a customer's reply to an invoice note with fixed rules: a dispute stops the chase and tells the owner, 'paid' asks the owner to check, a promise with a date pauses the chase until then, anything else goes to a person.",
+      "file": "workflows/fin1/FIN1_SUB_12.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_invoices",
+        "core_run_log"
+      ],
+      "nodes": 17,
+      "layout_check": "PASS",
+      "install_order": 27
+    },
+    {
+      "key": "SUP3_SUB_12",
+      "name": "SUP3 SUB 12 Mark Outcome",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Saves what happened at a visit (attended or no-show), so no-shows can be counted.",
+      "file": "workflows/sup3/SUP3_SUB_12.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 6,
+      "layout_check": "PASS",
+      "install_order": 28
+    },
+    {
+      "key": "FIN1_MAIN_01",
+      "name": "FIN1 MAIN 01 Invoice Chase",
+      "kind": "MAIN",
+      "system": "FIN-1",
+      "demo_role": "main",
+      "description": "Each working morning sends the invoice notes that are due (5 days before, on the due day, +3, +7, +15) after a person approves each one, and tells the owner to call at +30. Paid, promised and disputed invoices are skipped.",
+      "file": "workflows/fin1/main/FIN1_MAIN_01.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "FIN1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 29
+    },
+    {
+      "key": "FIN1_MAIN_02",
+      "name": "FIN1 MAIN 02 Customer Reply",
+      "kind": "MAIN",
+      "system": "FIN-1",
+      "demo_role": "main",
+      "description": "Reads a customer's reply to an invoice note: a dispute stops the chase, 'paid' goes to the owner to check, a promise with a date pauses the chase until then.",
+      "file": "workflows/fin1/main/FIN1_MAIN_02.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "FIN1_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 30
     },
     {
       "key": "SAL1_MAIN_01",
@@ -465,7 +648,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 23
+      "install_order": 31
     },
     {
       "key": "SAL1_MAIN_02",
@@ -486,7 +669,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 24
+      "install_order": 32
     },
     {
       "key": "SAL1_MAIN_04",
@@ -506,7 +689,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 25
+      "install_order": 33
     },
     {
       "key": "SAL1_MAIN_05",
@@ -527,7 +710,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 26
+      "install_order": 34
     },
     {
       "key": "SAL2_MAIN_01",
@@ -547,7 +730,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 27
+      "install_order": 35
     },
     {
       "key": "SAL3_MAIN_01",
@@ -567,7 +750,47 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 28
+      "install_order": 36
+    },
+    {
+      "key": "SUP3_MAIN_02",
+      "name": "SUP3 MAIN 02 Customer Answer",
+      "kind": "MAIN",
+      "system": "SUP-3",
+      "demo_role": "main",
+      "description": "Runs when a customer answers a reminder, by link or in words: confirms, offers new times, cancels, or hands an unclear reply to a person.",
+      "file": "workflows/sup3/main/SUP3_MAIN_02.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "SUP3_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 37
+    },
+    {
+      "key": "SUP3_MAIN_03",
+      "name": "SUP3 MAIN 03 Visit Outcome",
+      "kind": "MAIN",
+      "system": "SUP-3",
+      "demo_role": "main",
+      "description": "The owner marks a visit attended or no-show, so the no-show pattern can be seen.",
+      "file": "workflows/sup3/main/SUP3_MAIN_03.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "SUP3_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 38
     },
     {
       "key": "SAL2_SUB_11",
@@ -595,7 +818,31 @@
       ],
       "nodes": 37,
       "layout_check": "PASS",
-      "install_order": 29
+      "install_order": 39
+    },
+    {
+      "key": "SUP3_SUB_10",
+      "name": "SUP3 SUB 10 Reminder Run",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Every 15 minutes: finds the booked visits whose 24-hour or 2-hour reminder is due (CORE SUB 57, quiet hours) and runs SUP3 SUB 13 for each. Cancelled visits never get one.",
+      "file": "workflows/sup3/SUP3_SUB_10.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SUP3_SUB_13"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 13,
+      "layout_check": "PASS",
+      "install_order": 40
     },
     {
       "key": "SAL2_MAIN_02",
@@ -615,7 +862,27 @@
       "tables": [],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 30
+      "install_order": 41
+    },
+    {
+      "key": "SUP3_MAIN_01",
+      "name": "SUP3 MAIN 01 Reminder Run",
+      "kind": "MAIN",
+      "system": "SUP-3",
+      "demo_role": "main",
+      "description": "Every 15 minutes sends the 24-hour and 2-hour visit reminders that are due, with confirm, change and cancel links. Never in quiet hours, never for a cancelled visit.",
+      "file": "workflows/sup3/main/SUP3_MAIN_01.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "SUP3_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 42
     }
   ]
 }

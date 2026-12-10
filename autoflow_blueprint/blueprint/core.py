@@ -638,8 +638,10 @@ def draft():
     start(w)
     code(w, "Build prompt", r"""
 // ctx.draft_request = { purpose, to_name, ask_for: [labels], context, max_words }
+// or, for a system message: { template_key, fields: {name: value}, to_name, force_approval } (the model is not called)
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const b = s.business || {}; const r = ctx.draft_request || {};
+  if (r.template_key) { r.template_only = true; ctx.draft_request = r; }
   // The model writes two plain sentences. The check step adds the greeting, the question for missing details and the sign-off,
   // so a small model cannot get those wrong. The customer's name is not given to the model.
   ctx.llm_request = { json: true, max_tokens: 300, temperature: 0.4,
@@ -701,6 +703,22 @@ return $input.all().map((item) => {
     subject = (s.templates || {}).subject || `Thank you for contacting ${b.name || 'us'}`;
   };
   let replaced_for = [], repaired = false, source = 'model';
+  if (r.template_key) {
+    // A system message (reminder, invoice note, slot offer): the owner's template, filled with values from the record.
+    // Amounts, dates and links come only from r.fields, so the model can never change a fact.
+    const T = s.templates || {}; const f = Object.assign({}, r.fields || {});
+    f.name = f.name || (r.to_name || '').trim().split(' ')[0] || 'there'; f.business = f.business || b.name || 'us'; f.signature = f.signature || sign;
+    const sysFlags = [];
+    const fill = (t) => String(t || '').replace(/\{([a-z0-9_]+)\}/g, (m, k) => {
+      const v = f[k]; if (v === undefined || v === null || String(v).trim() === '') { sysFlags.push('missing field: ' + k); return ''; } return String(v); });
+    if (!T[r.template_key]) sysFlags.push('no template: ' + r.template_key);
+    const text = fill(T[r.template_key]); const subj = fill(T[r.template_key + '_subject'] || T.subject || b.name || '');
+    const flagsSys = Array.from(new Set(sysFlags));
+    ctx.draft = { subject: subj, text, risk_flags: flagsSys, needs_approval: flagsSys.length > 0 || !!r.force_approval, used_fallback: false,
+      source: 'template_system', replaced_for: [], repaired: false, purpose: r.purpose || r.template_key, template_key: r.template_key };
+    delete ctx.llm_request;
+    return { json: ctx };
+  }
   if (r.template_only) { useTemplate((r.risk || 'price') + '_reply'); fallback = false; source = 'template_rule'; }
   else if (!ctx.llm || !ctx.llm.ok || body.length < 20) { useTemplate(); source = 'template_fallback'; }
   else {
@@ -994,11 +1012,13 @@ def booking():
              "demo). ALT: Google Calendar.", credentials=["ALT Google Calendar OAuth2"])
     start(w)
     code(w, "Read request", r"""
-// ctx.booking_request = { action: find_slots|book, duration_min, days_ahead, slot: {start, end}, title, attendee }
+// ctx.booking_request = { action: find_slots|check|book, duration_min, days_ahead, min_notice_hours, max_slots, slot: {start, end}, title, attendee, now }
+// Times are worked out in settings.business.timezone (11 Dec 2026; before, the n8n server's time zone was used).
 return $input.all().map((item) => {
-  const ctx = item.json; const s = ctx.settings || {}; const r = Object.assign({ action: 'find_slots', duration_min: 30, days_ahead: 7 }, ctx.booking_request || {});
+  const ctx = item.json; const s = ctx.settings || {}; const r = Object.assign({ action: 'find_slots', duration_min: 30, days_ahead: 7, min_notice_hours: 2 }, ctx.booking_request || {});
   const cal = Object.assign({ type: 'table', calendar_id: '' }, s.calendar || {});
-  const from = new Date(); const to = new Date(Date.now() + r.days_ahead * 864e5);
+  const nowMs = r.now ? Date.parse(r.now) : Date.now();
+  const from = new Date(nowMs); const to = new Date(nowMs + (r.days_ahead + 1) * 864e5);
   ctx._cal = { type: cal.type, action: r.action, calendar_id: cal.calendar_id, from: from.toISOString(), to: to.toISOString(),
     start: (r.slot || {}).start || '', end: (r.slot || {}).end || '', title: r.title || 'Meeting', description: r.description || '', attendee: r.attendee || '' };
   ctx.booking_request = r;
@@ -1010,26 +1030,42 @@ return $input.all().map((item) => {
 """)
     switch(w, "Which calendar?", "={{ $json._cal.type }}", ["table", "google"], fallback=False)
     run_sub(w, "MAIN: Read or write bookings table", "CORE_SUB_63")
-    switch(w, "ALT: Google action?", "={{ $json._cal.action }}", ["find_slots", "book"], fallback=False)
+    switch(w, "ALT: Google action?", "={{ $json._cal.action === 'book' ? 'book' : 'find_slots' }}", ["find_slots", "book"], fallback=False)
     gcal(w, "ALT: Google busy times", "getAll")
     gcal(w, "ALT: Google book", "create")
     code(w, "Free slots or booking", r"""
-// Works out free slots inside working hours from busy times (table rows or calendar events).
-const ctx0 = $('Read request').first().json; const s = ctx0.settings || {}; const h = (s.business || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] };
+// Works out free slots inside working hours from busy times (table rows or calendar events), in the business's time zone.
+const ctx0 = $('Read request').first().json; const s = ctx0.settings || {}; const biz = s.business || {};
+const h = biz.hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const tz = biz.timezone || 'UTC';
 const r = ctx0.booking_request; const ctx = Object.assign({}, ctx0);
 if (r.action === 'book') { ctx.booking = { status: 'booked', start: ctx0._cal.start, end: ctx0._cal.end, at: new Date().toISOString() }; delete ctx._cal; delete ctx.store_request; return [{ json: ctx }]; }
+const nowMs = r.now ? Date.parse(r.now) : Date.now();
+// Minutes the zone is ahead of UTC at a given moment (Intl knows the rules, summer time included).
+const offsetMin = (ms) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));
+  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };
+const localParts = (ms) => { const d = new Date(ms + offsetMin(ms) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60 }; };
+const atLocal = (y, m, d, hr) => { const guess = Date.UTC(y, m, d, Math.floor(hr), Math.round((hr % 1) * 60)); return guess - offsetMin(guess) * 60000; };
 const busy = [];
 for (const it of $input.all()) { const j = it.json || {}; const rows = (j.store_result && j.store_result.rows) || (j.start ? [j] : []);
-  for (const b of rows) { const st = b.start && (b.start.dateTime || b.start); const en = b.end && (b.end.dateTime || b.end); if (st && en) busy.push([new Date(st), new Date(en)]); } }
-const slots = []; const step = r.duration_min * 60e3;
-for (let d = 0; d < r.days_ahead && slots.length < (r.max_slots || 6); d++) {
-  const day = new Date(); day.setDate(day.getDate() + d); const wd = (day.getDay() + 6) % 7;
-  if (!h.days.includes(wd)) continue;
-  for (let hr = h.open; hr < h.close; hr += r.duration_min / 60) {
-    const st = new Date(day); st.setHours(Math.floor(hr), Math.round((hr % 1) * 60), 0, 0); const en = new Date(st.getTime() + step);
-    if (st < new Date(Date.now() + 2 * 3600e3) || en.getHours() + en.getMinutes() / 60 > h.close) continue;
+  for (const b of rows) { const st = b.start && (b.start.dateTime || b.start); const en = b.end && (b.end.dateTime || b.end); if (st && en) busy.push([Date.parse(st), Date.parse(en)]); } }
+const inHours = (st, en) => { const a = localParts(st), b = localParts(en - 1);
+  return h.days.includes(a.wd) && a.y === b.y && a.m === b.m && a.d === b.d && a.hr >= h.open && localParts(en).hr <= h.close + 1e-9 && (localParts(en).hr > a.hr || localParts(en).hr === 0 && h.close >= 24); };
+if (r.action === 'check') {
+  const st = Date.parse(ctx0._cal.start), en = Date.parse(ctx0._cal.end);
+  const clashes = busy.filter(([a, b]) => st < b && en > a).length;
+  const reason = !(st && en && en > st) ? 'bad slot' : !inHours(st, en) ? 'outside working hours' : st < nowMs ? 'in the past' : clashes ? 'taken' : '';
+  ctx.slot_check = { free: !reason, clashes, reason, start: ctx0._cal.start, end: ctx0._cal.end };
+  delete ctx._cal; delete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];
+}
+const slots = []; const step = r.duration_min * 60e3; const earliest = nowMs + (r.min_notice_hours ?? 2) * 3600e3; const max = r.max_slots || 6;
+for (let d = 0; d < r.days_ahead && slots.length < max; d++) {
+  const day = localParts(nowMs + d * 864e5);
+  if (!h.days.includes(day.wd)) continue;
+  for (let hr = h.open; hr + r.duration_min / 60 <= h.close + 1e-9; hr += r.duration_min / 60) {
+    const st = atLocal(day.y, day.m, day.d, hr); const en = st + step;
+    if (st < earliest) continue;
     if (busy.some(([a, b]) => st < b && en > a)) continue;
-    slots.push({ start: st.toISOString(), end: en.toISOString() }); if (slots.length >= (r.max_slots || 6)) break;
+    slots.push({ start: new Date(st).toISOString(), end: new Date(en).toISOString() }); if (slots.length >= max) break;
   }
 }
 ctx.slots = slots; delete ctx._cal; delete ctx.store_request; delete ctx.store_result;
@@ -1042,12 +1078,12 @@ return [{ json: ctx }];
     w.link("ALT: Google action?", "ALT: Google book", 1)
     for n in ("MAIN: Read or write bookings table", "ALT: Google busy times", "ALT: Google book"):
         w.link(n, "Free slots or booking")
-    w.step("READ REQUEST", "find_slots or book. Picks the calendar from settings.calendar.type.",
+    w.step("READ REQUEST", "find_slots, check or book. Picks the calendar from settings.calendar.type.",
            "ctx.booking_request, settings.calendar, settings.business.hours", "logic", [["Start", "Read request", "Which calendar?"]])
     w.step("CALENDAR", "MAIN: the bookings table. ALT: Google Calendar.", "ALT: Google Calendar credential", "write",
            [["MAIN: Read or write bookings table", None, None], ["ALT: Google action?", None, "ALT: Google busy times"],
             [None, None, "ALT: Google book"]], grid=True)
-    w.step("SLOTS OR BOOKING", "Free slots inside working hours, or the booking made.", "Nothing", "logic",
+    w.step("SLOTS OR BOOKING", "Free slots in working hours (business time zone), a check of one slot, or the booking made.", "Nothing", "logic",
            [["Free slots or booking"]])
     return w
 
@@ -1227,6 +1263,140 @@ return $input.all();
     return w
 
 
+# ---------------------------------------------------------------------------
+# CORE SUB 65 Payment Link (11 Dec 2026, pillar systems)
+# ---------------------------------------------------------------------------
+def payment_link():
+    w = core("CORE_SUB_65", 65, "Payment Link",
+             "Gives an invoice or a quote a pay link. MAIN: the link already on the record, or a UPI pay link built from "
+             "settings.payments (no account needed). ALT: a Razorpay payment link. Never moves money.",
+             credentials=["ALT Razorpay: Basic Auth 'AutoFlow Razorpay' (key id : key secret)"])
+    start(w)
+    code(w, "Make link", r"""
+// ctx.payment_request = { amount, currency, ref, description, customer: { name, email, phone }, existing_link }
+// settings.payments = { provider: 'upi' | 'razorpay', upi_id, payee_name }
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const p = Object.assign({ provider: 'upi', upi_id: '', payee_name: (s.business || {}).name || '' }, s.payments || {});
+  const r = ctx.payment_request || {}; const amount = Number(String(r.amount ?? '').replace(/[^0-9.]/g, ''));
+  const out = { provider: p.provider, link: '', ok: false, reason: '', amount };
+  if (r.existing_link) { out.link = String(r.existing_link); out.ok = true; out.provider = 'record'; }
+  else if (!(amount > 0)) out.reason = 'no amount';
+  else if (p.provider === 'razorpay') { out.route = 'razorpay';
+    ctx._rzp = { amount: Math.round(amount * 100), currency: r.currency || 'INR', reference_id: String(r.ref || '').slice(0, 40), description: String(r.description || r.ref || '').slice(0, 2048),
+      customer: { name: (r.customer || {}).name || '', email: (r.customer || {}).email || '', contact: (r.customer || {}).phone || '' }, notify: { sms: false, email: false }, reminder_enable: false }; }
+  else if (!p.upi_id) out.reason = 'settings.payments.upi_id is empty';
+  else { out.link = `upi://pay?pa=${encodeURIComponent(p.upi_id)}&pn=${encodeURIComponent(p.payee_name)}&am=${amount.toFixed(2)}&cu=${r.currency || 'INR'}&tn=${encodeURIComponent(String(r.ref || '').slice(0, 50))}`; out.ok = true; }
+  out.route = out.route || 'main';
+  ctx.payment = out;
+  return { json: ctx };
+});
+""")
+    if_(w, "Razorpay?", "={{ $json.payment.route === 'razorpay' }}")
+    http(w, "ALT: Razorpay link", "POST", "https://api.razorpay.com/v1/payment_links",
+         "={{ JSON.stringify($json._rzp) }}", auth="httpBasicAuth", on_error="continueRegularOutput",
+         notes="ALT. Razorpay Payment Links API. Credential: Basic Auth 'AutoFlow Razorpay' (key id and secret). No n8n node exists for Razorpay.")
+    code(w, "Read Razorpay answer", r"""
+const starts = $('Make link').all();
+return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const j = item.json || {};
+  ctx.payment = Object.assign({}, ctx.payment, { link: j.short_url || '', ok: !!j.short_url, reason: j.short_url ? '' : ((j.error || {}).description || 'Razorpay gave no link'), id: j.id || '' });
+  delete ctx._rzp; return { json: ctx }; });
+""")
+    code(w, "Return link", r"""
+return $input.all().map((item) => { const ctx = item.json; delete ctx._rzp; return { json: ctx }; });
+""", notes="Ending for the MAIN path.")
+    w.chain("Start", "Make link", "Razorpay?")
+    w.link("Razorpay?", "ALT: Razorpay link", 0)
+    w.link("Razorpay?", "Return link", 1)
+    w.chain("ALT: Razorpay link", "Read Razorpay answer")
+    w.step("MAKE LINK", "The record's own link, or a UPI pay link from settings.payments. Never moves money.",
+           "ctx.payment_request, settings.payments", "logic",
+           [["Start", "Make link", "Razorpay?", None], [None, None, None, "Return link"]], grid=True)
+    w.step("ALT: RAZORPAY", "Creates a Razorpay payment link and reads its short URL.", "Basic Auth 'AutoFlow Razorpay'",
+           "write", [["ALT: Razorpay link", "Read Razorpay answer"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 66 File Intake (11 Dec 2026, pillar systems)
+# ---------------------------------------------------------------------------
+def file_intake():
+    w = core("CORE_SUB_66", 66, "File Intake",
+             "Makes the upload link for a request, and saves the files a person uploaded through it. MAIN: files are written "
+             "to a folder per request on the n8n machine. ALT: Google Drive. The upload form itself lives in each system's MAIN.",
+             credentials=["ALT Google Drive OAuth2"])
+    start(w)
+    code(w, "Read request", r"""
+// ctx.intake_request = { action: 'make_link', form_path, token }  or  { action: 'save', folder, files: [{ name, size, mime }] (test mode) }
+// settings.intake = { base_url, files_root, store: 'disk' | 'drive', drive_folder_id }
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const cfg = Object.assign({ base_url: '', files_root: '/home/node/.n8n-files/autoflow', store: 'disk' }, s.intake || {});
+  const r = ctx.intake_request || {};
+  if (r.action === 'make_link') {
+    if (!r.form_path || !r.token) throw new Error('CORE SUB 66: make_link needs form_path and token');
+    const base = String(cfg.base_url || '').replace(/\/$/, '');
+    ctx.intake = { link: `${base}/form/${r.form_path}?token=${encodeURIComponent(r.token)}`, ok: !!base, reason: base ? '' : 'settings.intake.base_url is empty' };
+    ctx._intake_route = 'done';
+  } else if (r.action === 'save') {
+    const safe = (x) => String(x || '').replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);
+    const folder = String(r.folder || 'misc').split('/').map(safe).join('/');
+    ctx._intake = { store: cfg.store, folder, root: String(cfg.files_root).replace(/\/$/, ''), drive_folder_id: cfg.drive_folder_id || '' };
+    ctx._intake_route = (item.binary && Object.keys(item.binary).length) ? cfg.store : 'no_binary';
+    ctx._test_files = (r.files || []).map(f => ({ name: safe(f.name), size: Number(f.size || 0), mime: f.mime || '', path: 'test://' + folder + '/' + safe(f.name), text: f.text || '' }));
+  } else throw new Error('CORE SUB 66: unknown action ' + r.action);
+  return { json: ctx, binary: item.binary };
+});
+""")
+    switch(w, "What to do?", "={{ $json._intake_route }}", ["disk", "drive", "no_binary", "done"], fallback=False)
+    code(w, "MAIN: One item per file", r"""
+// A form with a file field gives one binary key per file. Write each one on its own.
+const out = [];
+for (const item of $input.all()) { const ctx = item.json; const i = ctx._intake;
+  for (const [k, b] of Object.entries(item.binary || {})) {
+    const name = String(b.fileName || k).replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);
+    out.push({ json: { path: `${i.root}/${i.folder}/${name}`, name, size: Number(b.fileSize ? String(b.fileSize).replace(/[^0-9.]/g, '') : 0), mime: b.mimeType || '' }, binary: { data: b } });
+  } }
+return out;
+""")
+    wf_write = w.add("MAIN: Write file", "n8n-nodes-base.readWriteFile", 1.1,
+                     {"operation": "write", "fileName": "={{ $json.path }}", "dataPropertyName": "data", "options": {}},
+                     notes="Writes the file on the n8n machine. The folder must be inside N8N_RESTRICT_FILE_ACCESS_TO (default ~/.n8n-files).")
+    w.add("ALT: Upload to Drive", "n8n-nodes-base.googleDrive", 3,
+          {"resource": "file", "operation": "upload", "name": "={{ Object.values($binary)[0].fileName }}",
+           "driveId": {"__rl": True, "value": "My Drive", "mode": "list"},
+           "folderId": {"__rl": True, "value": "={{ $json._intake.drive_folder_id }}", "mode": "id"},
+           "inputDataFieldName": "={{ Object.keys($binary)[0] }}", "options": {}},
+          notes="Credential: Google Drive OAuth2. One file per run of this node.")
+    code(w, "List saved files", r"""
+const starts = $('Read request').all(); const ctx = Object.assign({}, starts[0].json);
+const files = $input.all().map((it) => { const j = it.json || {}; return { name: j.name || j.fileName || '', size: j.size || 0, mime: j.mime || j.mimeType || '', path: j.path || j.webViewLink || j.id || '' }; });
+ctx.intake = { files, ok: files.length > 0, store: ctx._intake.store };
+delete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return [{ json: ctx }];
+""")
+    code(w, "No files: use the list", r"""
+return $input.all().map((item) => { const ctx = item.json; const files = ctx._test_files || [];
+  ctx.intake = { files, ok: files.length > 0, store: 'test', reason: files.length ? 'file list given (test mode or no binary)' : 'no files' };
+  delete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return { json: ctx }; });
+""")
+    code(w, "Return link", r"""
+return $input.all().map((item) => { const ctx = item.json; delete ctx._intake_route; return { json: ctx }; });
+""", notes="Ending for make_link.")
+    w.chain("Start", "Read request", "What to do?")
+    w.link("What to do?", "MAIN: One item per file", 0)
+    w.link("What to do?", "ALT: Upload to Drive", 1)
+    w.link("What to do?", "No files: use the list", 2)
+    w.link("What to do?", "Return link", 3)
+    w.chain("MAIN: One item per file", "MAIN: Write file", "List saved files")
+    w.link("ALT: Upload to Drive", "List saved files")
+    w.step("READ REQUEST", "make_link: the upload link for a request. save: files from the form.",
+           "ctx.intake_request, settings.intake", "logic", [["Start", "Read request", "What to do?"]])
+    w.step("SAVE FILES", "MAIN: one file per item, written to files_root/folder. ALT: Google Drive.",
+           "settings.intake.files_root; ALT Google Drive credential", "write",
+           [["MAIN: One item per file", "MAIN: Write file"], ["ALT: Upload to Drive", None], ["No files: use the list", None], ["Return link", None]], grid=True)
+    w.step("LIST FILES", "Returns ctx.intake.files: name, size, type and where it was saved.", "Nothing", "logic",
+           [["List saved files"]])
+    return w
+
+
 def build_core(settings):
     return [llm_call(), normalize(), record_store(), match_save(), classify(), draft(), alert(), approve(), send(),
-            due_check(), booking(), read_document(), checklist(), run_log(), error_alert(settings)]
+            due_check(), booking(), read_document(), checklist(), run_log(), payment_link(), file_intake(), error_alert(settings)]

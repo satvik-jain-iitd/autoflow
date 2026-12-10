@@ -38,7 +38,7 @@ def folder_for(system):
     return {"CORE": "core"}.get(system, system.lower().replace("-", ""))
 
 
-ALT_NEEDS_CREDENTIAL = {"telegram", "slack", "emailSend", "googleSheets", "googleCalendar"}
+ALT_NEEDS_CREDENTIAL = {"telegram", "slack", "emailSend", "googleSheets", "googleCalendar", "googleDrive"}
 
 
 def main():

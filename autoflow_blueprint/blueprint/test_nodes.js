@@ -298,5 +298,68 @@ check('cue words decide: company found by "we are a", goal missing although the 
 c = visa('I want to register a company. The business is a bakery. This is for the UAE. I need this within two months.', { intent: 'new_enquiry', urgency: 'normal', service: 'Company setup', details: { business_activity: 'bakery', destination: 'UAE', timeline: null } }, { field_cues: { timeline: ['launch before'] } });
 check('a detail with a detector and cue words is given when either one finds it', c.missing_fields.length === 0, c.missing_fields);
 
+// ---- CORE SUB 54 system templates (pillar systems, 11 Dec 2026): facts from the record, words from the owner's template
+const sysDraft = (req, templates) => run(CHECK_DRAFT, { settings: Object.assign({}, SETTINGS, { templates: templates || {} }), draft_request: req, message: { text: '' } }).draft;
+const T_INV = { fin1_plus7: 'Hi {name},\n\nInvoice {invoice_no} for {amount} was due on {due_date}. You can pay here: {pay_link}\n\n{signature}', fin1_plus7_subject: 'Invoice {invoice_no} is overdue' };
+let dsys = sysDraft({ template_key: 'fin1_plus7', to_name: 'Asha Rao', fields: { invoice_no: 'INV-104', amount: '₹12,400.00', due_date: '3 Mar 2027', pay_link: 'upi://pay?pa=x@upi&am=12400.00' } }, T_INV);
+check('system template: body filled from fields', dsys.text.includes('Invoice INV-104 for ₹12,400.00 was due on 3 Mar 2027') && dsys.text.startsWith('Hi Asha,'), dsys.text);
+check('system template: subject filled', dsys.subject === 'Invoice INV-104 is overdue', dsys.subject);
+check('system template: source is template_system, no fallback', dsys.source === 'template_system' && dsys.used_fallback === false, dsys);
+check('system template: a price in the record is not a risk flag', !dsys.risk_flags.includes('price') && dsys.needs_approval === false, dsys);
+dsys = sysDraft({ template_key: 'fin1_plus7', to_name: 'Asha', fields: { invoice_no: 'INV-104', amount: '', due_date: '3 Mar 2027', pay_link: 'x' } }, T_INV);
+check('system template: an empty field is flagged and needs approval', dsys.risk_flags.includes('missing field: amount') && dsys.needs_approval === true, dsys);
+dsys = sysDraft({ template_key: 'no_such_template', to_name: 'Asha', fields: {} }, T_INV);
+check('system template: an unknown template is flagged, never sent empty', dsys.risk_flags.includes('no template: no_such_template') && dsys.needs_approval === true, dsys);
+dsys = sysDraft({ template_key: 'fin1_plus7', to_name: 'Asha', force_approval: true, fields: { invoice_no: 'INV-1', amount: '₹10.00', due_date: '1 Mar 2027', pay_link: 'x' } }, T_INV);
+check('system template: force_approval is kept', dsys.needs_approval === true, dsys.needs_approval);
+const bpSys = run(BUILD_PROMPT, { settings: SETTINGS, draft_request: { template_key: 'fin1_plus7' }, message: { text: '' } });
+check("system template: the model is skipped", bpSys.draft_request.template_only === true, bpSys.draft_request);
+
+// ---- CORE SUB 58 Slots and Booking: business time zone, a fixed "now" for tests, and the check action (11 Dec 2026)
+const SLOTS = code('CORE_SUB_58.json', 'Free slots or booking');
+const READ58 = code('CORE_SUB_58.json', 'Read request');
+const slots58 = (req, busy, biz) => {
+  const ctx0 = new Function('$input', READ58)({ all: () => [{ json: { settings: { business: Object.assign({ timezone: 'Asia/Kolkata', hours: { open: 9, close: 19, days: [0, 1, 2, 3, 4, 5] } }, biz || {}), calendar: { type: 'table' } }, booking_request: req } }] })[0].json;
+  const $ = () => ({ first: () => ({ json: ctx0 }) });
+  return new Function('$input', '$', SLOTS)({ all: () => [{ json: { store_result: { rows: busy || [] } } }] }, $)[0].json;
+};
+const MON = '2027-03-01T04:00:00Z'; // Monday 09:30 in India
+let s58 = slots58({ action: 'find_slots', now: MON, duration_min: 30, min_notice_hours: 2, max_slots: 3, days_ahead: 7 });
+check('58: slots start after the notice period, in India time', JSON.stringify(s58.slots.map(x => x.start)) === JSON.stringify(['2027-03-01T06:00:00.000Z', '2027-03-01T06:30:00.000Z', '2027-03-01T07:00:00.000Z']), s58.slots);
+s58 = slots58({ action: 'find_slots', now: MON, duration_min: 30, min_notice_hours: 2, max_slots: 3 }, [{ start: '2027-03-01T06:00:00.000Z', end: '2027-03-01T06:30:00.000Z' }]);
+check('58: a booked slot is skipped', s58.slots[0].start === '2027-03-01T06:30:00.000Z', s58.slots);
+s58 = slots58({ action: 'find_slots', now: '2027-03-06T12:00:00Z', duration_min: 30, min_notice_hours: 2, max_slots: 1 });
+check('58: Saturday evening -> no Sunday -> Monday 9:00 India time', s58.slots[0].start === '2027-03-08T03:30:00.000Z', s58.slots);
+s58 = slots58({ action: 'find_slots', now: MON, duration_min: 45, min_notice_hours: 2, max_slots: 50, days_ahead: 1 });
+check('58: a 45-minute slot never ends after closing time', s58.slots.length > 0 && s58.slots.every(x => new Date(x.end).getTime() <= Date.parse('2027-03-01T13:30:00Z')), s58.slots.slice(-2));
+s58 = slots58({ action: 'check', now: MON, slot: { start: '2027-03-01T06:00:00.000Z', end: '2027-03-01T06:30:00.000Z' } }, [{ start: '2027-03-01T06:15:00.000Z', end: '2027-03-01T06:45:00.000Z' }]);
+check('58: check says a slot that overlaps a booking is not free', s58.slot_check && s58.slot_check.free === false && s58.slot_check.clashes === 1, s58.slot_check);
+s58 = slots58({ action: 'check', now: MON, slot: { start: '2027-03-01T06:00:00.000Z', end: '2027-03-01T06:30:00.000Z' } }, []);
+check('58: check says a free slot is free', s58.slot_check && s58.slot_check.free === true, s58.slot_check);
+s58 = slots58({ action: 'check', now: MON, slot: { start: '2027-03-01T00:30:00.000Z', end: '2027-03-01T01:00:00.000Z' } }, []);
+check('58: check refuses a slot outside working hours', s58.slot_check && s58.slot_check.free === false && s58.slot_check.reason === 'outside working hours', s58.slot_check);
+
+// ---- CORE SUB 65 Payment Link and CORE SUB 66 File Intake (11 Dec 2026)
+const PAY = code('CORE_SUB_65.json', 'Make link');
+const pay = (req, payments) => run(PAY, { settings: { business: { name: 'Acme Traders' }, payments: payments || {} }, payment_request: req }).payment;
+let pl = pay({ amount: '₹12,400.50', ref: 'INV-104' }, { provider: 'upi', upi_id: 'acme@okhdfc' });
+check('65: UPI link carries payee, amount with 2 decimals and the invoice', pl.ok && pl.link === 'upi://pay?pa=acme%40okhdfc&pn=Acme%20Traders&am=12400.50&cu=INR&tn=INV-104', pl);
+pl = pay({ amount: 500, ref: 'INV-1', existing_link: 'https://rzp.io/i/abc' }, { provider: 'upi', upi_id: 'x@upi' });
+check('65: a link already on the record wins', pl.ok && pl.link === 'https://rzp.io/i/abc' && pl.provider === 'record', pl);
+pl = pay({ amount: 500, ref: 'INV-1' }, { provider: 'upi', upi_id: '' });
+check('65: no UPI id -> no link and a reason, never a broken link', !pl.ok && pl.link === '' && /upi_id/.test(pl.reason), pl);
+pl = pay({ amount: 0, ref: 'INV-1' }, { provider: 'upi', upi_id: 'x@upi' });
+check('65: no amount -> no link', !pl.ok && pl.reason === 'no amount', pl);
+pl = pay({ amount: 99.5, ref: 'INV-9' }, { provider: 'razorpay' });
+check('65: Razorpay route is chosen for the ALT provider', pl.route === 'razorpay', pl);
+const INTAKE = code('CORE_SUB_66.json', 'Read request');
+const intake = (req, cfg) => run(INTAKE, { settings: { intake: cfg || {} }, intake_request: req });
+let ik = intake({ action: 'make_link', form_path: 'fin3-upload', token: 'ab12' }, { base_url: 'https://n8n.example.in/' });
+check('66: upload link = base URL + form path + token', ik.intake.link === 'https://n8n.example.in/form/fin3-upload?token=ab12' && ik.intake.ok, ik.intake);
+ik = intake({ action: 'make_link', form_path: 'fin3-upload', token: 'ab12' }, {});
+check('66: no base URL -> link not ok, with the reason', ik.intake.ok === false && /base_url/.test(ik.intake.reason), ik.intake);
+ik = intake({ action: 'save', folder: 'FIN-3/C 1/2027-03', files: [{ name: 'bank statement March.pdf', size: 1200 }, { name: '../../etc/passwd', size: 1 }] }, {});
+check('66: test-mode files are listed with safe names and no path tricks', ik._intake_route === 'no_binary' && ik._test_files[1].name === '.._.._etc_passwd' && !ik._test_files[1].path.includes('../'), ik._test_files);
+
 console.log(`${total - failed} of ${total} node checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

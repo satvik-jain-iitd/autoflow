@@ -1,0 +1,511 @@
+{
+  "name": "SUP5 SUB 12 Save Rating",
+  "nodes": [
+    {
+      "id": "0cdf8f86-533c-ea11-6282-43813c6339d1",
+      "name": "Note 1: READ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ\n**What:** The token finds the ask; a theme from the comment's words; low score -> a ticket. A bad link, no score or a second rating ends in the bottom row.\n**Needs:** Table sup_feedback, settings.feedback.themes",
+        "width": 1800,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "85be9a73-9c53-44f8-46b2-d7f942125a93",
+      "name": "Note 2: SAVE AND TELL",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2060,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE AND TELL\n**What:** The rating on the ask; a ticket in sup_tickets (SUP-2 watches its reply-by time); the owner is told.\n**Needs:** Tables sup_feedback, sup_tickets, settings.alert",
+        "width": 1340,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "1c4e3bbd-4449-133d-534e-fad42113d8e9",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.rating = { token: String(r.token || '').trim(), score: Number(String(r.score ?? r['How did we do? (1 to 5)'] ?? r.Score ?? '').replace(/[^0-9]/g, '')), comment: String(r.comment ?? r['Anything to add?'] ?? r.Comment ?? '').trim().slice(0, 2000) };\n  ctx.store_request = { action: 'find', table: 'feedback', where: [{ field: 'token', value: ctx.rating.token || '__none__' }] };\n  return { json: ctx }; });\n"
+      },
+      "id": "c43e2985-5b02-5c8d-5ca2-c96f893d4e9e",
+      "name": "Read the rating",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "20066ea3-14d9-04e4-4d48-e45c92f12bc9",
+      "name": "Find the ask",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        580,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Theme: the first theme whose words are in the comment. Low score: open a ticket (SUP-2's table) and tell the owner.\nreturn $input.all().map((item) => { const ctx = item.json; const F = ctx.settings.feedback || {}; const T = ctx.settings.triage || {}; const R = ctx.rating;\n  const row = ((ctx.store_result || {}).rows || [])[0] || null;\n  ctx.fb = row; ctx.stop = !row ? 'invalid link' : !(R.score >= 1 && R.score <= 5) ? 'no score' : row.score ? 'already rated' : '';\n  if (!ctx.stop) {\n    const theme = Object.entries(F.themes || {}).find(([k, re]) => new RegExp(re, 'i').test(R.comment));\n    ctx.theme = theme ? theme[0] : (R.comment ? 'other' : '');\n    ctx.low = R.score <= (F.low_score_line || 3);\n    const owner = F.complaint_owner || ((T.routing || {}).complaint || [])[0] || '';\n    const tk = 'FBT-' + row.record_key;\n    ctx.ticket = ctx.low ? { record_key: tk, ticket_key: tk, person_key: row.customer_key, channel: 'feedback', received_at: ctx.now, sender_email: row.email, subject: `Low rating ${R.score}/5`,\n      message: R.comment || `(no comment) rating ${R.score}/5 for ${row.work_item}`, status: 'open', topic: 'complaint', intent: 'complaint', urgency: 'normal', owner,\n      reply_by: new Date(Date.parse(ctx.now) + 24 * 3600e3).toISOString(), thread_count: '1', decided_by: 'rules', updated_at: ctx.now } : null;\n    const ups = [{ action: 'update', table: 'feedback', data: { record_key: row.record_key, score: String(R.score), comment: R.comment, theme: ctx.theme, answered_at: ctx.now, ticket_key: ctx.low ? tk : '' } }];\n    if (ctx.low) ups.push({ action: 'insert', table: 'tickets', data: ctx.ticket });\n    ctx._ups = ups;\n    ctx.alert = ctx.low ? { kind: 'info', title: `Low rating: ${R.score}/5`, text: `${row.name || row.email} (${row.kind} ${row.work_item}): \"${R.comment.slice(0, 300) || 'no comment'}\". Ticket ${tk} for ${owner || 'the team'}; please call within a day.` } : { skip: true };\n  }\n  delete ctx.store_result;\n  return { json: ctx }; });\n"
+      },
+      "id": "63171c77-e2fe-7e10-eb6d-9f202f1303f2",
+      "name": "Theme and score",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c5a464f3-c3da-25df-4f16-00bf0c0c652b",
+              "leftValue": "={{ !$json.stop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a07c79f0-0a21-94c5-2c4e-2b3a7d9e99f7",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; return ctx._ups.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "1c94c955-0dad-73bb-e2c0-83bf01dbc419",
+      "name": "Rows to save",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2140,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fef2f9de-7e89-2d3f-2751-b098c35134f3",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2320,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $('Theme and score').first().json }];\n"
+      },
+      "id": "5e0a3229-38fb-e81b-da6e-d53c599fba81",
+      "name": "One item",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2500,
+        208
+      ],
+      "notes": "Back to one item after the saves.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b5a3cd21-b3da-a12a-fad0-d54c74b4734c",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2680,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = ctx.stop ? { status: ctx.stop } : { status: 'saved', score: ctx.rating.score, theme: ctx.theme, low: ctx.low, ticket: ctx.ticket ? ctx.ticket.ticket_key : '' }; ctx.path = 'rating:' + ctx.result.status; delete ctx._ups; delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "97668638-0b1b-cf82-5bc2-4d59ce364d19",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2860,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "30447383-a73d-0847-a062-8b4945e6de6d",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3040,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "5189ddf2-5272-dfdc-35ad-594df4710e1f",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3220,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = ctx.stop ? { status: ctx.stop } : { status: 'saved', score: ctx.rating.score, theme: ctx.theme, low: ctx.low, ticket: ctx.ticket ? ctx.ticket.ticket_key : '' }; ctx.path = 'rating:' + ctx.result.status; delete ctx._ups; delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "f42aeb43-2dd6-2fa6-0c64-ce35eb0880e4",
+      "name": "Stop: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6818fe0a-5938-83ed-2595-f7a7c2a0873d",
+      "name": "Stop: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1460,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "7336e86e-dac1-c8b9-f97b-e103b1cf63cf",
+      "name": "Stop: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        392
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the rating",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the rating": {
+      "main": [
+        [
+          {
+            "node": "Find the ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the ask": {
+      "main": [
+        [
+          {
+            "node": "Theme and score",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Theme and score": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Rows to save",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Build result": {
+      "main": [
+        [
+          {
+            "node": "Stop: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Stop: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rows to save": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "One item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP5_SUB_12",
+      "kind": "SUB",
+      "system": "SUP-5",
+      "description": "Saves a customer's rating and comment, gives the comment a theme by rules, and for a low score opens a ticket in SUP-2's table and tells the owner.",
+      "credentials": [],
+      "tables": [
+        "sup_feedback",
+        "sup_tickets",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

@@ -8,6 +8,10 @@ import sup3
 import fin1
 import fin3
 import ops2
+import sup2
+import sup1
+import sup5
+import fin5
 
 SYSTEM_FOLDERS = [  # (folder key, folder name, parent key) for install.py
     ("sal2", "SAL2 First Meeting Booked", "sales"),
@@ -16,13 +20,21 @@ SYSTEM_FOLDERS = [  # (folder key, folder name, parent key) for install.py
     ("fin1", "FIN1 Overdue Invoices Chased", "finance"),
     ("fin3", "FIN3 Missing Documents Chased", "finance"),
     ("ops2", "OPS2 Customer Onboarding", "operations"),
+    ("sup2", "SUP2 Messages Sorted and Routed", "support"),
+    ("sup1", "SUP1 Status Questions Answered", "support"),
+    ("sup5", "SUP5 Feedback and Reviews", "support"),
+    ("fin5", "FIN5 Deadlines Tracked", "finance"),
 ]
 FOLDER_OF = {"Blueprint / SAL-2 First Meeting Booked": "sal2", "Blueprint / SAL-3 Follow-up of Quiet Leads": "sal3",
              "Blueprint / SUP-3 Reminders and Rescheduling": "sup3",
              "Blueprint / FIN-1 Overdue Invoices Chased": "fin1",
              "Blueprint / FIN-3 Missing Documents Chased": "fin3",
-             "Blueprint / OPS-2 Customer Onboarding": "ops2"}
+             "Blueprint / OPS-2 Customer Onboarding": "ops2",
+             "Blueprint / SUP-2 Messages Sorted and Routed": "sup2",
+             "Blueprint / SUP-1 Status Questions Answered": "sup1",
+             "Blueprint / SUP-5 Feedback and Reviews": "sup5",
+             "Blueprint / FIN-5 Deadlines Tracked": "fin5"}
 
 
 def build_all(base):
-    return sal2.build_sal2(base) + sal3.build_sal3(base) + sup3.build_sup3(base, sal2.BOOKING) + fin1.build_fin1(base) + fin3.build_fin3(base) + ops2.build_ops2(base)
+    return sal2.build_sal2(base) + sal3.build_sal3(base) + sup3.build_sup3(base, sal2.BOOKING) + fin1.build_fin1(base) + fin3.build_fin3(base) + ops2.build_ops2(base) + sup2.build_sup2(base) + sup1.build_sup1(base) + sup5.build_sup5(base, sup2.TRIAGE) + fin5.build_fin5(base)

@@ -1,0 +1,186 @@
+{
+  "name": "FIN5 SUB 12 Done or Moved",
+  "nodes": [
+    {
+      "id": "b6d9ab48-93ea-ca23-524a-2e0c9f667786",
+      "name": "Note 1: DONE OR MOVED",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## DONE OR MOVED\n**What:** Done with an acknowledgement number, or moved to a new date by a notice.\n**Needs:** Table fin_deadlines",
+        "width": 980,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "8d9655d1-cf35-fdf4-1223-6cb41bd866cf",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Done needs an acknowledgement number. Moved needs a new date and the notice it came from.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const key = String(r.deadline || r.Deadline || '').trim(); const ack = String(r.ack_no || r['Acknowledgement number'] || '').trim();\n  const nd = String(r.new_date || r['New date (YYYY-MM-DD)'] || '').trim(); const notice = String(r.notice || r['Notice'] || '').trim();\n  let data = null, status = '';\n  if (key && ack) { data = { record_key: key, status: 'done', ack_no: ack, done_at: ctx.now }; status = 'done'; }\n  else if (key && /^\\d{4}-\\d{2}-\\d{2}$/.test(nd)) { data = { record_key: key, due_date: nd, overridden: notice || 'moved by hand', reminders_sent: '0', last_reminder_at: '' }; status = 'moved'; }\n  else status = !key ? 'no deadline named' : 'an acknowledgement number, or a new date, is needed';\n  ctx.record_id = key; ctx.store_request = data ? { action: 'update', table: 'deadlines', data } : { action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { status, deadline: key }; return { json: ctx }; });\n"
+      },
+      "id": "f203c4f5-66f6-b8c7-3ba3-18a2533b0003",
+      "name": "Read the form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d777b29c-5155-baa2-b4a9-96d8042b44aa",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7c406128-ae16-2d1c-9048-c2355eff7375",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "5f1a29d5-04a3-8b75-7ce8-032913fcbaa1",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the form": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN5_SUB_12",
+      "kind": "SUB",
+      "system": "FIN-5",
+      "description": "Marks a deadline done with its acknowledgement number (reminders stop), or moves it to a new date announced by a notice (the new date wins over the rule).",
+      "credentials": [],
+      "tables": [
+        "fin_deadlines",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

@@ -1,0 +1,742 @@
+{
+  "name": "SUP5 SUB 10 Ask Run",
+  "nodes": [
+    {
+      "id": "5b7ada16-176c-d0c5-a49e-e495c006ad3e",
+      "name": "Note 1: CHECK THE DAY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK THE DAY\n**What:** Only in business hours. Otherwise the bottom row ends the run.\n**Needs:** settings.business",
+        "width": 1360,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "351997fe-16c2-8ab2-f576-01fdda28e319",
+      "name": "Note 2: WHO TO ASK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        60
+      ],
+      "parameters": {
+        "content": "## WHO TO ASK\n**What:** Completed visits, orders and projects, a day old; one ask per customer; nobody asked inside the gap.\n**Needs:** Tables sal_bookings, ops_orders, ops_projects, sup_feedback; settings.feedback",
+        "width": 1700,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "3d713bd5-d94a-0c60-77ba-8c381c20336f",
+      "name": "Note 3: ASK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        60
+      ],
+      "parameters": {
+        "content": "## ASK\n**What:** SUP5 SUB 11 once per customer.\n**Needs:** SUP5 SUB 11",
+        "width": 480,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "ee58ba34-3753-0e81-b448-57fe34904fc6",
+      "name": "Note 4: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4200,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** Result and a run-log row.\n**Needs:** Table core_run_log",
+        "width": 620,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "67541c67-f3dd-689e-a52d-a442cfd4bd65",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};\n  const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;\n  ctx.not_now = inBusinessHours(ms, biz) ? '' : 'outside business hours';\n  ctx.store_request = { action: 'list', table: 'bookings', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "2f6dd13c-eddf-b4d8-5caa-93601b4c3069",
+      "name": "Check the day",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "14a5e0db-50ef-376d-16c3-276a90402eab",
+              "leftValue": "={{ !$json.not_now }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "007491e1-5794-0197-c1fd-aec8b842eece",
+      "name": "Working time?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'not now', reason: ctx.not_now }; ctx.path = 'ask:not now'; ctx.record_id = ctx.today_local; delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "8f136ad4-906f-2bd6-8c5d-6afc8849b784",
+      "name": "Not now: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7670a92a-addf-d604-444b-b1f3d7add7b6",
+      "name": "Not now: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1020,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "ce06eaec-0eb1-ad55-39f9-21efcab6c1a6",
+      "name": "Not now: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ],
+      "notes": "Ending outside working time.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "81b133f1-7f0f-d2fa-4eca-0cd70d632299",
+      "name": "List bookings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1700,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'orders', where: [{ field: 'status', value: 'delivered' }], limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "8772e36c-1415-3f75-c9f7-c9c2c2fbd36e",
+      "name": "Ask for orders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0bc5912e-4095-d8c0-ce22-24894d519acd",
+      "name": "List orders",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2060,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'projects', where: [{ field: 'status', value: 'closed' }], limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "278c7303-52bc-b27c-ead1-71003a588a08",
+      "name": "Ask for projects",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d70fc50d-686f-662f-1ad2-bf8ba2c410ef",
+      "name": "List projects",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2420,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'feedback', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "8c291dd4-d2af-3ab2-f5ee-b108e47a418f",
+      "name": "Ask for feedback rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2600,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5f697bfe-81e7-d315-a203-5773fc832f25",
+      "name": "List feedback",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2780,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Completed items: visits attended, orders delivered, projects closed. One ask per customer: the newest item. Never a\n// customer asked inside min_days_between_asks (any row in sup_feedback with asked_at counts).\nconst ctx = Object.assign({}, $input.first().json); const F = ctx.settings.feedback || {}; const now = Date.parse(ctx.now);\nconst low = (x) => String(x || '').trim().toLowerCase();\nconst bookings = ($('List bookings').first().json.store_result || {}).rows || [];\nconst orders = ($('List orders').first().json.store_result || {}).rows || [];\nconst projects = ($('List projects').first().json.store_result || {}).rows || [];\nconst fb = (ctx.store_result || {}).rows || [];\nconst items = [];\nfor (const b of bookings) if (b.outcome === 'attended' && b.email) items.push({ kind: 'booking', item_key: b.record_key, email: low(b.email), name: b.name || '', customer_key: b.person_key || low(b.email), completed_at: b.outcome_at || b.end });\nfor (const o of orders) if (o.status === 'delivered' && o.customer_email) items.push({ kind: 'order', item_key: o.record_key, email: low(o.customer_email), name: o.customer_name || '', customer_key: low(o.customer_email), completed_at: o.delivered_at });\nfor (const p of projects) if (p.status === 'closed') { const em = low(String(p.customer_key || '').replace(/^CU-/, '')); if (em) items.push({ kind: 'project', item_key: p.record_key, email: em, name: String(p.name || '').split(':')[0], customer_key: p.customer_key, completed_at: p.closed_at || p.created_at }); }\nconst askedItems = new Set(fb.map(r => r.work_item));\nconst lastAsk = {}; for (const r of fb) if (r.asked_at) { const e = low(r.email); if (!lastAsk[e] || r.asked_at > lastAsk[e]) lastAsk[e] = r.asked_at; }\nconst gap = (F.min_days_between_asks || 60) * 864e5; const waitMs = (F.delay_days ?? 1) * 864e5;\nconst best = {}; const skipped = { too_soon: 0, asked_recently: 0, already_asked: 0 };\nfor (const x of items) {\n  if (askedItems.has(x.item_key)) { skipped.already_asked++; continue; }\n  if (!x.completed_at || now - Date.parse(x.completed_at) < waitMs) { skipped.too_soon++; continue; }\n  if (lastAsk[x.email] && now - Date.parse(lastAsk[x.email]) < gap) { skipped.asked_recently++; continue; }\n  if (!best[x.email] || x.completed_at > best[x.email].completed_at) best[x.email] = x;\n}\nctx.to_ask = Object.values(best).slice(0, F.max_per_run || 100).map(x => Object.assign(x, { feedback_key: 'FB-' + x.item_key }));\nctx.summary = { items: items.length, to_ask: ctx.to_ask.length, skipped };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "1361a958-2a88-f47d-4efe-754e6a7208ee",
+      "name": "Who to ask",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2960,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "452c77e8-4d6d-b5a6-7bfd-f6b9f9a9bd77",
+              "leftValue": "={{ ($json.to_ask || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8979de41-70a9-dc06-e8ef-c6fd67553d01",
+      "name": "Anyone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3140,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.to_ask.map((X) => ({ json: Object.assign({}, slim, { _each: X }) }));\n"
+      },
+      "id": "a41d857b-cc34-9efa-0a4a-794f88d4795e",
+      "name": "One item per customer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3600,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SUP5_SUB_11@@",
+          "mode": "id",
+          "cachedResultName": "SUP5 SUB 11 Ask One"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d341935b-fb04-5247-3639-a8dfb5091b18",
+      "name": "Ask one customer",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3820,
+        208
+      ],
+      "notes": "Calls SUP5 SUB 11 Ask One. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "c2eec1ce-8c7b-838a-fd0d-5b15c08024bf",
+      "name": "Nobody to ask",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3820,
+        392
+      ],
+      "notes": "Lane node: nobody due today.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Who to ask').first().json);\nlet asked = []; try { asked = $('Ask one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { asked = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { asked }); ctx.path = 'ask:' + asked.length; ctx.record_id = ctx.today_local; delete ctx.to_ask;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "51092971-5e26-4bdf-6ab8-f41568233016",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4280,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6fc6f3a7-6152-9e63-c9bc-8025e9a27947",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4460,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "ec632c95-7a86-4b1b-53fe-7c4a72d3221d",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4640,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Check the day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the day": {
+      "main": [
+        [
+          {
+            "node": "Working time?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Working time?": {
+      "main": [
+        [
+          {
+            "node": "List bookings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not now: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not now: Build result": {
+      "main": [
+        [
+          {
+            "node": "Not now: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not now: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Not now: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List bookings": {
+      "main": [
+        [
+          {
+            "node": "Ask for orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for orders": {
+      "main": [
+        [
+          {
+            "node": "List orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List orders": {
+      "main": [
+        [
+          {
+            "node": "Ask for projects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for projects": {
+      "main": [
+        [
+          {
+            "node": "List projects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List projects": {
+      "main": [
+        [
+          {
+            "node": "Ask for feedback rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for feedback rows": {
+      "main": [
+        [
+          {
+            "node": "List feedback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List feedback": {
+      "main": [
+        [
+          {
+            "node": "Who to ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who to ask": {
+      "main": [
+        [
+          {
+            "node": "Anyone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone?": {
+      "main": [
+        [
+          {
+            "node": "One item per customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nobody to ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per customer": {
+      "main": [
+        [
+          {
+            "node": "Ask one customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask one customer": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nobody to ask": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP5_SUB_10",
+      "kind": "SUB",
+      "system": "SUP-5",
+      "description": "Each working morning: customers whose visit, order or project was completed a day ago and who were not asked inside the gap get one ask (SUP5 SUB 11). Never the same customer twice inside the gap.",
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "ops_orders",
+        "ops_projects",
+        "sup_feedback",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SUP5_SUB_11"
+      ]
+    }
+  }
+}

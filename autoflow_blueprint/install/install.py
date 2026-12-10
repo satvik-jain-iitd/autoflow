@@ -82,6 +82,7 @@ CRED_BY_NODE = {            # node name -> (credential type, name)
     "Enquiry webhook": ("httpHeaderAuth", "AutoFlow Intake Key"),
     "Reply in words": ("httpHeaderAuth", "AutoFlow Intake Key"),   # SUP-3, FIN-1: the same forwarder that posts enquiries
     "Commitment from a system": ("httpHeaderAuth", "AutoFlow Intake Key"),   # OPS-2: SAL-4, a won deal or a payment
+    "Forwarded message": ("httpHeaderAuth", "AutoFlow Intake Key"),   # SUP-2: a WhatsApp router or chat widget
     "New email": ("imap", "AutoFlow Enquiry Inbox"),
     "ALT: Call model with key": ("httpHeaderAuth", "AutoFlow AI Key"),
     "ALT: Call Anthropic": ("httpHeaderAuth", "AutoFlow Anthropic Key"),
@@ -395,6 +396,9 @@ def main():
                         n.pop("disabled")
             elif not n.get("credentials"):
                 want = CRED_BY_NODE.get(n["name"]) or CRED_BY_TYPE.get(n["type"].split(".")[-1])
+                if not want and n["type"].endswith(".webhook") and (n.get("parameters") or {}).get("authentication") == "headerAuth":
+                    # A protected webhook that another tool posts to (a forwarder, another system): the intake key.
+                    want = ("httpHeaderAuth", "AutoFlow Intake Key")
                 if want and want in creds:
                     n["credentials"] = {want[0]: {"id": creds[want], "name": want[1]}}
                     attached.add(want[1])

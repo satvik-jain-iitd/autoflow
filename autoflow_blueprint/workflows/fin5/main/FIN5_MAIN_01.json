@@ -1,0 +1,303 @@
+{
+  "name": "FIN5 MAIN 01 Make Calendar",
+  "nodes": [
+    {
+      "id": "c3af4273-a34f-b734-eb4d-a67aa2174a44",
+      "name": "Note 1: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n**Does:** On the 1st of each month makes the next three months' deadlines for every entity from the rules, and sends the owner one list to check.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin5-main01-test. Body: {now, from, to}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 360,
+        "height": 540,
+        "color": 5
+      }
+    },
+    {
+      "id": "de536d38-77b8-ac2b-6e13-30b68dda9481",
+      "name": "Note 2: TRIGGERS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        60
+      ],
+      "parameters": {
+        "content": "## TRIGGERS\n**What:** The 1st of each month. The test webhook replays a dataset row.\n**Needs:** Nothing",
+        "width": 440,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "92e6cefb-73a7-9b9f-8cac-2e8d83c46a34",
+      "name": "Note 3: SETTINGS AND SAFETY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        60
+      ],
+      "parameters": {
+        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
+        "width": 620,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "010bd55c-c781-c223-0ff2-6bf269b7c81e",
+      "name": "Note 4: HAND OVER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        60
+      ],
+      "parameters": {
+        "content": "## HAND OVER\n**What:** Builds the context and runs FIN5 SUB 10 Make Calendar. The test webhook gets the result back.\n**Needs:** FIN5 SUB 10 Make Calendar id (install.py fills it)",
+        "width": 440,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "35 10 1 * *"
+            }
+          ]
+        }
+      },
+      "id": "f913602b-4884-73c2-c076-40423c412522",
+      "name": "First of each month",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        229
+      ],
+      "notes": "10:35 on the 1st (instance time zone).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "fin5-main01-test",
+        "responseMode": "lastNode",
+        "options": {},
+        "responseData": "firstEntryJson",
+        "authentication": "headerAuth"
+      },
+      "id": "53173bf3-f171-6959-a0be-a036a3cc5e5a",
+      "name": "Test webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        880,
+        413
+      ],
+      "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin5-main01-test",
+      "notesInFlow": false,
+      "webhookId": "5af133aa-386e-185c-7bae-7972a9e0b136"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"FIN-5\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Mehta and Co, Chartered Accountants\",\n      \"industry\": \"Accounting firm\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team Mehta and Co\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"ollama\",\n      \"base_url\": \"http://host.docker.internal:11434/v1\",\n      \"model\": \"qwen2.5:7b-instruct\",\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"deadlines\": \"@@TABLE:fin_deadlines@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {},\n    \"compliance\": {\n      \"horizon_months\": 3,\n      \"reminder_days_before\": [\n        10,\n        5,\n        2,\n        0\n      ],\n      \"prep_days\": {\n        \"default\": 5,\n        \"itr\": 20,\n        \"company\": 15,\n        \"tds_return\": 10\n      },\n      \"qrmp_22_states\": [\n        \"Chhattisgarh\",\n        \"Madhya Pradesh\",\n        \"Gujarat\",\n        \"Daman and Diu\",\n        \"Dadra and Nagar Haveli\",\n        \"Maharashtra\",\n        \"Karnataka\",\n        \"Goa\",\n        \"Lakshadweep\",\n        \"Kerala\",\n        \"Tamil Nadu\",\n        \"Puducherry\",\n        \"Andaman and Nicobar Islands\",\n        \"Telangana\",\n        \"Andhra Pradesh\"\n      ],\n      \"entities\": [],\n      \"_doc\": \"entities: one per business you track: {key, name, owner, state, kind (company, llp, firm, proprietor, individual), gst (monthly, qrmp or none), tds, pf, esi (true/false), itr (individual, non_audit, audit), advance_tax (true/false), agm_date (YYYY-MM-DD, companies), renewals [{name, date}]}. A date moved by a government notice is entered with the Done or Moved form and wins over the rule.\"\n    }\n  }\n}",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "021049ce-6f37-0e5b-55e5-ad64b7837d15",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1340,
+        208
+      ],
+      "notes": "All settings for this workflow. Change values here, nowhere else.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2c384b11-117a-4056-00cb-ef7100877421",
+              "leftValue": "={{ $json.settings.kill_switch }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "1270d530-b9b0-d51c-e56f-65703d0d27e9",
+      "name": "Kill switch on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d6c5f3b8-643c-3a24-f9d8-dd391330d1f3",
+      "name": "Stopped by kill switch",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"First of each month\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+      },
+      "id": "54203da2-6a6c-c612-063e-9c455fc2584e",
+      "name": "Build context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:FIN5_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "FIN5 SUB 10 Make Calendar"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bc340a34-d5ec-eafb-1d0e-5f3ec05b862d",
+      "name": "Run FIN5 SUB 10 Make Calendar",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2340,
+        229
+      ],
+      "notes": "Calls FIN5 SUB 10 Make Calendar. The installer fills in its id.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "First of each month": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Kill switch on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kill switch on?": {
+      "main": [
+        [
+          {
+            "node": "Stopped by kill switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build context": {
+      "main": [
+        [
+          {
+            "node": "Run FIN5 SUB 10 Make Calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN5_MAIN_01",
+      "kind": "MAIN",
+      "system": "FIN-5",
+      "description": "On the 1st of each month makes the next three months' deadlines for every entity from the rules, and sends the owner one list to check.",
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "calls": [
+        "FIN5_SUB_10"
+      ]
+    }
+  }
+}

@@ -87,11 +87,27 @@ DATATABLES = {
                          "due_date", "token", "upload_link", "sent_at", "reminder_count", "last_reminder_at", "escalated_at",
                          "completed_at", "updated_at"],
     "fin_doc_items": ["record_key", "request_key", "item", "label", "status", "file_ref", "received_at", "check_result"],
+    # SUP-2 (11 Dec 2026). One row per message (CORE SUB 52 writes the first 18 columns); the first row of a ticket
+    # (record_key = ticket_key) carries its owner, reply-by time and status.
+    "sup_tickets": ["record_key", "person_key", "external_id", "channel", "received_at", "sender_email", "subject", "message",
+                    "status", "intent", "urgency", "service", "missing_fields", "reply_text", "reply_status", "approved_by",
+                    "replied_at", "seconds_to_first_reply", "ticket_key", "topic", "owner", "reply_by", "first_reply_at",
+                    "thread_count", "key_customer", "sentiment", "decided_by", "alerted_at", "ack_status", "ack_at", "updated_at"],
+    # FIN-5 (11 Dec 2026). record_key = entity|obligation|period.
+    "fin_deadlines": ["record_key", "entity", "entity_name", "obligation", "period", "due_date", "prep_start", "owner", "status",
+                      "ack_no", "overridden", "reminders_sent", "last_reminder_at", "last_alert_day", "created_at", "done_at"],
+    # SUP-5 (11 Dec 2026)
+    "sup_feedback": ["record_key", "customer_key", "email", "name", "work_item", "kind", "completed_at", "asked_at", "ask_status",
+                     "token", "review_link_sent", "score", "comment", "theme", "answered_at", "ticket_key"],
+    "sup_reviews": ["record_key", "review_id", "rating", "text", "reply_draft", "reply_status", "approved_by", "posted_at"],
+    # SUP-1 reads it now; OPS-3 fills it (wave 3). record_key = the order number.
+    "ops_orders": ["record_key", "customer_email", "customer_name", "status", "placed_at", "shipped_at", "expected_at",
+                   "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at"],
     # OPS-2 (11 Dec 2026). received = the customer's answers as JSON {item: value or 'file: names'}.
     "ops_onboarding": ["record_key", "customer_key", "name", "email", "service", "owner", "status", "missing", "received",
                        "owner_checks", "token", "intake_link", "welcome_sent_at", "reminder_count", "last_reminder_at",
                        "project_key", "started_at", "ready_at", "source", "updated_at"],
-    "ops_projects": ["record_key", "onboarding_key", "customer_key", "name", "service", "owner", "status", "created_at"],
+    "ops_projects": ["record_key", "onboarding_key", "customer_key", "name", "service", "owner", "status", "created_at", "closed_at"],
     "ops_tasks": ["record_key", "project_key", "title", "role", "owner", "due_date", "status", "order"],
     "fin_reminder_log": ["record_key", "invoice_key", "invoice_no", "stage", "stage_label", "amount_due", "sent_at",
                          "send_status", "channel", "approval"],

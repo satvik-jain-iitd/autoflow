@@ -328,5 +328,188 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('OPS-2 remind: only sent welcomes with something missing; only the missing items', pr.due_request.items.length === 1 && pr.due_request.items[0]._missing.map(x => x.key).join(',') === 'business_description,pages_wanted,logo', pr.due_request.items.map(x => x._missing));
 }
 
+// ---------------- SUP-2
+{
+  const S = JSON.parse(find('SUP2_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  S.triage.key_customers = ['@bigclient.example.com'];
+  const LAB = code('SUP2_SUB_10', 'Label by rules');
+  const lab = (text, email, person) => run(LAB, [{ settings: S, message: { subject: '', text, sender: { email: email || 'a@example.com' } }, person: person || {} }])[0];
+  const T1 = [['Where is my order #4471? It has not been delivered yet.', 'status'], ['I want a refund, the product arrived damaged.', 'refund_or_return'],
+    ['Can I reschedule my appointment to Friday?', 'booking_change'], ['I was charged twice for the same invoice.', 'billing'],
+    ['The receptionist was very rude to my mother.', 'complaint'], ['How do I download my GST invoice from the portal?', 'how_to'],
+    ['Hello, I have a question about my account', '']];
+  for (const [t, want] of T1) { const r = lab(t).triage; check(`SUP-2 rules: "${t.slice(0, 40)}" -> ${want || '(model)'}`, r.topic === want, [r.topic, r.rule_hits]); }
+  let r = lab('My child got a burn from the heater you installed, please help').triage;
+  check('SUP-2 rules: a safety word makes it urgent', r.urgency === 'high' && /urgent/.test(r.urgent_why), r);
+  r = lab('Your website is down and I cannot log in to pay').triage;
+  check('SUP-2 rules: an outage is urgent', r.urgency === 'high', r);
+  r = lab('This is unacceptable!! Worst service ever.', 'ceo@bigclient.example.com').triage;
+  check('SUP-2 rules: an angry key customer is urgent', r.urgency === 'high' && r.key_customer === true && r.urgent_why === 'angry key customer', r);
+  r = lab('This is unacceptable!! Worst service ever.', 'someone@example.com').triage;
+  check('SUP-2 rules: an angry ordinary customer is not urgent by rule', r.urgency === 'normal' && r.angry === true, r);
+  r = lab('I will send a legal notice if this is not fixed').triage;
+  check('SUP-2 rules: a legal threat is urgent', r.urgency === 'high', r);
+  const lr = lab('Hello, I have a question about my account');
+  check('SUP-2 rules: no clear topic -> a model request with all topics', lr.llm_request && /status, complaint, refund_or_return/.test(lr.llm_request.user), lr.llm_request);
+  const both = lab('I was charged twice, please refund the extra amount');
+  check('SUP-2 rules: two topics -> the model picks between those two only', both.triage.topic === '' && both.triage.rule_hits.length === 2 && /Pick the topic, one of: refund_or_return, billing|billing, refund_or_return/.test(both.llm_request.user), both.triage.rule_hits);
+
+  const CHK = code('SUP2_SUB_10', 'Check the label');
+  const chk = (tr, data) => run(CHK, [{ settings: S, person: { record_key: 'P1' }, triage: Object.assign({ topic: '', rule_hits: [], urgency: 'normal', urgent_why: '', decided_by: '' }, tr), llm: { ok: true, data, model_used: 'm' } }])[0].triage;
+  check('SUP-2 model: an allowed topic is taken', chk({}, { topic: 'how_to', urgency: 'normal' }).topic === 'how_to', 0);
+  check('SUP-2 model: a made-up topic -> other, by fallback', chk({}, { topic: 'shipping' }).topic === 'other' && chk({}, { topic: 'shipping' }).decided_by === 'fallback', 0);
+  check('SUP-2 model: high urgency raises, never lowers', chk({ urgency: 'high', urgent_why: 'urgent words' }, { topic: 'other', urgency: 'normal' }).urgency === 'high' && chk({}, { topic: 'other', urgency: 'high' }).urgency === 'high', 0);
+  check('SUP-2 model: with two rule topics, a third topic is refused', chk({ rule_hits: ['billing', 'refund_or_return'] }, { topic: 'complaint' }).topic === 'billing', 0);
+
+  const ROUTE = code('SUP2_SUB_10', 'Route');
+  const rt = (tr, open, theirs, extra) => run(ROUTE, [Object.assign({ settings: S, now: '2027-03-01T05:00:00.000Z', record_id: 'M9', message: { sender: { name: 'Asha', email: 'a@example.com' } },
+    triage: Object.assign({ topic: 'status', urgency: 'normal', key_customer: false, decided_by: 'rules' }, tr), store_result: { rows: open || [] }, their_tickets: theirs || [] }, extra || {})]);
+  let ro = rt({}, [{ record_key: 'T1', ticket_key: 'T1', owner: 'Asha', status: 'open' }, { record_key: 'T2', ticket_key: 'T2', owner: 'Asha', status: 'open' }, { record_key: 'T3', ticket_key: 'T3', owner: 'Ravi', status: 'open' }]);
+  check('SUP-2 route: the least loaded person for the topic', ro[0].ticket.owner === 'Ravi' && ro[0].ticket.reply_by === '2027-03-02T05:00:00.000Z' && !ro[0].ticket.joined, ro[0].ticket);
+  ro = rt({}, []);
+  check('SUP-2 route: a tie keeps the routing order', ro[0].ticket.owner === 'Asha', ro[0].ticket);
+  ro = rt({ key_customer: true, topic: 'billing' }, []);
+  check('SUP-2 route: a key customer goes to the key-customer owner', ro[0].ticket.owner === 'Meera', ro[0].ticket);
+  ro = rt({ urgency: 'high' }, []);
+  check('SUP-2 route: urgent -> reply by in 2 hours', ro[0].ticket.reply_by === '2027-03-01T07:00:00.000Z', ro[0].ticket);
+  const head = { record_key: 'T5', ticket_key: 'T5', owner: 'Ravi', status: 'open', topic: 'status', received_at: '2027-02-27T05:00:00.000Z', reply_by: '2027-02-28T05:00:00.000Z', thread_count: '1', urgency: 'normal' };
+  ro = rt({}, [head], [head]);
+  check('SUP-2 route: a follow-up on the same topic joins the open ticket, same owner', ro[0].ticket.joined && ro[0].ticket.ticket_key === 'T5' && ro[0].ticket.owner === 'Ravi' && ro.length === 2 && ro[1].store_request.data.thread_count === '2', ro.map(x => x.store_request.data));
+  ro = rt({ topic: 'billing' }, [head], [head]);
+  check('SUP-2 route: a new topic opens a new ticket', !ro[0].ticket.joined && ro[0].ticket.ticket_key === 'M9', ro[0].ticket);
+  ro = rt({ urgency: 'high' }, [head], [head]);
+  check('SUP-2 route: an urgent follow-up pulls the reply-by time in', ro[1].store_request.data.reply_by === '2027-02-28T05:00:00.000Z' && ro[1].store_request.data.urgency === 'high', ro[1].store_request.data);
+
+  const LATE = code('SUP2_SUB_11', 'Who is late?');
+  const tk = (k, due, o) => Object.assign({ record_key: k, ticket_key: k, owner: 'Asha', status: 'open', reply_by: due, first_reply_at: '', alerted_at: '' }, o || {});
+  const lt = run(LATE, [{ settings: S, now: '2027-03-01T05:00:00.000Z', test_mode: true, store_result: { rows: [tk('A', '2027-03-01T04:00:00.000Z'), tk('B', '2027-03-01T05:20:00.000Z'), tk('C', '2027-03-01T09:00:00.000Z'),
+    tk('D', '2027-03-01T04:00:00.000Z', { first_reply_at: 'x' }), tk('E', '2027-03-01T04:00:00.000Z', { alerted_at: 'missed 2027' }), tk('F', '2027-03-01T05:10:00.000Z', { alerted_at: 'warned 2027' })] } }]);
+  check('SUP-2 clock: missed and soon, each once; answered ones skipped', lt[0].late.missed.map(x => x.ticket_key).join(',') === 'A' && lt[0].late.warn.map(x => x.ticket_key).join(',') === 'B' && lt.length === 2, lt[0].late);
+}
+
+// ---------------- SUP-1
+{
+  const S = JSON.parse(find('SUP1_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const FIND = code('SUP1_SUB_10', 'Find the item'); const DEC = code('SUP1_SUB_10', 'Decide');
+  const now = '2027-03-10T06:00:00.000Z';
+  const ord = (k, o) => Object.assign({ record_key: k, customer_email: 'asha@example.com', status: 'shipped', placed_at: '2027-03-05T06:00:00.000Z', expected_at: '2027-03-12', updated_at: '2027-03-09T06:00:00.000Z', courier: 'Delhivery', tracking_link: 'https://track.example.com/' + k }, o || {});
+  const fi = (text, orders, bookings, projects, tasks, email) => run(FIND, [{ store_result: { rows: tasks || [] } }], {
+    'Read the question': [{ settings: S, now, q: { name: 'Asha', email: email || 'asha@example.com', text, ticket_key: 'T1' } }],
+    'List orders': [{ store_result: { rows: orders || [] } }], 'List bookings': [{ store_result: { rows: bookings || [] } }], 'List projects': [{ store_result: { rows: projects || [] } }] })[0];
+  let f = fi('Where is my order #A1093?', [ord('A1093'), ord('A1102')]);
+  check('SUP-1 find: the number picks that order', f.pick && f.pick.key === 'A1093' && f.find_reason === 'number given', f.find_reason);
+  f = fi('Where is order A2000?', [ord('A2000', { customer_email: 'someone.else@example.com' })]);
+  check('SUP-1 find: a number that is not theirs is not found (no other customer\'s status)', !f.pick && f.find_reason === 'number not found for this customer', f.find_reason);
+  f = fi('Where is my order?', [ord('A1093'), ord('A1102')]);
+  check('SUP-1 find: two open orders and no number -> ask', !f.pick && f.find_reason === 'more than one open item', f.find_reason);
+  f = fi('Where is my order?', [ord('A1093'), ord('A0999', { status: 'delivered' })]);
+  check('SUP-1 find: one open order -> that one', f.pick && f.pick.key === 'A1093', f.find_reason);
+  f = fi('Where is my order?', []);
+  check('SUP-1 find: no record -> owner', !f.pick && f.find_reason === 'no record', f.find_reason);
+  f = fi('When is my appointment?', [], [{ record_key: 'B1', email: 'Asha@example.com', status: 'booked', start: '2027-03-12T05:30:00.000Z', service: 'Teeth cleaning' }]);
+  check('SUP-1 find: a future booking (email in any case)', f.pick && f.pick.kind === 'booking', f.pick);
+  f = fi('How is my website going?', [], [], [{ record_key: 'PR-CU-asha@example.com', customer_key: 'CU-asha@example.com', name: 'Asha: Website build', status: 'open' }],
+    [{ project_key: 'PR-CU-asha@example.com', title: 'Design draft', due_date: '2027-03-20', status: 'todo' }, { project_key: 'PR-CU-asha@example.com', title: 'Site map', due_date: '2027-03-15', status: 'todo' }]);
+  check('SUP-1 find: a project with its next open task', f.pick && f.pick.kind === 'project' && f.pick.next.title === 'Site map', f.pick);
+
+  const dec = (pick, items) => run(DEC, [{ settings: S, now, q: { name: 'Asha', email: 'asha@example.com' }, pick, items: items || [], find_reason: pick ? 'x' : 'more than one open item' }])[0];
+  let d = dec({ kind: 'order', key: 'A1093', row: ord('A1093') });
+  check('SUP-1 answer: shipped order with courier, expected date and link, all from the row', d.next === 'answer' && /on its way with Delhivery/.test(d.draft_request.fields.status_words) && /12 Mar 2027/.test(d.draft_request.fields.date_line) && d.draft_request.fields.tracking_line.includes('track.example.com/A1093'), d.draft_request.fields);
+  d = dec({ kind: 'order', key: 'A1', row: ord('A1', { updated_at: '2027-03-05T06:00:00.000Z' }) });
+  check('SUP-1 answer: a record not updated for 72 hours goes to the owner', d.next === 'owner' && /not updated/.test(d.owner_note), d.owner_note);
+  d = dec({ kind: 'order', key: 'A1', row: ord('A1', { expected_at: '2027-03-08' }) });
+  check('SUP-1 answer: late with no new date -> the owner, never a made-up date', d.next === 'owner' && /no new date/.test(d.owner_note), d.owner_note);
+  d = dec({ kind: 'order', key: 'A1', row: ord('A1', { expected_at: '2027-03-08', new_expected_at: '2027-03-13', delay_reason: 'heavy rain in Mumbai' }) });
+  check('SUP-1 answer: late with a new date says so, with the reason', d.next === 'answer' && /later than we first said \(heavy rain in Mumbai\)/.test(d.draft_request.fields.late_line) && /13 Mar 2027/.test(d.draft_request.fields.date_line), d.draft_request.fields);
+  d = dec({ kind: 'order', key: 'A1', row: ord('A1', { status: 'delivered', delivered_at: '2027-03-09T08:00:00.000Z' }) });
+  check('SUP-1 answer: delivered with its date, no tracking link', d.next === 'answer' && d.draft_request.fields.date_line === ' on 9 Mar 2027' && d.draft_request.fields.tracking_line === '', d.draft_request.fields);
+  d = dec(null, [{ key: 'A1093', label: 'order A1093 (placed 5 Mar 2027)', open: true }, { key: 'A1102', label: 'order A1102 (placed 6 Mar 2027)', open: true }]);
+  check('SUP-1 ask: the fixed question lists their open items', d.next === 'ask' && d.draft_request.template_key === 'sup1_which' && /A1093/.test(d.draft_request.fields.item_lines) && /A1102/.test(d.draft_request.fields.item_lines), d.draft_request);
+  d = dec({ kind: 'order', key: 'A1', row: ord('A1', { status: 'lost_in_space' }) });
+  check('SUP-1 answer: an unknown status goes to the owner', d.next === 'owner', d.owner_note);
+}
+
+// ---------------- SUP-5
+{
+  const S = JSON.parse(find('SUP5_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  S.feedback.review_link = 'https://g.page/r/demo/review';
+  const WHO = code('SUP5_SUB_10', 'Who to ask');
+  const now = '2027-03-10T05:00:00.000Z';
+  const bk = (k, email, at, o) => Object.assign({ record_key: k, email, name: 'Asha', person_key: 'P-' + k, outcome: 'attended', outcome_at: at }, o || {});
+  const od = (k, email, at) => ({ record_key: k, customer_email: email, status: 'delivered', delivered_at: at });
+  const who = (bookings, orders, fb) => run(WHO, [{ settings: S, now, store_result: { rows: fb || [] } }], { 'List bookings': [{ store_result: { rows: bookings || [] } }],
+    'List orders': [{ store_result: { rows: orders || [] } }], 'List projects': [{ store_result: { rows: [] } }] })[0];
+  let w5 = who([bk('B1', 'a@example.com', '2027-03-08T10:00:00.000Z'), bk('B2', 'b@example.com', '2027-03-09T20:00:00.000Z'), bk('B3', 'c@example.com', '2027-03-08T10:00:00.000Z', { outcome: 'no_show' })]);
+  check('SUP-5 who: attended a day ago -> asked; too soon or a no-show -> not', w5.to_ask.map(x => x.item_key).join(',') === 'B1' && w5.summary.skipped.too_soon === 1, w5.summary);
+  w5 = who([bk('B1', 'a@example.com', '2027-03-08T10:00:00.000Z')], [od('K1', 'A@example.com', '2027-03-07T10:00:00.000Z')]);
+  check('SUP-5 who: one ask per customer (the newest item)', w5.to_ask.length === 1 && w5.to_ask[0].item_key === 'B1', w5.to_ask);
+  w5 = who([bk('B1', 'a@example.com', '2027-03-08T10:00:00.000Z')], [], [{ email: 'a@example.com', work_item: 'K0', asked_at: '2027-02-01T05:00:00.000Z' }]);
+  check('SUP-5 who: asked inside the 60-day gap -> not asked again', w5.to_ask.length === 0 && w5.summary.skipped.asked_recently === 1, w5.summary);
+  w5 = who([bk('B1', 'a@example.com', '2027-03-08T10:00:00.000Z')], [], [{ email: 'x@example.com', work_item: 'B1', asked_at: '' }]);
+  check('SUP-5 who: an item already asked about is never asked again', w5.to_ask.length === 0 && w5.summary.skipped.already_asked === 1, w5.summary);
+
+  const ASK = code('SUP5_SUB_11', 'Write the ask');
+  const a5 = run(ASK, [{ settings: Object.assign({}, S, { intake: { base_url: 'https://n8n.example.in' } }), now, token: 'tk1', _each: { feedback_key: 'FB-B1', kind: 'booking', name: 'Asha', email: 'a@example.com' } }])[0];
+  check('SUP-5 ask: rating link with its token and the same review link', a5.draft_request.fields.rating_link === 'https://n8n.example.in/form/sup5-rating?token=tk1' && a5.draft_request.fields.review_link === 'https://g.page/r/demo/review' && a5.draft_request.fields.what === 'visiting us', a5.draft_request.fields);
+
+  const TH = code('SUP5_SUB_12', 'Theme and score');
+  const fbrow = { record_key: 'FB-B1', customer_key: 'P-1', email: 'a@example.com', name: 'Asha', kind: 'booking', work_item: 'B1', score: '' };
+  const th = (score, comment, row) => run(TH, [{ settings: S, now, rating: { token: 't', score, comment }, store_result: { rows: row === null ? [] : [row || fbrow] } }])[0];
+  let t5 = th(2, 'Waited 40 minutes and the receptionist was rude');
+  check('SUP-5 rating: a low score opens a complaint ticket for the complaint owner', t5.low && t5.ticket.topic === 'complaint' && t5.ticket.owner === 'Meera' && t5._ups.length === 2 && t5._ups[1].table === 'tickets', t5.ticket);
+  check('SUP-5 rating: the theme comes from the comment', t5.theme === 'waiting time', t5.theme);
+  t5 = th(5, 'Lovely clean clinic');
+  check('SUP-5 rating: a good score opens no ticket', !t5.low && t5._ups.length === 1 && t5.theme === 'cleanliness', t5._ups);
+  check('SUP-5 rating: a second rating on the same link is refused', th(4, '', Object.assign({}, fbrow, { score: '5' })).stop === 'already rated', 0);
+  check('SUP-5 rating: no score is refused', th(NaN, 'hi').stop === 'no score', 0);
+  check('SUP-5 rating: a 3 is low (the line is 3)', th(3, '').low === true, 0);
+
+  const RW = code('SUP5_SUB_13', 'Write the reply');
+  const rw = (rating) => run(RW, [{ settings: S, now, raw: { review_id: 'R1', rating, reviewer: 'Kiran Shah', text: 'x' } }])[0].draft_request.template_key;
+  check('SUP-5 review: 4-5 stars thanks, 1-3 an apology', rw(5) === 'sup5_review_thanks' && rw(3) === 'sup5_review_sorry', [rw(5), rw(3)]);
+  let threw = false; try { run(RW, [{ settings: S, now, raw: {} }]); } catch (e) { threw = true; }
+  check('SUP-5 review: no review id -> stops, nothing drafted', threw, threw);
+}
+
+// ---------------- FIN-5
+{
+  const S = JSON.parse(find('FIN5_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const RULES = code('FIN5_SUB_10', 'Run the rules');
+  const co = { key: 'E1', name: 'Sharma Textiles', owner: 'Riya', kind: 'company', state: 'Maharashtra', gst: 'monthly', tds: true, pf: true, esi: true, itr: 'audit', advance_tax: true, agm_date: '2027-09-25' };
+  const qr = { key: 'E2', name: 'Gupta Electricals', owner: 'Kiran', kind: 'proprietor', state: 'Delhi', gst: 'qrmp', tds: true, itr: 'non_audit', advance_tax: true };
+  const cal = (ents, from, to, have) => run(RULES, [{ settings: S, test_mode: true, now: '2027-04-01T03:00:00.000Z', raw: { entities: ents }, window: { from, to }, store_result: { rows: have || [] } }]);
+  const due = (rows, ent, obl, period) => (rows.find(r => r.entity === ent && r.obligation === obl && (!period || r.period === period)) || {}).due_date;
+  let out = cal([co, qr], '2027-04-01', '2028-03-31'); const c = out[0].calendar;
+  check('FIN-5 rules: monthly GSTR-1 for April is due 11 May', due(c, 'E1', 'GSTR-1', 'Apr 2027') === '2027-05-11', c.filter(r => r.entity === 'E1' && r.obligation === 'GSTR-1').slice(0, 2));
+  check('FIN-5 rules: monthly GSTR-3B for April is due 20 May', due(c, 'E1', 'GSTR-3B', 'Apr 2027') === '2027-05-20', 0);
+  check('FIN-5 rules: TDS deposit for March is due 30 April, other months the 7th',
+    c.filter(r => r.entity === 'E1' && /TDS deposit/.test(r.obligation)).every(r => /^Mar /.test(r.period) ? r.due_date.endsWith('-04-30') : r.due_date.endsWith('-07')), 0);
+  check('FIN-5 rules: an audit case gets the audit report by 30 Sep and the ITR by 31 Oct',
+    c.some(r => r.entity === 'E1' && r.due_date === '2027-09-30') && c.some(r => r.entity === 'E1' && /Income-tax return/.test(r.obligation) && r.due_date === '2027-10-31'), 0);
+  check('FIN-5 rules: a company files AOC-4 30 days and MGT-7 60 days after its AGM',
+    c.some(r => r.entity === 'E1' && /AOC-4/.test(r.obligation) && r.due_date === '2027-10-25') && c.some(r => r.entity === 'E1' && /MGT-7/.test(r.obligation) && r.due_date === '2027-11-24'), 0);
+  check('FIN-5 rules: QRMP in Delhi files GSTR-3B for Apr-Jun on 24 Jul', c.some(r => r.entity === 'E2' && /GSTR-3B/.test(r.obligation) && r.due_date === '2027-07-24'), c.filter(r => r.entity === 'E2' && /3B/.test(r.obligation)).slice(0, 3));
+  check('FIN-5 rules: a proprietor without an audit files the ITR by 31 Aug and no company forms',
+    c.some(r => r.entity === 'E2' && /Income-tax return/.test(r.obligation) && r.due_date === '2027-08-31') && !c.some(r => r.entity === 'E2' && /AOC-4|MGT-7/.test(r.obligation)), 0);
+  check('FIN-5 rules: every row is open, with a prep date before its due date', c.every(r => r.status === 'open' && r.prep_start < r.due_date), 0);
+  const have = [{ record_key: c[0].record_key, status: 'done' }];
+  out = cal([co, qr], '2027-04-01', '2028-03-31', have);
+  check('FIN-5 rules: a row already in the table (done or moved) is never inserted again', out.length === c.length - 1 && !out.some(x => x.json ? false : x.store_request.data.record_key === c[0].record_key), out.length);
+
+  const PREP = code('FIN5_SUB_11', 'Prepare');
+  const rows = [{ record_key: 'A', due_date: '2027-05-11', status: 'open' }, { record_key: 'B', due_date: '2027-05-01', status: 'open', last_alert_day: '' },
+    { record_key: 'C', due_date: '2027-05-02', status: 'open', last_alert_day: '2027-05-05' }];
+  const p = run(PREP, [{ settings: S, now: '2027-05-05T04:00:00.000Z', store_result: { rows } }])[0];
+  check('FIN-5 reminders: overdue rows not yet alerted today are listed, today\'s alerted ones are not', p.overdue.map(r => r.record_key).join(',') === 'B', p.overdue);
+  check('FIN-5 reminders: only rows due today or later go to the countdown, every day of the week', p.due_request.items.map(r => r.record_key).join(',') === 'A' && p.due_request.business.hours.days.length === 7, p.due_request.items);
+
+  const FORM = code('FIN5_SUB_12', 'Read the form');
+  const f = (raw) => run(FORM, [{ settings: S, now: '2027-05-05T04:00:00.000Z', raw }])[0];
+  check('FIN-5 done: an acknowledgement number marks it done', f({ deadline: 'E1|GSTR-1|2027-04', ack_no: 'AA123' }).store_request.data.status === 'done', 0);
+  const mv = f({ deadline: 'E1|GSTR-1|2027-04', new_date: '2027-05-31', notice: 'CBIC notice 12/2027' }).store_request.data;
+  check('FIN-5 moved: a new date from a notice replaces the rule date and restarts the reminders', mv.due_date === '2027-05-31' && mv.overridden === 'CBIC notice 12/2027' && mv.reminders_sent === '0', mv);
+  check('FIN-5 form: neither a number nor a date -> nothing is changed', f({ deadline: 'E1|GSTR-1|2027-04' }).store_request.action === 'find', 0);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

@@ -117,8 +117,9 @@ def report(title, metrics, marks):
         op, target = marks.get(k, (None, None))
         ok = True if op is None else (v >= target if op == ">=" else v <= target if op == "<=" else v == target)
         ok_all &= ok
-        shown = f"{v:.1f}%" if isinstance(v, float) else str(v)
-        tshown = "" if op is None else f"{op} {target}{'%' if isinstance(target, float) else ''}"
+        unit = "" if "seconds" in k else "%"
+        shown = f"{v:.1f}{unit}" if isinstance(v, float) else str(v)
+        tshown = "" if op is None else f"{op} {target}{unit if isinstance(target, float) else ''}"
         print(f"{k:<44} {shown:>10}  {tshown:>12}  {'yes' if ok else 'NO'}")
     print("RESULT: " + ("PASS" if ok_all else "FAIL"))
     return ok_all

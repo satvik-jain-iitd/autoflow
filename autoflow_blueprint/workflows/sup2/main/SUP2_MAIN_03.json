@@ -1,0 +1,325 @@
+{
+  "name": "SUP2 MAIN 03 Replied",
+  "nodes": [
+    {
+      "id": "966fef01-6ddd-ddb3-4dcd-afbf13328eea",
+      "name": "Note 1: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n**Does:** The owner marks a ticket answered, so the reply clock stops.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup2-main03-test. Body: {ticket_key, close, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 360,
+        "height": 540,
+        "color": 5
+      }
+    },
+    {
+      "id": "a638c092-9c42-4797-fc2d-3522af4a6809",
+      "name": "Note 2: TRIGGERS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        60
+      ],
+      "parameters": {
+        "content": "## TRIGGERS\n**What:** The owner marks a ticket answered. The test webhook replays a dataset row.\n**Needs:** Nothing",
+        "width": 440,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "138f0105-2895-18aa-2daa-2270220c69c5",
+      "name": "Note 3: SETTINGS AND SAFETY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        60
+      ],
+      "parameters": {
+        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
+        "width": 620,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "e7038d83-b581-07ca-7462-aaa48105c278",
+      "name": "Note 4: HAND OVER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        60
+      ],
+      "parameters": {
+        "content": "## HAND OVER\n**What:** Builds the context and runs SUP2 SUB 12 Mark Replied. The test webhook gets the result back.\n**Needs:** SUP2 SUB 12 Mark Replied id (install.py fills it)",
+        "width": 440,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Ticket answered",
+        "formDescription": "Mark a ticket as answered.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Ticket",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Close it",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "No"
+                  },
+                  {
+                    "option": "Yes"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "path": "sup2-replied"
+        }
+      },
+      "id": "4dc6e912-4bc4-a63c-4173-86c6302ffd69",
+      "name": "Owner form: replied",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        229
+      ],
+      "notes": "Public form. Path: sup2-replied",
+      "notesInFlow": false,
+      "webhookId": "12fbc7b4-36e8-2be2-0513-b9d76c7d1a43"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sup2-main03-test",
+        "responseMode": "lastNode",
+        "options": {},
+        "responseData": "firstEntryJson",
+        "authentication": "headerAuth"
+      },
+      "id": "228e9124-6882-27e6-81c0-ff2f92079787",
+      "name": "Test webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        880,
+        413
+      ],
+      "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup2-main03-test",
+      "notesInFlow": false,
+      "webhookId": "32bd5efa-e67d-8986-70a0-ed2cc9d16025"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SUP-2\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"ollama\",\n      \"base_url\": \"http://host.docker.internal:11434/v1\",\n      \"model\": \"qwen2.5:7b-instruct\",\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"leads\": \"@@TABLE:sal_leads@@\",\n        \"tickets\": \"@@TABLE:sup_tickets@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sup2_ack\": \"Hi {name},\\n\\nThank you for writing to us. We have your message (ticket {ticket_key}) and {owner} will reply by {reply_by}.{urgent_line}\\n\\n{signature}\",\n      \"sup2_ack_subject\": \"We have your message: ticket {ticket_key}\",\n      \"sup2_ack_joined\": \"Hi {name},\\n\\nThank you. We have added your message to ticket {ticket_key}; {owner} will reply by {reply_by}.\\n\\n{signature}\",\n      \"sup2_ack_joined_subject\": \"Added to ticket {ticket_key}\"\n    },\n    \"triage\": {\n      \"topics\": [\n        \"status\",\n        \"complaint\",\n        \"refund_or_return\",\n        \"booking_change\",\n        \"how_to\",\n        \"billing\",\n        \"other\"\n      ],\n      \"topic_words\": {\n        \"status\": \"\\\\bwhere is my\\\\b|\\\\bis my [a-z0-9 ]{1,25} (filed|done|ready|approved|shipped|dispatched)\\\\b|\\\\bhas my [a-z0-9 ]{1,25} been\\\\b|\\\\bstatus of\\\\b|\\\\btrack(ing)?\\\\b|\\\\bnot (yet )?(been )?(delivered|received|arrived|dispatched|shipped)\\\\b|\\\\bwhen will (it|my|the)\\\\b[^.?!]{0,40}\\\\b(arrive|reach|be delivered|be ready|ship)|\\\\bany update on\\\\b|\\\\bupdate on my\\\\b|\\\\b(has|is) (the|my) [a-z0-9 ]{1,30} (moved forward|progressed|processed)\\\\b|\\\\b(refund|application|claim) status\\\\b|\\\\bstill (waiting|not received)\\\\b|\\\\bhasn'?t (arrived|come)\\\\b\",\n        \"refund_or_return\": \"\\\\brefund|\\\\breturn (it|this|the|my|them)\\\\b|\\\\bsend (it|this|them|these) back\\\\b|\\\\breplace(ment)?\\\\b|\\\\bexchange\\\\b|\\\\bmoney back\\\\b|\\\\bdamaged\\\\b|\\\\bwrong (item|size|product|colou?r)\\\\b|\\\\bbroken (on arrival|item|product)\\\\b\",\n        \"booking_change\": \"\\\\breschedul|\\\\b(change|move|shift) my (appointment|booking|slot|visit|session)\\\\b|\\\\bcancel my (appointment|booking|visit|session)\\\\b|\\\\bpostpone\\\\b|\\\\bprepone\\\\b|\\\\bdifferent (time|slot|date) for my\\\\b\",\n        \"billing\": \"\\\\binvoice\\\\b|\\\\bbill(ed|ing)?\\\\b|\\\\bcharged (twice|two times|extra|more)\\\\b|\\\\bdouble charged\\\\b|\\\\bpayment (failed|deducted|debited)\\\\b|\\\\bamount (was )?deducted\\\\b|\\\\bgst (number|invoice|bill)\\\\b|\\\\breceipt\\\\b|\\\\bovercharg\",\n        \"complaint\": \"\\\\brude\\\\b|\\\\bworst\\\\b|\\\\bunacceptable\\\\b|\\\\bdisappointed\\\\b|\\\\bnot happy\\\\b|\\\\bcomplain|\\\\bterrible\\\\b|\\\\bhorrible\\\\b|\\\\bbad (service|experience|behaviou?r)\\\\b|\\\\bunprofessional\\\\b|\\\\bwaited (for )?(\\\\d+|over an?|more than an?|almost an?) (minutes?|mins?|hours?)\\\\b|\\\\bkeeps (on )?happening\\\\b|\\\\bhappens every time\\\\b|\\\\b(nobody|no one)\\\\b[^.?!]{0,25}\\\\b(has )?(answered|replied|responded|called back|calls back)\\\\b|\\\\bkeeps? calling\\\\b|\\\\bplease stop (this|calling)\\\\b\",\n        \"how_to\": \"\\\\bhow (do|can|should) (i|we)\\\\b|\\\\bhow to\\\\b|\\\\bwhere (can|do) i (find|see|change|download|get)\\\\b|\\\\bis it possible to\\\\b|\\\\bcan i (change|update|add|use|download)\\\\b|\\\\bcan (i|we) pay( you| for (it|this))? (by|through|with|using|via|in)\\\\b|\\\\bwhat is the (process|procedure|way) to\\\\b|\\\\bwhich (documents|papers)\\\\b|\\\\bwhat (do|should) (i|we) (need to )?(bring|carry)\\\\b\"\n      },\n      \"urgent_words\": \"\\\\binjur|\\\\bfaint(ed|ing)?\\\\b|\\\\bdizzy\\\\b|\\\\bunconscious\\\\b|\\\\bcollapsed\\\\b|\\\\bcannot breathe\\\\b|\\\\bchest pain\\\\b|\\\\bbleed|\\\\bfire\\\\b|\\\\bsmok(e|ing|ed)\\\\b|\\\\bshock\\\\b|\\\\bspark(s|ed|ing)?\\\\b|\\\\belectric shock|\\\\bburn(ed|t|s)?\\\\b|\\\\ballerg|\\\\bswell(ing|ed)?\\\\b|\\\\bswollen\\\\b|\\\\b(severe|bad|unbearable|a lot of) pain\\\\b|\\\\bpain is (getting )?(worse|severe|unbearable)\\\\b|\\\\bunsafe\\\\b|\\\\bdanger|\\\\bhospital|\\\\bemergency\\\\b|\\\\bnot working at all\\\\b|\\\\b(site|website|app|portal|system|server) (is )?(down|not opening|not loading|crash)|\\\\bcan(no|')?t (log ?in|login|access)\\\\b|\\\\bnothing works\\\\b|\\\\boutage\\\\b|\\\\b(page|portal|site|website|app|login)\\\\b[^.?!]{0,30}\\\\b(not (loading|opening|working)|is down|fails|failing)\\\\b|\\\\bfor (anyone|everyone)\\\\b[^.?!]{0,30}\\\\bcannot\\\\b|\\\\b(officer|department|inspector|inspection|notice)\\\\b[^.?!]{0,50}\\\\b(today|tomorrow)\\\\b|\\\\b(by|before) \\\\d{1,2} ?(am|pm) today\\\\b|\\\\blawyer\\\\b|\\\\blegal (notice|action)\\\\b|\\\\bconsumer (court|forum)\\\\b|\\\\bpolice\\\\b|\\\\bsue\\\\b\",\n      \"threat_words\": \"\\\\blawyer\\\\b|\\\\badvocate\\\\b|\\\\bnotice from (my|our) (lawyer|advocate|ca)\\\\b|\\\\blegal action\\\\b|\\\\bconsumer (court|forum)\\\\b|\\\\bpolice complaint\\\\b|\\\\bsue\\\\b|\\\\bcourt\\\\b\",\n      \"general_words\": \"^\\\\W*(hi|hello|hey)\\\\W*(is anyone there|anyone there)?\\\\W*$|^\\\\W*(ok |okay )?(thanks|thank you)\\\\b|\\\\b(thanks|thank you) (so much|a lot|for the)\\\\b|\\\\bdo you (have|offer|provide|sell|ship|deliver|do|accept|take|work)\\\\b|\\\\bare you (open|closed|hiring|available)\\\\b|\\\\bis (dr\\\\.?|doctor|the doctor|the clinic|the shop|the store|the office) ?\\\\w* (available|open|in)\\\\b|\\\\bwhat (are your|time do you)\\\\b|\\\\bcan you (also )?help (me |us )?with\\\\b\",\n      \"angry_words\": \"\\\\bworst\\\\b|\\\\bunacceptable\\\\b|\\\\bfurious\\\\b|\\\\bangry\\\\b|\\\\bfraud\\\\b|\\\\bcheat(ed|ing)?\\\\b|\\\\bdisgust|\\\\bpathetic\\\\b|\\\\bridiculous\\\\b|!!+\",\n      \"routing\": {\n        \"status\": [\n          \"Asha\",\n          \"Ravi\"\n        ],\n        \"complaint\": [\n          \"Meera\"\n        ],\n        \"refund_or_return\": [\n          \"Ravi\",\n          \"Asha\"\n        ],\n        \"booking_change\": [\n          \"Asha\"\n        ],\n        \"how_to\": [\n          \"Asha\",\n          \"Ravi\"\n        ],\n        \"billing\": [\n          \"Kiran\"\n        ],\n        \"other\": [\n          \"Asha\",\n          \"Ravi\"\n        ]\n      },\n      \"key_customer_owner\": \"Meera\",\n      \"key_customers\": [\n        \"@globex.example.com\"\n      ],\n      \"reply_by_hours\": {\n        \"high\": 2,\n        \"normal\": 24\n      },\n      \"warn_minutes_before\": 30,\n      \"join_days\": 7,\n      \"auto_send_ack\": false,\n      \"_doc\": \"topics and topic_words: the label set and the words that decide a topic by rule; anything else goes to the model. urgent_words and angry_words: they never lower a label. routing: topic -> people, least loaded first; a key customer goes to key_customer_owner. key_customers: emails or @domains (the example.com one is demo data: replace it). auto_send_ack: false = a person approves the acknowledgement; switch on once the template is approved so it goes within a minute.\"\n    }\n  }\n}",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "41cd7b45-bd74-12e4-7f4b-b4f8d7e42ef8",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1340,
+        208
+      ],
+      "notes": "All settings for this workflow. Change values here, nowhere else.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "16bcfdec-edb8-3c96-e4fa-03585050270f",
+              "leftValue": "={{ $json.settings.kill_switch }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "20bf85fd-5e99-3e8d-b8c4-02bb2044a787",
+      "name": "Kill switch on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "16303550-e536-1fbd-2a93-d7a0cc9ae5aa",
+      "name": "Stopped by kill switch",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Owner form: replied\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+      },
+      "id": "bc29fd67-50dc-1baf-8807-039890486ba4",
+      "name": "Build context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SUP2_SUB_12@@",
+          "mode": "id",
+          "cachedResultName": "SUP2 SUB 12 Mark Replied"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "ea7cfba0-7ee6-81ea-78d7-7bfd9f4d1ca9",
+      "name": "Run SUP2 SUB 12 Mark Replied",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2340,
+        229
+      ],
+      "notes": "Calls SUP2 SUB 12 Mark Replied. The installer fills in its id.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Owner form: replied": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Kill switch on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kill switch on?": {
+      "main": [
+        [
+          {
+            "node": "Stopped by kill switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build context": {
+      "main": [
+        [
+          {
+            "node": "Run SUP2 SUB 12 Mark Replied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP2_MAIN_03",
+      "kind": "MAIN",
+      "system": "SUP-2",
+      "description": "The owner marks a ticket answered, so the reply clock stops.",
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "calls": [
+        "SUP2_SUB_12"
+      ]
+    }
+  }
+}

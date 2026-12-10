@@ -56,5 +56,65 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('SAL-2 close: nothing to close still gives one harmless item (no dead end)', cl.length === 1 && cl[0].store_request.action === 'find' && cl[0].store_request.where[0].value === '__none__', cl.map(x => x.store_request));
 }
 
+// ---------------- SAL-3
+{
+  const BZ = Object.assign({}, BIZ, { holidays: ['2027-08-15', '2027-10-02'] });
+  const F = { days: [2, 5, 10, 21], max_touches: 4, max_per_run: 40, open_statuses: ['new', 'following_up'], topic_fallback: 'your enquiry' };
+  const S = { business: BZ, followup: F, dry_run: true };
+  const DAY = code('SAL3_SUB_10', 'Check the day');
+  const day = (now) => run(DAY, [{ settings: S, now }])[0];
+  check('SAL-3 day: Monday 10:40 India time is working time', day('2027-09-27T05:10:00.000Z').not_now === '', day('2027-09-27T05:10:00.000Z'));
+  check('SAL-3 day: Sunday -> not now', day('2027-09-26T05:10:00.000Z').not_now === 'outside business hours', 0);
+  check('SAL-3 day: a holiday (2 Oct, a Saturday) -> not now, holiday', day('2027-10-02T05:10:00.000Z').not_now === 'holiday', day('2027-10-02T05:10:00.000Z').not_now);
+  check('SAL-3 day: 8 pm India time -> not now', day('2027-09-27T14:30:00.000Z').not_now === 'outside business hours', 0);
+
+  const PREP = code('SAL3_SUB_10', 'Prepare leads');
+  const leads = [
+    { record_key: 'P1', name: 'Asha', email: 'asha@example.com', status: 'new', service_interest: 'Teeth cleaning', first_contact_at: '2027-09-20T05:00:00.000Z', last_inbound_at: '2027-09-20T05:00:00.000Z' },
+    { record_key: 'P2', name: 'Ben', email: 'ben@example.com', status: 'new', service_interest: '', first_contact_at: '2027-09-20T05:00:00.000Z', last_inbound_at: '2027-09-21T06:00:00.000Z' },
+    { record_key: 'P3', name: 'Cy', email: 'cy@example.com', status: 'customer', first_contact_at: '2027-09-20T05:00:00.000Z' },
+    { record_key: 'P4', name: 'Dev', email: '', status: 'new', first_contact_at: '2027-09-20T05:00:00.000Z' },
+    { record_key: 'P5', name: 'Eva', email: 'Eva@Example.com', status: 'following_up', followup_step: '1', followup_started_at: '2027-09-10T05:00:00.000Z', last_outbound_at: '2027-09-13T05:10:00.000Z', opted_out: 'TRUE' },
+    { record_key: 'P6', name: 'Fay', email: 'fay@example.com', status: 'new', first_contact_at: '2027-09-20T05:00:00.000Z' },
+    { record_key: 'P10', name: 'Gus', email: 'gus@example.com', status: 'new', followup_step: '0', followup_started_at: '2027-06-01T05:00:00.000Z', first_contact_at: '2027-05-30T05:00:00.000Z', last_inbound_at: '2027-09-19T05:00:00.000Z' } ];
+  const prep = run(PREP, [{}], { 'Check the day': [{ settings: S, now: '2027-09-27T05:10:00.000Z' }], 'List leads': [{ store_result: { rows: leads } }],
+    'List bookings': [{ store_result: { rows: [{ person_key: 'X', email: 'eva@example.com', status: 'booked' }] } }],
+    'List enquiries': [{ store_result: { rows: [{ person_key: 'P2', service: 'Dental implant', received_at: '2027-09-21T06:00:00.000Z' }, { person_key: 'P2', service: 'Teeth whitening', received_at: '2027-09-20T05:00:00.000Z' }] } }] })[0];
+  const it = Object.fromEntries(prep.due_request.items.map(x => [x.record_key, x]));
+  check('SAL-3 prepare: customers and leads without email are left out', !it.P3 && !it.P4 && prep.skipped.not_open === 1 && prep.skipped.no_email === 1, prep.skipped);
+  check('SAL-3 prepare: the topic comes from the lead, else its latest enquiry', it.P1._topic === 'Teeth cleaning' && it.P2._topic === 'Dental implant' && it.P2._named === true, [it.P1._topic, it.P2._topic]);
+  check('SAL-3 prepare: no service anywhere -> the fallback words, marked not named', it.P6._topic === 'your enquiry' && it.P6._named === false, it.P6);
+  check('SAL-3 prepare: step 0 anchor = their latest message', it.P2._anchor === '2027-09-21T06:00:00.000Z', it.P2._anchor);
+  check('SAL-3 prepare: a restarted lead (step 0) ignores an old start date', it.P10._anchor === '2027-09-19T05:00:00.000Z', it.P10._anchor);
+  check('SAL-3 prepare: after the first touch the anchor stays fixed', it.P5._anchor === '2027-09-10T05:00:00.000Z' && it.P5.followup_step === 1, it.P5);
+  check('SAL-3 prepare: opted out (any case) and booked by email are flagged', it.P5._opted === 'yes' && it.P5._booked === 'yes' && it.P1._booked === 'no', it.P5);
+  check('SAL-3 prepare: CORE 57 runs in calendar days with the stop rules', prep.due_request.mode === 'calendar_days' && prep.due_request.stop_if.length === 2 && prep.due_request.max_per_run === 40, prep.due_request);
+
+  const PLAN = code('SAL3_SUB_10', 'Plan the run');
+  const plan = run(PLAN, [{ skipped: {}, due: { today: '2027-09-27', due: [Object.assign({}, it.P1, { _attempt: 1, _final: false, _due_day: '2027-09-22' })],
+    stopped: [{ record_key: 'P5', _why: 'opted out' }, { record_key: 'P7', _why: 'they replied' }, { record_key: 'P8', _why: 'no start date' }], escalate: [{ record_key: 'P9', _why: 'all attempts used' }], waiting: [], held: [] } }])[0];
+  check('SAL-3 plan: each stop is saved with its status and reason', JSON.stringify(plan.stop_updates.map(u => [u.data.record_key, u.data.status, u.data.stop_reason])) === JSON.stringify([['P5', 'opted_out', 'opted out'], ['P7', 'replied', 'they replied'], ['P9', 'closed_no_reply', 'no reply']]), plan.stop_updates);
+  check('SAL-3 plan: due leads carry only what SUB 11 needs', plan.due_leads.length === 1 && plan.due_leads[0]._topic === 'Teeth cleaning' && plan.due_leads[0].service_interest === undefined, plan.due_leads);
+
+  const SAVE = code('SAL3_SUB_11', 'Save the step');
+  const lead = { record_key: 'P1', name: 'Asha', email: 'asha@example.com', _topic: 'Teeth cleaning', _named: true, _anchor: '2027-09-20T05:00:00.000Z', _attempt: 1, _final: false, _due_day: '2027-09-22' };
+  const save = (sent, decision, extra) => run(SAVE, [Object.assign({ settings: S, now: '2027-09-22T05:10:00.000Z', test_mode: true, lead, sent: { status: sent }, approval: { decision }, draft: { template_key: 'sal3_step1', text: 'x' } }, extra || {})])[0];
+  let sv = save('dry_run', 'approved');
+  check('SAL-3 save: a test-mode dry run moves the step and fixes the anchor', sv.store_request.action === 'update' && sv.store_request.data.followup_step === '1' && sv.store_request.data.followup_started_at === lead._anchor && sv.store_request.data.status === 'following_up' && sv.store_request.data.next_followup_at === '2027-09-25', sv.store_request);
+  sv = save('dry_run', 'approved', { test_mode: false });
+  check('SAL-3 save: a dry run outside test mode writes nothing', sv.store_request.action === 'find' && sv.result.outcome === 'waiting', sv.store_request);
+  sv = save('cancelled', 'rejected');
+  check('SAL-3 save: a person said no -> paused', sv.store_request.data.status === 'paused' && sv.result.outcome === 'paused', sv.store_request);
+  sv = save('cancelled', 'no_answer');
+  check('SAL-3 save: no answer -> nothing changes, due again next run', sv.store_request.action === 'find', sv.store_request);
+  sv = save('sent', 'approved', { lead: Object.assign({}, lead, { _attempt: 4, _final: true }) });
+  check('SAL-3 save: the closing note closes the lead', sv.store_request.data.status === 'closed_no_reply' && sv.store_request.data.stop_reason === 'no reply' && sv.result.outcome === 'closed', sv.store_request);
+  const WRITE = code('SAL3_SUB_11', 'Write follow-up');
+  let wr = run(WRITE, [{ _each: Object.assign({}, lead, { _attempt: 3 }) }])[0];
+  check('SAL-3 write: step 3 uses its own template with the topic', wr.draft_request.template_key === 'sal3_step3' && wr.draft_request.fields.topic === 'Teeth cleaning', wr.draft_request);
+  wr = run(WRITE, [{ _each: Object.assign({}, lead, { _attempt: 4, _final: true }) }])[0];
+  check('SAL-3 write: the final step uses the closing note', wr.draft_request.template_key === 'sal3_close', wr.draft_request);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

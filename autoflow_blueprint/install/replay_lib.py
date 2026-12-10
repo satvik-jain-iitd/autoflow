@@ -78,6 +78,14 @@ def insert(name, data_rows):
         I.api("POST", f"/data-tables/{t[name]}/rows", {"data": data_rows[i:i + 100], "returnType": "count"})
 
 
+def update(name, record_key, data):
+    """Changes one row (found by record_key), as another workflow would. Used by replays to play out events."""
+    t = tables([name])
+    I.api("PATCH", f"/data-tables/{t[name]}/rows/update",
+          {"filter": {"type": "and", "filters": [{"columnName": "record_key", "condition": "eq", "value": record_key}]},
+           "data": data, "returnData": False})
+
+
 def post(path, body, timeout=240):
     """POST to a test webhook; returns (http status, json answer)."""
     header, value = test_key()

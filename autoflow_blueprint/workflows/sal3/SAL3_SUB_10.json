@@ -1,0 +1,819 @@
+{
+  "name": "SAL3 SUB 10 Follow Up Leads",
+  "nodes": [
+    {
+      "id": "19cd6fd4-52e4-b642-a534-56337fff6830",
+      "name": "Note 1: CHECK THE DAY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK THE DAY\n**What:** Only on a working day, in business hours, not on a holiday. Otherwise nothing is read or sent: the bottom row ends the run.\n**Needs:** settings.business (hours, timezone, holidays)",
+        "width": 1360,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "b64c505e-be09-52ed-eda6-330c7e6733fe",
+      "name": "Note 2: READ RECORDS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        60
+      ],
+      "parameters": {
+        "content": "## READ RECORDS\n**What:** Leads, booked meetings and enquiries (for the lead's own service).\n**Needs:** Tables sal_leads, sal_bookings, sal1_enquiries (CORE SUB 63)",
+        "width": 980,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "5570fb95-d500-05a9-6ad0-a146a19c1599",
+      "name": "Note 3: WHO IS DUE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        60
+      ],
+      "parameters": {
+        "content": "## WHO IS DUE\n**What:** Open leads only. CORE SUB 57 in calendar-day mode: due today, stopped (replied, booked, opted out), closed, held by the daily cap, or waiting.\n**Needs:** settings.followup",
+        "width": 800,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "0c67b8be-291e-23dc-3449-ee9861c35378",
+      "name": "Note 4: FOLLOW UP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3800,
+        60
+      ],
+      "parameters": {
+        "content": "## FOLLOW UP\n**What:** SAL3 SUB 11 once per due lead, one after another.\n**Needs:** SAL3 SUB 11",
+        "width": 480,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "79abf614-a7a3-aacd-107e-48f4881db1b8",
+      "name": "Note 5: SAVE STOPS AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4480,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE STOPS AND FINISH\n**What:** Saves who stopped and why, then the result and a run-log row.\n**Needs:** Tables sal_leads, core_run_log",
+        "width": 980,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "b48569a8-453c-3708-eddb-7052e197f285",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Messages go out only on a working day, inside business hours, never on a holiday.\nreturn $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};\n  const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;\n  ctx.not_now = inBusinessHours(ms, biz) ? '' : ((biz.holidays || []).includes(ctx.today_local) ? 'holiday' : 'outside business hours');\n  ctx.store_request = { action: 'list', table: 'leads', limit: 100000 };\n  return { json: ctx }; });\n"
+      },
+      "id": "ecb95067-f692-fe24-4999-a6d5ff1d0081",
+      "name": "Check the day",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3feff42a-3a82-6ae7-9512-6896d579ff31",
+              "leftValue": "={{ !$json.not_now }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "529042f9-dd94-175c-a549-85be52cb4802",
+      "name": "Working time?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "609cc585-6392-4895-29ca-4bf5bdc7f85c",
+      "name": "List leads",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1700,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "eca0ff8b-5a20-cc7f-4c04-9bb295ea9e70",
+      "name": "Ask for bookings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4e807749-d59b-a390-9fd5-7df0c31f0c26",
+      "name": "List bookings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2060,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'enquiries', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "260e17f5-5b07-d113-c83d-e51ec4abd0e1",
+      "name": "Ask for enquiries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6136eb9e-5a60-db42-90a4-d075bf67e26c",
+      "name": "List enquiries",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2420,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Joins leads with bookings and enquiries, picks the open leads, and asks CORE SUB 57 (calendar days) who is due.\n// Anchor = when the quiet started: fixed once the first follow-up went out (followup_started_at), before that the\n// latest of first contact, their last message and our last reply.\nconst ctx = Object.assign({}, $('Check the day').first().json); const s = ctx.settings; const f = s.followup || {};\nconst leads = ($('List leads').first().json.store_result || {}).rows || [];\nconst bookings = ($('List bookings').first().json.store_result || {}).rows || [];\nconst enquiries = ($('List enquiries').first().json.store_result || {}).rows || [];\nconst open = new Set(f.open_statuses || ['new', 'following_up']);\nconst low = (x) => String(x || '').trim().toLowerCase();\nconst yes = (x) => ['true', 'yes', '1', 'y'].includes(low(x));\nconst booked = new Set(); for (const b of bookings) if (b.status === 'booked') { if (b.person_key) booked.add(b.person_key); if (b.email) booked.add(low(b.email)); }\nconst latestEnq = {}; for (const e of enquiries) { const k = e.person_key; if (!k) continue; if (!latestEnq[k] || String(e.received_at) > String(latestEnq[k].received_at)) latestEnq[k] = e; }\nconst items = [], skipped = { not_open: 0, no_email: 0 };\nfor (const L of leads) {\n  if (!open.has(L.status || 'new')) { skipped.not_open++; continue; }\n  if (!L.email) { skipped.no_email++; continue; }\n  const step = Number(L.followup_step || 0);\n  const times = [L.first_contact_at, L.last_inbound_at, L.last_outbound_at].filter(Boolean).map(t => Date.parse(t)).filter(t => !isNaN(t));\n  const anchor = step > 0 && L.followup_started_at ? L.followup_started_at : (times.length ? new Date(Math.max(...times)).toISOString() : '');\n  const enq = latestEnq[L.record_key] || {};\n  const topic = String(L.service_interest || enq.service || '').trim();\n  items.push(Object.assign({}, L, { followup_step: step, _anchor: anchor, _topic: topic || f.topic_fallback || 'your enquiry', _named: !!topic,\n    _booked: booked.has(L.record_key) || booked.has(low(L.email)) ? 'yes' : 'no', _opted: yes(L.opted_out) ? 'yes' : 'no' }));\n}\nctx.skipped = skipped;\nctx.due_request = { mode: 'calendar_days', items, days: f.days || [2, 5, 10, 21], max_attempts: f.max_touches || 0, max_per_run: f.max_per_run || 0,\n  anchor_field: '_anchor', attempts_field: 'followup_step', last_field: 'last_outbound_at', inbound_field: 'last_inbound_at',\n  stop_if: [{ field: '_opted', op: 'eq', value: 'yes', why: 'opted out' }, { field: '_booked', op: 'eq', value: 'yes', why: 'booked' }],\n  business: s.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "26ac514e-3368-49b8-676c-ee72d071bd17",
+      "name": "Prepare leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_57@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 57 Due Check"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0282ff77-155f-fa16-125a-df8b8c3b0717",
+      "name": "Who is due?",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3060,
+        229
+      ],
+      "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The stops are saved once (status leaves the open list, so the lead is not read again). Due leads go to SAL3 SUB 11.\nconst ctx = $input.first().json; const d = ctx.due || {};\nconst STATUS = { 'they replied': 'replied', 'booked': 'booked', 'opted out': 'opted_out', 'all attempts used': 'closed_no_reply' };\nctx.stop_updates = [].concat(d.stopped || [], d.escalate || []).filter(r => STATUS[r._why])\n  .map(r => ({ action: 'update', table: 'leads', data: { record_key: r.record_key, status: STATUS[r._why], stop_reason: r._why === 'all attempts used' ? 'no reply' : r._why } }));\nconst keep = ['record_key', 'name', 'email', '_topic', '_named', '_anchor', '_attempt', '_final', '_due_day'];\nctx.due_leads = (d.due || []).map(r => Object.fromEntries(keep.map(k => [k, r[k]])));\nctx.summary = { today: d.today, due: ctx.due_leads.length, held: (d.held || []).length, waiting: (d.waiting || []).length,\n  stopped: ctx.stop_updates.map(u => ({ lead_key: u.data.record_key, why: u.data.stop_reason })), skipped: ctx.skipped };\ndelete ctx.due; delete ctx.due_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "9f12532b-ec4a-68d4-ebbd-f8f4c366c96d",
+      "name": "Plan the run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3240,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5e4a1342-dc95-7c4d-fb83-efe439618d34",
+              "leftValue": "={{ ($json.due_leads || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "17455e63-fd80-6674-b809-65e623e5b206",
+      "name": "Anyone due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3420,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One item per due lead, without the big lists, so each SAL3 SUB 11 run carries only what it needs.\nconst ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.due_leads.map((L) => ({ json: Object.assign({}, slim, { _each: L }) }));\n"
+      },
+      "id": "341328e0-21f4-6945-49aa-c14afa7811aa",
+      "name": "One item per lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3880,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SAL3_SUB_11@@",
+          "mode": "id",
+          "cachedResultName": "SAL3 SUB 11 Send One Follow-up"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "45de43ff-1b31-923c-cf1d-1d2de1d687c7",
+      "name": "Follow up one lead",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4100,
+        208
+      ],
+      "notes": "Calls SAL3 SUB 11 Send One Follow-up. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "da7b7757-b060-a920-bb05-c34e5f6cf8d5",
+      "name": "Nobody due",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4100,
+        392
+      ],
+      "notes": "Lane node: a day with nobody due goes straight to saving the stops.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = Object.assign({}, item.json);\n  ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'followup:not now'; ctx.record_id = ctx.today_local;\n  delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "25f75160-b97c-3f16-a920-305f287f54ca",
+      "name": "Not now: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "396ecfd2-eb13-80f2-2236-9a9fd58977a3",
+      "name": "Not now: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1020,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "aeb1426e-a9f6-270b-d7bd-e0abd22428de",
+      "name": "Not now: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ],
+      "notes": "Ending outside working time: nothing was read or sent.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Plan the run').first().json);\nctx.sent_list = []; try { ctx.sent_list = $('Follow up one lead').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;  // a dry run outside test mode writes nothing\nconst list = writes && ctx.stop_updates.length ? ctx.stop_updates : [{ action: 'find', table: 'leads', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "17711e3e-312a-ad61-408b-ba5c2d85c90c",
+      "name": "Stop updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4560,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5a0d72bc-50ca-9d64-03da-3e57c495cff0",
+      "name": "Save stops",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4740,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Stop updates').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });\nctx.path = 'followup:' + ctx.result.status; ctx.record_id = ctx.result.today || '';\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_leads; delete ctx.stop_updates;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "213a304d-570f-11c1-a793-101b020a0693",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4920,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e9558b9d-63fa-35c9-5578-5481924b5406",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5100,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "7719e3bb-e4bb-a94c-99cd-625920702424",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5280,
+        208
+      ],
+      "notes": "Ending. ctx.result: today, due, sent, stopped, held, waiting.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Check the day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the day": {
+      "main": [
+        [
+          {
+            "node": "Working time?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Working time?": {
+      "main": [
+        [
+          {
+            "node": "List leads",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not now: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not now: Build result": {
+      "main": [
+        [
+          {
+            "node": "Not now: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not now: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Not now: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List leads": {
+      "main": [
+        [
+          {
+            "node": "Ask for bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for bookings": {
+      "main": [
+        [
+          {
+            "node": "List bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List bookings": {
+      "main": [
+        [
+          {
+            "node": "Ask for enquiries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for enquiries": {
+      "main": [
+        [
+          {
+            "node": "List enquiries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List enquiries": {
+      "main": [
+        [
+          {
+            "node": "Prepare leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare leads": {
+      "main": [
+        [
+          {
+            "node": "Who is due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who is due?": {
+      "main": [
+        [
+          {
+            "node": "Plan the run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the run": {
+      "main": [
+        [
+          {
+            "node": "Anyone due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone due?": {
+      "main": [
+        [
+          {
+            "node": "One item per lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nobody due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per lead": {
+      "main": [
+        [
+          {
+            "node": "Follow up one lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow up one lead": {
+      "main": [
+        [
+          {
+            "node": "Stop updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nobody due": {
+      "main": [
+        [
+          {
+            "node": "Stop updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop updates": {
+      "main": [
+        [
+          {
+            "node": "Save stops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save stops": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL3_SUB_10",
+      "kind": "SUB",
+      "system": "SAL-3",
+      "description": "The daily follow-up run: finds the quiet leads that are due today (CORE SUB 57, working days and holidays), saves who stopped (replied, booked, opted out), and runs SAL3 SUB 11 for each due lead.",
+      "credentials": [],
+      "tables": [
+        "sal_leads",
+        "sal_bookings",
+        "sal1_enquiries",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL3_SUB_11"
+      ]
+    }
+  }
+}

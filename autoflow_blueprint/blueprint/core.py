@@ -974,18 +974,56 @@ def due_check():
              "escalated. Used for follow-ups, reminders, document chasing and deadlines. No outside tools.")
     start(w)
     code(w, "Find due items", r"""
-// ctx.due_request = { items, schedule_hours: [24, 72, 168], last_field, attempts_field, stop_if: [{field, op, value}], now }
+// ctx.due_request = { items, now, stop_if: [{field, op: eq|ne, value, why}], attempts_field, inbound_field, ... }
+// Hour mode (default):  schedule_hours: [24, 72, 168], last_field  -> attempt N is due schedule_hours[N] hours after last_field.
+// Calendar-day mode:    mode: 'calendar_days', days: [2, 5, 10, 21], anchor_field, last_field, business {timezone, hours, holidays},
+//                       max_attempts, max_per_run -> step N is due on the anchor's local date + days[N]; a closed day or a
+//                       holiday moves it to the next working day; never two touches on one local day; a late run sends only
+//                       the next step; an inbound message after the anchor stops it.
+const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));
+  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };
+const ymdOf = (ms, tz) => new Date(ms + tzOffsetMin(ms, tz) * 60000).toISOString().slice(0, 10);
+const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const workday = (ymd, biz) => { const wd = (new Date(ymd + 'T00:00:00Z').getUTCDay() + 6) % 7; const h = (biz || {}).hours || {};
+  return (h.days || [0, 1, 2, 3, 4]).includes(wd) && !((biz || {}).holidays || []).includes(ymd); };
+const nextWorkday = (ymd, biz) => { let d = ymd; for (let i = 0; i < 30 && !workday(d, biz); i++) d = addDays(d, 1); return d; };
+const stopWhy = (row, rules) => { const c = (rules || []).find(c => (c.op === 'ne' ? String(row[c.field] ?? '') !== String(c.value) : String(row[c.field] ?? '') === String(c.value)));
+  return c ? (c.why || 'stop rule') : ''; };
 return $input.all().map((item) => {
-  const ctx = item.json; const r = Object.assign({ schedule_hours: [24, 72, 168], last_field: 'last_outbound_at', attempts_field: 'follow_up_attempts',
+  const ctx = item.json;
+  const r = Object.assign({ schedule_hours: [24, 72, 168], last_field: 'last_outbound_at', attempts_field: 'follow_up_attempts',
     inbound_field: 'last_inbound_at', items: [] }, ctx.due_request || {});
   const now = r.now ? new Date(r.now) : new Date();
-  const due = [], escalate = [], stopped = [], waiting = [];
+  const due = [], escalate = [], stopped = [], waiting = [], held = [];
+  if (r.mode === 'calendar_days') {
+    const biz = r.business || {}; const tz = biz.timezone || 'UTC'; const today = ymdOf(now.getTime(), tz);
+    const plan = (r.days || []).slice(0, r.max_attempts ? Number(r.max_attempts) : undefined);
+    const anchorField = r.anchor_field || 'anchor_at';
+    for (const row of r.items) {
+      const attempts = Number(row[r.attempts_field] || 0);
+      const anchor = row[anchorField] ? Date.parse(row[anchorField]) : NaN;
+      const inbound = row[r.inbound_field] ? Date.parse(row[r.inbound_field]) : NaN;
+      if (!isNaN(anchor) && !isNaN(inbound) && inbound > anchor) { stopped.push(Object.assign({}, row, { _why: 'they replied' })); continue; }
+      const why = stopWhy(row, r.stop_if); if (why) { stopped.push(Object.assign({}, row, { _why: why })); continue; }
+      if (attempts >= plan.length) { escalate.push(Object.assign({}, row, { _why: 'all attempts used' })); continue; }
+      if (isNaN(anchor)) { stopped.push(Object.assign({}, row, { _why: 'no start date' })); continue; }
+      const dueDay = nextWorkday(addDays(ymdOf(anchor, tz), plan[attempts]), biz);
+      const lastDay = row[r.last_field] ? ymdOf(Date.parse(row[r.last_field]), tz) : '';
+      if (dueDay <= today && workday(today, biz) && lastDay !== today)
+        due.push(Object.assign({}, row, { _attempt: attempts + 1, _final: attempts + 1 === plan.length, _due_day: dueDay }));
+      else waiting.push(Object.assign({}, row, { _due_day: dueDay <= today ? nextWorkday(addDays(today, 1), biz) : dueDay }));
+    }
+    due.sort((a, b) => (a._due_day + String(a[anchorField])).localeCompare(b._due_day + String(b[anchorField])));
+    if (Number(r.max_per_run) > 0 && due.length > Number(r.max_per_run)) held.push(...due.splice(Number(r.max_per_run)));
+    ctx.due = { due, escalate, stopped, waiting, held, today, checked_at: now.toISOString() };
+    return { json: ctx };
+  }
   for (const row of r.items) {
     const attempts = Number(row[r.attempts_field] || 0);
     const last = row[r.last_field] ? new Date(row[r.last_field]) : null;
     const inbound = row[r.inbound_field] ? new Date(row[r.inbound_field]) : null;
     if (last && inbound && inbound > last) { stopped.push(Object.assign({}, row, { _why: 'they replied' })); continue; }
-    if ((r.stop_if || []).some(c => (c.op === 'eq' ? String(row[c.field]) === String(c.value) : String(row[c.field]) !== String(c.value)))) { stopped.push(Object.assign({}, row, { _why: 'stop rule' })); continue; }
+    const why = stopWhy(row, r.stop_if); if (why) { stopped.push(Object.assign({}, row, { _why: why })); continue; }
     if (attempts >= r.schedule_hours.length) { escalate.push(Object.assign({}, row, { _why: 'all attempts used' })); continue; }
     const wait = r.schedule_hours[attempts];
     const base = last || (row.created_at ? new Date(row.created_at) : now);
@@ -993,13 +1031,14 @@ return $input.all().map((item) => {
     if (dueAt <= now) due.push(Object.assign({}, row, { _attempt: attempts + 1, _final: attempts + 1 === r.schedule_hours.length }));
     else waiting.push(Object.assign({}, row, { _due_at: dueAt.toISOString() }));
   }
-  ctx.due = { due, escalate, stopped, waiting, checked_at: now.toISOString() };
+  ctx.due = { due, escalate, stopped, waiting, held, checked_at: now.toISOString() };
   return { json: ctx };
 });
 """)
     w.chain("Start", "Find due items")
-    w.step("FIND DUE ITEMS", "Due now, stop (they replied or a stop rule), escalate (all attempts used), or wait.",
-           "ctx.due_request", "logic", [["Start", "Find due items"]])
+    w.step("FIND DUE ITEMS", "Due now, stop (they replied or a stop rule), escalate (all attempts used), or wait. "
+           "Hour mode, or calendar days with working days and holidays.",
+           "ctx.due_request, settings.business (calendar mode)", "logic", [["Start", "Find due items"]])
     return w
 
 

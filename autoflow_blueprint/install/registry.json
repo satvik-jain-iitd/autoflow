@@ -398,6 +398,56 @@
       "install_order": 20
     },
     {
+      "key": "SAL3_SUB_11",
+      "name": "SAL3 SUB 11 Send One Follow-up",
+      "kind": "SUB",
+      "system": "SAL-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends one lead the follow-up step that is due: the owner's template with the lead's own service, approval by a person, then the send. Saves the step. After the closing note the lead is closed and the owner gets one line.",
+      "file": "workflows/sal3/SAL3_SUB_11.json",
+      "folder": "Blueprint / SAL-3 Follow-up of Quiet Leads",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_leads"
+      ],
+      "nodes": 14,
+      "layout_check": "PASS",
+      "install_order": 21
+    },
+    {
+      "key": "SAL3_SUB_10",
+      "name": "SAL3 SUB 10 Follow Up Leads",
+      "kind": "SUB",
+      "system": "SAL-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "The daily follow-up run: finds the quiet leads that are due today (CORE SUB 57, working days and holidays), saves who stopped (replied, booked, opted out), and runs SAL3 SUB 11 for each due lead.",
+      "file": "workflows/sal3/SAL3_SUB_10.json",
+      "folder": "Blueprint / SAL-3 Follow-up of Quiet Leads",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL3_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_leads",
+        "sal_bookings",
+        "sal1_enquiries",
+        "core_run_log"
+      ],
+      "nodes": 23,
+      "layout_check": "PASS",
+      "install_order": 22
+    },
+    {
       "key": "SAL1_MAIN_01",
       "name": "SAL1 MAIN 01 Form Enquiry",
       "kind": "MAIN",
@@ -415,7 +465,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 21
+      "install_order": 23
     },
     {
       "key": "SAL1_MAIN_02",
@@ -436,7 +486,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 22
+      "install_order": 24
     },
     {
       "key": "SAL1_MAIN_04",
@@ -456,7 +506,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 23
+      "install_order": 25
     },
     {
       "key": "SAL1_MAIN_05",
@@ -477,7 +527,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 24
+      "install_order": 26
     },
     {
       "key": "SAL2_MAIN_01",
@@ -497,7 +547,27 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 25
+      "install_order": 27
+    },
+    {
+      "key": "SAL3_MAIN_01",
+      "name": "SAL3 MAIN 01 Follow-up Run",
+      "kind": "MAIN",
+      "system": "SAL-3",
+      "demo_role": "main",
+      "description": "Each working morning sends the quiet leads the follow-up step that is due (day 2, 5, 10, closing note on day 21), after a person approves each one. Stops at once when a lead replies, books or opts out.",
+      "file": "workflows/sal3/main/SAL3_MAIN_01.json",
+      "folder": "Blueprint / SAL-3 Follow-up of Quiet Leads",
+      "calls": [
+        "SAL3_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 28
     },
     {
       "key": "SAL2_SUB_11",
@@ -525,7 +595,7 @@
       ],
       "nodes": 37,
       "layout_check": "PASS",
-      "install_order": 26
+      "install_order": 29
     },
     {
       "key": "SAL2_MAIN_02",
@@ -545,7 +615,7 @@
       "tables": [],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 27
+      "install_order": 30
     }
   ]
 }

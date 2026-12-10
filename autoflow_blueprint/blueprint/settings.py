@@ -66,7 +66,9 @@ DATATABLES = {
                           "reason", "corrected_intent", "at"],
     "sal_leads": ["record_key", "name", "email", "phone", "phone_digits", "handle", "status", "owner", "service_interest",
                   "first_contact_at", "last_contact_at", "last_inbound_at", "last_outbound_at", "message_count",
-                  "follow_up_attempts", "source_channel"],
+                  "follow_up_attempts", "source_channel",
+                  # SAL-3 (11 Dec 2026)
+                  "followup_step", "followup_started_at", "next_followup_at", "stop_reason", "opted_out"],
     "sal1_enquiries": ["record_key", "person_key", "external_id", "channel", "received_at", "sender_email", "subject",
                        "message", "status", "intent", "urgency", "service", "missing_fields", "reply_text",
                        "reply_status", "approved_by", "replied_at", "seconds_to_first_reply"],

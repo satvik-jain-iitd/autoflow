@@ -346,6 +346,44 @@ check('58: a day with max_per_day bookings is full -> next working day', s58.slo
 s58 = slots58({ action: 'check', now: MON, max_per_day: 2, slot: { start: '2027-03-01T06:00:00.000Z', end: '2027-03-01T06:30:00.000Z' } }, [{ start: '2027-03-01T08:00:00.000Z', end: '2027-03-01T08:30:00.000Z' }, { start: '2027-03-01T09:00:00.000Z', end: '2027-03-01T09:30:00.000Z' }]);
 check('58: check refuses a slot on a full day', s58.slot_check.free === false && s58.slot_check.reason === 'day is full', s58.slot_check);
 
+// ---- CORE SUB 57 Due Check, calendar-day mode (11 Dec 2026, for SAL-3, SUP-3, FIN-1, FIN-3)
+// Step k is due on (anchor's local date + days[k]); a closed day or a holiday moves it to the next working day.
+const DUE57 = code('CORE_SUB_57.json', 'Find due items');
+const BIZ57 = { timezone: 'Asia/Kolkata', hours: { open: 9, close: 19, days: [0, 1, 2, 3, 4, 5] }, holidays: ['2027-03-10'] };
+const due57 = (items, now, extra) => run(DUE57, { due_request: Object.assign({ mode: 'calendar_days', days: [2, 5, 10, 21], anchor_field: 'anchor',
+  attempts_field: 'step', last_field: 'last_out', inbound_field: 'last_in', business: BIZ57, items, now }, extra || {}) }).due;
+const L = (o) => Object.assign({ record_key: 'L1', anchor: '2027-03-01T05:00:00.000Z', step: 0 }, o);  // anchor: Mon 1 Mar, 10:30 India
+let d57 = due57([L()], '2027-03-02T05:10:00.000Z');
+check('57 days: day 1 after the anchor -> waiting, due day is 3 Mar', d57.due.length === 0 && d57.waiting[0]._due_day === '2027-03-03', d57);
+d57 = due57([L()], '2027-03-03T05:10:00.000Z');
+check('57 days: day 2 -> step 1 due', d57.due.length === 1 && d57.due[0]._attempt === 1 && d57.due[0]._final === false && d57.due[0]._due_day === '2027-03-03', d57);
+d57 = due57([L({ step: 1, last_out: '2027-03-03T05:10:00.000Z' })], '2027-03-06T05:10:00.000Z');
+check('57 days: step 2 is due on day 5 (Sat 6 Mar)', d57.due.length === 1 && d57.due[0]._attempt === 2, d57);
+d57 = due57([L({ anchor: '2027-03-02T05:00:00.000Z', step: 1, last_out: '2027-03-04T05:10:00.000Z' })], '2027-03-07T05:10:00.000Z');
+check('57 days: due on a Sunday -> waits for Monday', d57.due.length === 0 && d57.waiting[0]._due_day === '2027-03-08', d57);
+d57 = due57([L({ anchor: '2027-03-08T05:00:00.000Z' })], '2027-03-10T05:10:00.000Z');
+check('57 days: due on a holiday -> moves to the next working day', d57.due.length === 0 && d57.waiting[0]._due_day === '2027-03-11', d57);
+d57 = due57([L({ step: 1, last_out: '2027-03-11T04:00:00.000Z' })], '2027-03-11T05:10:00.000Z');
+check('57 days: never two touches on the same local day', d57.due.length === 0 && d57.waiting.length === 1, d57);
+d57 = due57([L({ step: 1, last_out: '2027-03-03T05:10:00.000Z' })], '2027-03-20T05:10:00.000Z');
+check('57 days: a late run sends only the next step, not a backlog', d57.due.length === 1 && d57.due[0]._attempt === 2, d57);
+d57 = due57([L({ step: 3, last_out: '2027-03-11T05:10:00.000Z' })], '2027-03-22T05:10:00.000Z');
+check('57 days: the last step is marked final', d57.due.length === 1 && d57.due[0]._attempt === 4 && d57.due[0]._final === true, d57);
+d57 = due57([L({ step: 4 })], '2027-04-30T05:10:00.000Z');
+check('57 days: all steps used -> escalate, never a 5th touch', d57.due.length === 0 && d57.escalate.length === 1, d57);
+d57 = due57([L({ step: 2 })], '2027-04-30T05:10:00.000Z', { max_attempts: 2 });
+check('57 days: max_attempts caps the steps', d57.due.length === 0 && d57.escalate.length === 1, d57);
+d57 = due57([L({ step: 1, last_out: '2027-03-03T05:10:00.000Z', last_in: '2027-03-04T10:00:00.000Z' })], '2027-03-06T05:10:00.000Z');
+check('57 days: a message after the anchor stops it (they replied)', d57.due.length === 0 && d57.stopped[0]._why === 'they replied', d57);
+d57 = due57([L({ step: 1, opted_out: 'true' })], '2027-03-06T05:10:00.000Z', { stop_if: [{ field: 'opted_out', op: 'eq', value: 'true', why: 'opted out' }] });
+check('57 days: a stop rule carries its own reason', d57.stopped.length === 1 && d57.stopped[0]._why === 'opted out', d57);
+d57 = due57([L()], '2027-03-03T05:10:00.000Z', { max_per_run: 0 });
+check('57 days: max_per_run 0 means no cap', d57.due.length === 1, d57);
+d57 = due57([L({ record_key: 'A', anchor: '2027-02-25T05:00:00.000Z' }), L({ record_key: 'B' }), L({ record_key: 'C', anchor: '2027-02-20T05:00:00.000Z' })], '2027-03-03T05:10:00.000Z', { max_per_run: 2 });
+check('57 days: max_per_run keeps the oldest due and holds the rest', d57.due.map(x => x.record_key).join(',') === 'C,A' && d57.held.length === 1, d57);
+d57 = run(DUE57, { due_request: { items: [{ record_key: 'H', last_outbound_at: '2027-03-01T00:00:00Z', follow_up_attempts: 0 }], schedule_hours: [24], now: '2027-03-02T01:00:00Z' } }).due;
+check('57: hour mode still works as before', d57.due.length === 1 && d57.due[0]._attempt === 1, d57);
+
 // ---- CORE SUB 65 Payment Link and CORE SUB 66 File Intake (11 Dec 2026)
 const PAY = code('CORE_SUB_65.json', 'Make link');
 const pay = (req, payments) => run(PAY, { settings: { business: { name: 'Acme Traders' }, payments: payments || {} }, payment_request: req }).payment;

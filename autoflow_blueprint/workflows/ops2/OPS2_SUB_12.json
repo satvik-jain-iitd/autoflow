@@ -1,0 +1,661 @@
+{
+  "name": "OPS2 SUB 12 Owner Check",
+  "nodes": [
+    {
+      "id": "c9d13f3b-8bab-fa05-dd3f-137d366b7a2a",
+      "name": "Note 1: READ THE TICK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ THE TICK\n**What:** Contract signed or advance paid, for one onboarding. A bad one ends in the bottom row.\n**Needs:** settings.onboarding.owner_checks, Table ops_onboarding",
+        "width": 1800,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "183b2aa2-d9a2-57ec-4102-b09431c4e798",
+      "name": "Note 2: STATUS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2060,
+        60
+      ],
+      "parameters": {
+        "content": "## STATUS\n**What:** What is still missing (customer and owner parts). The first time the customer's part is complete the project opens (OPS2 SUB 15).\n**Needs:** Table ops_onboarding, OPS2 SUB 15",
+        "width": 920,
+        "height": 540,
+        "color": 3
+      }
+    },
+    {
+      "id": "d3e2876e-1e70-5772-9b06-0348970883c5",
+      "name": "Note 3: READY AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3180,
+        60
+      ],
+      "parameters": {
+        "content": "## READY AND FINISH\n**What:** When every input and every owner check is in: ready, and the owner is told. Result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
+        "width": 980,
+        "height": 540,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "0343d20b-3847-8c65-dc3d-5eab5eb21f56",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const O = ctx.settings.onboarding || {};\n  const key = String(r.customer_key || r.Customer || '').trim(); const label = String(r.check || r.Check || '').trim().toLowerCase();\n  const c = (O.owner_checks || []).find(x => x.key === label || x.label.toLowerCase() === label);\n  ctx.tick = c ? c.key : ''; ctx.record_id = key.startsWith('OB-') ? key : 'OB-' + key;\n  ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: ctx.record_id }] };\n  return { json: ctx }; });\n"
+      },
+      "id": "a11c32e9-b371-dddc-71a0-766499e97282",
+      "name": "Read the tick",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "887e4073-484c-a72c-cb6d-a9dae1ad150b",
+      "name": "Find the onboarding",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        580,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const B = ((ctx.store_result || {}).rows || [])[0] || null;\n  ctx.onboarding = B; ctx.stop = !B ? 'no onboarding for ' + ctx.record_id : !ctx.tick ? 'unknown check' : '';\n  if (B && ctx.tick) { const t = new Set(String(B.owner_checks || '').split(',').map(x => x.trim()).filter(Boolean)); t.add(ctx.tick); B.owner_checks = Array.from(t).join(','); }\n  delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "d3b1bbd6-6dbe-733a-80ac-cbcb2ac7b252",
+      "name": "Add the tick",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b5444839-7b7c-195f-62b2-431648a54faa",
+              "leftValue": "={{ !$json.stop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8b75fd39-47f8-6490-496f-2050dbdc4590",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "3339e93e-fe46-8c97-0ef6-e0f7ffaf594b",
+      "name": "Tick added",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        208
+      ],
+      "notes": "Lane node: on to the shared status step.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: ctx.stop }; ctx.path = 'check:' + ctx.stop; return { json: ctx }; });\n"
+      },
+      "id": "5dae0bf3-9237-c429-b5da-b7670f677ea3",
+      "name": "Stop: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bf0d2378-8b77-cdc8-87b0-c697f318075c",
+      "name": "Stop: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1460,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "f8d5c920-0f4a-bb32-6565-b3c1a321ebf7",
+      "name": "Stop: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        392
+      ],
+      "notes": "Ending for a bad tick.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Works out what is still missing and the status. Customer part: every required intake item. Owner part: every owner check.\n// ready = both parts complete. project_open = customer part complete, owner part not yet.\nconst statusOf = (row, cfg) => {\n  const svc = ((cfg || {}).services || {})[row.service] || { intake: [] };\n  let got = {}; try { got = JSON.parse(row.received || '{}') || {}; } catch (e) { got = {}; }\n  const ticks = String(row.owner_checks || '').split(',').map(x => x.trim()).filter(Boolean);\n  const missing = svc.intake.filter(x => x.required && !(got[x.key] && String(got[x.key]).trim())).map(x => ({ key: x.key, label: x.label }));\n  const owner_missing = ((cfg || {}).owner_checks || []).filter(c => !ticks.includes(c.key)).map(c => ({ key: c.key, label: c.label }));\n  const customer_done = missing.length === 0;\n  return { missing, owner_missing, customer_done, ready: customer_done && owner_missing.length === 0 };\n};\n\n// After a change: what is missing now, the new status, and whether the project must open now (the first time the\n// customer's part is complete).\nreturn $input.all().map((item) => { const ctx = item.json; const O = ctx.settings.onboarding || {}; const B = ctx.onboarding;\n  const st = statusOf(B, O);\n  const status = st.ready ? 'ready' : st.customer_done ? 'project_open' : 'waiting_intake';\n  ctx.open_project = st.customer_done && !B.project_key;\n  ctx.became_ready = st.ready && B.status !== 'ready';\n  ctx.state = Object.assign({ status }, st);\n  ctx.store_request = { action: 'update', table: 'onboarding', data: { record_key: B.record_key, received: B.received, owner_checks: B.owner_checks,\n    missing: st.missing.map(x => x.key).concat(st.owner_missing.map(x => x.key)).join(','), status, ready_at: st.ready ? (B.ready_at || ctx.now) : '',\n    project_key: B.project_key || (st.customer_done ? 'PR-' + B.customer_key : ''), updated_at: ctx.now } };\n  return { json: ctx }; });\n"
+      },
+      "id": "99d4c79f-26f2-9f12-2aaf-558811138fe4",
+      "name": "Work out the status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2140,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8d1aa93c-a327-d215-2893-1d1084fb35da",
+      "name": "Save the status",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2360,
+        229
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7436587f-8f0c-ea41-3b54-1c8ec03d8625",
+              "leftValue": "={{ $json.open_project === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "69c3508a-90fb-a896-42c5-ccb914f0fe0b",
+      "name": "Open the project now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2580,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:OPS2_SUB_15@@",
+          "mode": "id",
+          "cachedResultName": "OPS2 SUB 15 Open Project"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9e4350e8-db0b-3251-a8f7-d12f7f5030c0",
+      "name": "Open the project",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2800,
+        229
+      ],
+      "notes": "Calls OPS2 SUB 15 Open Project. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "d2870175-f4dc-dbb9-a86f-b44f6d38a6eb",
+      "name": "No project yet",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        413
+      ],
+      "notes": "Lane node: the customer's part is not complete, or the project is already open.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Save the status').first().json); let p = null; try { p = $('Open the project').first().json; } catch (e) { p = null; }\nctx.project_opened = p ? { project: p.project.record_key, tasks: p.tasks.length, kickoff: p.kickoff.status } : null;\nctx.alert = ctx.became_ready ? { kind: 'info', title: 'Ready to start', text: `${ctx.onboarding.name} (${ctx.onboarding.service}): every input and every owner check is in. Work can start.` } : { skip: true };\nreturn [{ json: ctx }];\n"
+      },
+      "id": "6f500c87-5457-6df1-16fc-bffeba003c30",
+      "name": "Ready note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "dd49a7f7-b5dc-32cb-5b10-b7fbc1219e49",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3440,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $input.first().json);\nctx.result = { status: ctx.state.status, onboarding_key: ctx.onboarding.record_key, missing: ctx.state.missing.map(x => x.key), owner_missing: ctx.state.owner_missing.map(x => x.key),\n  project: ctx.project_opened, saved: ctx.saved_items || [] };\nctx.path = 'onboarding:' + ctx.state.status; ctx.record_id = ctx.onboarding.record_key; delete ctx.store_request; delete ctx.store_result; delete ctx.intake;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "adfd758d-d48d-fb20-eb12-0203a8ee1f9e",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3620,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "174946f1-ab60-5eaf-bd5f-8ce9dafe214a",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3800,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "6f347046-0299-76be-33db-c330054ab990",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3980,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the tick",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the tick": {
+      "main": [
+        [
+          {
+            "node": "Find the onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the onboarding": {
+      "main": [
+        [
+          {
+            "node": "Add the tick",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add the tick": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Tick added",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Build result": {
+      "main": [
+        [
+          {
+            "node": "Stop: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Stop: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tick added": {
+      "main": [
+        [
+          {
+            "node": "Work out the status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Work out the status": {
+      "main": [
+        [
+          {
+            "node": "Save the status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the status": {
+      "main": [
+        [
+          {
+            "node": "Open the project now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open the project now?": {
+      "main": [
+        [
+          {
+            "node": "Open the project",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No project yet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open the project": {
+      "main": [
+        [
+          {
+            "node": "Ready note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No project yet": {
+      "main": [
+        [
+          {
+            "node": "Ready note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready note": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS2_SUB_12",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "description": "Saves an owner's tick on the ready-to-start list (contract signed, advance paid) and works out whether work can start.",
+      "credentials": [],
+      "tables": [
+        "ops_onboarding",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "OPS2_SUB_15"
+      ]
+    }
+  }
+}

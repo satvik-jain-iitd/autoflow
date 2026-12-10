@@ -87,6 +87,12 @@ DATATABLES = {
                          "due_date", "token", "upload_link", "sent_at", "reminder_count", "last_reminder_at", "escalated_at",
                          "completed_at", "updated_at"],
     "fin_doc_items": ["record_key", "request_key", "item", "label", "status", "file_ref", "received_at", "check_result"],
+    # OPS-2 (11 Dec 2026). received = the customer's answers as JSON {item: value or 'file: names'}.
+    "ops_onboarding": ["record_key", "customer_key", "name", "email", "service", "owner", "status", "missing", "received",
+                       "owner_checks", "token", "intake_link", "welcome_sent_at", "reminder_count", "last_reminder_at",
+                       "project_key", "started_at", "ready_at", "source", "updated_at"],
+    "ops_projects": ["record_key", "onboarding_key", "customer_key", "name", "service", "owner", "status", "created_at"],
+    "ops_tasks": ["record_key", "project_key", "title", "role", "owner", "due_date", "status", "order"],
     "fin_reminder_log": ["record_key", "invoice_key", "invoice_no", "stage", "stage_label", "amount_due", "sent_at",
                          "send_status", "channel", "approval"],
 }

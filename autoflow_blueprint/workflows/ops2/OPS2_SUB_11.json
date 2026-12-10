@@ -1,0 +1,673 @@
+{
+  "name": "OPS2 SUB 11 Receive Intake",
+  "nodes": [
+    {
+      "id": "a277fe6a-cdf4-9134-b6e4-96a7be904ad5",
+      "name": "Note 1: READ THE INTAKE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ THE INTAKE\n**What:** The token finds the onboarding; answers and files are matched to the service's intake items and the files saved (CORE SUB 66). An unknown link ends in the bottom row.\n**Needs:** Table ops_onboarding, settings.onboarding",
+        "width": 1800,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "53ece38e-554b-e209-9956-729ac4078b5c",
+      "name": "Note 2: STATUS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2060,
+        60
+      ],
+      "parameters": {
+        "content": "## STATUS\n**What:** What is still missing (customer and owner parts). The first time the customer's part is complete the project opens (OPS2 SUB 15).\n**Needs:** Table ops_onboarding, OPS2 SUB 15",
+        "width": 920,
+        "height": 540,
+        "color": 3
+      }
+    },
+    {
+      "id": "bd5f7626-8784-4ead-5f9c-62c893a0701d",
+      "name": "Note 3: READY AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3180,
+        60
+      ],
+      "parameters": {
+        "content": "## READY AND FINISH\n**What:** When every input and every owner check is in: ready, and the owner is told. Result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
+        "width": 980,
+        "height": 540,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "501edb76-9e96-ae67-c3a1-e43cab13e902",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.intake_token = String(r.token || r.t || '').trim();\n  ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'token', value: ctx.intake_token || '__none__' }] };\n  return { json: ctx, binary: item.binary }; });\n"
+      },
+      "id": "e7963b27-0ee4-e770-dbc5-87e5fef0bfeb",
+      "name": "Read intake",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "ae19df64-d59a-2ac3-f9e0-f07cb7c8023d",
+      "name": "Find the onboarding",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        580,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Form answers come under each field's label; files come as binary keys named after the field. Test mode: raw.fields and raw.files.\nconst up = $('Read intake').first(); const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');\nreturn $input.all().map((item) => { const ctx = item.json; const B = ((ctx.store_result || {}).rows || [])[0] || null; const r = ctx.raw || {};\n  ctx.onboarding = B; ctx.stop = !B ? 'invalid link' : '';\n  if (B) {\n    const svc = ((ctx.settings.onboarding || {}).services || {})[B.service] || { intake: [] };\n    let got = {}; try { got = JSON.parse(B.received || '{}') || {}; } catch (e) { got = {}; }\n    const fields = Object.assign({}, r.fields || {}); const saved = [];\n    for (const f of svc.intake.filter(x => x.kind === 'text')) { const v = fields[f.key] ?? r[f.label]; if (v != null && String(v).trim()) { got[f.key] = String(v).trim().slice(0, 2000); saved.push(f.key); } }\n    const keys = Object.keys(up.binary || {});\n    for (const f of svc.intake.filter(x => x.kind === 'file')) {\n      const fromTest = (r.files || []).filter(x => x.item === f.key).map(x => x.name);\n      const fromForm = keys.filter(k => norm(k).startsWith(norm(f.label))).map(k => (up.binary[k] || {}).fileName || k);\n      const names = fromTest.concat(fromForm); if (names.length) { got[f.key] = 'file: ' + names.join(', '); saved.push(f.key); } }\n    B.received = JSON.stringify(got); ctx.saved_items = saved;\n    ctx.intake_request = { action: 'save', folder: `OPS-2/${B.customer_key}`, files: (r.files || []).map(x => ({ name: x.name, size: x.size || 0, mime: x.mime || '' })) };\n  }\n  delete ctx.store_result;\n  return { json: ctx, binary: up.binary }; });\n"
+      },
+      "id": "a8c82da3-59db-5e28-35f4-936f372ac1bf",
+      "name": "Match the answers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ea355810-3466-5778-e55f-8badbe3a2607",
+              "leftValue": "={{ !$json.stop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "988febe4-f49d-e952-2e4c-51f3eff65cfa",
+      "name": "Link valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_66@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 66 File Intake"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1b81a848-b7a3-a564-e744-83ca550a27cb",
+      "name": "Save the files",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1240,
+        208
+      ],
+      "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: ctx.stop }; ctx.path = 'intake:' + ctx.stop; return { json: ctx }; });\n"
+      },
+      "id": "cd9dde83-90c1-1f2c-7697-a787fdb82e48",
+      "name": "Stop: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a2999c80-fc3c-e25e-fc69-4b1157087c4a",
+      "name": "Stop: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1460,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "c48a673c-d10c-2dee-a63b-6a8ebd4a1476",
+      "name": "Stop: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        392
+      ],
+      "notes": "Ending for an unknown link.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Works out what is still missing and the status. Customer part: every required intake item. Owner part: every owner check.\n// ready = both parts complete. project_open = customer part complete, owner part not yet.\nconst statusOf = (row, cfg) => {\n  const svc = ((cfg || {}).services || {})[row.service] || { intake: [] };\n  let got = {}; try { got = JSON.parse(row.received || '{}') || {}; } catch (e) { got = {}; }\n  const ticks = String(row.owner_checks || '').split(',').map(x => x.trim()).filter(Boolean);\n  const missing = svc.intake.filter(x => x.required && !(got[x.key] && String(got[x.key]).trim())).map(x => ({ key: x.key, label: x.label }));\n  const owner_missing = ((cfg || {}).owner_checks || []).filter(c => !ticks.includes(c.key)).map(c => ({ key: c.key, label: c.label }));\n  const customer_done = missing.length === 0;\n  return { missing, owner_missing, customer_done, ready: customer_done && owner_missing.length === 0 };\n};\n\n// After a change: what is missing now, the new status, and whether the project must open now (the first time the\n// customer's part is complete).\nreturn $input.all().map((item) => { const ctx = item.json; const O = ctx.settings.onboarding || {}; const B = ctx.onboarding;\n  const st = statusOf(B, O);\n  const status = st.ready ? 'ready' : st.customer_done ? 'project_open' : 'waiting_intake';\n  ctx.open_project = st.customer_done && !B.project_key;\n  ctx.became_ready = st.ready && B.status !== 'ready';\n  ctx.state = Object.assign({ status }, st);\n  ctx.store_request = { action: 'update', table: 'onboarding', data: { record_key: B.record_key, received: B.received, owner_checks: B.owner_checks,\n    missing: st.missing.map(x => x.key).concat(st.owner_missing.map(x => x.key)).join(','), status, ready_at: st.ready ? (B.ready_at || ctx.now) : '',\n    project_key: B.project_key || (st.customer_done ? 'PR-' + B.customer_key : ''), updated_at: ctx.now } };\n  return { json: ctx }; });\n"
+      },
+      "id": "c398be7d-abce-006f-a76b-5b655b2b222a",
+      "name": "Work out the status",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2140,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6f36f62f-2622-e193-dc8f-b94fda7dea9a",
+      "name": "Save the status",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2360,
+        229
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7116d1c-f4da-5869-5a0a-d6b981606908",
+              "leftValue": "={{ $json.open_project === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "881c19cd-e85b-d271-e48f-94647a932587",
+      "name": "Open the project now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2580,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:OPS2_SUB_15@@",
+          "mode": "id",
+          "cachedResultName": "OPS2 SUB 15 Open Project"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "62bd3e27-3857-794d-6aad-8921c1e8acfc",
+      "name": "Open the project",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2800,
+        229
+      ],
+      "notes": "Calls OPS2 SUB 15 Open Project. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "72b4f7d5-a6a1-991e-0ab1-4fbbabe544ad",
+      "name": "No project yet",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        413
+      ],
+      "notes": "Lane node: the customer's part is not complete, or the project is already open.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Save the status').first().json); let p = null; try { p = $('Open the project').first().json; } catch (e) { p = null; }\nctx.project_opened = p ? { project: p.project.record_key, tasks: p.tasks.length, kickoff: p.kickoff.status } : null;\nctx.alert = ctx.became_ready ? { kind: 'info', title: 'Ready to start', text: `${ctx.onboarding.name} (${ctx.onboarding.service}): every input and every owner check is in. Work can start.` } : { skip: true };\nreturn [{ json: ctx }];\n"
+      },
+      "id": "8d493542-3ab1-3839-79c5-c90897d23310",
+      "name": "Ready note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3260,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5eaabe74-3bcc-6754-8889-113801988aa9",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3440,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $input.first().json);\nctx.result = { status: ctx.state.status, onboarding_key: ctx.onboarding.record_key, missing: ctx.state.missing.map(x => x.key), owner_missing: ctx.state.owner_missing.map(x => x.key),\n  project: ctx.project_opened, saved: ctx.saved_items || [] };\nctx.path = 'onboarding:' + ctx.state.status; ctx.record_id = ctx.onboarding.record_key; delete ctx.store_request; delete ctx.store_result; delete ctx.intake;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "432977ca-d819-bf45-2868-372247dba6c0",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3620,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e72dc573-d99b-41e8-4e95-eb0255eb3b93",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3800,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "7c490d07-f078-3c51-018d-2617d6d16e4e",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3980,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read intake",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read intake": {
+      "main": [
+        [
+          {
+            "node": "Find the onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the onboarding": {
+      "main": [
+        [
+          {
+            "node": "Match the answers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match the answers": {
+      "main": [
+        [
+          {
+            "node": "Link valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link valid?": {
+      "main": [
+        [
+          {
+            "node": "Save the files",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Build result": {
+      "main": [
+        [
+          {
+            "node": "Stop: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Stop: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the files": {
+      "main": [
+        [
+          {
+            "node": "Work out the status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Work out the status": {
+      "main": [
+        [
+          {
+            "node": "Save the status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the status": {
+      "main": [
+        [
+          {
+            "node": "Open the project now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open the project now?": {
+      "main": [
+        [
+          {
+            "node": "Open the project",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No project yet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open the project": {
+      "main": [
+        [
+          {
+            "node": "Ready note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No project yet": {
+      "main": [
+        [
+          {
+            "node": "Ready note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready note": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS2_SUB_11",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "description": "Takes what a customer sent through the intake form: saves the answers and the files (CORE SUB 66), works out what is still missing, opens the project when the customer's part is complete, and says when work can start.",
+      "credentials": [],
+      "tables": [
+        "ops_onboarding",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_66",
+        "OPS2_SUB_15"
+      ]
+    }
+  }
+}

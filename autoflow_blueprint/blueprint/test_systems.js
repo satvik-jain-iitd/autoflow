@@ -285,5 +285,48 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('FIN-3 chase: 2 days before the deadline -> the accountant', pp.escalate.length === 1 && pp.escalate[0].record_key === 'R1', pp.escalate);
 }
 
+// ---------------- OPS-2
+{
+  const S = JSON.parse(find('OPS2_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const ob = (o) => Object.assign({ record_key: 'OB-CU-1', customer_key: 'CU-1', name: 'Kavya Shah', email: 'kavya@example.com', service: 'Website build', status: 'waiting_intake',
+    received: '{}', owner_checks: '', project_key: '' }, o);
+  const MATCH = code('OPS2_SUB_11', 'Match the answers');
+  const m = (B, raw, binary) => run(MATCH, [{ settings: S, raw, store_result: { rows: B ? [B] : [] } }], { 'Read intake': [{}] })[0];
+  let mm = m(ob(), { fields: { business_description: 'We sell handmade soaps', domain_name: 'soaps.example.com' }, files: [{ item: 'logo', name: 'logo.png' }] });
+  const got = JSON.parse(mm.onboarding.received);
+  check('OPS-2 intake: answers and files go to their items', got.business_description === 'We sell handmade soaps' && got.logo === 'file: logo.png' && mm.saved_items.length === 3, got);
+  mm = m(ob({ received: JSON.stringify({ domain_name: 'old.example.com', pages_wanted: 'Home' }) }), { fields: { domain_name: 'new.example.com' } });
+  check('OPS-2 intake: a later form adds to the earlier answers', JSON.parse(mm.onboarding.received).pages_wanted === 'Home' && JSON.parse(mm.onboarding.received).domain_name === 'new.example.com', mm.onboarding.received);
+  check('OPS-2 intake: an unknown token stops', m(null, {}).stop === 'invalid link', 0);
+
+  const READY = code('OPS2_SUB_11', 'Work out the status');
+  const full = JSON.stringify({ business_description: 'x', domain_name: 'y', pages_wanted: 'z', logo: 'file: l.png' });
+  const st = (B) => run(READY, [{ settings: S, now: 'NOW', onboarding: B }])[0];
+  let r = st(ob({ received: JSON.stringify({ business_description: 'x', logo: 'file: l.png' }) }));
+  check('OPS-2 status: missing required items -> waiting, no project', r.state.status === 'waiting_intake' && r.state.missing.map(x => x.key).join(',') === 'domain_name,pages_wanted' && r.open_project === false, r.state);
+  r = st(ob({ received: full }));
+  check('OPS-2 status: customer part done, owner checks not -> project opens, not ready', r.state.status === 'project_open' && r.open_project === true && r.state.ready === false, r.state);
+  r = st(ob({ received: full, project_key: 'PR-CU-1', owner_checks: 'contract_signed,advance_paid' }));
+  check('OPS-2 status: everything in -> ready, the project does not open twice', r.state.status === 'ready' && r.open_project === false && r.became_ready === true, r.state);
+  r = st(ob({ received: JSON.stringify({ business_description: 'x', domain_name: 'y', pages_wanted: 'z' }), owner_checks: 'contract_signed,advance_paid' }));
+  check('OPS-2 status: owner checks without the customer part is not ready', r.state.status === 'waiting_intake' && !r.state.ready, r.state);
+  r = st(ob({ received: JSON.stringify({ business_description: 'x', domain_name: 'y', pages_wanted: 'z', logo: 'file: l.png', photos: '' }) }));
+  check('OPS-2 status: an optional item (photos) does not block', r.state.missing.length === 0, r.state.missing);
+
+  const PLAN = code('OPS2_SUB_15', 'Plan the project');
+  const pp = run(PLAN, [{ settings: S, now: '2027-09-13T06:00:00.000Z', onboarding: ob({ received: full, owner: '' }) }]);
+  const tasks = pp[0].tasks;
+  check('OPS-2 project: every template task, each with an owner and a due date', tasks.length === 6 && tasks.every(t => t.owner && /^\d{4}-\d{2}-\d{2}$/.test(t.due_date)) && tasks[5].due_date === '2027-10-13', tasks);
+  check('OPS-2 project: one project row then one row per task', pp.length === 7 && pp[0].store_request.table === 'projects' && pp[6].store_request.table === 'tasks', pp.map(x => x.store_request.table));
+
+  const TICK = code('OPS2_SUB_12', 'Read the tick');
+  check('OPS-2 check: the form label maps to the check key', run(TICK, [{ settings: S, raw: { Customer: 'CU-1', Check: 'Advance paid' } }])[0].tick === 'advance_paid', 0);
+  check('OPS-2 check: an unknown check is refused', run(TICK, [{ settings: S, raw: { Customer: 'CU-1', Check: 'Coffee' } }])[0].tick === '', 0);
+
+  const PREP = code('OPS2_SUB_13', 'Prepare');
+  const pr = run(PREP, [{ settings: S, now: 'NOW', store_result: { rows: [ob({ welcome_sent_at: 'T', received: JSON.stringify({ domain_name: 'y' }) }), ob({ record_key: 'OB-2', welcome_sent_at: '', received: '{}' }), ob({ record_key: 'OB-3', welcome_sent_at: 'T', received: full })] } }])[0];
+  check('OPS-2 remind: only sent welcomes with something missing; only the missing items', pr.due_request.items.length === 1 && pr.due_request.items[0]._missing.map(x => x.key).join(',') === 'business_description,pages_wanted,logo', pr.due_request.items.map(x => x._missing));
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

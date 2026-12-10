@@ -1,0 +1,927 @@
+{
+  "name": "OPS2 SUB 10 Start Onboarding",
+  "nodes": [
+    {
+      "id": "68ecd7af-3d91-be67-6a37-bef918b04cb4",
+      "name": "Note 1: CHECK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK\n**What:** A known service, an email, and no onboarding yet for this customer. Otherwise the owner is told (bottom row).\n**Needs:** settings.onboarding, Table ops_onboarding",
+        "width": 2240,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "63de6d4f-fc2e-c82b-d12f-201ab917cf82",
+      "name": "Note 2: SAVE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2500,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE\n**What:** The intake link (CORE SUB 66) and the onboarding row.\n**Needs:** settings.intake, Table ops_onboarding",
+        "width": 620,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "745c8829-b12d-83d8-ef9c-4d4f8552b056",
+      "name": "Note 3: WELCOME",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3320,
+        60
+      ],
+      "parameters": {
+        "content": "## WELCOME\n**What:** The welcome pack: what happens next, who is who, the one form. Approved unless switched off; sent.\n**Needs:** settings.templates.ops2_welcome, settings.onboarding.team",
+        "width": 1580,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "be6dd8a9-ef70-5409-685f-584ced3a50b5",
+      "name": "Note 4: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5100,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** Welcome time saved, result and a run-log row.\n**Needs:** Tables ops_onboarding, core_run_log",
+        "width": 980,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e82cd0e0-083a-1b88-5141-571450f24b7c",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "token",
+        "encodingType": "hex",
+        "stringLength": 32
+      },
+      "id": "23897a50-cd3e-e510-9685-4816d253deec",
+      "name": "Make intake token",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ],
+      "notes": "Makes a random token for a one-time link.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// raw = { name, email, service, owner, customer_key, source } from the owner form or another system (a won deal, a payment).\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const O = ctx.settings.onboarding || {};\n  const c = { name: String(r.name || r.Name || '').trim(), email: String(r.email || r.Email || '').trim().toLowerCase(),\n    service: String(r.service || r.Service || '').trim(), owner: String(r.owner || r.Owner || '').trim(), source: String(r.source || ctx.channel || '').trim() };\n  c.customer_key = String(r.customer_key || '').trim() || ('CU-' + (c.email || 'unknown'));\n  const svc = (O.services || {})[c.service];\n  ctx.customer = c; ctx.record_id = 'OB-' + c.customer_key;\n  ctx.bad = !c.email ? 'no email' : !svc ? 'unknown service: ' + c.service : '';\n  ctx.intake_request = { action: 'make_link', form_path: ((O.form_paths || {})[c.service]) || 'ops2-intake', token: ctx.token };\n  ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: ctx.record_id }] };\n  return { json: ctx }; });\n"
+      },
+      "id": "e24da2c1-39a2-5ad6-9bfd-286d7f45e4b5",
+      "name": "Read customer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1aec2698-fce5-fd0c-d211-e2781786505f",
+      "name": "Already onboarding?",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d83541e8-35fc-f2e1-c0c1-7e4fc77aa577",
+              "leftValue": "={{ !$json.bad && !(($json.store_result || {}).rows || []).length }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "157c2e2d-98ad-e07d-0ca0-939da39217a9",
+      "name": "New and valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_66@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 66 File Intake"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "2dbd8302-0e56-5ffa-2b1f-13d18f18dae2",
+      "name": "Make intake link",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2580,
+        208
+      ],
+      "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const c = ctx.customer;\n  ctx.onboarding = { record_key: ctx.record_id, customer_key: c.customer_key, name: c.name, email: c.email, service: c.service, owner: c.owner,\n    status: 'welcome_sent', missing: '', received: '{}', owner_checks: '', token: ctx.token, intake_link: ctx.intake.link, welcome_sent_at: '',\n    reminder_count: '0', started_at: ctx.now, source: c.source, updated_at: ctx.now };\n  ctx.store_request = { action: 'insert', table: 'onboarding', data: ctx.onboarding };\n  return { json: ctx }; });\n"
+      },
+      "id": "c647a672-0bd2-628a-b61f-aa143f3c5ac2",
+      "name": "Save onboarding",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "797bfc12-9713-a0a1-c614-474b3db7c8d7",
+      "name": "Save the row",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2940,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const O = ctx.settings.onboarding || {}; const c = ctx.customer; const svc = O.services[c.service];\n  const roles = Array.from(new Set(svc.tasks.map(t => t.role)));\n  ctx.draft_request = { template_key: 'ops2_welcome', to_name: c.name, fields: { service: c.service,\n    next_steps: svc.timeline.map((x, i) => `${i + 1}. ${x}`).join('\\n'),\n    team_lines: roles.map(r => `- ${r}: ${(O.team || {})[r] || 'to be named'}`).join('\\n'), intake_link: ctx.intake.link } };\n  return { json: ctx }; });\n"
+      },
+      "id": "1ec7fb99-2a88-043d-2007-da2bbe756bd3",
+      "name": "Write welcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3400,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bbffd308-148e-a341-b481-a88b97179d43",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3620,
+        208
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.customer.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !(((ctx.settings.onboarding || {}).auto_send) === true) || (ctx.draft.risk_flags || []).length > 0;\n  return { json: ctx }; });\n"
+      },
+      "id": "727544ae-2fd6-9dbb-96c8-478e17cc8c71",
+      "name": "Message to send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3840,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6447c80d-05b2-d9fc-9c99-b6c961a253d9",
+              "leftValue": "={{ $json.ask_person === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c87703e9-fcc6-d0a8-b276-97d42aca8bcf",
+      "name": "Ask a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4060,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "365927f4-3888-e665-4828-6471e22918ad",
+      "name": "Approve",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4280,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "6a319c3d-2897-45af-3169-0d66af08e2db",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4500,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "826f9cfe-9d91-862c-6ffc-307371f23782",
+      "name": "Sends by itself",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4280,
+        392
+      ],
+      "notes": "Lane node: the owner switched these messages to send without approval.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "d8558625-28a1-1179-e60a-5a4138179fc4",
+      "name": "Skip approval",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4500,
+        392
+      ],
+      "notes": "Lane node: carries the no-approval path along the empty row.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f2af6b44-bbcf-5f5f-1692-5fd4b8a37131",
+      "name": "Send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4720,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = { action: 'update', table: 'onboarding', data: { record_key: ctx.record_id, welcome_sent_at: ok ? ctx.now : '', status: ok ? 'waiting_intake' : 'not_sent', updated_at: ctx.now } };\n  ctx.result = { status: ok ? 'welcome_sent' : 'not sent', onboarding_key: ctx.record_id, service: ctx.customer.service, token: ctx.test_mode ? ctx.token : undefined,\n    send_status: st, text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
+      },
+      "id": "1c81feaf-b4a4-7e2b-f9f1-3c89dcc9e145",
+      "name": "Save welcome time",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5180,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8e1dca8b-2bcc-e645-3f22-afaefddb765a",
+      "name": "Save it",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5360,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.result = { status: ctx.bad ? 'not started: ' + ctx.bad : 'already onboarding', onboarding_key: ctx.record_id };\n  ctx.alert = ctx.bad ? { kind: 'info', title: 'Onboarding not started', text: `${ctx.customer.name || ctx.customer.email || 'A customer'}: ${ctx.bad}.` } : { skip: true };\n  return { json: ctx }; });\n"
+      },
+      "id": "593cd89c-e93b-5453-bc4a-69627feb1098",
+      "name": "Not started",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "be80e27f-7de1-bdb7-bdfb-1cc0187b7c33",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1460,
+        392
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'start:' + ctx.result.status; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "2b077893-fa02-9878-396a-e85e2a6f660a",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5540,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7ffc0e6c-c45e-233a-7637-47a8164a1551",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5720,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "e5da4095-5dfd-7d74-09a9-97252158b822",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5900,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'start:' + ctx.result.status; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "c85e1bda-032f-c613-67c2-3adc0d848d24",
+      "name": "Stop: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bfdbe3d0-6485-18ff-50d0-39f213bff449",
+      "name": "Stop: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1900,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "9adeed95-bc88-2516-96b7-81de75beab4b",
+      "name": "Stop: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2120,
+        392
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Write welcome": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Message to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message to send": {
+      "main": [
+        [
+          {
+            "node": "Ask a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask a person?": {
+      "main": [
+        [
+          {
+            "node": "Approve",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sends by itself",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sends by itself": {
+      "main": [
+        [
+          {
+            "node": "Skip approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip approval": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Make intake token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make intake token": {
+      "main": [
+        [
+          {
+            "node": "Read customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read customer": {
+      "main": [
+        [
+          {
+            "node": "Already onboarding?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already onboarding?": {
+      "main": [
+        [
+          {
+            "node": "New and valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New and valid?": {
+      "main": [
+        [
+          {
+            "node": "Make intake link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not started",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not started": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Stop: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Build result": {
+      "main": [
+        [
+          {
+            "node": "Stop: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Stop: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make intake link": {
+      "main": [
+        [
+          {
+            "node": "Save onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save onboarding": {
+      "main": [
+        [
+          {
+            "node": "Save the row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the row": {
+      "main": [
+        [
+          {
+            "node": "Write welcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send": {
+      "main": [
+        [
+          {
+            "node": "Save welcome time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save welcome time": {
+      "main": [
+        [
+          {
+            "node": "Save it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save it": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS2_SUB_10",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "description": "Starts a new customer's onboarding: saves the onboarding row, makes the intake link (CORE SUB 66) and sends the welcome pack (what happens next, who is who, the one form) after approval.",
+      "credentials": [],
+      "tables": [
+        "ops_onboarding",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_66"
+      ]
+    }
+  }
+}

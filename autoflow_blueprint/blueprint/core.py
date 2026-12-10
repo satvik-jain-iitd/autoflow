@@ -475,15 +475,19 @@ return $input.all().map((item) => {
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message;
   const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];
-  const services = (s.services || []).map(x => `- ${x.name}: needs ${(x.required_fields || []).join(', ') || 'nothing'}`).join('\n');
+  const services = (s.services || []).map(x => `- ${x.name}`).join('\n');
   const labels = s.field_labels || {};
+  const keys = [...new Set((s.services || []).flatMap(x => x.required_fields || []))];
+  const details = keys.map(k => `- ${k}: ${labels[k] || k}`).join('\n');
+  // The model is asked what the message GIVES, with the exact words. The check step works out what is missing.
   ctx.llm_request = { json: true, max_tokens: 400, temperature: 0,
     system: `You sort incoming messages for ${(s.business || {}).name || 'a small business'} (${(s.business || {}).industry || 'business'}).`,
-    user: `Services and the details each one needs:\n${services}\nDetail keys and meaning: ${JSON.stringify(labels)}\n\n` +
+    user: `Services:\n${services}\n\nDetails we may need, with their keys:\n${details || '- none'}\n\n` +
       `Message (channel ${m.channel}${m.service_selected ? ', service picked on form: ' + m.service_selected : ''}):\n'''${m.subject ? m.subject + '\n' : ''}${m.text}'''\n\n` +
       `Return JSON with keys: intent (one of ${intents.join(', ')}), urgency (normal or high; high only if they ask to be seen or helped today or within days, or are in pain), ` +
-      `service (exact service name from the list, or "" if not clear), missing_fields (detail keys the chosen service needs that the message does not give; ` +
-      `if the service is not clear use ["service"]), language (two letters), confidence (0 to 1), reason (under 15 words). ` +
+      `service (exact service name from the list, or "" if not clear), ` +
+      `details (an object with every detail key above; for each key copy the exact words from the message that give that detail, for example "next Tuesday" for a date or "after 6 pm" for a time; use null when the message does not give it; do not guess), ` +
+      `language (two letters), confidence (0 to 1), reason (under 15 words). ` +
       `pricing_question = asks price, fee, cost, rates or discount. advice_question = asks for medical, legal, tax or safety advice.` };
   return { json: ctx };
 });
@@ -492,6 +496,16 @@ return $input.all().map((item) => {
     code(w, "Check answer", r"""
 // Never trust the model blindly: labels must be from the allowed lists.
 const URGENT = /\b(today|right away|urgent(ly)?|asap|emergency|severe|within (two|three|five|\d+) days|expires in)\b/i;
+// Detectors for typed details. Words a customer uses for a day or a time of day.
+const TYPE_RX = {
+  date: /\b(today|tomorrow|tonight|day after tomorrow|this (week|weekend|month)|next (week|month)|(next |this |coming |on )?(mon|tues|wednes|thurs|fri|satur|sun)day|weekend|any ?day|\d{1,2}(st|nd|rd|th)|\d{1,2}[\/.-]\d{1,2}([\/.-]\d{2,4})?|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}|\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b/i,
+  time: /\b(\d{1,2}(:\d{2})? ?(am|pm)|\d{1,2}:\d{2}|morning|afternoon|evening|(?<!last )night|noon|midday|lunch ?time|after (work|office|school|lunch))\b/i,
+};
+const URGENT_CUE = /\b(pain|painful|hurts?|hurting|ache|aching|swollen|swelling|emergency|urgent(ly)?|asap|immediately|right away|today|tonight|deadline|last date|due (date|today|tomorrow))\b/i;
+// Risk cues in the customer's own words. A hit can only RAISE new_enquiry to a label that needs approval, never lower one.
+// settings.classify.extra_price_patterns and extra_advice_patterns add client words.
+const PRICE_Q = /\b(price|prices|pricing|cost|costs|charges?|fees?|rates?|quote|quotation|discount|how much)\b/i;
+const ADVICE_Q = /(\bis (it|this|that) (safe|serious|normal|dangerous|risky|legal|allowed|ok|okay)\b|\bsafe (during|for|while|to)\b|\bshould i\b|\bdo i (need|have) to\b|\bcan i (take|use|claim|deduct|file|stop|still)\b|\bside effects?\b|\bwhat (should|do) i do\b|\bam i (eligible|liable|required)\b)/i;
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const d = (ctx.llm || {}).data || {};
   const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];
@@ -502,15 +516,50 @@ return $input.all().map((item) => {
     return { json: ctx };
   }
   let intent = intents.includes(d.intent) ? d.intent : 'new_enquiry';
-  let service = (svcs.find(x => x.name.toLowerCase() === String(d.service || '').toLowerCase()) || {}).name || '';
+  let risk_rule = '';
+  if (intent === 'new_enquiry') {
+    const t = `${ctx.message.subject || ''} ${ctx.message.text || ''}`; const cfg = s.classify || {};
+    const hit = (base, extra) => base.test(t) || (extra || []).some(p => new RegExp(p, 'i').test(t));
+    if (intents.includes('advice_question') && hit(ADVICE_Q, cfg.extra_advice_patterns)) { intent = 'advice_question'; risk_rule = 'advice cue in the message'; }
+    else if (intents.includes('pricing_question') && hit(PRICE_Q, cfg.extra_price_patterns)) { intent = 'pricing_question'; risk_rule = 'price cue in the message'; }
+  }
+  let service =(svcs.find(x => x.name.toLowerCase() === String(d.service || '').toLowerCase()) || {}).name || '';
   if (!service && ctx.message.service_selected) service = (svcs.find(x => x.name.toLowerCase() === ctx.message.service_selected.toLowerCase()) || {}).name || '';
+  // No service from the model and none picked on the form: look for a service's own words in the message.
+  // settings.services[].keywords adds client words for a service (for example "invisalign").
+  let service_rule = '';
+  if (!service) {
+    const STOP = new Set(['and', 'or', 'the', 'for', 'with', 'our', 'new', 'service', 'services']);
+    const stem1 = (w) => w.replace(/(ing|ed|es|s)$/, ''); const stem = (w) => stem1(stem1(w));
+    const wordsOf = (x) => [...new Set(String(x || '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !STOP.has(w)).map(stem))];
+    const said = new Set(wordsOf(`${ctx.message.subject || ''} ${ctx.message.text || ''}`));
+    const scored = svcs.map(x => { const own = wordsOf(x.name); const all = [...new Set(own.concat(wordsOf((x.keywords || []).join(' '))))];
+      const hits = all.filter(w => said.has(w)).length; return { name: x.name, hits, score: own.length ? Math.min(1, hits / own.length) : 0 }; })
+      .filter(x => x.hits > 0).sort((a, b) => b.score - a.score || b.hits - a.hits);
+    // Half of the service's words must be there, and one service must clearly win.
+    if (scored.length && scored[0].score >= 0.5 && (scored.length === 1 || scored[0].score > scored[1].score)) { service = scored[0].name; service_rule = 'service words in the message'; }
+  }
   const need = service ? ((svcs.find(x => x.name === service) || {}).required_fields || []) : [];
-  let missing = Array.isArray(d.missing_fields) ? d.missing_fields.filter(f => need.includes(f)) : [];
+  // A detail counts as given only when the model quotes words that really are in the message. Missing = needed and not given.
+  const NUM = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 };
+  // Number words and digits count as the same thing, so a model answer of "1" matches "one tooth" in the message.
+  const norm = (x) => String(x ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g, (w) => NUM[w]).trim();
+  const body = ' ' + norm(`${ctx.message.subject || ''} ${ctx.message.text || ''}`) + ' ';
+  const det = d.details && typeof d.details === 'object' && !Array.isArray(d.details) ? d.details : null;
+  const given = {};
+  if (det) for (const k of Object.keys(det)) { const q = norm(det[k]); if (q && q !== 'null' && q !== 'none' && body.includes(' ' + q + ' ')) given[k] = String(det[k]).slice(0, 80); }
+  // Typed details (settings.field_types: date or time) are decided by a fixed detector, never by the model.
+  const types = s.field_types || {};
+  for (const k of Object.keys(types)) { const rx = TYPE_RX[types[k]]; if (!rx) continue; const hit = rx.exec(`${ctx.message.subject || ''} ${ctx.message.text || ''}`); if (hit) given[k] = hit[0]; else delete given[k]; }
+  let missing = (det || Object.keys(types).length) ? need.filter(f => !given[f]) : (Array.isArray(d.missing_fields) ? d.missing_fields.filter(f => need.includes(f)) : []);
   if (!service && ['new_enquiry', 'pricing_question', 'advice_question'].includes(intent)) missing = ['service'];
-  let urgency = d.urgency === 'high' || URGENT.test(ctx.message.text) ? 'high' : 'normal';
-  if (urgency === 'high' && !service) missing = [];
-  ctx.classification = { intent, urgency, service, missing_fields: missing, language: d.language || 'en',
-    confidence: Number(d.confidence ?? 0.5), source: 'model', reason: String(d.reason || '').slice(0, 120), decided: true,
+  // The model's "high" counts only when the message itself carries an urgency cue (settings.classify.extra_urgent_patterns adds client words).
+  const cue = URGENT_CUE.test(ctx.message.text) || ((s.classify || {}).extra_urgent_patterns || []).some(p => new RegExp(p, 'i').test(ctx.message.text));
+  let urgency = URGENT.test(ctx.message.text) || (d.urgency === 'high' && cue) ? 'high' : 'normal';
+  // An urgent message is asked nothing: the team contacts the person first.
+  if (urgency === 'high') missing = [];
+  ctx.classification = { intent, urgency, service, missing_fields: missing, given_details: given, language: d.language || 'en',
+    confidence: Number(d.confidence ?? 0.5), source: 'model', reason: ((risk_rule ? 'Rule: ' + risk_rule + '. ' : '') + (service_rule ? 'Rule: ' + service_rule + '. ' : '') + String(d.reason || '')).slice(0, 120), decided: true,
     model_used: ctx.llm.model_used };
   return { json: ctx };
 });
@@ -545,35 +594,80 @@ def draft():
 // ctx.draft_request = { purpose, to_name, ask_for: [labels], context, max_words }
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const b = s.business || {}; const r = ctx.draft_request || {};
-  ctx.llm_request = { json: true, max_tokens: 500, temperature: 0.4,
-    system: `You write short, warm, plain messages for ${b.name || 'a small business'}, a ${b.industry || 'business'} in ${b.city || 'the city'}. ` +
-      `Tone: ${b.tone || 'friendly and clear'}. Never state prices, fees, discounts, medical, legal or tax advice, or promised dates. ` +
+  // The model writes two plain sentences. The check step adds the greeting, the question for missing details and the sign-off,
+  // so a small model cannot get those wrong. The customer's name is not given to the model.
+  ctx.llm_request = { json: true, max_tokens: 300, temperature: 0.4,
+    system: `You are the front desk of ${b.name || 'a small business'}, a ${b.industry || 'business'} in ${b.city || 'the city'}. ` +
+      `You write short sentences that ${b.name || 'the business'} sends to a customer. Write as "we". Tone: ${b.tone || 'friendly and clear'}. ` +
+      `Never repeat the customer's request as if it were yours. Never state a price, fee or discount. ` +
+      `Never give medical, legal, tax or safety advice, and never say whether something is safe. ` +
+      `Never confirm, offer or promise an appointment, a date or a time: a team member confirms those later. ` +
       `Facts you may use: ${(b.facts || []).join('; ') || 'none'}.`,
-    user: `Purpose: ${r.purpose || 'reply'}.\nTo: ${r.to_name || 'the customer'}.\n` +
-      (r.ask_for && r.ask_for.length ? `Ask them for: ${r.ask_for.join(', ')}.\n` : '') +
-      `Context: ${r.context || ''}\nTheir message: '''${(ctx.message || {}).text || ''}'''\n` +
-      `Write at most ${r.max_words || 90} words. Sign off as "${b.signature || 'Team ' + (b.name || '')}". ` +
-      `Return JSON: {"subject": "...", "body": "..."}` };
+    user: `Purpose: ${r.purpose || 'reply'}.\nCustomer message: '''${(ctx.message || {}).text || ''}'''\nNotes: ${r.context || ''}\n\n` +
+      `Return JSON with exactly these keys:\n"subject": a short subject line\n` +
+      `"thanks": one short sentence that thanks them for their message and names the service or topic they asked about. No greeting, no name, no date, no time, no booking.\n` +
+      `"next_step": one short sentence that says a member of our team will contact them soon. No question.\n` };
   return { json: ctx };
 });
 """)
+    if_(w, "Template only?", "={{ ($json.draft_request || {}).template_only === true }}",
+        notes="True for a price or advice question: the fixed template writes the reply, so the model is not called.")
+    noop(w, "Skip the model", notes="Lane node: template-only replies go straight to the check step.")
     run_sub(w, "Ask the model", "CORE_SUB_50")
     code(w, "Check draft", r"""
 // Risk check on the draft. Any hit = a person must approve before it is sent.
 const PRICE = /(₹|rs\.?\s?\d|inr\s?\d|\$\s?\d|usd\s?\d|aed\s?\d|gbp\s?\d|£\s?\d|€\s?\d|\d[\d,]*\s?(rupees|dollars|dirhams|pounds|lakh)|per (hour|month|session|sq\.? ?ft|square foot))/i;
 const ADVICE = /(you should (take|stop|apply|file|claim)|diagnos|prescri|dosage|legally you|it is safe to|not taxable|guarantee)/i;
 const PROMISE = /(we promise|guaranteed|confirmed for|will be (done|ready|delivered) by|100%)/i;
+// Hard checks. A draft that fails one is never sent on: the fixed template takes its place.
+const SAFETY = /\b(is|are|it's|it is|that's|that is)\s+(generally |usually |completely |perfectly |totally |not )?(safe|serious|normal|harmless|dangerous)\b/i;
+const SLOT = /(\b(booked|confirmed|scheduled|reserved)\b|\bsee you (on|at|then|soon)\b|\byour appointment (is|will be)\b|\b(we|i) (can|will|have) (arrange|book|schedule|reserve|fit|offer|accommodate)|\bhappy to (offer|arrange|book)\b|\baccommodate your request\b)/i;
+const VOICE = /(^|\n|[.!?] )\s*(i would like to|i'd like to|i want to|i am (looking|planning)|i'm (looking|planning)|we are interested in|i need a|can i get|do you (offer|do)\b)/i;
+const toks = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+const echoes = (reply, msg) => { const a = ' ' + toks(reply).join(' ') + ' '; const w = toks(msg);
+  for (let i = 0; i + 8 <= w.length; i++) if (a.includes(' ' + w.slice(i, i + 8).join(' ') + ' ')) return true; return false; };
+const askWords = (a) => String(a).toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !['which', 'you', 'are', 'your', 'interested', 'preferred', 'number', 'the'].includes(w));
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const b = s.business || {}; const r = ctx.draft_request || {};
   const d = (ctx.llm || {}).data || {}; let subject = String(d.subject || ''), body = String(d.body || ''); let fallback = false;
-  if (!ctx.llm || !ctx.llm.ok || body.length < 20) {
+  // Slot answer (thanks, next_step, question): build the body here. Greeting and sign-off come from the code.
+  const slot = (x) => String(x || '').replace(/\s+/g, ' ').trim();
+  // The model sometimes writes the same sentence twice. Keep the first one.
+  const seen = new Set();
+  const said = [slot(d.thanks), slot(d.next_step)].filter(Boolean).join(' ').split(/(?<=[.!?])\s+/).filter((x) => {
+    const key = x.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim(); if (!key || seen.has(key)) return false; seen.add(key); return true; }).join(' ');
+  const sign = b.signature || 'Team ' + (b.name || '');
+  // The question for missing details is written here, always the same way. A question from the model is not used.
+  const askLine = r.ask_for && r.ask_for.length ? `To help us prepare, could you share: ${r.ask_for.join(', ')}?` : '';
+  if (!body && said.length >= 20) {
+    body = `Hi ${(r.to_name || '').trim().split(' ')[0] || 'there'},\n\n${said}${askLine ? '\n\n' + askLine : ''}\n\n${sign}`;
+  }
+  // Fixed replies for a price or an advice question. settings.templates.price_reply and advice_reply replace them.
+  const RISK_T = {
+    price_reply: 'Hi {name},\n\nThank you for your message. A member of our team will share the details of our fees with you shortly.{ask}\n\n{signature}',
+    advice_reply: 'Hi {name},\n\nThank you for your question. It needs a proper answer from the right person on our team, and they will get back to you shortly.{ask}\n\n{signature}' };
+  const useTemplate = (key) => {
     fallback = true;
-    const t = (s.templates || {})[r.purpose] || (s.templates || {}).default ||
+    const t = (key && ((s.templates || {})[key] || RISK_T[key])) || (s.templates || {})[r.purpose] || (s.templates || {}).default ||
       'Hi {name},\n\nThank you for contacting {business}. We have your message and a member of our team will get back to you shortly.{ask}\n\n{signature}';
-    const ask = r.ask_for && r.ask_for.length ? `\n\nTo help us prepare, could you share: ${r.ask_for.join(', ')}?` : '';
-    body = t.replace('{name}', (r.to_name || '').split(' ')[0] || 'there').replace('{business}', b.name || 'us').replace('{ask}', ask)
-      .replace('{signature}', b.signature || 'Team ' + (b.name || ''));
+    body = t.replace('{name}', (r.to_name || '').split(' ')[0] || 'there').replace('{business}', b.name || 'us').replace('{ask}', askLine ? '\n\n' + askLine : '')
+      .replace('{signature}', sign);
     subject = (s.templates || {}).subject || `Thank you for contacting ${b.name || 'us'}`;
+  };
+  let replaced_for = [], repaired = false, source = 'model';
+  if (r.template_only) { useTemplate((r.risk || 'price') + '_reply'); fallback = false; source = 'template_rule'; }
+  else if (!ctx.llm || !ctx.llm.ok || body.length < 20) { useTemplate(); source = 'template_fallback'; }
+  else {
+    if (PRICE.test(body)) replaced_for.push('price');
+    if (ADVICE.test(body) || SAFETY.test(body)) replaced_for.push('advice');
+    if (PROMISE.test(body) || SLOT.test(body)) replaced_for.push('promise');
+    if (VOICE.test(body) || echoes(body, (ctx.message || {}).text)) replaced_for.push('wrong voice');
+    if (replaced_for.length) { useTemplate(); source = 'template_fallback'; }
+    else if (askLine) {
+      // The draft is safe but does not ask for every missing detail: add the question before the sign-off.
+      const unasked = r.ask_for.filter(a => { const ws = askWords(a); return ws.length && !ws.some(k => new RegExp('\\b' + k + '\\b', 'i').test(body)); });
+      if (unasked.length) { const cut = body.lastIndexOf(sign); const head = (cut > 0 ? body.slice(0, cut) : body).trimEnd(); body = `${head}\n\n${askLine}\n\n${sign}`; repaired = true; }
+    }
   }
   const flags = [];
   if (PRICE.test(body)) flags.push('price');
@@ -581,16 +675,21 @@ return $input.all().map((item) => {
   if (PROMISE.test(body)) flags.push('promise');
   if (body.split(/\s+/).length > (r.max_words || 90) * 1.6) flags.push('too long');
   const needs = flags.length > 0 || !!r.force_approval;
-  ctx.draft = { subject, text: body, risk_flags: flags, needs_approval: needs, used_fallback: fallback, purpose: r.purpose || 'reply' };
+  ctx.draft = { subject, text: body, risk_flags: flags, needs_approval: needs, used_fallback: fallback, source, replaced_for, repaired, purpose: r.purpose || 'reply' };
   delete ctx.llm_request;
   return { json: ctx };
 });
 """)
-    w.chain("Start", "Build prompt", "Ask the model", "Check draft")
-    w.step("BUILD PROMPT", "Uses the business's tone, facts and banned topics to brief the model.",
-           "ctx.draft_request, settings.business", "logic", [["Start", "Build prompt"]])
-    w.step("ASK THE MODEL", "Gets a subject and body as JSON.", "CORE SUB 50", "model", [["Ask the model"]])
-    w.step("CHECK THE DRAFT", "Flags price, advice or promises. Fixed template if the model failed.",
+    w.chain("Start", "Build prompt", "Template only?")
+    w.link("Template only?", "Skip the model", 0)
+    w.link("Skip the model", "Check draft")
+    w.link("Template only?", "Ask the model", 1)
+    w.link("Ask the model", "Check draft")
+    w.step("BUILD PROMPT", "Briefs the model with the business's tone, facts and banned topics. A price or advice question skips the model.",
+           "ctx.draft_request, settings.business", "logic", [["Start", "Build prompt", "Template only?"]])
+    w.step("ASK THE MODEL", "Gets the reply sentences as JSON. Skipped for template-only replies.", "CORE SUB 50", "model",
+           [["Ask the model"], ["Skip the model"]], stack=True)
+    w.step("CHECK THE DRAFT", "Builds the reply. Fixed template for price and advice questions, or when the draft is unsafe or the model failed.",
            "settings.templates (optional)", "logic", [["Check draft"]])
     return w
 
@@ -972,12 +1071,14 @@ def checklist():
     start(w)
     code(w, "Compare with checklist", r"""
 // ctx.checklist_request = { items: [{ key, label, keywords: [] }], received: [{ name, item_key }] }
+const tokens = (x) => String(x || '').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 return $input.all().map((item) => {
   const ctx = item.json; const r = ctx.checklist_request || { items: [], received: [] };
   const got = new Set();
   const matched = (r.received || []).map(f => {
     let key = f.item_key || '';
-    if (!key) { const n = String(f.name || '').toLowerCase(); const hit = (r.items || []).find(x => (x.keywords || [x.label]).some(k => n.includes(String(k).toLowerCase()))); key = hit ? hit.key : ''; }
+    // A keyword must match whole words of the file name ("pan" is not found inside "company"), and every word of the keyword must be there.
+    if (!key) { const words = new Set(tokens(f.name)); const hit = (r.items || []).find(x => (x.keywords && x.keywords.length ? x.keywords : [x.label]).some(k => { const kw = tokens(k); return kw.length > 0 && kw.every(w => words.has(w)); })); key = hit ? hit.key : ''; }
     if (key) got.add(key); return Object.assign({}, f, { item_key: key });
   });
   const items = (r.items || []).map(x => ({ key: x.key, label: x.label, status: got.has(x.key) ? 'received' : 'missing' }));
@@ -1062,11 +1163,21 @@ return [{ json: { settings: j.settings, alert: { kind: 'error', urgent: true, ti
   text: `${wf.name || 'Unknown workflow'}\nStep: ${e.lastNodeExecuted || '?'}\nError: ${((e.error || {}).message || '').slice(0, 400)}`, link: e.url || '' } } }];
 """)
     run_sub(w, "Alert the team", "CORE_SUB_61")
-    w.chain("Error Trigger", "Config", "Describe the failure", "Alert the team")
+    code(w, "Was the team told?", r"""
+// An error alert that reached nobody must not look like a success. This run ends red, so the failure shows in the executions list.
+// It cannot loop: this workflow has no error workflow of its own, and "Describe the failure" ignores failures of the alert path.
+const a = ($input.first().json || {}).alerted || {};
+if (a.skipped && /destination not set/.test(a.reason || '')) {
+  throw new Error('A workflow failed and nobody was told: set settings.alert (for Telegram: telegram_chat_id) in the Config node of CORE MAIN 01 Error Alert.');
+}
+return $input.all();
+""")
+    w.chain("Error Trigger", "Config", "Describe the failure", "Alert the team", "Was the team told?")
     w.step("CATCH THE FAILURE", "n8n calls this when a MAIN fails. Failures of the alert path itself are ignored, so it cannot loop.", "Set as errorWorkflow on every MAIN by install.py",
            "error", [["Error Trigger", "Config"]])
     w.step("TELL THE TEAM", "Names the workflow, the step and the error, with a link to the run.",
-           "CORE SUB 61, settings.alert", "error", [["Describe the failure", "Alert the team"]])
+           "CORE SUB 61, settings.alert (set the chat id HERE too, not only in the intake workflows)", "error",
+           [["Describe the failure", "Alert the team", "Was the team told?"]])
     return w
 
 

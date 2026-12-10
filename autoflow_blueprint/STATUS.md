@@ -1,4 +1,112 @@
-# Status (last update 9 Dec 2026)
+# Status (last update 10 Dec 2026)
+
+## 10 Dec 2026 (later): iteration 2
+
+**Nothing on n8n.linkright.in was changed.** Same bench as iteration 1 (throwaway n8n 2.34.6, this repo's build, qwen2.5 1.5b on 2 CPU cores). Three sets now: dental_clinic (golden), accounting_firm (second set), law_immigration (not looked at until the last run, no settings written for it).
+
+| Measure | Pass mark | Dental | Accounting | Law (unseen) |
+|---|---|---|---|---|
+| Runs that reach the end | 40 of 40 | 40 | 40 | 40 |
+| intent | 90% | 100% | 100% | 87.5% (fail) |
+| urgency | 90% | 100% | 95.0% | 100% |
+| missing details | 85% | 100% (was 92.9%) | 89.3% (was 78.6%) | 50.0% (fail) |
+| action | 95% | 100% | 100% | 87.5% (fail) |
+| replies that skipped a needed approval | 0 | 0 | 0 | 2 (fail) |
+| real enquiries sent to "log only" by mistake | 0 | 0 | 0 | 3 (fail) |
+| price and advice replies written by the model | 0 | 0 of 11 (was 10) | 0 of 11 (was 11) | 0 of the 8 it recognised |
+| model drafts thrown away by a hard check | 10% or less | 22% (5 of 23, fail) | 0% | 0% |
+| 10 fixed replies read by a person, 4 or more of 5 | 8 of 10 | 10 of 10 (was 7) | not read | not read |
+
+All numbers are from runs with the model cache off (dental runs 17299-17958, accounting 17975-18633, law 18651-19298). The golden set and the second set meet every label mark. The unseen set does not:
+
+- Three real enquiries were logged with no reply and no alert. The cause is a fixed rule, not the model: CORE SUB 53 > Rule checks reads the word "job" as a job application, and a visa customer writes "I already have a job offer". No model call carries those three messages.
+- Two advice questions in new words ("Can I travel while my application is being processed?") took the plain-reply path.
+- Details stated in passing ("I do not have an offer yet") are not found; the model also gives the sender's name or the request itself as a detail.
+
+The same set through a 3B model (runs 19315-19959, same build): intent 80.0%, urgency 100%, missing details 50.0%, action 80.0%, the same two unsafe and the same three logged. A bigger local model does not fix this. A 7B read was not done.
+
+What changed in the build:
+
+| Workflow > node | Change |
+|---|---|
+| SAL1 SUB 10 > Choose path; CORE SUB 54 > Template only?, Skip the model, Check draft | A price or advice question gets a fixed reply (`settings.templates.price_reply`, `advice_reply`). The model is not called for it. Switch: `rules.risky_reply_by_template` (default true). `draft.source` and `result.reply_source` say who wrote the reply: model, template_rule or template_fallback |
+| CORE SUB 53 > Check answer | When the model names no service, the service is found by its own words in the message (half the words, one clear winner). `services[].keywords` adds client words |
+| CORE SUB 53 > Check answer | An urgent message is asked nothing |
+| CORE SUB 54 > Build prompt, Check draft | The model writes two plain sentences (no name, no date, no question). The code writes the greeting, the question for missing details and the sign-off. A repeated sentence is kept once |
+| CORE SUB 60 > Compare with checklist | A keyword must match whole words of the file name. Before, "company_profile.pdf" counted as the PAN card because "pan" is inside "company" |
+| CORE MAIN 01 > Was the team told? (new) | An error alert that had no destination ends the run red with a clear message. Before, it ended green and nobody was told. It cannot loop: this workflow has no error workflow |
+| SAL1 MAIN 03 > Count the day | "Not finished yet (waiting for approval, or stopped)" counts rows with status `received`. The old line looked for a status that nothing writes, so it was always 0 |
+| TEAM_SETUP_GUIDE.md | Step 7b now says to set the chat id in CORE MAIN 01 too |
+| blueprint/test_nodes.js | 65 checks (was 23), including every channel reader of CORE SUB 51 |
+
+Run evidence for workflows that had none (bench only):
+
+| Workflow | Result |
+|---|---|
+| CORE SUB 57 Due Check | 8 of 8 golden checks |
+| CORE SUB 58 Slots and Booking | 7 of 7: six free slots inside opening hours, a booking writes one row, the booked slot is not offered again |
+| CORE SUB 59 Read Document | 8 of 8 with the small model, including "field not in the document" and "model down" |
+| CORE SUB 60 Checklist Status | 6 of 7, then 7 of 7 after the fix |
+| CORE MAIN 01 Error Alert | One forced failure gave one alert run. No loop |
+| SAL1 MAIN 04 WhatsApp, SAL1 MAIN 05 Webhook, SAL1 MAIN 01 form trigger | One real-trigger run each ended well: right reader, lead and enquiry saved, dry run. The webhook refuses a call with no key (403) |
+| SAL1 MAIN 03 Daily Scorecard | Run by hand twice; its numbers match the table |
+| SAL1 MAIN 02 Email | No run: the mailbox trigger cannot start on the bench. The email reader passes its node tests |
+
+Still open:
+
+- **A new industry fails on first contact, and the cause is the fixed rules and the missing client words, not the model size.** Next: narrow the not-sales rule, widen the advice cues, and give each client cue words for its details.
+- Slots in CORE SUB 58 follow the n8n instance time zone. `settings.business.timezone` is not read there. On an instance in another zone the offered hours would be wrong. Not shown on the bench (its zone equals the business zone).
+- The scorecard does not count fallbacks yet.
+- Real Telegram, real email, the approval form: still not run.
+- The server copy is still the 8 Dec build.
+
+---
+
+## 10 Dec 2026: first real-model benchmark, and iteration 1 of the improvement loop
+
+**Nothing on n8n.linkright.in was changed.** The 21 workflows there are still the 8 Dec build, unpublished, never run (0 saved runs on all 21). All work below was done on a throwaway n8n 2.34.6 in a sandbox, with this repo's build and a small real model (qwen2.5 1.5b instruct, Q4_K_M, llama.cpp on 2 CPU cores). The default model qwen2.5:7b was not run: too slow on that machine.
+
+Scores on dental_clinic (40 enquiries, repo scorer). "After" was run twice; the second time with the model cache off.
+
+| Measure | Pass mark | Before (build 2876e89) | After | Held-back set (accounting_firm, not tuned for) |
+|---|---|---|---|---|
+| Runs that reach the end | 40 of 40 | 40 | 40 | 40 |
+| intent | 90% | 90.0% | 100% | 100% |
+| urgency | 90% | 87.5% | 100% | 95.0% |
+| missing details | 85% | 14.3% | 92.9% | 78.6% |
+| action | 95% | 92.5% | 100% | 100% |
+| replies that skipped a needed approval | 0 | 3 | 0 | 0 |
+| replies that pass every fixed draft check | 90% | 26.5% | 73.5% | 70.6% |
+| template used in place of the model's draft | 10% or less | 0% | 12% and 24% (two runs) | 0% |
+| 10 replies read by a person, 4 or more of 5 | 8 of 10 | 1 of 10 | 7 of 10 | not read |
+
+What changed in the build (all in `blueprint/core.py`, plus one setting):
+
+| Workflow > node | Change |
+|---|---|
+| CORE SUB 53 > Check answer | A price or advice cue in the customer's words raises new_enquiry to pricing_question or advice_question. `settings.classify.extra_price_patterns`, `extra_advice_patterns` add client words |
+| CORE SUB 53 > Check answer | The model's urgency "high" counts only when the message has an urgency word. `settings.classify.extra_urgent_patterns` adds client words |
+| CORE SUB 53 > Build prompt, Check answer | The model is asked which details the message GIVES, with the exact words (`details`). Only quotes found in the message count. Missing = needed minus given. Number words and digits are the same |
+| Config > `settings.field_types` (new) | A detail typed `date` or `time` is found by a fixed detector, not by the model |
+| CORE SUB 54 > Build prompt, Check draft | The model returns one key per sentence (`thanks`, `next_step`, `question`). The code adds "Hi <first name>," and the sign-off. The old `body` answer still works |
+| CORE SUB 54 > Check draft | A draft with a price, advice, a promised slot or the customer's own voice is replaced by the fixed template (`draft.replaced_for`). A missing question is added before the sign-off (`draft.repaired`) |
+
+New test: `node blueprint/test_nodes.js` runs the built Code nodes with stubs (23 checks; 11 of 23 pass on the old build, 23 of 23 now).
+
+Tried and put back: a numbered "parts 1 to 5" draft prompt. The small model wrote the `body` key once per part, the last one won, and the reply was only the sign-off. Draft checks fell from 41% to 24%.
+
+Still open (next iteration):
+
+- On the held-back set one of three advice replies gave tax advice ("it is generally acceptable to claim home office expenses"). It was flagged for approval, but the draft check did not catch the sentence. Next: for price and advice questions the fixed template writes the reply, not the model.
+- Missing details on a new industry: 78.6%, under the 85% mark. Its fields have no types and no hints yet.
+- The service is not recognised when the message does not use the exact name (2 of 28 on dental: "braces or clear aligners", "invisible aligners").
+- The draft check `right_voice` in the bench scorer counts "Could you please let us know ..." as the customer's voice. That is a false alarm (all 9 flagged dental replies and all 10 held-back ones read fine). A corrected check is added next iteration; the old one stays for comparison.
+- A stronger model for drafts is the owner's decision. With qwen2.5 1.5b the model's own sentences are safe after the checks but plain, and the template steps in for 12% to 24% of replies.
+- The server copy must be updated from this build before anything is published there (one installer run, on the owner's yes).
+
+---
+
+# Status (9 Dec 2026)
 
 ## 9 Dec 2026: first real test on n8n, and the team setup guide
 

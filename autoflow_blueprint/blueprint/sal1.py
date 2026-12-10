@@ -118,7 +118,10 @@ return $input.all().map((item) => {
       (c.intent === 'pricing_question' ? ' They asked about price: say a team member will share the details; do not state any price.' : '') +
       (c.intent === 'advice_question' ? ' They asked for advice: say the right person will reply; give no advice.' : '') +
       (c.urgency === 'high' ? ' It is urgent: say the team has been told and will contact them as soon as possible.' : ''),
-    force_approval: (c.intent === 'pricing_question' && r.price_needs_approval !== false) || (c.intent === 'advice_question' && r.advice_needs_approval !== false) };
+    force_approval: (c.intent === 'pricing_question' && r.price_needs_approval !== false) || (c.intent === 'advice_question' && r.advice_needs_approval !== false),
+    // A price or advice question is answered by a fixed template (settings.templates.price_reply, advice_reply). The model is not called.
+    risk: c.intent === 'pricing_question' ? 'price' : c.intent === 'advice_question' ? 'advice' : '',
+    template_only: ['pricing_question', 'advice_question'].includes(c.intent) && r.risky_reply_by_template !== false };
   return { json: ctx };
 });
 """)
@@ -140,7 +143,7 @@ return $input.all().map((item) => {
 // The model failed. A safe fixed message goes out and the team gets the raw message.
 return $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const b = s.business || {}; const m = ctx.message;
   const text = `Hi ${(m.sender.name || '').split(' ')[0] || 'there'},\n\nThank you for contacting ${b.name || 'us'}. We have your message and a member of our team will reply shortly.\n\n${b.signature || 'Team ' + (b.name || '')}`;
-  ctx.draft = { subject: `We have your message`, text, risk_flags: [], needs_approval: false, used_fallback: true, purpose: 'fallback' };
+  ctx.draft = { subject: `We have your message`, text, risk_flags: [], needs_approval: false, used_fallback: true, source: 'template_fallback', purpose: 'fallback' };
   ctx.outbound = { channel: m.channel === 'whatsapp' ? 'whatsapp' : 'email', to: m.channel === 'whatsapp' ? m.sender.phone_digits : m.sender.email, subject: ctx.draft.subject, text };
   ctx.needs_approval = false; return { json: ctx }; });
 """)
@@ -167,7 +170,7 @@ return $input.all().map((item) => {
   const status = ctx.path === 'log_only' ? 'logged' : ctx.path === 'support_handoff' ? 'sent_to_support' : (sent.status || 'drafted');
   ctx.result = { record_id: ctx.record_id, enquiry_id: ctx.message.external_id || ctx.record_id, intent: c.intent, urgency: c.urgency || 'normal',
     service: c.service || '', missing_fields: c.missing_fields || [], action, path: ctx.path, status, approval: a ? a.decision : '',
-    sent: sent.status || '', used_fallback: !!(ctx.draft || {}).used_fallback, seconds: Math.round((Date.now() - ctx.started_at) / 1000) };
+    sent: sent.status || '', used_fallback: !!(ctx.draft || {}).used_fallback, reply_source: (ctx.draft || {}).source || '', seconds: Math.round((Date.now() - ctx.started_at) / 1000) };
   ctx.store_request = { action: 'update', table: 'enquiries', data: { record_key: ctx.record_id, status, intent: c.intent || '', urgency: c.urgency || '',
     service: c.service || '', missing_fields: (c.missing_fields || []).join('|'), reply_text: (ctx.outbound || {}).text || '',
     reply_status: sent.status || '', approved_by: a ? (a.by || '') : '', replied_at: sent.status === 'sent' ? sent.at : '',
@@ -229,8 +232,8 @@ return $input.all().map((item) => { const j = item.json; const al = j.alerted ||
 
 def scorecard(base):
     w = WF("SAL1_MAIN_03", "SAL1 MAIN 03 Daily Scorecard", "MAIN", SYSTEM,
-           "Once a day: counts enquiries, replies, approvals waiting, fallbacks and the average time to first reply, and "
-           "posts the numbers to the team.",
+           "Once a day: counts enquiries by status and intent, the ones not finished yet (waiting for approval, or stopped) "
+           "and the average time to first reply, and posts the numbers to the team.",
            start=start_box("Posts yesterday's SAL-1 numbers to the team at 9:00.", "Run it by hand once from the editor.", ""),
            folder="Blueprint / SAL-1 Enquiry Desk / MAIN intake")
     schedule(w, "Every day at 9:00", "0 9 * * *")
@@ -249,7 +252,8 @@ const secs = day.map(r => Number(r.seconds_to_first_reply)).filter(n => n > 0);
 const avg = secs.length ? Math.round(secs.reduce((a, b) => a + b, 0) / secs.length) : null;
 ctx.alert = { kind: 'scorecard', title: 'Daily scorecard', text: `Enquiries in the last 24 hours: ${day.length}\n` +
   `By status: ${JSON.stringify(by('status'))}\nBy intent: ${JSON.stringify(by('intent'))}\n` +
-  `Waiting for approval: ${day.filter(r => r.status === 'waiting_for_approval').length}\nAverage seconds to first reply: ${avg ?? 'no replies sent'}` };
+  // A row keeps the status 'received' until its run finishes: it is waiting for an approval, or its run stopped.
+  `Not finished yet (waiting for approval, or stopped): ${day.filter(r => !r.status || r.status === 'received').length}\nAverage seconds to first reply: ${avg ?? 'no replies sent'}` };
 delete ctx.store_result; return [{ json: ctx }];
 """)
     run_sub(w, "Post scorecard", "CORE_SUB_61")

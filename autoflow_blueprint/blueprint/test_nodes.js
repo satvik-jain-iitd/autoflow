@@ -1,0 +1,210 @@
+#!/usr/bin/env node
+// test_nodes.js - runs the exact Code-node JavaScript from the built workflow files with stubbed n8n helpers.
+// No n8n and no model needed. Run after every build:   node blueprint/test_nodes.js   (from autoflow_blueprint)
+//   node blueprint/test_nodes.js <folder>   tests another copy of workflows/core (for example an older build)
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const dir = process.argv[2] || path.join(__dirname, '..', 'workflows', 'core');
+const code = (file, node) => JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')).nodes.find((n) => n.name === node).parameters.jsCode;
+const run = (js, json) => { const $input = { all: () => [{ json }], first: () => ({ json }) }; return new Function('$input', js)($input)[0].json; };
+
+const SETTINGS = {
+  business: { name: 'BrightSmile Dental', industry: 'Dental clinic', city: 'Pune', signature: 'Team BrightSmile Dental', facts: [] },
+  services: [{ name: 'Teeth cleaning', required_fields: ['preferred_date', 'preferred_time'] },
+    { name: 'Braces or aligners', required_fields: ['patient_age', 'preferred_date'] },
+    { name: 'Dental implant', required_fields: ['teeth_count', 'preferred_date'] },
+    { name: 'Teeth whitening', required_fields: ['preferred_date', 'preferred_time'] }],
+  field_labels: { preferred_date: 'Preferred date', preferred_time: 'Preferred time', patient_age: 'Patient age', teeth_count: 'Number of teeth' },
+  field_types: { preferred_date: 'date', preferred_time: 'time' },
+  classify: { intents: ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'] }, templates: {},
+};
+let failed = 0; let total = 0;
+const check = (name, ok, got) => { total++; if (!ok) { failed++; console.log('FAIL  ' + name + '  got: ' + JSON.stringify(got)); } };
+
+// ---- CORE SUB 53 Classify Message > Check answer
+const CHECK_ANSWER = code('CORE_SUB_53.json', 'Check answer');
+const classify = (text, data, extra) => run(CHECK_ANSWER, Object.assign({ settings: SETTINGS, message: { text, subject: '', service_selected: '' }, llm: { ok: true, data, model_used: 'test' } }, extra || {})).classification;
+const base = { intent: 'new_enquiry', urgency: 'normal', service: 'Teeth cleaning', details: {} };
+
+let c = classify('I would like to book a teeth cleaning. How much does it cost?', base);
+check('a price cue raises new_enquiry to pricing_question', c.intent === 'pricing_question', c.intent);
+c = classify('I want my teeth cleaned. Is this safe during pregnancy?', base);
+check('an advice cue raises new_enquiry to advice_question', c.intent === 'advice_question', c.intent);
+c = classify('Do you offer teeth cleaning? Next Tuesday works for me.', base);
+check('no cue: new_enquiry stays', c.intent === 'new_enquiry', c.intent);
+c = classify('How much is a cleaning?', Object.assign({}, base, { intent: 'spam' }));
+check('a cue never changes a label other than new_enquiry', c.intent === 'spam', c.intent);
+
+c = classify('I can come around lunch time.', Object.assign({}, base, { urgency: 'high' }));
+check('model says high with no urgency word: normal', c.urgency === 'normal', c.urgency);
+c = classify('My tooth hurts a lot, please help.', Object.assign({}, base, { urgency: 'high' }));
+check('model says high and the message has an urgency word: high', c.urgency === 'high', c.urgency);
+c = classify('I need to be seen today.', base);
+check('fixed urgent pattern alone is enough', c.urgency === 'high', c.urgency);
+
+c = classify('I have severe tooth pain and need to be seen today.', base);
+check('an urgent message is asked nothing, even when the service is known', c.urgency === 'high' && c.missing_fields.length === 0, c);
+
+c = classify('Next Tuesday works for me. I can come before 11 am.', base);
+check('date and time found by the detector: nothing missing', c.missing_fields.length === 0, c.missing_fields);
+c = classify('I can come in the morning.', Object.assign({}, base, { details: { preferred_date: 'in the morning' } }));
+check('typed detail ignores a wrong model quote: date still missing', JSON.stringify(c.missing_fields) === '["preferred_date"]', c.missing_fields);
+c = classify('Do you offer teeth cleaning?', base);
+check('nothing given: both details missing', JSON.stringify(c.missing_fields) === '["preferred_date","preferred_time"]', c.missing_fields);
+c = classify('It is for one tooth. Any day next week works.', { intent: 'new_enquiry', urgency: 'normal', service: 'Dental implant', details: { teeth_count: '1' } });
+check('"1" from the model matches "one tooth" in the message', c.missing_fields.length === 0, c.missing_fields);
+c = classify('I want to know about implants.', { intent: 'new_enquiry', urgency: 'normal', service: 'Dental implant', details: { teeth_count: 'two teeth' } });
+check('a quote that is not in the message does not count', c.missing_fields.includes('teeth_count'), c.missing_fields);
+c = classify('rates pls', { intent: 'pricing_question', urgency: 'normal', service: '', details: {} });
+check('no service: missing is ["service"]', JSON.stringify(c.missing_fields) === '["service"]', c.missing_fields);
+c = run(CHECK_ANSWER, { settings: SETTINGS, message: { text: 'hello', subject: '' }, llm: { ok: false, error: 'timeout' } }).classification;
+check('model down: intent unknown, source fallback', c.intent === 'unknown' && c.source === 'fallback', c);
+
+// ---- service named by its own words (iteration 2)
+const noSvc = { intent: 'new_enquiry', urgency: 'normal', service: '', details: {} };
+c = classify('I am looking at braces or clear aligners.', noSvc);
+check('service found by its words when the model names none', c.service === 'Braces or aligners' && JSON.stringify(c.missing_fields) === '["patient_age","preferred_date"]', c);
+c = classify('Do you do invisible aligners? I want a consultation.', noSvc);
+check('half of the service words is enough when one service clearly wins', c.service === 'Braces or aligners', c.service);
+c = classify('I want to know about dental implants.', noSvc);
+check('plural and -ing forms match', c.service === 'Dental implant', c.service);
+c = classify('Can someone look at my teeth?', noSvc);
+check('a tie between two services picks none', c.service === '' && JSON.stringify(c.missing_fields) === '["service"]', c);
+c = classify('Hello, I have a question.', noSvc);
+check('no service word: none', c.service === '', c.service);
+c = classify('I am looking at braces or clear aligners.', Object.assign({}, noSvc, { service: 'Dental implant' }));
+check('a valid service from the model is never overruled', c.service === 'Dental implant', c.service);
+c = run(CHECK_ANSWER, { settings: Object.assign({}, SETTINGS, { services: SETTINGS.services.map((x) => x.name === 'Braces or aligners' ? Object.assign({ keywords: ['invisalign'] }, x) : x) }),
+  message: { text: 'Do you do Invisalign?', subject: '', service_selected: '' }, llm: { ok: true, data: noSvc, model_used: 'test' } }).classification;
+check('client keywords for a service count', c.service === 'Braces or aligners', c.service);
+
+// ---- CORE SUB 54 Draft Message > Check draft
+const CHECK_DRAFT = code('CORE_SUB_54.json', 'Check draft');
+const draft = (data, ask, msg) => run(CHECK_DRAFT, { settings: SETTINGS, message: { text: msg || 'Do you offer teeth whitening?' },
+  draft_request: { purpose: 'enquiry_reply', to_name: 'Rohit Shah', ask_for: ask || [] }, llm: data ? { ok: true, data } : { ok: false } }).draft;
+const good = { subject: 'Your enquiry', thanks: 'Thank you for asking about teeth whitening, Rohit.', next_step: 'A member of our team will get back to you shortly.' };
+
+let d = draft(Object.assign({ question: 'When would you like to schedule your whitening?' }, good), ['preferred date', 'preferred time']);
+check('slot answer: body built with greeting and sign-off', /^Hi Rohit,\n\n/.test(d.text) && /\n\nTeam BrightSmile Dental$/.test(d.text) && !d.used_fallback, d);
+check('the code asks the question, once; a question from the model is not used', (d.text.match(/\?/g) || []).length === 1 && /could you share: preferred date, preferred time\?\n\nTeam BrightSmile Dental$/.test(d.text) && !/schedule your whitening/.test(d.text) && !d.repaired, d.text);
+d = draft(good, []);
+check('nothing missing: no question at all', !/\?/.test(d.text), d.text);
+d = draft({ subject: 'x', body: 'Hi Rohit,\n\nThanks for your message. We will reply soon.\n\nTeam BrightSmile Dental' });
+check('old "body" answer still works', !d.used_fallback && /Thanks for your message/.test(d.text), d);
+d = draft(Object.assign({}, good, { next_step: 'Teeth whitening is generally safe during pregnancy.' }));
+check('advice in the draft: template takes over', d.used_fallback && (d.replaced_for || []).includes('advice'), d);
+d = draft(Object.assign({}, good, { next_step: 'The consultation costs $250.' }));
+check('price in the draft: template takes over', d.used_fallback && (d.replaced_for || []).includes('price'), d);
+d = draft(Object.assign({}, good, { next_step: 'We can arrange an appointment for you on Tuesday at 9 am.' }));
+check('promised slot: template takes over', d.used_fallback && (d.replaced_for || []).includes('promise'), d);
+d = draft({ subject: 'x', thanks: 'I would like to book a teeth cleaning.', next_step: 'Can you let me know the cost?' });
+check('customer voice: template takes over', d.used_fallback && (d.replaced_for || []).includes('wrong voice'), d);
+d = draft({ subject: 'x', body: 'Hi Rohit,\n\nThanks for your message about implants. We will reply soon.\n\nTeam BrightSmile Dental' }, ['number of teeth', 'preferred date']);
+check('old "body" answer with no question: the question is added before the sign-off', !d.used_fallback && d.repaired && /could you share: number of teeth, preferred date\?\n\nTeam BrightSmile Dental$/.test(d.text), d);
+d = draft({ subject: 'x', thanks: '', next_step: '' }, ['preferred date']);
+check('empty slots: template, with the question', d.used_fallback && /could you share: preferred date\?/.test(d.text), d);
+d = draft(null);
+check('model down: template', d.used_fallback, d);
+
+// ---- CORE SUB 54 > Build prompt: the model writes two plain sentences, nothing else
+const BUILD_PROMPT = code('CORE_SUB_54.json', 'Build prompt');
+const bp = run(BUILD_PROMPT, { settings: SETTINGS, message: { text: 'Do you offer teeth whitening?' }, draft_request: { purpose: 'enquiry_reply', to_name: 'Rohit Shah', ask_for: ['preferred date'], context: 'Service: Teeth whitening.' } }).llm_request;
+check('prompt asks for thanks and next_step only, and no question', /"thanks"/.test(bp.user) && /"next_step"/.test(bp.user) && !/"question"/.test(bp.user) && !/preferred date/.test(bp.user), bp.user);
+check('prompt does not hand the customer name to the model', !/Rohit/.test(bp.user + bp.system), bp.user);
+
+// ---- price and advice questions: the fixed template writes the reply (iteration 2)
+const risky = (risk, llm) => run(CHECK_DRAFT, Object.assign({ settings: SETTINGS, message: { text: 'How much is a cleaning?' },
+  draft_request: { purpose: 'enquiry_reply', to_name: 'Rohit Shah', ask_for: ['preferred date'], force_approval: true, risk, template_only: true } }, llm ? { llm } : {})).draft;
+d = risky('price');
+check('price question: fixed price template, no model needed', d.source === 'template_rule' && !d.used_fallback && d.needs_approval && /details of our fees/.test(d.text) && /could you share: preferred date\?/.test(d.text), d);
+d = risky('advice', { ok: true, data: { thanks: 'It is generally acceptable to claim home office expenses.', next_step: 'We will get back to you.' } });
+check('advice question: model text is ignored', d.source === 'template_rule' && !/acceptable/.test(d.text) && /right person on our team/.test(d.text), d);
+d = draft(good);
+check('a normal reply says the model wrote it', d.source === 'model', d.source);
+d = draft(null);
+check('model down says template_fallback', d.source === 'template_fallback', d.source);
+const W54 = JSON.parse(fs.readFileSync(path.join(dir, 'CORE_SUB_54.json'), 'utf8'));
+const outs = (n) => ((W54.connections[n] || {}).main || []).map((o) => (o || []).map((x) => x.node));
+check('wiring: "Template only?" true skips the model', JSON.stringify(outs('Template only?')) === '[["Skip the model"],["Ask the model"]]' && JSON.stringify(outs('Skip the model')) === '[["Check draft"]]', outs('Template only?'));
+
+// ---- SAL1 SUB 10 > Choose path
+const sub10 = path.join(dir, '..', 'sal1', 'SAL1_SUB_10.json');
+if (fs.existsSync(sub10)) {
+  const CHOOSE = JSON.parse(fs.readFileSync(sub10, 'utf8')).nodes.find((n) => n.name === 'Choose path').parameters.jsCode;
+  const choose = (intent, rules) => run(CHOOSE, { settings: Object.assign({}, SETTINGS, { rules: rules || {} }), message: { sender: { name: 'Rohit Shah' } },
+    classification: { intent, service: 'Teeth cleaning', urgency: 'normal', missing_fields: ['preferred_date'], source: 'model' } }).draft_request;
+  let q = choose('advice_question');
+  check('advice question: draft request is template-only and needs approval', q.template_only === true && q.risk === 'advice' && q.force_approval === true, q);
+  q = choose('pricing_question');
+  check('price question: draft request is template-only', q.template_only === true && q.risk === 'price', q);
+  q = choose('new_enquiry');
+  check('plain enquiry: the model writes', q.template_only === false && q.risk === '', q);
+  q = choose('pricing_question', { risky_reply_by_template: false });
+  check('the switch risky_reply_by_template=false lets the model write', q.template_only === false && q.force_approval === true, q);
+}
+
+// ---- the same sentence twice (iteration 2)
+d = draft({ subject: 'x', thanks: 'Thanks for your message. We will contact you soon.', next_step: 'We will contact you soon.' });
+check('a sentence the model repeats is kept once', (d.text.match(/We will contact you soon\./g) || []).length === 1 && !d.used_fallback, d.text);
+
+// ---- CORE SUB 60 Checklist Status > Compare with checklist: a keyword must be a whole word
+const CHECKLIST = code('CORE_SUB_60.json', 'Compare with checklist');
+const ITEMS = [{ key: 'pan', label: 'PAN card', keywords: ['pan'] }, { key: 'bank', label: 'Bank statement', keywords: ['bank statement', 'passbook'] }, { key: 'gst', label: 'GST certificate' }];
+const cl = (names) => run(CHECKLIST, { checklist_request: { items: ITEMS, received: names.map((name) => ({ name })) } }).checklist;
+let k = cl(['company_profile.pdf']);
+check('"pan" inside "company" is not the PAN card', JSON.stringify(k.unmatched) === '["company_profile.pdf"]' && k.missing.includes('PAN card'), k);
+k = cl(['PAN_scan.pdf', 'PanCard.jpg', 'my pan.PDF']);
+check('PAN_scan, PanCard and "my pan" are all the PAN card', k.received.every((f) => f.item_key === 'pan'), k.received);
+k = cl(['bank-statement-apr.pdf', 'statement.pdf', 'Passbook front.jpg']);
+check('every word of a keyword must be there ("statement" alone is not "bank statement")', JSON.stringify(k.received.map((f) => f.item_key)) === '["bank","","bank"]', k.received);
+k = cl(['GST Certificate 2026.pdf']);
+check('an item with no keywords matches by its label words', k.items[2].status === 'received', k.items);
+k = cl(['x.pdf']); 
+check('nothing matched: everything missing, not complete', k.complete === false && k.missing.length === 3, k);
+
+// ---- CORE MAIN 01 Error Alert > Was the team told?
+const TOLD = (() => { try { return code('CORE_MAIN_01.json', 'Was the team told?'); } catch (e) { return null; } })();
+const told = (alerted) => { try { run(TOLD, { alerted }); return 'ok'; } catch (e) { return 'threw: ' + e.message; } };
+check('error alert with no destination ends the run red', !!TOLD && /^threw: .*nobody was told/.test(told({ skipped: true, reason: 'alert destination not set in Config (settings.alert)' })), TOLD ? told({ skipped: true, reason: 'alert destination not set in Config (settings.alert)' }) : 'node missing');
+check('error alert that was sent ends green', !!TOLD && told({ skipped: false, channel: 'telegram' }) === 'ok', TOLD ? told({ skipped: false }) : 'node missing');
+check('kill switch skip is on purpose: green', !!TOLD && told({ skipped: true, reason: 'kill switch' }) === 'ok', TOLD ? told({ skipped: true, reason: 'kill switch' }) : 'node missing');
+const W01 = JSON.parse(fs.readFileSync(path.join(dir, 'CORE_MAIN_01.json'), 'utf8'));
+check('wiring: Alert the team -> Was the team told?', JSON.stringify(((W01.connections['Alert the team'] || {}).main || [[]])[0].map((x) => x.node)) === '["Was the team told?"]', W01.connections['Alert the team']);
+check('CORE MAIN 01 has no error workflow of its own (it cannot call itself)', !(W01.settings || {}).errorWorkflow, W01.settings);
+
+// ---- SAL1 MAIN 03 Daily Scorecard > Count the day
+const m03 = path.join(dir, '..', 'sal1', 'main', 'SAL1_MAIN_03.json');
+if (fs.existsSync(m03)) {
+  const COUNT = JSON.parse(fs.readFileSync(m03, 'utf8')).nodes.find((n) => n.name === 'Count the day').parameters.jsCode;
+  const now = Date.now(); const iso = (h) => new Date(now - h * 3600e3).toISOString();
+  const rowsIn = [{ received_at: iso(1), status: 'dry_run', intent: 'new_enquiry' }, { received_at: iso(2), status: 'sent', intent: 'pricing_question', seconds_to_first_reply: '40' },
+    { received_at: iso(3), status: 'received', intent: '' }, { received_at: iso(30), status: 'received', intent: '' }];
+  const sc = run(COUNT, { settings: {}, store_result: { rows: rowsIn } }).alert.text;
+  check('scorecard counts the last 24 hours only', /Enquiries in the last 24 hours: 3\n/.test(sc), sc);
+  check('scorecard shows enquiries that are not finished (status received)', /Not finished yet \(waiting for approval, or stopped\): 1\n/.test(sc) && !/waiting_for_approval/.test(COUNT), sc);
+  check('scorecard average reply time', /Average seconds to first reply: 40/.test(sc), sc);
+}
+
+// ---- CORE SUB 51 Normalize Message: one reader per channel (email and Telegram have no bench run, so they are tested here)
+const reader = (node, ctx, binary) => { const js = code('CORE_SUB_51.json', node); const $input = { all: () => [{ json: ctx, binary: binary || {} }], first: () => ({ json: ctx }) }; return new Function('$input', js)($input)[0].json; };
+const finish = (ctx) => run(code('CORE_SUB_51.json', 'Check and return'), ctx);
+let m = finish(reader('ALT: Read email', { system: 'SAL-1', channel: 'email', raw: { from: { value: [{ name: 'Asha Menon', address: 'Asha.Menon@Example.com' }] },
+  subject: 'Braces for my son', text: 'Hello,\nDo you do braces? He is 13.\n\nOn Mon, 7 Dec 2026 at 10:00, Clinic <x@example.com> wrote:\n> old text', date: '2026-12-10T05:00:00.000Z', messageId: '<abc@mail>', headers: {} } })).message;
+check('email reader: sender, subject, id; the quoted old mail is cut off', m.channel === 'email' && m.sender.name === 'Asha Menon' && m.sender.email === 'asha.menon@example.com' && m.subject === 'Braces for my son' && m.external_id === '<abc@mail>' && /He is 13\.$/.test(m.text) && !/old text/.test(m.text) && m.is_auto_reply === false, m);
+m = finish(reader('ALT: Read email', { channel: 'email', raw: { from: 'Out Of Office <ooo@example.com>', subject: 'Automatic reply: Enquiry', text: 'I am away until Monday.', headers: { 'auto-submitted': 'auto-replied' } } })).message;
+check('email reader: an automatic reply is marked as one', m.is_auto_reply === true && m.sender.email === 'ooo@example.com', m);
+m = finish(reader('ALT: Read email', { channel: 'email', raw: { from: 'plain@example.com', subject: 'Hi', html: '<p>Do you offer <b>whitening</b>?</p>' } })).message;
+check('email reader: an HTML-only mail becomes plain text', /Do you offer\s+whitening\s*\?/.test(m.text) && !/</.test(m.text), m.text);
+m = finish(reader('ALT: Read Telegram', { channel: 'telegram', raw: { message: { message_id: 55, date: 1796928600, text: 'Do you offer teeth cleaning?', from: { id: 777, first_name: 'Ravi', last_name: 'K' }, chat: { id: 777 } } } })).message;
+check('Telegram reader: name, chat id as handle, text, message id', m.channel === 'telegram' && m.sender.name === 'Ravi K' && m.sender.handle === '777' && m.text === 'Do you offer teeth cleaning?' && m.external_id === '55' && m.problems.length === 0, m);
+m = finish(reader('ALT: Read WhatsApp', { channel: 'whatsapp', raw: { entry: [{ changes: [{ value: { contacts: [{ profile: { name: 'Kiran Rao' } }], messages: [{ from: '919812345678', id: 'wamid.1', timestamp: '1796928600', text: { body: 'Hi' } }] } }] }] } })).message;
+check('WhatsApp reader: name, phone, last 10 digits', m.sender.name === 'Kiran Rao' && m.sender.phone === '919812345678' && m.sender.phone_digits === '9812345678' && m.external_id === 'wamid.1', m);
+m = finish(reader('MAIN: Read form', { channel: 'form', raw: { Name: 'Tanvi K', Email: ' Tanvi@Example.com ', Phone: '98190 44 321', Service: 'Dental implant', Message: 'Two teeth.', submittedAt: '2026-12-10T10:00:00Z' } })).message;
+check('form reader: fields by label, email cleaned, service picked', m.sender.email === 'tanvi@example.com' && m.sender.phone_digits === '9819044321' && m.service_selected === 'Dental implant' && m.text === 'Two teeth.', m);
+m = finish(reader('ALT: Read any webhook', { channel: 'webhook', raw: { body: { name: 'A', message: '' } } })).message;
+check('empty message and no way to reply are listed as problems', m.problems.includes('empty message') && m.problems.includes('no way to reply'), m.problems);
+
+console.log(`${total - failed} of ${total} node checks passed` + (failed ? ' - FAILED' : ''));
+process.exit(failed ? 1 : 0);

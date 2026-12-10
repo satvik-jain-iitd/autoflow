@@ -28,9 +28,12 @@ BASE_SETTINGS = {
     ],
     "field_labels": {"preferred_date": "Preferred date", "preferred_time": "Preferred time",
                      "patient_age": "Patient age", "teeth_count": "Number of teeth"},
+    # A detail with a type here is found by a fixed detector, not by the model. Types: date, time.
+    "field_types": {"preferred_date": "date", "preferred_time": "time"},
     "owners": {"default": "Front desk"},
+    # risky_reply_by_template: a price or advice question gets a fixed reply; the model does not write it.
     "rules": {"auto_send_simple_ack": False, "price_needs_approval": True, "advice_needs_approval": True,
-              "follow_up_days": 14},
+              "risky_reply_by_template": True, "follow_up_days": 14},
     "ai": {"provider": "ollama", "base_url": "http://host.docker.internal:11434/v1", "model": "qwen2.5:7b-instruct",
            "temperature": 0.2, "max_tokens": 800, "timeout_ms": 60000, "json_mode": True,
            "_alt_examples": {

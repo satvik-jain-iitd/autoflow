@@ -244,6 +244,8 @@ Find `"chat":{"id":123456789`. That number is your chat id. (For a group: add th
 
 Leave `dry_run` as `true`. Click **Save**, then **Publish**. In n8n 2.x a saved change is only a draft until you publish it.
 
+**Do the same in one more workflow.** Open **CORE MAIN 01 Error Alert** > **Config** and set `alert` > `telegram_chat_id` to the same chat id. Save and Publish. Failure alerts use this workflow's own Config, not the one in SAL1 MAIN 01. If you skip this, a failed run still shows in **Executions**, and the error alert run next to it is red with the message `A workflow failed and nobody was told`.
+
 **7c. Send an enquiry.** Open:
 
 ```
@@ -308,6 +310,7 @@ To compare your n8n with the repo without changing anything: `python3 install/in
 | Every line says `fallback`; run log shows `ENOTFOUND host.docker.internal` | Docker cannot reach Ollama | Linux: see the Docker notes in Step 0. Also check `ollama list` shows the model. |
 | `Workflow is not active and cannot be executed` when you press **Execute workflow** | The `CORE` sub-workflows are not published | Step 5. n8n runs nested sub-workflows only when they are published. |
 | `Alert has nowhere to go: channel "telegram" has no destination` | No chat id in Config | Step 7a and 7b. |
+| A red run of `CORE MAIN 01 Error Alert`: `A workflow failed and nobody was told` | No chat id in the Config node of CORE MAIN 01 | Step 7b, second part. Then open the other red run next to it to see what failed. |
 | `Authorization failed - please check your credentials` at `MAIN: Telegram` | Wrong bot token | Open the `AutoFlow Telegram` credential and paste the token again. |
 | The form address shows `404` | `SAL1 MAIN 01 Form Enquiry` is not published | Step 5. |
 

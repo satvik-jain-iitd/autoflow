@@ -43,8 +43,8 @@
         60
       ],
       "parameters": {
-        "content": "## TELL THE TEAM\n**What:** Names the workflow, the step and the error, with a link to the run.\n**Needs:** CORE SUB 61, settings.alert",
-        "width": 440,
+        "content": "## TELL THE TEAM\n**What:** Names the workflow, the step and the error, with a link to the run.\n**Needs:** CORE SUB 61, settings.alert (set the chat id HERE too, not only in the intake workflows)",
+        "width": 620,
         "height": 360,
         "color": 2
       }
@@ -119,6 +119,21 @@
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// An error alert that reached nobody must not look like a success. This run ends red, so the failure shows in the executions list.\n// It cannot loop: this workflow has no error workflow of its own, and \"Describe the failure\" ignores failures of the alert path.\nconst a = ($input.first().json || {}).alerted || {};\nif (a.skipped && /destination not set/.test(a.reason || '')) {\n  throw new Error('A workflow failed and nobody was told: set settings.alert (for Telegram: telegram_chat_id) in the Config node of CORE MAIN 01 Error Alert.');\n}\nreturn $input.all();\n"
+      },
+      "id": "c0e1b29b-0826-950d-99aa-cdc56a87ffaa",
+      "name": "Was the team told?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1700,
+        229
+      ]
     }
   ],
   "connections": {
@@ -149,6 +164,17 @@
         [
           {
             "node": "Alert the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert the team": {
+      "main": [
+        [
+          {
+            "node": "Was the team told?",
             "type": "main",
             "index": 0
           }

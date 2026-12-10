@@ -6,17 +6,20 @@ import sal2
 import sal3
 import sup3
 import fin1
+import fin3
 
 SYSTEM_FOLDERS = [  # (folder key, folder name, parent key) for install.py
     ("sal2", "SAL2 First Meeting Booked", "sales"),
     ("sal3", "SAL3 Follow-up of Quiet Leads", "sales"),
     ("sup3", "SUP3 Reminders and Rescheduling", "support"),
     ("fin1", "FIN1 Overdue Invoices Chased", "finance"),
+    ("fin3", "FIN3 Missing Documents Chased", "finance"),
 ]
 FOLDER_OF = {"Blueprint / SAL-2 First Meeting Booked": "sal2", "Blueprint / SAL-3 Follow-up of Quiet Leads": "sal3",
              "Blueprint / SUP-3 Reminders and Rescheduling": "sup3",
-             "Blueprint / FIN-1 Overdue Invoices Chased": "fin1"}
+             "Blueprint / FIN-1 Overdue Invoices Chased": "fin1",
+             "Blueprint / FIN-3 Missing Documents Chased": "fin3"}
 
 
 def build_all(base):
-    return sal2.build_sal2(base) + sal3.build_sal3(base) + sup3.build_sup3(base, sal2.BOOKING) + fin1.build_fin1(base)
+    return sal2.build_sal2(base) + sal3.build_sal3(base) + sup3.build_sup3(base, sal2.BOOKING) + fin1.build_fin1(base) + fin3.build_fin3(base)

@@ -371,6 +371,34 @@
       "install_order": 19
     },
     {
+      "key": "FIN3_SUB_12",
+      "name": "FIN3 SUB 12 Receive Upload",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Takes the files a client uploaded: saves them (CORE SUB 66), reads and checks each one (which item, right period, readable, not locked), updates the checklist (CORE SUB 60), sends a receipt and tells a person about any file the check is unsure about.",
+      "file": "workflows/fin3/FIN3_SUB_12.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_66"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_doc_requests",
+        "fin_doc_items",
+        "core_run_log"
+      ],
+      "nodes": 30,
+      "layout_check": "PASS",
+      "install_order": 20
+    },
+    {
       "key": "SAL2_SUB_10",
       "name": "SAL2 SUB 10 Offer Slots",
       "kind": "SUB",
@@ -395,7 +423,7 @@
       ],
       "nodes": 22,
       "layout_check": "PASS",
-      "install_order": 20
+      "install_order": 21
     },
     {
       "key": "FIN1_SUB_11",
@@ -421,7 +449,7 @@
       ],
       "nodes": 20,
       "layout_check": "PASS",
-      "install_order": 21
+      "install_order": 22
     },
     {
       "key": "FIN1_SUB_10",
@@ -446,7 +474,32 @@
       ],
       "nodes": 21,
       "layout_check": "PASS",
-      "install_order": 22
+      "install_order": 23
+    },
+    {
+      "key": "FIN3_SUB_11",
+      "name": "FIN3 SUB 11 Send One Request",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Makes one client's document request for a period: saves the request and one row per checklist item, makes the upload link (CORE SUB 66) and sends the checklist with an example of each document after approval.",
+      "file": "workflows/fin3/FIN3_SUB_11.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63",
+        "CORE_SUB_66"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_doc_requests",
+        "fin_doc_items"
+      ],
+      "nodes": 18,
+      "layout_check": "PASS",
+      "install_order": 24
     },
     {
       "key": "SAL3_SUB_11",
@@ -470,7 +523,30 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 23
+      "install_order": 25
+    },
+    {
+      "key": "FIN3_SUB_14",
+      "name": "FIN3 SUB 14 Send One Reminder",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reminds one client about the documents still missing for a period, listing only those, with the same upload link.",
+      "file": "workflows/fin3/FIN3_SUB_14.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_doc_requests"
+      ],
+      "nodes": 13,
+      "layout_check": "PASS",
+      "install_order": 26
     },
     {
       "key": "SAL3_SUB_10",
@@ -496,7 +572,7 @@
       ],
       "nodes": 23,
       "layout_check": "PASS",
-      "install_order": 24
+      "install_order": 27
     },
     {
       "key": "SUP3_SUB_11",
@@ -520,7 +596,7 @@
       ],
       "nodes": 33,
       "layout_check": "PASS",
-      "install_order": 25
+      "install_order": 28
     },
     {
       "key": "SUP3_SUB_13",
@@ -543,7 +619,7 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 26
+      "install_order": 29
     },
     {
       "key": "FIN1_SUB_12",
@@ -566,7 +642,31 @@
       ],
       "nodes": 17,
       "layout_check": "PASS",
-      "install_order": 27
+      "install_order": 30
+    },
+    {
+      "key": "FIN3_SUB_10",
+      "name": "FIN3 SUB 10 Make Requests",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds the clients who need a document checklist for the period (all active clients of that period type, or one client from the owner form), skips those who already have one, and runs FIN3 SUB 11 for each.",
+      "file": "workflows/fin3/FIN3_SUB_10.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "FIN3_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_clients",
+        "fin_doc_requests",
+        "core_run_log"
+      ],
+      "nodes": 13,
+      "layout_check": "PASS",
+      "install_order": 31
     },
     {
       "key": "SUP3_SUB_12",
@@ -588,7 +688,7 @@
       ],
       "nodes": 6,
       "layout_check": "PASS",
-      "install_order": 28
+      "install_order": 32
     },
     {
       "key": "FIN1_MAIN_01",
@@ -608,7 +708,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 29
+      "install_order": 33
     },
     {
       "key": "FIN1_MAIN_02",
@@ -628,7 +728,47 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 30
+      "install_order": 34
+    },
+    {
+      "key": "FIN3_MAIN_01",
+      "name": "FIN3 MAIN 01 New Period",
+      "kind": "MAIN",
+      "system": "FIN-3",
+      "demo_role": "main",
+      "description": "On the 1st of each month (or from the owner form) sends each client the checklist of documents for the period, made for their client type, with one upload link.",
+      "file": "workflows/fin3/main/FIN3_MAIN_01.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "FIN3_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 35
+    },
+    {
+      "key": "FIN3_MAIN_02",
+      "name": "FIN3 MAIN 02 Upload",
+      "kind": "MAIN",
+      "system": "FIN-3",
+      "demo_role": "main",
+      "description": "Runs when a client uploads documents: checks each file (which document, right period, readable, not locked), updates the checklist and sends a receipt.",
+      "file": "workflows/fin3/main/FIN3_MAIN_02.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "FIN3_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 36
     },
     {
       "key": "SAL1_MAIN_01",
@@ -648,7 +788,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 31
+      "install_order": 37
     },
     {
       "key": "SAL1_MAIN_02",
@@ -669,7 +809,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 32
+      "install_order": 38
     },
     {
       "key": "SAL1_MAIN_04",
@@ -689,7 +829,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 33
+      "install_order": 39
     },
     {
       "key": "SAL1_MAIN_05",
@@ -710,7 +850,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 34
+      "install_order": 40
     },
     {
       "key": "SAL2_MAIN_01",
@@ -730,7 +870,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 35
+      "install_order": 41
     },
     {
       "key": "SAL3_MAIN_01",
@@ -750,7 +890,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 36
+      "install_order": 42
     },
     {
       "key": "SUP3_MAIN_02",
@@ -770,7 +910,7 @@
       "tables": [],
       "nodes": 11,
       "layout_check": "PASS",
-      "install_order": 37
+      "install_order": 43
     },
     {
       "key": "SUP3_MAIN_03",
@@ -790,7 +930,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 38
+      "install_order": 44
     },
     {
       "key": "SAL2_SUB_11",
@@ -818,7 +958,33 @@
       ],
       "nodes": 37,
       "layout_check": "PASS",
-      "install_order": 39
+      "install_order": 45
+    },
+    {
+      "key": "FIN3_SUB_13",
+      "name": "FIN3 SUB 13 Chase Missing",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Each working morning: open requests with documents still missing get a reminder when one is due (CORE SUB 57, days from the request); near the deadline the accountant is told once.",
+      "file": "workflows/fin3/FIN3_SUB_13.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "FIN3_SUB_14"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_doc_requests",
+        "fin_doc_items",
+        "core_run_log"
+      ],
+      "nodes": 23,
+      "layout_check": "PASS",
+      "install_order": 46
     },
     {
       "key": "SUP3_SUB_10",
@@ -842,7 +1008,27 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 40
+      "install_order": 47
+    },
+    {
+      "key": "FIN3_MAIN_03",
+      "name": "FIN3 MAIN 03 Chase Run",
+      "kind": "MAIN",
+      "system": "FIN-3",
+      "demo_role": "main",
+      "description": "Each working morning reminds clients about the documents still missing (only those) and tells the accountant when a deadline is close.",
+      "file": "workflows/fin3/main/FIN3_MAIN_03.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "FIN3_SUB_13"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 48
     },
     {
       "key": "SAL2_MAIN_02",
@@ -862,7 +1048,7 @@
       "tables": [],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 41
+      "install_order": 49
     },
     {
       "key": "SUP3_MAIN_01",
@@ -882,7 +1068,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 42
+      "install_order": 50
     }
   ]
 }

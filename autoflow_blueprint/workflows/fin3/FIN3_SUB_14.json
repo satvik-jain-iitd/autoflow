@@ -1,0 +1,452 @@
+{
+  "name": "FIN3 SUB 14 Send One Reminder",
+  "nodes": [
+    {
+      "id": "5d0ac55e-f536-1871-8c08-60c08c689ab4",
+      "name": "Note 1: WRITE AND SEND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## WRITE AND SEND\n**What:** Only the missing items (and why a file did not count); approved unless switched off; sent.\n**Needs:** settings.templates.fin3_reminder",
+        "width": 1800,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "1f03b34b-bfa8-3e94-cdc9-116c37a2ef3b",
+      "name": "Note 2: SAVE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2060,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE\n**What:** Reminder count and time.\n**Needs:** Table fin_doc_requests",
+        "width": 620,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "8614746a-e05b-122a-e4a0-c2556c7adf2f",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];\n// period: 'YYYY-MM' (monthly) or 'FY YYYY-YY' (yearly, April to March). Returns { from, to, label } as YYYY-MM-DD.\nconst periodRange = (p) => { let m;\n  if ((m = String(p).match(/^(\\d{4})-(\\d{2})$/))) { const y = +m[1], mo = +m[2]; const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();\n    return { from: `${m[1]}-${m[2]}-01`, to: `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}`, label: `${MONTHS_LONG[mo - 1]} ${y}` }; }\n  if ((m = String(p).match(/^FY (\\d{4})-(\\d{2})$/))) { const y = +m[1]; return { from: `${y}-04-01`, to: `${y + 1}-03-31`, label: `the year April ${y} to March ${y + 1}` }; }\n  return null; };\n\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const R = ctx._each; const pr = periodRange(R.period);\n  ctx.request = R; ctx.record_id = R.record_key;\n  ctx.draft_request = { template_key: 'fin3_reminder', to_name: R.client_name, fields: { period_label: pr ? pr.label : R.period,\n    missing_items: R._missing.map(x => `- ${x.label}${x.status === 'flagged' && x.check_result ? ' (the file we got: ' + x.check_result + ')' : ''}`).join('\\n'),\n    upload_link: R.upload_link || '', deadline: fmtDate(R.due_date, (ctx.settings.business || {}).timezone) } };\n  return { json: ctx }; });\n"
+      },
+      "id": "743709c9-35d2-8a25-5fbc-3af1a177a878",
+      "name": "Write reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "16306ebc-c72e-ef20-b6ba-0066f177bf37",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        580,
+        208
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.request.client_email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !(((ctx.settings.doc_chase || {}).auto_send) === true) || (ctx.draft.risk_flags || []).length > 0;\n  return { json: ctx }; });\n"
+      },
+      "id": "27e47b29-7dbb-297a-6ddd-ca9f18899a5d",
+      "name": "Message to send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a9c6b175-90b4-2f42-bffa-4325dae30992",
+              "leftValue": "={{ $json.ask_person === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "ed07b037-d720-4c54-0442-e04a185270ff",
+      "name": "Ask a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fd636f53-ece5-4dd2-98b8-1fe917989eaf",
+      "name": "Approve",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1240,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "f18deeae-285a-30e8-f9db-2d90e362a058",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "aafd20dc-fb68-936e-a905-9268d13f56b6",
+      "name": "Sends by itself",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        392
+      ],
+      "notes": "Lane node: the owner switched these messages to send without approval.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "63305671-8b4d-575e-0fce-8f4be81ea86a",
+      "name": "Skip approval",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        392
+      ],
+      "notes": "Lane node: carries the no-approval path along the empty row to the send step.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6632d27f-148f-398e-ed16-90af68c2fcca",
+      "name": "Send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const R = ctx.request; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = ok ? { action: 'update', table: 'requests', data: { record_key: R.record_key, reminder_count: String(R._attempt), last_reminder_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'requests', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { request_key: R.record_key, reminder: R._attempt, missing: R._missing.map(x => x.item), send_status: st, outcome: ok ? 'sent' : 'waiting',\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
+      },
+      "id": "fea3e541-61d1-4765-272d-619214923709",
+      "name": "Save reminder",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2140,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "35bb39d8-d650-6470-f80f-5302e1cf0140",
+      "name": "Save it",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2320,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: { result: item.json.result } }));\n"
+      },
+      "id": "c2e4bb05-edcf-7355-8c38-65aab8e3b39b",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2500,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Write reminder": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Message to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message to send": {
+      "main": [
+        [
+          {
+            "node": "Ask a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask a person?": {
+      "main": [
+        [
+          {
+            "node": "Approve",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sends by itself",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sends by itself": {
+      "main": [
+        [
+          {
+            "node": "Skip approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip approval": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send": {
+      "main": [
+        [
+          {
+            "node": "Save reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save reminder": {
+      "main": [
+        [
+          {
+            "node": "Save it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save it": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Write reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN3_SUB_14",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "description": "Reminds one client about the documents still missing for a period, listing only those, with the same upload link.",
+      "credentials": [],
+      "tables": [
+        "fin_doc_requests"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

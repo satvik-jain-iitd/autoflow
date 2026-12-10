@@ -81,6 +81,12 @@ DATATABLES = {
     "fin_invoices": ["record_key", "invoice_no", "customer_key", "customer_name", "customer_email", "customer_type", "amount",
                      "currency", "issue_date", "due_date", "status", "paid_amount", "last_stage", "last_reminder_at",
                      "promise_date", "dispute", "pay_link", "pdf_ref", "updated_at"],
+    # FIN-3 (11 Dec 2026)
+    "fin_clients": ["record_key", "name", "email", "phone", "client_type", "period_type", "active"],
+    "fin_doc_requests": ["record_key", "client_key", "client_name", "client_email", "client_type", "period", "checklist", "status",
+                         "due_date", "token", "upload_link", "sent_at", "reminder_count", "last_reminder_at", "escalated_at",
+                         "completed_at", "updated_at"],
+    "fin_doc_items": ["record_key", "request_key", "item", "label", "status", "file_ref", "received_at", "check_result"],
     "fin_reminder_log": ["record_key", "invoice_key", "invoice_no", "stage", "stage_label", "amount_due", "sent_at",
                          "send_status", "channel", "approval"],
 }

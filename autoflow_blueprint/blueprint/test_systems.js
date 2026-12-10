@@ -231,5 +231,59 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('FIN-1 reply: nobody found -> a person', x.next === 'person', x.next);
 }
 
+// ---------------- FIN-3
+{
+  const S = JSON.parse(find('FIN3_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const D = S.doc_chase;
+  const CHECK = code('FIN3_SUB_12', 'Check each file');
+  const chk = (files, type, period) => run(CHECK, files.map(f => Object.assign({ path: 'test://x/' + f.name }, f)),
+    { 'Save the files': [{ settings: S, request: { record_key: 'R1', client_type: type || 'gst', period: period || '2027-09' } }],
+      'One item per file': files.map(f => Object.assign({ path: 'test://x/' + f.name }, f)) })[0].file_checks;
+  const STMT = 'HDFC Bank Statement of Account. Period 01/09/2027 to 30/09/2027. 03/09/2027 NEFT salary 45,000. 15/09/2027 rent 12,000.';
+  let fc = chk([{ name: 'Sep bank statement.pdf', text: STMT }]);
+  check('FIN-3 check: a right bank statement is received', fc[0].status === 'received' && fc[0].item_key === 'bank_statement', fc);
+  fc = chk([{ name: 'bank statement.pdf', text: STMT.replace(/\/09\/2027/g, '/08/2027') }]);
+  check('FIN-3 check: wrong month -> flagged with the months found', fc[0].status === 'flagged' && /wrong period/.test(fc[0].reason) && /Aug 2027/.test(fc[0].reason), fc);
+  fc = chk([{ name: 'IMG_2031.jpg', text: '' }]);
+  check('FIN-3 check: no text (a photo) -> flagged unreadable', fc[0].status === 'flagged' && /unreadable/.test(fc[0].reason), fc);
+  fc = chk([{ name: 'purchase invoices.pdf', text: '', locked: true }]);
+  check('FIN-3 check: a locked PDF -> flagged locked', fc[0].status === 'flagged' && /locked/.test(fc[0].reason) && fc[0].item_key === 'purchase_invoices', fc);
+  fc = chk([{ name: 'scan001.pdf', text: 'GSTR-2B Auto-drafted ITC Statement for the tax period September 2027, generated on 14/10/2027' }]);
+  check('FIN-3 check: the item found from the text when the name says nothing; a 2B made in October for September counts', fc[0].item_key === 'gstr_2b' && fc[0].status === 'received', fc);
+  fc = chk([{ name: 'documents.pdf', text: 'Some notes without any useful words and no date at all, just a long line of text here.' }]);
+  check('FIN-3 check: no item fits -> a person reviews it', fc[0].status === 'review' && fc[0].item_key === '' && /no item fits/.test(fc[0].reason), fc);
+  fc = chk([{ name: 'sales invoices.pdf', text: 'Tax invoice no 41 to Kumar Traders, total 11,800. Thank you for your business.' }]);
+  check('FIN-3 check: a known item without a date -> a person reviews it', fc[0].status === 'review' && /no date/.test(fc[0].reason), fc);
+  fc = chk([{ name: 'Form16 FY26-27.pdf', text: 'FORM NO. 16 Certificate under section 203. Period with the employer 01-Apr-2026 to 31-Mar-2027.' }], 'salaried', 'FY 2026-27');
+  fc = chk([{ name: 'scan_77.pdf', text: 'FORM NO. 16. Certificate under section 203. Period 01-Apr-2026 to 31-Mar-2027.' }], 'salaried', 'FY 2026-27');
+  check('FIN-3 check: keywords and text are cleaned the same way (Form No. 16)', fc[0].item_key === 'form_16' && fc[0].status === 'received', fc);
+  fc = chk([{ name: 'Form16 FY26-27.pdf', text: 'FORM NO. 16 Certificate under section 203. Period with the employer 01-Apr-2026 to 31-Mar-2027.' }], 'salaried', 'FY 2026-27');
+  check('FIN-3 check: a yearly period (April to March) for a salaried client', fc[0].status === 'received' && fc[0].item_key === 'form_16', fc);
+
+  const PLAN = code('FIN3_SUB_11', 'Plan the request');
+  const pl = run(PLAN, [{ settings: S, now: 'NOW', token: 'tok1', _each: { record_key: 'C-1', name: 'Kumar Traders', email: 'k@example.com', client_type: 'gst', period_type: 'monthly', _period: '2027-09' } }])[0];
+  check('FIN-3 request: GST checklist of 4, deadline the 7th of next month, upload link asked', pl.request_items.length === 4 && pl.request.due_date === '2027-10-07' && pl.intake_request.form_path === 'fin3-upload' && pl.period_label === 'September 2027', [pl.request, pl.period_label]);
+  const ply = run(PLAN, [{ settings: S, now: 'NOW', token: 'tok2', _each: { record_key: 'C-2', name: 'Asha', email: 'a@example.com', client_type: 'salaried', period_type: 'yearly', _period: 'FY 2026-27' } }])[0];
+  check('FIN-3 request: a yearly salaried request is due on 10 Jul after the year', ply.request.due_date === '2027-07-10' && ply.request_items.length === 3, ply.request);
+
+  const UPD = code('FIN3_SUB_12', 'Update the checklist');
+  const rows = ['bank_statement', 'sales_invoices', 'purchase_invoices', 'gstr_2b'].map(k => ({ record_key: 'R1-' + k, item: k, label: k, status: k === 'sales_invoices' ? 'received' : 'missing' }));
+  const up = run(UPD, [{ now: 'NOW', request: { record_key: 'R1' }, store_result: { rows }, file_checks: [
+    { name: 'a.pdf', item_key: 'bank_statement', status: 'received', reason: '' }, { name: 'b.pdf', item_key: 'purchase_invoices', status: 'flagged', reason: 'wrong period' },
+    { name: 'c.pdf', item_key: 'sales_invoices', status: 'flagged', reason: 'unreadable' }] }]);
+  const after = Object.fromEntries(up[0].items_after.map(x => [x.item, x.status]));
+  check('FIN-3 checklist: received, flagged, an earlier receipt kept, missing', after.bank_statement === 'received' && after.purchase_invoices === 'flagged' && after.sales_invoices === 'received' && after.gstr_2b === 'missing' && up[0].complete === false, after);
+  check('FIN-3 checklist: the request row is updated last', up[up.length - 1].store_request.table === 'requests' && up[up.length - 1].store_request.data.status === 'open', up.map(x => x.store_request));
+
+  const PREP = code('FIN3_SUB_13', 'Prepare');
+  const reqs = [{ record_key: 'R1', sent_at: '2027-10-01T05:30:00.000Z', due_date: '2027-10-07', client_name: 'K', period: '2027-09' }, { record_key: 'R2', sent_at: '', due_date: '2027-10-07' },
+    { record_key: 'R3', sent_at: '2027-10-01T05:30:00.000Z', due_date: '2027-10-20' }];
+  const its = [{ request_key: 'R1', item: 'a', label: 'A', status: 'missing' }, { request_key: 'R1', item: 'b', label: 'B', status: 'received' }, { request_key: 'R1', item: 'c', label: 'C', status: 'flagged', check_result: 'wrong period' },
+    { request_key: 'R3', item: 'a', label: 'A', status: 'review' }];
+  const pp = run(PREP, [{ settings: S, now: '2027-10-05T05:35:00.000Z', store_result: { rows: its } }], { 'List open requests': [{ store_result: { rows: reqs } }] })[0];
+  check('FIN-3 chase: only sent requests that still miss something; missing = missing or flagged', pp.due_request.items.length === 1 && pp.due_request.items[0]._missing.map(x => x.item).join(',') === 'a,c' && pp.done_keys.join(',') === 'R3', pp.due_request.items);
+  check('FIN-3 chase: 2 days before the deadline -> the accountant', pp.escalate.length === 1 && pp.escalate[0].record_key === 'R1', pp.escalate);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

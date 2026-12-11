@@ -677,7 +677,7 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('OPS-3 check: cash order with an address without PIN or number -> held', ck({ payment: 'cod', address: 'Near temple, Pune' }).check.hold.some(h => /address/.test(h)), 0);
   check('OPS-3 check: +91 and leading 0 are fine; 5 as the first digit is not', ck({ payment: 'cod', phone: '+91 98200 11111' }).check.ok && ck({ payment: 'cod', phone: '09820011111' }).check.ok && !ck({ payment: 'cod', phone: '5820011111' }).check.ok, 0);
   check('OPS-3 check: an earlier return to origin holds a cash order', !ck({ payment: 'cod' }, [{ customer_email: 'a@x.com', status: 'returned_to_origin' }]).check.ok, 0);
-  const x = ck({ items: [{ sku: 'A', qty: 3 }, { sku: 'B', qty: 1 }] });
+  const x = ck({ items: [{ sku: 'A', qty: 4 }, { sku: 'B', qty: 1 }] });
   check('OPS-3 check: one short line holds the whole order and reserves nothing', !x.check.ok && !x._writes.some(w => w.table === 'stock'), x.check);
   const y = ck({ items: [{ sku: 'A', qty: 2 }] });
   check('OPS-3 check: stock left at the reorder point -> one draft purchase order; none when one is open', y.reorder.length === 1 && y.reorder[0].sku === 'A' && ck({ items: [{ sku: 'A', qty: 2 }] }, [], [{ sku: 'A', status: 'draft', po_no: 'PO-1' }]).reorder.length === 0, y.reorder);

@@ -1,0 +1,457 @@
+{
+  "name": "FIN2 SUB 12 Export for the Books",
+  "nodes": [
+    {
+      "id": "3165699b-9f82-8edd-af22-e58433adf6f8",
+      "name": "Note 1: MAKE THE CSV",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## MAKE THE CSV\n**What:** Draft and approved bills not exported yet, in the books' column layout.\n**Needs:** Table fin_bills, settings.bills.export",
+        "width": 800,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "b488ca1c-5927-16c6-3917-0dc9cdc7f2f7",
+      "name": "Note 2: WRITE AND MARK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        60
+      ],
+      "parameters": {
+        "content": "## WRITE AND MARK\n**What:** Writes the file (not in a test), marks the bills exported, tells the owner.\n**Needs:** settings.intake.files_root, Table fin_bills",
+        "width": 1800,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "6f967d12-d2d4-2ac6-1b36-e9f09516640f",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'bills', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "3d87c207-586d-723e-943b-5e0186afd62d",
+      "name": "Ask for bills",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b3436242-4d38-6867-0f89-418c106c8eca",
+      "name": "List bills",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Only draft and approved bills that were not exported before. A cell with a comma or a quote is quoted.\nconst ctx = Object.assign({}, $input.first().json); const X = (ctx.settings.bills || {}).export || {}; const cols = X.columns || [];\nconst rows = ((ctx.store_result || {}).rows || []).filter(r => ['draft', 'approved'].includes(r.status) && !r.exported_at)\n  .sort((a, b) => String(a.bill_date).localeCompare(String(b.bill_date)) || String(a.record_key).localeCompare(String(b.record_key)));\nconst fmt = (k, v) => { if (/date|pay_by/.test(k) && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(v || '')) && X.date_format === 'DD-MM-YYYY') { const [y, m, d] = String(v).split('-'); return `${d}-${m}-${y}`; } return v ?? ''; };\nconst cell = (v) => { const s = String(v ?? ''); return /[\",\\n]/.test(s) ? '\"' + s.replace(/\"/g, '\"\"') + '\"' : s; };\nconst csv = [cols.map(c => cell(c[0])).join(',')].concat(rows.map(r => cols.map(c => cell(fmt(c[1], r[c[1]]))).join(','))).join('\\n') + '\\n';\nconst day = String(ctx.now || new Date().toISOString()).slice(0, 10);\nctx.export = { file_name: `bills-${day}.csv`, rows: rows.length, keys: rows.map(r => r.record_key), csv };\nconst root = String((ctx.settings.intake || {}).files_root || '/home/node/.n8n-files/autoflow').replace(/\\/$/, '');\nctx.export.path = `${root}/FIN-2/exports/bills-${day}.csv`; ctx.write_file = rows.length > 0 && ctx.test_mode !== true && !ctx.settings.dry_run;\ndelete ctx.store_result;\nreturn [{ json: ctx, binary: { data: { data: Buffer.from(csv, 'utf8').toString('base64'), mimeType: 'text/csv', fileName: ctx.export.file_name, fileExtension: 'csv' } } }];\n"
+      },
+      "id": "753921e1-832f-e094-24a2-7d632468663e",
+      "name": "Make the CSV",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aa4eb1a5-e229-099e-401c-acd135c15ece",
+              "leftValue": "={{ $json.write_file }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0af647fb-d886-dd00-6b09-af7cfa354352",
+      "name": "Write the file?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1140,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "2d4e5742-56d5-a6c6-218d-29fba172f472",
+      "name": "Test or dry run",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1360,
+        392
+      ],
+      "notes": "Lane node: in test mode or dry run the CSV is only returned, not written.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.export.path }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "dc6449fa-a3ca-1b9d-8285-8bfae87a321d",
+      "name": "Write CSV",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        208
+      ],
+      "notes": "Writes the CSV on the n8n machine (inside N8N_RESTRICT_FILE_ACCESS_TO).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Make the CSV').first().json); const writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = writes && ctx.export.keys.length ? ctx.export.keys.map(k => ({ action: 'update', table: 'bills', data: { record_key: k, exported_at: ctx.now } }))\n  : [{ action: 'find', table: 'bills', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "95755a95-99c8-589c-aee0-7cb06960d971",
+      "name": "Mark exported",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "74addcf5-8125-a646-c968-262db578f7e3",
+      "name": "Save marks",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1800,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Make the CSV').first().json);\nctx.alert = ctx.export.rows ? { kind: 'info', title: `${ctx.export.rows} bills ready to import`, text: `File: ${ctx.write_file ? ctx.export.path : ctx.export.file_name + ' (test: not written)'}` } : { skip: true };\nctx.result = { status: 'done', rows: ctx.export.rows, file: ctx.write_file ? ctx.export.path : '', csv: ctx.export.csv };\nctx.path = 'export:' + ctx.export.rows; ctx.record_id = ctx.export.file_name; delete ctx.export; delete ctx.write_file; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "2d1ce29f-56f4-2b1a-7185-261a59260d7f",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "afc3d7fa-367e-47c3-b9de-165b16948f91",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2240,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "ec2261d9-6422-130c-9e1b-602acfcb2bf6",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2460,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "b57629e7-c84c-033d-a925-2e85d0646d8b",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2680,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Ask for bills",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for bills": {
+      "main": [
+        [
+          {
+            "node": "List bills",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List bills": {
+      "main": [
+        [
+          {
+            "node": "Make the CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make the CSV": {
+      "main": [
+        [
+          {
+            "node": "Write the file?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the file?": {
+      "main": [
+        [
+          {
+            "node": "Write CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Test or dry run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write CSV": {
+      "main": [
+        [
+          {
+            "node": "Mark exported",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test or dry run": {
+      "main": [
+        [
+          {
+            "node": "Mark exported",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark exported": {
+      "main": [
+        [
+          {
+            "node": "Save marks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save marks": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN2_SUB_12",
+      "kind": "SUB",
+      "system": "FIN-2",
+      "description": "Makes one CSV, in the column layout of the client's books, of every draft or approved bill not yet exported, writes it to the files folder (not in test mode) and marks those bills exported. A person imports and posts it.",
+      "credentials": [],
+      "tables": [
+        "fin_bills",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

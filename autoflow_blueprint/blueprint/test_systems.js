@@ -511,5 +511,52 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('FIN-5 form: neither a number nor a date -> nothing is changed', f({ deadline: 'E1|GSTR-1|2027-04' }).store_request.action === 'find', 0);
 }
 
+// ---------------- FIN-2
+{
+  const S = JSON.parse(find('FIN2_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const READ = code('FIN2_SUB_11', 'Read with rules');
+  const rd = (text) => run(READ, [{ settings: S, now: '2027-03-10T05:00:00.000Z', bill_file: { name: 'b.pdf', path: 'test://b.pdf', text } }])[0];
+  const bill = ['TAX INVOICE', 'Shree Ganesh Textiles', 'GSTIN/UIN: 27AAGFS4410K1Z5', 'Invoice No.: SH/27-28/045    Dated: 05-Mar-27',
+    'Buyer: Kaveri Home Store', 'GSTIN: 27AAKCK4821M1Z4', '1 Bath towel 20 pcs 450.00 9,000.00', 'Taxable Value 9,000.00', 'CGST @ 2.5% 225.00',
+    'SGST @ 2.5% 225.00', 'Round Off 0.00', 'Total 9,450.00'].join('\n');
+  let r = rd(bill);
+  check('FIN-2 read: number, day-first date, total, taxable and the GST split by rules', r.bill.bill_no === 'SH/27-28/045' && r.bill.bill_date === '2027-03-05'
+    && r.bill.total === 9450 && r.bill.taxable === 9000 && r.bill.cgst === 225 && r.bill.sgst === 225 && !r.need_model, r.bill);
+  check('FIN-2 read: the buyer GSTIN (our own) is never taken for the supplier', r.bill.gstin !== '27AAKCK4821M1Z4', r.bill.gstin);
+  r = rd('Patil and Associates\nBill No: 97694\nBill Date: March 3, 2027\nAmount before tax 4,000.00\nCGST 9% 360.00\nSGST 9% 360.00\nTotal Amount Payable Rs. 4,720.00');
+  check('FIN-2 read: "Rs." before an amount is not a decimal point; a month-name date', r.bill.total === 4720 && r.bill.bill_date === '2027-03-03', r.bill);
+  r = rd('lnvoice N0. 4471\nDate : 5.3.2027\nT0tal 1,2O0.00');
+  check('FIN-2 read: scan mistakes (lnvoice, N0, T0tal, O for 0) are read', r.bill.bill_no === '4471' && r.bill.bill_date === '2027-03-05' && r.bill.total === 1200, r.bill);
+  r = rd('Some Supplier\nInvoice Date: 06/03/2027\nDue Date: 05/04/2027\nGrand Total 5,000.00 and some more words to pass the length');
+  check('FIN-2 read: the due date is not the bill date; no number -> the model is asked', r.bill.bill_date === '2027-03-06' && r.need_model === true, r.bill);
+  check('FIN-2 read: a quotation is not a bill', rd('QUOTATION\nAbc Traders\nQuote No: Q-12\nDate: 05/03/2027\nTotal 500.00').bill.kind === 'quote', 0);
+
+  const CHK = code('FIN2_SUB_11', 'Check the bill');
+  const sup = { record_key: '27AAGFS4410K1Z5', name: 'Shree Ganesh Textiles', gstin: '27AAGFS4410K1Z5', account: '5010 Purchases - stock', msme: 'yes', agreement: 'yes', terms_days: '60' };
+  const base = { kind: 'bill', text_chars: 300, supplier_name: 'Shree Ganesh Textiles', gstin: '27AAGFS4410K1Z5', bill_no: 'SH/045', bill_date: '2027-03-05',
+    taxable: 9000, cgst: 225, sgst: 225, igst: 0, cess: 0, round_off: 0, total: 9450, lines: [{ description: 'Bath towel', amount: 9000 }], supplier_key: '27AAGFS4410K1Z5' };
+  const ck = (b, s, rows) => run(CHK, [{ settings: S, now: '2027-03-10T05:00:00.000Z', bill: Object.assign({}, base, b), supplier: s === undefined ? sup : s,
+    bill_file: { index: 0 }, store_result: { rows: rows || [] } }])[0];
+  let c = ck({});
+  check('FIN-2 check: a clean bill from a known supplier is a draft on its usual account', c.check.status === 'draft' && c.check.account === '5010 Purchases - stock', c.check);
+  check('FIN-2 check: a micro or small supplier with an agreement is paid within 45 days, not its 60', c.check.pay_by === '2027-04-19', c.check.pay_by);
+  check('FIN-2 check: without a written agreement, 15 days', ck({}, Object.assign({}, sup, { agreement: '' })).check.pay_by === '2027-03-20', 0);
+  check('FIN-2 check: the same bill number written differently is a duplicate', ck({ bill_no: 'SH-045' }, sup, [{ record_key: 'BILL-1', supplier_key: sup.record_key, bill_no: 'SH/045', bill_date: '2027-03-05', status: 'draft' }]).check.status === 'duplicate', 0);
+  check('FIN-2 check: a total Rs 100 off the sums goes to a person', ck({ total: 9550 }).check.flags.some(f => /sums do not match/.test(f)), 0);
+  check('FIN-2 check: item rows that do not add up go to a person', ck({ lines: [{ amount: 9500 }] }).check.status === 'needs_review', 0);
+  check('FIN-2 check: a wrong GSTIN check digit goes to a person', ck({ gstin: '27AAGFS4410K1ZA' }).check.flags.some(f => /check digit/.test(f)), 0);
+  c = ck({ taxable: 90000, cgst: 2250, sgst: 2250, total: 94500, lines: [] });
+  check('FIN-2 check: above the limit and clean -> waits for the approver, never a draft', c.check.status === 'awaiting_approval' && c.bill_row.status === 'awaiting_approval', c.check);
+  check('FIN-2 check: a new supplier gets a suggested account and goes to a person', (() => { const x = ck({ supplier_name: 'Royal Curtains House', lines: [{ description: 'Curtain fabric', amount: 9000 }] }, null); return x.check.status === 'needs_review' && /5010/.test(x.check.account); })(), 0);
+  check('FIN-2 check: a future date goes to a person', ck({ bill_date: '2027-05-20' }).check.status === 'needs_review', 0);
+  check('FIN-2 check: every value saved is text (Data Table columns)', Object.values(ck({}).bill_row).every(v => typeof v === 'string'), 0);
+
+  const DEC = code('FIN2_SUB_11', 'Read the decision');
+  const dec = (status, decision) => run(DEC, [{ settings: S, bill_row: { status, approved_by: '' }, approval: decision ? { decision, by: 'Kiran' } : undefined }])[0].store_request.data;
+  check('FIN-2 approve: approved only by the approver answer, and it names them', dec('awaiting_approval', 'approved').status === 'approved' && dec('awaiting_approval', 'approved').approved_by === 'Kiran', 0);
+  check('FIN-2 approve: no answer keeps it waiting; a reject is rejected; a draft is not touched',
+    dec('awaiting_approval', 'timed_out').status === 'awaiting_approval' && dec('awaiting_approval', 'rejected').status === 'rejected' && dec('draft', 'approved').status === 'draft', 0);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

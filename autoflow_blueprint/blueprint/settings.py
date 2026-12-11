@@ -100,6 +100,12 @@ DATATABLES = {
     "sup_feedback": ["record_key", "customer_key", "email", "name", "work_item", "kind", "completed_at", "asked_at", "ask_status",
                      "token", "review_link_sent", "score", "comment", "theme", "answered_at", "ticket_key"],
     "sup_reviews": ["record_key", "review_id", "rating", "text", "reply_draft", "reply_status", "approved_by", "posted_at"],
+    # FIN-2 (11 Dec 2026). One row per bill file; status draft, awaiting_approval, approved, rejected, needs_review, duplicate, not_a_bill.
+    "fin_bills": ["record_key", "supplier_key", "supplier_name", "gstin", "bill_no", "bill_date", "lines", "taxable", "cgst", "sgst",
+                  "igst", "tds", "total", "account", "status", "pay_by", "msme", "file_ref", "check_notes", "read_by", "approved_by",
+                  "received_at", "exported_at"],
+    # record_key = the supplier's GSTIN (or name:<name>). msme and agreement: yes or empty. tds_rate in percent.
+    "fin_suppliers": ["record_key", "name", "gstin", "account", "msme", "agreement", "terms_days", "tds_rate"],
     # SUP-1 reads it now; OPS-3 fills it (wave 3). record_key = the order number.
     "ops_orders": ["record_key", "customer_email", "customer_name", "status", "placed_at", "shipped_at", "expected_at",
                    "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at"],

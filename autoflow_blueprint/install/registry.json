@@ -614,6 +614,30 @@
       "install_order": 28
     },
     {
+      "key": "FIN2_SUB_11",
+      "name": "FIN2 SUB 11 Enter One Bill",
+      "kind": "SUB",
+      "system": "FIN-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads one bill (rules first, the model only for a missing bill number, date or total), checks it (GSTIN, sums, duplicate, date), codes it to the supplier's usual account, sets the pay date (MSME limit), asks the approver above the limit and saves it as a draft. Anything that fails a check goes to a person.",
+      "file": "workflows/fin2/FIN2_SUB_11.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_59",
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_bills",
+        "fin_suppliers"
+      ],
+      "nodes": 19,
+      "layout_check": "PASS",
+      "install_order": 29
+    },
+    {
       "key": "FIN3_SUB_14",
       "name": "FIN3 SUB 14 Send One Reminder",
       "kind": "SUB",
@@ -634,7 +658,7 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 29
+      "install_order": 30
     },
     {
       "key": "FIN5_SUB_11",
@@ -658,7 +682,7 @@
       ],
       "nodes": 12,
       "layout_check": "PASS",
-      "install_order": 30
+      "install_order": 31
     },
     {
       "key": "OPS2_SUB_14",
@@ -681,7 +705,7 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 31
+      "install_order": 32
     },
     {
       "key": "SAL3_SUB_10",
@@ -707,7 +731,7 @@
       ],
       "nodes": 23,
       "layout_check": "PASS",
-      "install_order": 32
+      "install_order": 33
     },
     {
       "key": "SUP3_SUB_11",
@@ -731,7 +755,7 @@
       ],
       "nodes": 33,
       "layout_check": "PASS",
-      "install_order": 33
+      "install_order": 34
     },
     {
       "key": "SUP3_SUB_13",
@@ -754,7 +778,7 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 34
+      "install_order": 35
     },
     {
       "key": "SUP5_SUB_11",
@@ -777,7 +801,7 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 35
+      "install_order": 36
     },
     {
       "key": "FIN1_SUB_12",
@@ -800,7 +824,53 @@
       ],
       "nodes": 17,
       "layout_check": "PASS",
-      "install_order": 36
+      "install_order": 37
+    },
+    {
+      "key": "FIN2_SUB_10",
+      "name": "FIN2 SUB 10 Receive Bills",
+      "kind": "SUB",
+      "system": "FIN-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Takes the bill files from the upload form or the inbox: saves them (CORE SUB 66), takes the text of each PDF, and enters each bill on its own (FIN2 SUB 11). Returns one line per bill.",
+      "file": "workflows/fin2/FIN2_SUB_10.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_66",
+        "FIN2_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_bills",
+        "core_run_log"
+      ],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 38
+    },
+    {
+      "key": "FIN2_SUB_12",
+      "name": "FIN2 SUB 12 Export for the Books",
+      "kind": "SUB",
+      "system": "FIN-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Makes one CSV, in the column layout of the client's books, of every draft or approved bill not yet exported, writes it to the files folder (not in test mode) and marks those bills exported. A person imports and posts it.",
+      "file": "workflows/fin2/FIN2_SUB_12.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_bills",
+        "core_run_log"
+      ],
+      "nodes": 13,
+      "layout_check": "PASS",
+      "install_order": 39
     },
     {
       "key": "FIN3_SUB_10",
@@ -824,7 +894,7 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 37
+      "install_order": 40
     },
     {
       "key": "FIN5_SUB_10",
@@ -847,7 +917,7 @@
       ],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 38
+      "install_order": 41
     },
     {
       "key": "OPS2_SUB_15",
@@ -870,7 +940,7 @@
       ],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 39
+      "install_order": 42
     },
     {
       "key": "SUP2_SUB_11",
@@ -893,7 +963,7 @@
       ],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 40
+      "install_order": 43
     },
     {
       "key": "SUP5_SUB_10",
@@ -919,7 +989,7 @@
       ],
       "nodes": 21,
       "layout_check": "PASS",
-      "install_order": 41
+      "install_order": 44
     },
     {
       "key": "SUP5_SUB_12",
@@ -943,7 +1013,7 @@
       ],
       "nodes": 15,
       "layout_check": "PASS",
-      "install_order": 42
+      "install_order": 45
     },
     {
       "key": "SUP5_SUB_13",
@@ -967,7 +1037,7 @@
       ],
       "nodes": 16,
       "layout_check": "PASS",
-      "install_order": 43
+      "install_order": 46
     },
     {
       "key": "FIN5_SUB_12",
@@ -989,7 +1059,7 @@
       ],
       "nodes": 5,
       "layout_check": "PASS",
-      "install_order": 44
+      "install_order": 47
     },
     {
       "key": "SUP2_SUB_12",
@@ -1011,7 +1081,7 @@
       ],
       "nodes": 5,
       "layout_check": "PASS",
-      "install_order": 45
+      "install_order": 48
     },
     {
       "key": "SUP3_SUB_12",
@@ -1033,7 +1103,7 @@
       ],
       "nodes": 6,
       "layout_check": "PASS",
-      "install_order": 46
+      "install_order": 49
     },
     {
       "key": "FIN1_MAIN_01",
@@ -1053,7 +1123,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 47
+      "install_order": 50
     },
     {
       "key": "FIN1_MAIN_02",
@@ -1073,7 +1143,67 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 48
+      "install_order": 51
+    },
+    {
+      "key": "FIN2_MAIN_01",
+      "name": "FIN2 MAIN 01 Bill Upload",
+      "kind": "MAIN",
+      "system": "FIN-2",
+      "demo_role": "main",
+      "description": "When someone uploads supplier bills, reads and checks each one (GSTIN, sums, duplicate, date), codes it and saves it as a draft with a pay date; above the limit the approver decides; a failed check goes to a person.",
+      "file": "workflows/fin2/main/FIN2_MAIN_01.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "FIN2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 52
+    },
+    {
+      "key": "FIN2_MAIN_02",
+      "name": "FIN2 MAIN 02 Bills Inbox",
+      "kind": "MAIN",
+      "system": "FIN-2",
+      "demo_role": "main",
+      "description": "ALT path: reads bills that arrive in the bills mailbox and enters them like the upload form. Stays off until the IMAP credential is added.",
+      "file": "workflows/fin2/main/FIN2_MAIN_02.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "FIN2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 53
+    },
+    {
+      "key": "FIN2_MAIN_03",
+      "name": "FIN2 MAIN 03 Export",
+      "kind": "MAIN",
+      "system": "FIN-2",
+      "demo_role": "main",
+      "description": "Each Monday makes one CSV of the draft and approved bills not yet exported, in the books' layout, for a person to import and post.",
+      "file": "workflows/fin2/main/FIN2_MAIN_03.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "FIN2_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 54
     },
     {
       "key": "FIN3_MAIN_01",
@@ -1093,7 +1223,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 49
+      "install_order": 55
     },
     {
       "key": "FIN3_MAIN_02",
@@ -1113,7 +1243,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 50
+      "install_order": 56
     },
     {
       "key": "FIN5_MAIN_01",
@@ -1133,7 +1263,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 51
+      "install_order": 57
     },
     {
       "key": "FIN5_MAIN_02",
@@ -1153,7 +1283,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 52
+      "install_order": 58
     },
     {
       "key": "FIN5_MAIN_03",
@@ -1173,7 +1303,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 53
+      "install_order": 59
     },
     {
       "key": "OPS2_MAIN_01",
@@ -1193,7 +1323,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 54
+      "install_order": 60
     },
     {
       "key": "SAL1_MAIN_01",
@@ -1213,7 +1343,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 55
+      "install_order": 61
     },
     {
       "key": "SAL1_MAIN_02",
@@ -1234,7 +1364,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 56
+      "install_order": 62
     },
     {
       "key": "SAL1_MAIN_04",
@@ -1254,7 +1384,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 57
+      "install_order": 63
     },
     {
       "key": "SAL1_MAIN_05",
@@ -1275,7 +1405,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 58
+      "install_order": 64
     },
     {
       "key": "SAL2_MAIN_01",
@@ -1295,7 +1425,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 59
+      "install_order": 65
     },
     {
       "key": "SAL3_MAIN_01",
@@ -1315,7 +1445,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 60
+      "install_order": 66
     },
     {
       "key": "SUP1_MAIN_01",
@@ -1335,7 +1465,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 61
+      "install_order": 67
     },
     {
       "key": "SUP2_MAIN_01",
@@ -1355,7 +1485,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 62
+      "install_order": 68
     },
     {
       "key": "SUP2_MAIN_02",
@@ -1375,7 +1505,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 63
+      "install_order": 69
     },
     {
       "key": "SUP2_MAIN_03",
@@ -1395,7 +1525,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 64
+      "install_order": 70
     },
     {
       "key": "SUP3_MAIN_02",
@@ -1415,7 +1545,7 @@
       "tables": [],
       "nodes": 11,
       "layout_check": "PASS",
-      "install_order": 65
+      "install_order": 71
     },
     {
       "key": "SUP3_MAIN_03",
@@ -1435,7 +1565,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 66
+      "install_order": 72
     },
     {
       "key": "SUP5_MAIN_01",
@@ -1455,7 +1585,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 67
+      "install_order": 73
     },
     {
       "key": "SUP5_MAIN_02",
@@ -1475,7 +1605,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 68
+      "install_order": 74
     },
     {
       "key": "SUP5_MAIN_03",
@@ -1495,7 +1625,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 69
+      "install_order": 75
     },
     {
       "key": "SAL2_SUB_11",
@@ -1523,7 +1653,7 @@
       ],
       "nodes": 37,
       "layout_check": "PASS",
-      "install_order": 70
+      "install_order": 76
     },
     {
       "key": "FIN3_SUB_13",
@@ -1549,7 +1679,7 @@
       ],
       "nodes": 23,
       "layout_check": "PASS",
-      "install_order": 71
+      "install_order": 77
     },
     {
       "key": "OPS2_SUB_11",
@@ -1574,7 +1704,7 @@
       ],
       "nodes": 19,
       "layout_check": "PASS",
-      "install_order": 72
+      "install_order": 78
     },
     {
       "key": "OPS2_SUB_13",
@@ -1599,7 +1729,7 @@
       ],
       "nodes": 18,
       "layout_check": "PASS",
-      "install_order": 73
+      "install_order": 79
     },
     {
       "key": "OPS2_SUB_12",
@@ -1623,7 +1753,7 @@
       ],
       "nodes": 19,
       "layout_check": "PASS",
-      "install_order": 74
+      "install_order": 80
     },
     {
       "key": "SUP3_SUB_10",
@@ -1647,7 +1777,7 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 75
+      "install_order": 81
     },
     {
       "key": "FIN3_MAIN_03",
@@ -1667,7 +1797,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 76
+      "install_order": 82
     },
     {
       "key": "OPS2_MAIN_02",
@@ -1687,7 +1817,7 @@
       "tables": [],
       "nodes": 9,
       "layout_check": "PASS",
-      "install_order": 77
+      "install_order": 83
     },
     {
       "key": "OPS2_MAIN_03",
@@ -1707,7 +1837,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 78
+      "install_order": 84
     },
     {
       "key": "OPS2_MAIN_04",
@@ -1727,7 +1857,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 79
+      "install_order": 85
     },
     {
       "key": "SAL2_MAIN_02",
@@ -1747,7 +1877,7 @@
       "tables": [],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 80
+      "install_order": 86
     },
     {
       "key": "SUP3_MAIN_01",
@@ -1767,7 +1897,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 81
+      "install_order": 87
     }
   ]
 }

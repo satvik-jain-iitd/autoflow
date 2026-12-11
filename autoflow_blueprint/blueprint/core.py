@@ -1661,6 +1661,193 @@ return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] 
     return w
 
 
+# ---------------------------------------------------------------------------
+# CORE SUB 67 Report Builder (11 Dec 2026, wave 4)
+# ---------------------------------------------------------------------------
+REPORT_JS = r"""
+// Rows in, one short report out: each number with its change against the last period, best and worst, then the notes.
+// Every number shown is copied from the request; nothing is computed except the change and its percent.
+const fmtN = (v, unit) => { const n = Number(v); if (!isFinite(n)) return String(v ?? '-'); const s = Math.abs(n) >= 1000 ? Math.round(n).toLocaleString('en-IN') : String(Math.round(n * 100) / 100);
+  return unit === '%' ? s + '%' : unit === 'Rs' ? 'Rs ' + s : s; };
+const buildReport = (r) => {
+  const ms = (r.metrics || []).map(m => { const v = Number(m.value), p = m.previous == null || m.previous === '' ? null : Number(m.previous);
+    const ch = p == null ? null : Math.round((v - p) * 100) / 100; const pct = p ? Math.round((v - p) / p * 1000) / 10 : null;
+    const good = ch == null || ch === 0 ? '' : (ch > 0) === ((m.better || 'up') === 'up') ? 'better' : 'worse';
+    return Object.assign({}, m, { change: ch, change_pct: pct, direction: good }); });
+  const rank = r.rank_by; const rows = (r.rows || []).filter(x => x[rank] !== undefined && x[rank] !== '');
+  const sorted = rows.slice().sort((a, b) => Number(b[rank]) - Number(a[rank]));
+  const best = sorted[0] || null, worst = sorted.length > 1 ? sorted[sorted.length - 1] : null;
+  const line = (m) => `${m.label}: ${fmtN(m.value, m.unit)}` + (m.change == null ? '' : ` (${m.change >= 0 ? '+' : ''}${fmtN(m.change, m.unit)}${m.change_pct == null ? '' : `, ${m.change_pct >= 0 ? '+' : ''}${m.change_pct}%`} vs ${r.previous_label || 'last period'})`);
+  const text = [`${r.title} - ${(r.period || {}).label || ''}`.trim(), '', ...ms.map(line)]
+    .concat(best ? ['', `Best: ${best[r.name_field || 'name']} (${fmtN(best[rank])} ${r.rank_label || rank})`] : [])
+    .concat(worst ? [`Worst: ${worst[r.name_field || 'name']} (${fmtN(worst[rank])} ${r.rank_label || rank})`] : [])
+    .concat((r.sections || []).flatMap(sec => ['', sec.heading + ':', ...(sec.lines || []).map(l => '- ' + l)])).join('\n');
+  const esc = (x) => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const html = `<h2>${esc(r.title)}</h2><p>${esc((r.period || {}).label || '')}</p><table border="1" cellpadding="4" style="border-collapse:collapse">` +
+    `<tr><th>Measure</th><th>This period</th><th>Before</th><th>Change</th></tr>` + ms.map(m => `<tr><td>${esc(m.label)}</td><td>${esc(fmtN(m.value, m.unit))}</td><td>${esc(m.previous == null ? '-' : fmtN(m.previous, m.unit))}</td>` +
+    `<td>${m.change == null ? '-' : esc((m.change >= 0 ? '+' : '') + fmtN(m.change, m.unit) + (m.change_pct == null ? '' : ` (${m.change_pct}%)`))}</td></tr>`).join('') + '</table>' +
+    (best ? `<p><b>Best:</b> ${esc(best[r.name_field || 'name'])} (${esc(fmtN(best[rank]))})${worst ? `<br><b>Worst:</b> ${esc(worst[r.name_field || 'name'])} (${esc(fmtN(worst[rank]))})` : ''}</p>` : '') +
+    (r.sections || []).map(sec => `<h3>${esc(sec.heading)}</h3><ul>${(sec.lines || []).map(l => `<li>${esc(l)}</li>`).join('')}</ul>`).join('');
+  return { text, html, metrics: ms, best: best ? best[r.name_field || 'name'] : '', worst: worst ? worst[r.name_field || 'name'] : '' };
+};
+"""
+
+
+def report_builder():
+    w = core("CORE_SUB_67", 67, "Report Builder",
+             "Turns rows into one short report: each measure with its change against the last period, the best and the worst "
+             "item, and any notes. Text for chat, HTML for email. Every number comes from the rows; the caller sends it.")
+    start(w)
+    code(w, "Build the report", REPORT_JS + r"""
+return $input.all().map((item) => { const ctx = item.json; ctx.report = buildReport(ctx.report_request || {}); delete ctx.report_request; return { json: ctx }; });
+""")
+    w.chain("Start", "Build the report")
+    w.step("REPORT", "Measures with change and percent, best and worst by the rank field, notes; text and HTML.", "ctx.report_request",
+           "logic", [["Start", "Build the report"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 68 Transcribe Audio (11 Dec 2026, wave 4)
+# ---------------------------------------------------------------------------
+def transcribe():
+    w = core("CORE_SUB_68", 68, "Transcribe Audio",
+             "Audio or video to text with time stamps. MAIN: a small Whisper service at settings.transcribe.url (it needs a yes "
+             "before it is installed anywhere). ALT: Groq or OpenAI Whisper with a key. Test mode: the request carries the "
+             "segments. Returns ctx.transcript = { segments: [{ start, end, text }], text, minutes }.",
+             credentials=["ALT Groq or OpenAI: Header Auth 'AutoFlow Whisper Key'"])
+    start(w)
+    code(w, "Which way?", r"""
+return $input.all().map((item) => { const ctx = item.json; const T = (ctx.settings || {}).transcribe || {}; const r = ctx.transcribe_request || {};
+  ctx._tr_route = Array.isArray(r.segments) ? 'given' : T.provider === 'api' && T.api_url ? 'api' : T.url ? 'service' : 'none';
+  return { json: ctx, binary: item.binary }; });
+""")
+    switch(w, "Route", "={{ $json._tr_route }}", ["given", "service", "api", "none"], fallback=False)
+    noop(w, "Segments given", notes="Lane node: test mode or another tool sent the segments.")
+    w.add("Whisper service", "n8n-nodes-base.httpRequest", 4.2,
+          {"method": "POST", "url": "={{ $json.settings.transcribe.url }}", "sendBody": True, "contentType": "multipart-form-data",
+           "bodyParameters": {"parameters": [{"parameterType": "formBinaryData", "name": "file", "inputDataFieldName": "data"},
+                                             {"name": "response_format", "value": "verbose_json"}]}, "options": {"timeout": 600000}},
+          notes="A local Whisper server (whisper.cpp or faster-whisper) with an OpenAI-style /inference or /v1/audio/transcriptions. Needs a yes before install.",
+          onError="continueRegularOutput")
+    w.add("ALT: Whisper API", "n8n-nodes-base.httpRequest", 4.2,
+          {"method": "POST", "url": "={{ $json.settings.transcribe.api_url }}", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
+           "sendBody": True, "contentType": "multipart-form-data",
+           "bodyParameters": {"parameters": [{"parameterType": "formBinaryData", "name": "file", "inputDataFieldName": "data"},
+                                             {"name": "model", "value": "={{ $json.settings.transcribe.api_model || 'whisper-large-v3' }}"},
+                                             {"name": "response_format", "value": "verbose_json"}]}, "options": {"timeout": 600000}},
+          notes="ALT. Groq or OpenAI Whisper. Credential: Header Auth 'AutoFlow Whisper Key'.", onError="continueRegularOutput")
+    code(w, "No service", "return $input.all().map((item) => { const ctx = item.json; ctx._tr_error = 'no transcription service: set settings.transcribe.url (a local Whisper, needs a yes) or the ALT API'; return { json: ctx }; });")
+    code(w, "Segments", r"""
+// One shape for every route: segments with start and end in seconds, the full text and the length in minutes.
+const starts = $('Which way?').all();
+return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {}; const r = ctx.transcribe_request || {};
+  let segs = Array.isArray(r.segments) ? r.segments : Array.isArray(o.segments) ? o.segments : [];
+  segs = segs.map(s => ({ start: Number(s.start || 0), end: Number(s.end || s.start || 0), text: String(s.text || '').trim() })).filter(s => s.text);
+  const err = o._tr_error || item.json._tr_error || (o.error ? String(o.error.message || o.error) : '') || (!segs.length && !o._tr_error ? 'no speech found' : '');
+  ctx.transcript = { ok: segs.length > 0, error: segs.length ? '' : err, segments: segs, text: segs.map(s => s.text).join(' '),
+    minutes: segs.length ? Math.round((segs[segs.length - 1].end - segs[0].start) / 6) / 10 : 0 };
+  delete ctx._tr_route; delete ctx.transcribe_request; return { json: ctx }; });
+""")
+    w.chain("Start", "Which way?", "Route")
+    w.link("Route", "Segments given", 0)
+    w.link("Route", "Whisper service", 1)
+    w.link("Route", "ALT: Whisper API", 2)
+    w.link("Route", "No service", 3)
+    for n in ("Segments given", "Whisper service", "ALT: Whisper API", "No service"):
+        w.link(n, "Segments")
+    w.step("ROUTE", "Given segments (test), the local Whisper service, the ALT API, or none.", "settings.transcribe", "logic",
+           [["Start", "Which way?", "Route"]])
+    w.step("TRANSCRIBE", "One call per file; the answer becomes segments with time stamps.", "settings.transcribe.url; ALT key", "model",
+           [["Segments given", "Segments"], ["Whisper service", None], ["ALT: Whisper API", None], ["No service", None]], grid=True)
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 69 Publish Post (11 Dec 2026, wave 4)
+# ---------------------------------------------------------------------------
+PUBLISH_JS = r"""
+// Format first: each platform's limits. Then a dry run (test or dry_run) or the live call; the live answer is read back.
+const LIMITS = { instagram: { max: 2200, media: true, links: false }, facebook: { max: 63206 }, linkedin: { max: 3000 }, gbp: { max: 1500 } };
+const checkFormat = (p) => { const L = LIMITS[p.channel]; const text = String(p.text || ''); const errs = [];
+  if (!L) errs.push('unknown channel ' + p.channel); else { if (text.length > L.max) errs.push(`${text.length} characters, limit ${L.max}`);
+    if (L.media && !p.media_url) errs.push('Instagram needs an image or a video'); if (L.links === false && /https?:\/\//.test(text)) errs.push('links do not work in Instagram captions'); }
+  if (!text.trim()) errs.push('no text'); return errs; };
+"""
+
+
+def publish_post():
+    w = core("CORE_SUB_69", 69, "Publish Post",
+             "Posts one approved item to one channel and reads it back. Checks each platform's format first. Dry run and test "
+             "mode never post: they return a pretend id. MAIN live calls (Facebook page, Instagram business, LinkedIn, Google "
+             "Business Profile) are built and switched off until their credentials exist.",
+             credentials=["Facebook Graph API (page token)", "LinkedIn OAuth2", "Google Business Profile OAuth2"])
+    start(w)
+    code(w, "Check the format", PUBLISH_JS + r"""
+// ctx.publish_request = { post_key, channel, text, media_url, test_fail }
+return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request || {}; const errs = checkFormat(p);
+  const dry = ctx.test_mode === true || !!(ctx.settings || {}).dry_run;
+  ctx._pub_route = errs.length ? 'refused' : dry ? 'dry' : ['facebook', 'instagram', 'linkedin', 'gbp'].includes(p.channel) ? p.channel : 'refused';
+  ctx.published = { ok: false, errors: errs }; return { json: ctx }; });
+""")
+    switch(w, "Where?", "={{ $json._pub_route }}", ["dry", "facebook", "instagram", "linkedin", "gbp", "refused"], fallback=False)
+    code(w, "Dry run: not posted", r"""
+// A pretend post. In test mode a post marked test_fail fails, so the callers' failure path can be tested.
+return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request || {};
+  ctx.published = p.test_fail ? { ok: false, errors: ['the platform refused the post (planted failure)'], dry_run: true }
+    : { ok: true, dry_run: true, id: `dry-${p.channel}-${p.post_key}`, url: `https://example.com/${p.channel}/${p.post_key}`, read_back: true };
+  return { json: ctx }; });
+""")
+    gp = "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.facebook_page_id + '/feed' }}"
+    w.add("LIVE: Facebook page post", "n8n-nodes-base.httpRequest", 4.2,
+          {"method": "POST", "url": gp, "authentication": "predefinedCredentialType", "nodeCredentialType": "facebookGraphApi", "sendBody": True,
+           "bodyParameters": {"parameters": [{"name": "message", "value": "={{ $json.publish_request.text }}"}]}, "options": {}},
+          notes="Facebook page post. Switched off until the Facebook Graph API credential (page token) is added.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+    w.add("LIVE: Instagram post", "n8n-nodes-base.httpRequest", 4.2,
+          {"method": "POST", "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.instagram_user_id + '/media' }}",
+           "authentication": "predefinedCredentialType", "nodeCredentialType": "facebookGraphApi", "sendBody": True,
+           "bodyParameters": {"parameters": [{"name": "image_url", "value": "={{ $json.publish_request.media_url }}"}, {"name": "caption", "value": "={{ $json.publish_request.text }}"}]}, "options": {}},
+          notes="Instagram business account: makes the media container (publishing it is the next call). Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+    w.add("LIVE: LinkedIn post", "n8n-nodes-base.httpRequest", 4.2,
+          {"method": "POST", "url": "https://api.linkedin.com/rest/posts", "authentication": "predefinedCredentialType", "nodeCredentialType": "linkedInOAuth2Api",
+           "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ author: $json.settings.social.linkedin_author, commentary: $json.publish_request.text, visibility: 'PUBLIC', distribution: { feedDistribution: 'MAIN_FEED' }, lifecycleState: 'PUBLISHED' }) }}",
+           "options": {}}, notes="A company page post. Switched off until the LinkedIn credential exists. Never the owner's personal account.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+    w.add("LIVE: Google Business post", "n8n-nodes-base.httpRequest", 4.2,
+          {"method": "POST", "url": "={{ 'https://mybusiness.googleapis.com/v4/' + $json.settings.social.gbp_location + '/localPosts' }}", "authentication": "predefinedCredentialType",
+           "nodeCredentialType": "googleBusinessProfileOAuth2Api", "sendBody": True, "specifyBody": "json",
+           "jsonBody": "={{ JSON.stringify({ languageCode: 'en', summary: $json.publish_request.text, topicType: 'STANDARD' }) }}", "options": {}},
+          notes="Google Business Profile update. Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+    code(w, "Read the answer", r"""
+// The live answer: an id means posted; anything else is an error for the caller to alert. (A read-back GET by id is the next step once live.)
+const starts = $('Check the format').all();
+return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {};
+  const id = o.id || o.post_id || o.name || (o.headers || {})['x-restli-id'] || '';
+  ctx.published = id ? { ok: true, id: String(id), url: o.permalink_url || o.searchUrl || '', read_back: false } : { ok: false, errors: [o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };
+  return { json: ctx }; });
+""")
+    noop(w, "Format refused", notes="Lane node: the format check failed; ctx.published.errors says why.")
+    code(w, "Return", "return $input.all().map((item) => { const ctx = item.json; delete ctx._pub_route; return { json: ctx }; });", notes="Ending. ctx.published: ok, id, url, errors.")
+    w.chain("Start", "Check the format", "Where?")
+    w.link("Where?", "Dry run: not posted", 0)
+    w.link("Where?", "LIVE: Facebook page post", 1)
+    w.link("Where?", "LIVE: Instagram post", 2)
+    w.link("Where?", "LIVE: LinkedIn post", 3)
+    w.link("Where?", "LIVE: Google Business post", 4)
+    w.link("Where?", "Format refused", 5)
+    for n in ("LIVE: Facebook page post", "LIVE: Instagram post", "LIVE: LinkedIn post", "LIVE: Google Business post"):
+        w.link(n, "Read the answer")
+    w.link("Read the answer", "Return")
+    w.link("Dry run: not posted", "Return")
+    w.link("Format refused", "Return")
+    w.step("FORMAT", "Each platform's limits: length, media for Instagram, no links in captions.", "ctx.publish_request", "logic",
+           [["Start", "Check the format", "Where?"]])
+    w.step("POST", "Dry run returns a pretend id. Live calls are switched off until their credentials exist; one retry each.",
+           "settings.social, the platform credentials", "write",
+           [["Dry run: not posted", None, None], ["LIVE: Facebook page post", "Read the answer", "Return"], ["LIVE: Instagram post", None, None],
+            ["LIVE: LinkedIn post", None, None], ["LIVE: Google Business post", None, None], ["Format refused", None, None]], grid=True)
+    return w
+
+
 def build_core(settings):
     return [llm_call(), normalize(), record_store(), match_save(), classify(), draft(), alert(), approve(), send(),
-            due_check(), booking(), read_document(), checklist(), run_log(), payment_link(), file_intake(), make_document(), match_records(), error_alert(settings)]
+            due_check(), booking(), read_document(), checklist(), run_log(), payment_link(), file_intake(), make_document(), report_builder(), transcribe(), publish_post(), match_records(), error_alert(settings)]

@@ -135,6 +135,18 @@ DATATABLES = {
     "ops_candidates": ["record_key", "role", "name", "email", "phone", "consent_at", "fields", "knockouts", "unknown", "score", "reason",
                        "model_dropped", "evidence", "cv_text", "status", "delete_after", "created_at", "ack_status", "decision", "decided_at",
                        "message_status", "erased_at"],
+    # MKT-3 (11 Dec 2026). The brand sheet (kind: banned, required, claim, tone, name, max_length, max_links, max_hashtags,
+    # alt_text; channel: a channel or 'all'; fix: the suggested change) and one row per check.
+    "mkt_brand_rules": ["record_key", "kind", "channel", "value", "fix"],
+    "mkt_checks": ["record_key", "draft_key", "channel", "result", "issues", "checked_at"],
+    # MKT-1 writes posts (approved by a person), MKT-2 posts them. status: draft, approved, posted, failed, held_similar.
+    "mkt_posts": ["record_key", "recording_key", "idea", "channel", "text", "media_url", "quote", "timestamp", "status", "approved_by",
+                  "plan_date", "channel_post_id", "url", "serial", "posted_at", "error", "failed_at", "test_fail", "brand_result", "created_at"],
+    # MKT-4 (11 Dec 2026): wins, launches, events and case studies for the newsletter; one draft row per month.
+    "mkt_updates": ["record_key", "date", "kind", "title", "text", "link"],
+    "mkt_newsletters": ["record_key", "period", "sources", "draft", "subject_options", "brand_result", "broken_links", "status", "sent_to", "created_at"],
+    # MKT-5 (11 Dec 2026): one row per number per day (reach, engagements, followers, clicks), with the post when there is one.
+    "mkt_metrics": ["record_key", "date", "channel", "metric", "value", "post_key"],
     # SUP-1 reads it now; OPS-3 fills it (wave 3). record_key = the order number.
     "ops_orders": ["record_key", "customer_email", "customer_name", "status", "placed_at", "shipped_at", "expected_at",
                    "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at",

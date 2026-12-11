@@ -726,5 +726,90 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('OPS-5 score: a quote not in the CV is dropped; a CV line already proving another point is not used twice', !JSON.parse(sc.cand.evidence).some(e => e.key === 'tds' || e.key === 'recon') && sc.cand.model_dropped === '2', sc.cand);
 }
 
+// ---------------- MKT-3
+{
+  const S = JSON.parse(find('MKT3_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const CR = code('MKT3_SUB_10', 'Check by rules');
+  const rules = [{ kind: 'banned', channel: 'all', value: 'cheap', fix: 'good value' }, { kind: 'required', channel: 'instagram', value: '#KaveriHome' },
+    { kind: 'claim', channel: 'all', value: 'guaranteed', fix: 'say what it covers' }, { kind: 'name', channel: 'all', value: 'Kavery=>Kaveri' },
+    { kind: 'max_links', channel: 'instagram', value: '0' }, { kind: 'alt_text', channel: 'instagram', value: '' }];
+  const cr = (d) => run(CR, [{ settings: Object.assign({}, S, { brand: Object.assign({}, S.brand, { use_model: false }) }), brand_request: d, store_result: { rows: rules } }])[0].brand_issues;
+  let x = cr({ channel: 'instagram', text: 'Cheap sheets at Kavery, comfort guaranteed. https://x.example.com', has_image: true, alt_text: '' });
+  const k = x.map(i => i.kind).sort().join(',');
+  check('MKT-3 rules: banned, claim, name, required line, link, alt text: each with a quote or what to add', k === 'alt text,banned word,claim,links,name spelling,required line', x);
+  check('MKT-3 rules: a quote is the draft\'s own words; the fix says exactly what to change', x.find(i => i.kind === 'banned word').quote === 'Cheap' && /Kaveri/.test(x.find(i => i.kind === 'name spelling').fix), x);
+  check('MKT-3 rules: shouting and !!! are tone issues; an acronym like GST is not shouting', cr({ channel: 'linkedin', text: 'HUGE SALE TODAY. Come now!!!' }).filter(i => i.kind === 'tone').length === 2 && cr({ channel: 'linkedin', text: 'GST invoices for all FAQS' }).length === 0, 0);
+  check('MKT-3 rules: a clean draft passes', cr({ channel: 'linkedin', text: 'New cotton sheets are in at Kaveri Home Store.' }).length === 0, 0);
+  check('MKT-3 rules: "cheapest" is not the banned word "cheap"', !cr({ channel: 'linkedin', text: 'Not the cheapest, but they last.' }).some(i => i.kind === 'banned word'), 0);
+}
+
+// ---------------- MKT-2
+{
+  const S = JSON.parse(find('MKT2_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const W = code('MKT2_SUB_10', 'What goes now?');
+  const at = (ist) => new Date(Date.parse(ist + ':00+05:30')).toISOString();
+  const P = (k, o) => Object.assign({ record_key: k, channel: 'instagram', status: 'approved', approved_by: 'Sanika', plan_date: '2027-03-01', text: 'Fresh cotton sheets for summer nights ' + k, media_url: 'https://img.example.com/' + k + '.jpg' }, o);
+  const go = (rows, now) => { const o = run(W, [{ settings: S, now, store_result: { rows } }]); return { keys: o.filter(x => x.publish_request).map(x => x.publish_request.post_key), plan: o[0].run_plan }; };
+  check('MKT-2 plan: an approved post goes inside its window, after today\'s minute', go([P('A')], at('2027-03-01T12:55')).keys.join() === 'A', go([P('A')], at('2027-03-01T12:55')));
+  check('MKT-2 plan: outside every window nothing goes', go([P('A')], at('2027-03-01T15:00')).keys.length === 0, 0);
+  check('MKT-2 plan: a draft, or approved with no name, never goes', go([P('A', { status: 'draft' }), P('B', { approved_by: '' })], at('2027-03-01T12:55')).keys.length === 0, 0);
+  check('MKT-2 plan: a post planned for a later day waits', go([P('A', { plan_date: '2027-03-02' })], at('2027-03-01T12:55')).keys.length === 0, 0);
+  check('MKT-2 plan: one post per channel per day', go([P('A'), P('B', { status: 'posted', posted_at: at('2027-03-01T11:00'), text: 'Quilts' })], at('2027-03-01T20:50')).keys.length === 0, 0);
+  check('MKT-2 plan: the gap holds (posted 10 hours ago)', go([P('A'), P('B', { status: 'posted', posted_at: at('2027-02-28T20:55'), text: 'Quilts' })], at('2027-03-01T12:55')).keys.length === 0, 0);
+  const near = go([P('A', { text: 'Fresh cotton sheets for summer nights, now in five colours' }), P('B', { status: 'posted', posted_at: at('2027-02-26T12:00'), text: 'Fresh cotton sheets for summer nights, now in five colours!' })], at('2027-03-01T12:55'));
+  check('MKT-2 plan: a near copy of a post from the last 14 days is held, with the reason', near.keys.length === 0 && near.plan.held[0].key === 'A' && /B/.test(near.plan.held[0].why), near);
+  check('MKT-2 plan: the oldest planned post goes first, one per channel per run', go([P('B', { plan_date: '2027-02-27' }), P('A', { plan_date: '2027-02-28' })], at('2027-03-01T12:55')).keys.join() === 'B', 0);
+}
+
+// ---------------- MKT-5
+{
+  const C = code('MKT5_SUB_10', 'Compute');
+  const m = (d, ch, k, v, post) => ({ date: d, channel: ch, metric: k, value: String(v), post_key: post || '' });
+  const rows = [m('2027-02-10', 'instagram', 'reach', 1000), m('2027-02-10', 'instagram', 'engagements', 50), m('2027-02-28', 'instagram', 'followers', 900),
+    m('2027-03-05', 'instagram', 'reach', 2000), m('2027-03-05', 'instagram', 'engagements', 300), m('2027-03-06', 'instagram', 'engagements', 90, 'POST-A'), m('2027-03-07', 'instagram', 'engagements', 20, 'POST-B'),
+    m('2027-03-01', 'instagram', 'followers', 950), m('2027-03-31', 'instagram', 'followers', 980), m('2027-03-31', 'facebook', 'followers', 400), m('2027-03-09', 'facebook', 'clicks', 7)];
+  const leads = [{ source_channel: 'instagram', first_contact_at: '2027-03-03T06:00:00.000Z' }, { source_channel: 'website', first_contact_at: '2027-03-30T06:00:00.000Z' }, { source_channel: 'website', first_contact_at: '2027-02-03T06:00:00.000Z' }];
+  const o = run(C, [{ settings: {}, period: { from: '2027-03-01', to: '2027-03-31' }, _metrics: rows, store_result: { rows: leads } }])[0];
+  const g = Object.fromEntries(o.report_request.metrics.map(x => [x.key, x]));
+  check('MKT-5 numbers: the period before is the calendar month before', o.numbers.previous.from === '2027-02-01' && o.numbers.previous.to === '2027-02-28', o.numbers.previous);
+  check('MKT-5 numbers: reach and engagements are sums; post-level engagements count once', g.reach.value === 2000 && g.engagements.value === 410 && g.reach.previous === 1000, g);
+  check('MKT-5 numbers: engagement rate = engagements / reach, one decimal', g.rate.value === 20.5 && g.rate.previous === 5, g.rate);
+  check('MKT-5 numbers: followers = the last value per channel, added up', g.followers.value === 1380 && g.followers.previous === 900, g.followers);
+  check('MKT-5 numbers: leads by first contact date and by source', g.leads.value === 2 && g.leads.previous === 1 && o.report_request.sections[0].lines.join() === 'website: 1,instagram: 1' || o.report_request.sections[0].lines.join() === 'instagram: 1,website: 1', o.report_request.sections);
+  check('MKT-5 numbers: posts ranked by their own engagements', o.report_request.rows.length === 2 && o.report_request.rank_by === 'engagements', o.report_request.rows);
+  const K = code('MKT5_SUB_10', 'Check the observations');
+  const rep = { text: 'Kaveri marketing report - 2027-03-01 to 2027-03-31\n\nReach: 2,000 (+1,000, +100% vs 2027-02-01 to 2027-02-28)\nEngagement rate: 20.5% (+15.5%, +310% vs x)\n\nBest: POST-A (90 engagements)', metrics: [{ label: 'Reach', value: 2000, previous: 1000, change: 1000, change_pct: 100 }, { label: 'Engagement rate', value: 20.5, previous: 5, change: 15.5, change_pct: 310 }], best: 'POST-A' };
+  const k = run(K, [{ settings: { reporting: { owner_email: 'o@example.com' } }, period: { from: '2027-03-01', to: '2027-03-31' }, report: Object.assign({}, rep), llm: { data: { observations: ['Reach doubled to 2,000.', 'March 2027 was a good month.', 'Engagement rate jumped to 20.5%.', 'Everyone loved it.'] } } }])[0];
+  check('MKT-5 observations: kept only when they name a number in the report; a year is not such a number', k.observations[0] === 'Reach doubled to 2,000.' && k.observations[1] === 'Engagement rate jumped to 20.5%.' && k.obs_dropped === 2, k.observations);
+  check('MKT-5 observations: the missing one is a fixed observation with the report\'s own numbers', k.observations.length === 3 && /310%|100%|POST-A/.test(k.observations[2]), k.observations);
+  check('MKT-5 send: the report goes to the owner by email', k.outbound.to === 'o@example.com' && /Observations:/.test(k.outbound.text), k.outbound);
+}
+
+// ---------------- MKT-4
+{
+  const S = JSON.parse(find('MKT4_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const D = code('MKT4_SUB_10', 'Draft');
+  const ups = [{ record_key: 'U1', date: '2027-03-10', kind: 'launch', title: 'New linen range', text: 'Pure linen sheets in six colours.', link: 'https://kaveri.example.com/linen' },
+    { record_key: 'U2', date: '2027-03-20', kind: 'event', title: 'Holi sale weekend', text: '15 to 17 March, 10% off cushions.', link: '' },
+    { record_key: 'U0', date: '2027-02-20', kind: 'win', title: 'Old February win', text: 'Not this month.', link: '' }];
+  const posts = [{ record_key: 'P1', status: 'posted', posted_at: '2027-03-05T07:00:00.000Z', idea: 'how to wash cotton', text: 'Wash cotton cold, dry in shade.', url: 'https://instagram.example.com/p/1' },
+    { record_key: 'P2', status: 'approved', posted_at: '', idea: 'not posted', text: 'x' }];
+  const tickets = [{ topic: 'how_to', subject: 'Do you deliver to Nashik?', received_at: '2027-03-02T05:00:00.000Z' }, { topic: 'how_to', subject: 'Do you deliver to Nashik?', received_at: '2027-03-12T05:00:00.000Z' }, { topic: 'billing', subject: 'Refund', received_at: '2027-03-12T05:00:00.000Z' }];
+  const ctx = { settings: S, test_mode: true, raw: {}, period: { from: '2027-03-01', to: '2027-03-31' }, _posts: posts, _updates: ups, store_result: { rows: tickets } };
+  const out = run(D, [ctx]); const nl = out[0].nl;
+  check('MKT-4 draft: the main story is the month\'s launch; only this month\'s material; unposted posts left out', nl.ok && nl.main === 'U1' && nl.material.sort().join() === 'P1,U1,U2', nl);
+  check('MKT-4 draft: the most asked question, a call to action and three subject lines', nl.faq === 'Do you deliver to Nashik?' && nl.subjects.length === 3 && nl.text.includes(S.newsletter.cta), nl);
+  check('MKT-4 draft: one item per link to check', out.length === 2 && out.map(o => o._link).sort().join() === 'https://instagram.example.com/p/1,https://kaveri.example.com/linen', out.map(o => o._link));
+  const none = run(D, [Object.assign({}, ctx, { _posts: [], _updates: [], store_result: { rows: [] } })]);
+  check('MKT-4 draft: no material -> no newsletter (nothing is made up)', none.length === 1 && none[0].nl.ok === false, none[0].nl);
+  const F = code('MKT4_SUB_10', 'Fix the links');
+  const fx = run(F, out.map(o => ({})), { Draft: out.map(o => Object.assign({}, o, { raw: { link_status: { 'https://kaveri.example.com/linen': 404 } } })) })[0];
+  check('MKT-4 links: a broken link is taken out of the draft and listed; a good one stays', fx.nl.broken.join() === 'https://kaveri.example.com/linen' && !fx.nl.text.includes('kaveri.example.com/linen') && fx.nl.text.includes('instagram.example.com/p/1'), fx.nl);
+  check('MKT-4 links: the brand check gets the fixed draft on the email channel', fx.brand_request.channel === 'email' && fx.brand_request.text === fx.nl.text, fx.brand_request);
+  const T = code('MKT4_SUB_10', 'Draft to the owner');
+  const t = run(T, [Object.assign({}, fx, { brand_check: { result: 'pass', issues: [] } })])[0];
+  check('MKT-4 send: the draft goes only to the owner, never to a list', t.outbound.to === S.newsletter.owner_email && /Subject options/.test(t.outbound.text), t.outbound);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

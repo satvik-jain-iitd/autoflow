@@ -1,0 +1,82 @@
+{
+  "name": "CORE SUB 67 Report Builder",
+  "nodes": [
+    {
+      "id": "0bb32dd6-4408-4e68-d567-387367aa2553",
+      "name": "Note 1: REPORT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## REPORT\n**What:** Measures with change and percent, best and worst by the rank field, notes; text and HTML.\n**Needs:** ctx.report_request",
+        "width": 440,
+        "height": 360,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "8817dd41-579e-d2ff-36ed-b97f1f16d97b",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        229
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Rows in, one short report out: each number with its change against the last period, best and worst, then the notes.\n// Every number shown is copied from the request; nothing is computed except the change and its percent.\nconst fmtN = (v, unit) => { const n = Number(v); if (!isFinite(n)) return String(v ?? '-'); const s = Math.abs(n) >= 1000 ? Math.round(n).toLocaleString('en-IN') : String(Math.round(n * 100) / 100);\n  return unit === '%' ? s + '%' : unit === 'Rs' ? 'Rs ' + s : s; };\nconst buildReport = (r) => {\n  const ms = (r.metrics || []).map(m => { const v = Number(m.value), p = m.previous == null || m.previous === '' ? null : Number(m.previous);\n    const ch = p == null ? null : Math.round((v - p) * 100) / 100; const pct = p ? Math.round((v - p) / p * 1000) / 10 : null;\n    const good = ch == null || ch === 0 ? '' : (ch > 0) === ((m.better || 'up') === 'up') ? 'better' : 'worse';\n    return Object.assign({}, m, { change: ch, change_pct: pct, direction: good }); });\n  const rank = r.rank_by; const rows = (r.rows || []).filter(x => x[rank] !== undefined && x[rank] !== '');\n  const sorted = rows.slice().sort((a, b) => Number(b[rank]) - Number(a[rank]));\n  const best = sorted[0] || null, worst = sorted.length > 1 ? sorted[sorted.length - 1] : null;\n  const line = (m) => `${m.label}: ${fmtN(m.value, m.unit)}` + (m.change == null ? '' : ` (${m.change >= 0 ? '+' : ''}${fmtN(m.change, m.unit)}${m.change_pct == null ? '' : `, ${m.change_pct >= 0 ? '+' : ''}${m.change_pct}%`} vs ${r.previous_label || 'last period'})`);\n  const text = [`${r.title} - ${(r.period || {}).label || ''}`.trim(), '', ...ms.map(line)]\n    .concat(best ? ['', `Best: ${best[r.name_field || 'name']} (${fmtN(best[rank])} ${r.rank_label || rank})`] : [])\n    .concat(worst ? [`Worst: ${worst[r.name_field || 'name']} (${fmtN(worst[rank])} ${r.rank_label || rank})`] : [])\n    .concat((r.sections || []).flatMap(sec => ['', sec.heading + ':', ...(sec.lines || []).map(l => '- ' + l)])).join('\\n');\n  const esc = (x) => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  const html = `<h2>${esc(r.title)}</h2><p>${esc((r.period || {}).label || '')}</p><table border=\"1\" cellpadding=\"4\" style=\"border-collapse:collapse\">` +\n    `<tr><th>Measure</th><th>This period</th><th>Before</th><th>Change</th></tr>` + ms.map(m => `<tr><td>${esc(m.label)}</td><td>${esc(fmtN(m.value, m.unit))}</td><td>${esc(m.previous == null ? '-' : fmtN(m.previous, m.unit))}</td>` +\n    `<td>${m.change == null ? '-' : esc((m.change >= 0 ? '+' : '') + fmtN(m.change, m.unit) + (m.change_pct == null ? '' : ` (${m.change_pct}%)`))}</td></tr>`).join('') + '</table>' +\n    (best ? `<p><b>Best:</b> ${esc(best[r.name_field || 'name'])} (${esc(fmtN(best[rank]))})${worst ? `<br><b>Worst:</b> ${esc(worst[r.name_field || 'name'])} (${esc(fmtN(worst[rank]))})` : ''}</p>` : '') +\n    (r.sections || []).map(sec => `<h3>${esc(sec.heading)}</h3><ul>${(sec.lines || []).map(l => `<li>${esc(l)}</li>`).join('')}</ul>`).join('');\n  return { text, html, metrics: ms, best: best ? best[r.name_field || 'name'] : '', worst: worst ? worst[r.name_field || 'name'] : '' };\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; ctx.report = buildReport(ctx.report_request || {}); delete ctx.report_request; return { json: ctx }; });\n"
+      },
+      "id": "3fe3f341-f068-4e79-9bcb-2110f955ddec",
+      "name": "Build the report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        229
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Build the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_67",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Turns rows into one short report: each measure with its change against the last period, the best and the worst item, and any notes. Text for chat, HTML for email. Every number comes from the rows; the caller sends it.",
+      "credentials": [],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

@@ -1,0 +1,636 @@
+{
+  "name": "MKT4 SUB 10 Draft Newsletter",
+  "nodes": [
+    {
+      "id": "c43b734a-1575-664d-2548-4c9a49b220d1",
+      "name": "Note 1: GATHER AND DRAFT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## GATHER AND DRAFT\n**What:** The month's posts, updates and support questions; main story, items, question, call to action, subjects.\n**Needs:** Tables mkt_posts, mkt_updates, sup_tickets, settings.newsletter",
+        "width": 1520,
+        "height": 520,
+        "color": 4
+      }
+    },
+    {
+      "id": "91645320-7bd4-ed70-8189-cdf19b01f1b2",
+      "name": "Note 2: LINKS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        60
+      ],
+      "parameters": {
+        "content": "## LINKS\n**What:** Every link opened once; a broken one is taken out and listed.\n**Needs:** Nothing",
+        "width": 700,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "135c3279-20ec-6451-9741-8f9a0300ae32",
+      "name": "Note 3: CHECK AND SEND TO THE OWNER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2680,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK AND SEND TO THE OWNER\n**What:** Brand check (MKT3 SUB 10); the draft with subject options to the owner only; saved.\n**Needs:** MKT3 SUB 10, settings.newsletter.owner_email, Table mkt_newsletters",
+        "width": 1160,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "b5a364c6-f6cb-4980-f31f-332c4ba735b9",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const tz = (ctx.settings.business || {}).timezone; const l = localOf(Date.parse(ctx.now), tz);\n  ctx.period = { from: String(r.from || new Date(Date.UTC(l.y, l.m - 1, 1)).toISOString().slice(0, 10)), to: String(r.to || new Date(Date.UTC(l.y, l.m, 0)).toISOString().slice(0, 10)) };\n  ctx.store_request = { action: 'list', table: 'posts', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "f22b7634-f237-c274-bd10-587e08d1bfb1",
+      "name": "Which month?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c534a7fe-e9ff-ca97-9504-993279224a40",
+      "name": "Posts",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._posts = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'updates', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "df4f2cd9-ad2a-8754-11c8-2cee9a818733",
+      "name": "Ask for updates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "08ed6e6a-502d-4a51-7699-9f1d6e02975e",
+      "name": "Updates",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._updates = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'tickets', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "4d2f67c7-773f-3bdd-1ad6-d28fed884d2e",
+      "name": "Ask for questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f4776bc0-b57b-80ad-c78f-97ff518c6875",
+      "name": "Questions",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// From the month's material only. Main story: the latest launch, win or case study, else the latest post. Then up to\n// 'items' short items, the most asked question from support, one call to action and three subject lines.\nconst inMonth = (d, P) => String(d || '').slice(0, 10) >= P.from && String(d || '').slice(0, 10) <= P.to;\nconst draftNewsletter = (posts, updates, tickets, P, N, biz) => {\n  const ups = updates.filter(u => inMonth(u.date, P)).sort((a, b) => String(b.date).localeCompare(String(a.date)));\n  const pst = posts.filter(p => p.status === 'posted' && inMonth(p.posted_at, P)).sort((a, b) => String(b.posted_at).localeCompare(String(a.posted_at)));\n  const material = ups.map(u => ({ id: u.record_key, kind: u.kind, title: u.title, text: u.text, link: u.link || '' }))\n    .concat(pst.map(p => ({ id: p.record_key, kind: 'post', title: String(p.idea || '').replace(/^./, c => c.toUpperCase()), text: String(p.text || '').slice(0, 220), link: p.url || '' })));\n  if (!material.length) return { ok: false, why: 'no material this month: nothing to write about' };\n  const main = material.find(m => ['launch', 'win', 'case study'].includes(m.kind)) || material[0];\n  const items = material.filter(m => m !== main).slice(0, Number(N.items || 3));\n  const q = {}; for (const t of tickets.filter(t => inMonth(t.received_at, P) && ['how_to', 'other'].includes(t.topic))) { const k = String(t.subject || '').trim(); if (k) q[k] = (q[k] || 0) + 1; }\n  const faq = Object.entries(q).sort((a, b) => b[1] - a[1])[0];\n  const text = [`Hi {first_name},`, '', main.title, main.text, main.link, '', items.length ? 'Also this month:' : '', ...items.map(i => `- ${i.title}: ${i.text}${i.link ? ' ' + i.link : ''}`),\n    faq ? `\\nYou asked us: \"${faq[0]}\". Reply to this email and we will help.` : '', '', N.cta || '', '', `${biz.signature || ''}`].filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\\n');\n  const subjects = [main.title, `This month at ${biz.name}: ${main.title}`, `${items.length + 1} things from ${biz.name} this month`];\n  const links = [main, ...items].map(m => m.link).filter(Boolean);\n  return { ok: true, main: main.id, items: items.map(i => i.id), faq: faq ? faq[0] : '', material: material.map(m => m.id), subjects, text, links };\n};\n\nconst ctx = Object.assign({}, $input.first().json); const N = ctx.settings.newsletter || {};\nctx.nl = draftNewsletter(ctx._posts, ctx._updates, (ctx.store_result || {}).rows || [], ctx.period, N, ctx.settings.business || {});\ndelete ctx._posts; delete ctx._updates; delete ctx.store_result; delete ctx.store_request;\n// One item per link to check. Test mode reads raw.link_status instead of calling the sites.\nconst links = ctx.nl.ok ? ctx.nl.links : [];\nif (!links.length) return [{ json: Object.assign({}, ctx, { _link: null }) }];\nreturn links.map(l => ({ json: Object.assign({}, ctx, { _link: l }) }));\n"
+      },
+      "id": "365832a2-29c4-0891-3f23-49e95afeefcb",
+      "name": "Draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4789c7ad-0be9-7417-c70b-2e142705355a",
+              "leftValue": "={{ !!$json._link && $json.test_mode !== true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "76bbf7e0-e742-9051-3c5f-eee9f2b788e2",
+      "name": "Check on the web?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1860,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json._link }}",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "d3dfbab1-f0a2-dfca-cd87-f01e9155286f",
+      "name": "Open the link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2080,
+        208
+      ],
+      "notes": "Opens each link once. A status of 400 or more, or no answer, is a broken link.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "131260ab-5625-e65e-ae24-49169a64084b",
+      "name": "Test: link status given",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        392
+      ],
+      "notes": "Lane node: test mode (raw.link_status) or no link to check.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A broken link is taken out of the draft and listed for the owner. Nothing else changes.\nconst base = $('Draft').all().map(x => x.json); const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, base[0]);\nconst given = (ctx.raw || {}).link_status || {};\nconst status = base.map((b, i) => { if (!b._link) return null; const o = outs[i] || {}; const code = ctx.test_mode === true ? Number(given[b._link] ?? 200) : Number(o.statusCode || 0);\n  return { link: b._link, status: code, ok: code >= 200 && code < 400 }; }).filter(Boolean);\nconst broken = status.filter(s => !s.ok).map(s => s.link);\nif (ctx.nl.ok) for (const b of broken) ctx.nl.text = ctx.nl.text.split(' ' + b).join('').split('\\n' + b).join('');\nctx.nl.links_checked = status; ctx.nl.broken = broken; delete ctx._link;\nctx.brand_request = { draft_key: 'NL-' + ctx.period.from, channel: 'email', text: ctx.nl.text || '' };\nreturn [{ json: ctx }];\n"
+      },
+      "id": "0ed5f0fd-22d4-85a9-4c02-0ccdb8930bb0",
+      "name": "Fix the links",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2300,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:MKT3_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "MKT3 SUB 10 Check Draft"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a3cae1d4-9667-3683-4b3d-65536856e7d8",
+      "name": "Brand check",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2760,
+        208
+      ],
+      "notes": "Calls MKT3 SUB 10 Check Draft. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const N = ctx.settings.newsletter || {}; const nl = ctx.nl; const bc = ctx.brand_check || {};\n  ctx.outbound = nl.ok ? { channel: 'email', to: N.owner_email || '', subject: `Newsletter draft: ${nl.subjects[0]}`,\n    text: `Subject options:\\n${nl.subjects.map(s => '- ' + s).join('\\n')}\\n\\nBrand check: ${bc.result || '-'}${(bc.issues || []).length ? '\\n' + bc.issues.map(i => `- ${i.kind}: ${i.quote} -> ${i.fix}`).join('\\n') : ''}` +\n      (nl.broken.length ? `\\n\\nBroken links taken out:\\n${nl.broken.join('\\n')}` : '') + `\\n\\n--- draft ---\\n${nl.text}` } : { cancelled: true, cancel_reason: nl.why };\n  return { json: ctx }; });\n"
+      },
+      "id": "686ddf2f-abb5-5666-ad91-5b5536d7176f",
+      "name": "Draft to the owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2940,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9e767b52-d0dd-bb2e-8a77-e249cba294f6",
+      "name": "Send to the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3120,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const nl = ctx.nl; const bc = ctx.brand_check || {};\n  ctx.store_request = { action: 'insert', table: 'newsletters', data: { record_key: 'NL-' + ctx.period.from, period: `${ctx.period.from} to ${ctx.period.to}`,\n    sources: JSON.stringify({ main: nl.main, items: nl.items, faq: nl.faq }), draft: String(nl.text || '').slice(0, 8000), subject_options: (nl.subjects || []).join(' | '),\n    brand_result: bc.result || '', broken_links: (nl.broken || []).join(' '), status: nl.ok ? 'draft_to_owner' : 'no_material', sent_to: ctx.outbound.to || '', created_at: ctx.now } };\n  ctx.result = { status: nl.ok ? 'drafted' : 'no material', period: ctx.period, main: nl.main, items: nl.items, material: nl.material, faq: nl.faq, subjects: nl.subjects,\n    links: nl.links_checked, broken: nl.broken, brand: bc.result, brand_issues: bc.issues, sent_to: ctx.outbound.to || '', text: nl.text };\n  return { json: ctx }; });\n"
+      },
+      "id": "5a6699a4-d3d8-857a-5e17-9d46e5d61446",
+      "name": "Save the draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3300,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "89b0934b-8898-c0d4-ad56-0bf001402fad",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3480,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; delete ctx.brand_request; return { json: ctx }; });\n"
+      },
+      "id": "0e168f5e-3505-1f18-7d78-3dabbe49f5f1",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3660,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Which month?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which month?": {
+      "main": [
+        [
+          {
+            "node": "Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Posts": {
+      "main": [
+        [
+          {
+            "node": "Ask for updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for updates": {
+      "main": [
+        [
+          {
+            "node": "Updates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Updates": {
+      "main": [
+        [
+          {
+            "node": "Ask for questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for questions": {
+      "main": [
+        [
+          {
+            "node": "Questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Questions": {
+      "main": [
+        [
+          {
+            "node": "Draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft": {
+      "main": [
+        [
+          {
+            "node": "Check on the web?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check on the web?": {
+      "main": [
+        [
+          {
+            "node": "Open the link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Test: link status given",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open the link": {
+      "main": [
+        [
+          {
+            "node": "Fix the links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test: link status given": {
+      "main": [
+        [
+          {
+            "node": "Fix the links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fix the links": {
+      "main": [
+        [
+          {
+            "node": "Brand check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand check": {
+      "main": [
+        [
+          {
+            "node": "Draft to the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft to the owner": {
+      "main": [
+        [
+          {
+            "node": "Send to the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to the owner": {
+      "main": [
+        [
+          {
+            "node": "Save the draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the draft": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "MKT4_SUB_10",
+      "kind": "SUB",
+      "system": "MKT-4",
+      "description": "Gathers the month's posts, updates and common questions, drafts the newsletter from them only, checks every link (a broken one is taken out and listed), runs the brand check, and sends the draft to the owner. Never to the list.",
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "mkt_updates",
+        "sup_tickets",
+        "mkt_newsletters"
+      ],
+      "calls": [
+        "CORE_SUB_56",
+        "CORE_SUB_63",
+        "MKT3_SUB_10"
+      ]
+    }
+  }
+}

@@ -51,7 +51,7 @@ def main():
         # n8n 2.x refuses to publish a workflow while an enabled node lacks its credential.
         # So every ALT node that needs one arrives switched off. To use it: add the credential, then enable the node.
         for n in data["nodes"]:
-            if n["name"].startswith("ALT:") and n["type"].split(".")[-1] in ALT_NEEDS_CREDENTIAL:
+            if (n["name"].startswith("ALT:") and n["type"].split(".")[-1] in ALT_NEEDS_CREDENTIAL) or n["name"].startswith("LIVE:"):
                 n["disabled"] = True
                 n["notes"] = ("Switched off until you use it. Add the credential, then enable this node. " + (n.get("notes") or "")).strip()
         sub = folder_for(w.system)

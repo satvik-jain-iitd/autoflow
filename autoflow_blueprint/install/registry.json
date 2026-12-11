@@ -185,6 +185,60 @@
       "install_order": 10
     },
     {
+      "key": "CORE_SUB_67",
+      "name": "CORE SUB 67 Report Builder",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Turns rows into one short report: each measure with its change against the last period, the best and the worst item, and any notes. Text for chat, HTML for email. Every number comes from the rows; the caller sends it.",
+      "file": "workflows/core/CORE_SUB_67.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [],
+      "tables": [],
+      "nodes": 2,
+      "layout_check": "PASS",
+      "install_order": 11
+    },
+    {
+      "key": "CORE_SUB_68",
+      "name": "CORE SUB 68 Transcribe Audio",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Audio or video to text with time stamps. MAIN: a small Whisper service at settings.transcribe.url (it needs a yes before it is installed anywhere). ALT: Groq or OpenAI Whisper with a key. Test mode: the request carries the segments. Returns ctx.transcript = { segments: [{ start, end, text }], text, minutes }.",
+      "file": "workflows/core/CORE_SUB_68.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "ALT Groq or OpenAI: Header Auth 'AutoFlow Whisper Key'"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 12
+    },
+    {
+      "key": "CORE_SUB_69",
+      "name": "CORE SUB 69 Publish Post",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Posts one approved item to one channel and reads it back. Checks each platform's format first. Dry run and test mode never post: they return a pretend id. MAIN live calls (Facebook page, Instagram business, LinkedIn, Google Business Profile) are built and switched off until their credentials exist.",
+      "file": "workflows/core/CORE_SUB_69.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "Facebook Graph API (page token)",
+        "LinkedIn OAuth2",
+        "Google Business Profile OAuth2"
+      ],
+      "tables": [],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 13
+    },
+    {
       "key": "CORE_SUB_70",
       "name": "CORE SUB 70 Match Records",
       "kind": "SUB",
@@ -198,7 +252,29 @@
       "tables": [],
       "nodes": 2,
       "layout_check": "PASS",
-      "install_order": 11
+      "install_order": 14
+    },
+    {
+      "key": "MKT3_SUB_10",
+      "name": "MKT3 SUB 10 Check Draft",
+      "kind": "SUB",
+      "system": "MKT-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Checks one draft against the brand sheet: banned words, required lines, claims, names, length, links, hashtags, alt text, shouting and exclamation marks; optionally the model on tone and claims (its flags must quote the draft). Returns pass or issues, each with the quoted words and an exact fix. Never publishes.",
+      "file": "workflows/mkt3/MKT3_SUB_10.json",
+      "folder": "Blueprint / MKT-3 Brand Check",
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_brand_rules",
+        "mkt_checks"
+      ],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "install_order": 15
     },
     {
       "key": "OPS4_SUB_11",
@@ -219,7 +295,7 @@
       ],
       "nodes": 5,
       "layout_check": "PASS",
-      "install_order": 12
+      "install_order": 16
     },
     {
       "key": "OPS5_SUB_11",
@@ -240,7 +316,7 @@
       ],
       "nodes": 6,
       "layout_check": "PASS",
-      "install_order": 13
+      "install_order": 17
     },
     {
       "key": "SAL4_SUB_12",
@@ -261,7 +337,7 @@
       ],
       "nodes": 6,
       "layout_check": "PASS",
-      "install_order": 14
+      "install_order": 18
     },
     {
       "key": "FIN4_SUB_11",
@@ -282,7 +358,27 @@
       ],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 15
+      "install_order": 19
+    },
+    {
+      "key": "MKT4_SUB_11",
+      "name": "MKT4 SUB 11 Add Update",
+      "kind": "SUB",
+      "system": "MKT-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Saves a win, launch, event or case study for the newsletter.",
+      "file": "workflows/mkt4/MKT4_SUB_11.json",
+      "folder": "Blueprint / MKT-4 Newsletter Drafted",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_updates"
+      ],
+      "nodes": 4,
+      "layout_check": "PASS",
+      "install_order": 20
     },
     {
       "key": "OPS3_SUB_11",
@@ -304,7 +400,7 @@
       ],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 16
+      "install_order": 21
     },
     {
       "key": "OPS3_SUB_12",
@@ -326,7 +422,7 @@
       ],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 17
+      "install_order": 22
     },
     {
       "key": "CORE_MAIN_01",
@@ -346,7 +442,7 @@
       "tables": [],
       "nodes": 5,
       "layout_check": "PASS",
-      "install_order": 18
+      "install_order": 23
     },
     {
       "key": "FIN4_MAIN_02",
@@ -366,7 +462,47 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 19
+      "install_order": 24
+    },
+    {
+      "key": "MKT3_MAIN_01",
+      "name": "MKT3 MAIN 01 Check",
+      "kind": "MAIN",
+      "system": "MKT-3",
+      "demo_role": "main",
+      "description": "Checks a pasted draft against the brand sheet and returns exact fixes. Never publishes.",
+      "file": "workflows/mkt3/main/MKT3_MAIN_01.json",
+      "folder": "Blueprint / MKT-3 Brand Check",
+      "calls": [
+        "MKT3_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 25
+    },
+    {
+      "key": "MKT4_MAIN_02",
+      "name": "MKT4 MAIN 02 Add an Update",
+      "kind": "MAIN",
+      "system": "MKT-4",
+      "demo_role": "main",
+      "description": "The owner adds a win, launch, event or case study for the newsletter.",
+      "file": "workflows/mkt4/main/MKT4_MAIN_02.json",
+      "folder": "Blueprint / MKT-4 Newsletter Drafted",
+      "calls": [
+        "MKT4_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 26
     },
     {
       "key": "OPS3_MAIN_02",
@@ -386,7 +522,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 20
+      "install_order": 27
     },
     {
       "key": "OPS3_MAIN_03",
@@ -406,7 +542,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 21
+      "install_order": 28
     },
     {
       "key": "OPS4_MAIN_02",
@@ -426,7 +562,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 22
+      "install_order": 29
     },
     {
       "key": "OPS5_MAIN_02",
@@ -446,7 +582,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 23
+      "install_order": 30
     },
     {
       "key": "SAL1_MAIN_03",
@@ -465,7 +601,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 24
+      "install_order": 31
     },
     {
       "key": "SAL4_MAIN_03",
@@ -485,7 +621,7 @@
       "tables": [],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 25
+      "install_order": 32
     },
     {
       "key": "CORE_SUB_52",
@@ -506,7 +642,7 @@
       ],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 26
+      "install_order": 33
     },
     {
       "key": "CORE_SUB_53",
@@ -524,7 +660,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 27
+      "install_order": 34
     },
     {
       "key": "CORE_SUB_54",
@@ -542,7 +678,7 @@
       "tables": [],
       "nodes": 6,
       "layout_check": "PASS",
-      "install_order": 28
+      "install_order": 35
     },
     {
       "key": "CORE_SUB_55",
@@ -560,7 +696,7 @@
       "tables": [],
       "nodes": 15,
       "layout_check": "PASS",
-      "install_order": 29
+      "install_order": 36
     },
     {
       "key": "CORE_SUB_58",
@@ -580,7 +716,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 30
+      "install_order": 37
     },
     {
       "key": "CORE_SUB_59",
@@ -598,7 +734,7 @@
       "tables": [],
       "nodes": 6,
       "layout_check": "PASS",
-      "install_order": 31
+      "install_order": 38
     },
     {
       "key": "CORE_SUB_62",
@@ -619,7 +755,7 @@
       ],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 32
+      "install_order": 39
     },
     {
       "key": "SAL1_SUB_10",
@@ -650,7 +786,7 @@
       ],
       "nodes": 22,
       "layout_check": "PASS",
-      "install_order": 33
+      "install_order": 40
     },
     {
       "key": "SAL4_SUB_10",
@@ -680,7 +816,7 @@
       ],
       "nodes": 29,
       "layout_check": "PASS",
-      "install_order": 34
+      "install_order": 41
     },
     {
       "key": "FIN3_SUB_12",
@@ -708,7 +844,7 @@
       ],
       "nodes": 30,
       "layout_check": "PASS",
-      "install_order": 35
+      "install_order": 42
     },
     {
       "key": "OPS2_SUB_10",
@@ -735,7 +871,7 @@
       ],
       "nodes": 27,
       "layout_check": "PASS",
-      "install_order": 36
+      "install_order": 43
     },
     {
       "key": "SAL2_SUB_10",
@@ -762,7 +898,7 @@
       ],
       "nodes": 22,
       "layout_check": "PASS",
-      "install_order": 37
+      "install_order": 44
     },
     {
       "key": "SUP4_SUB_10",
@@ -791,7 +927,7 @@
       ],
       "nodes": 30,
       "layout_check": "PASS",
-      "install_order": 38
+      "install_order": 45
     },
     {
       "key": "FIN1_SUB_11",
@@ -817,7 +953,34 @@
       ],
       "nodes": 20,
       "layout_check": "PASS",
-      "install_order": 39
+      "install_order": 46
+    },
+    {
+      "key": "MKT5_SUB_10",
+      "name": "MKT5 SUB 10 Make Report",
+      "kind": "SUB",
+      "system": "MKT-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Computes the period's numbers from mkt_metrics and sal_leads against the period before, builds the report (CORE SUB 67), adds three observations that each name a number from the report (CORE SUB 50, checked; fixed ones otherwise), and sends it to the owner.",
+      "file": "workflows/mkt5/MKT5_SUB_10.json",
+      "folder": "Blueprint / MKT-5 Performance Report",
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_67"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_metrics",
+        "sal_leads",
+        "core_run_log"
+      ],
+      "nodes": 17,
+      "layout_check": "PASS",
+      "install_order": 47
     },
     {
       "key": "OPS5_SUB_10",
@@ -843,7 +1006,7 @@
       ],
       "nodes": 24,
       "layout_check": "PASS",
-      "install_order": 40
+      "install_order": 48
     },
     {
       "key": "SUP1_SUB_10",
@@ -873,7 +1036,7 @@
       ],
       "nodes": 28,
       "layout_check": "PASS",
-      "install_order": 41
+      "install_order": 49
     },
     {
       "key": "FIN1_SUB_10",
@@ -898,7 +1061,7 @@
       ],
       "nodes": 21,
       "layout_check": "PASS",
-      "install_order": 42
+      "install_order": 50
     },
     {
       "key": "FIN3_SUB_11",
@@ -923,7 +1086,7 @@
       ],
       "nodes": 18,
       "layout_check": "PASS",
-      "install_order": 43
+      "install_order": 51
     },
     {
       "key": "OPS3_SUB_10",
@@ -951,7 +1114,7 @@
       ],
       "nodes": 21,
       "layout_check": "PASS",
-      "install_order": 44
+      "install_order": 52
     },
     {
       "key": "OPS4_SUB_10",
@@ -977,7 +1140,7 @@
       ],
       "nodes": 19,
       "layout_check": "PASS",
-      "install_order": 45
+      "install_order": 53
     },
     {
       "key": "SAL3_SUB_11",
@@ -1001,7 +1164,7 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 46
+      "install_order": 54
     },
     {
       "key": "FIN2_SUB_11",
@@ -1025,7 +1188,7 @@
       ],
       "nodes": 19,
       "layout_check": "PASS",
-      "install_order": 47
+      "install_order": 55
     },
     {
       "key": "FIN3_SUB_14",
@@ -1048,7 +1211,7 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 48
+      "install_order": 56
     },
     {
       "key": "FIN4_SUB_10",
@@ -1073,7 +1236,7 @@
       ],
       "nodes": 19,
       "layout_check": "PASS",
-      "install_order": 49
+      "install_order": 57
     },
     {
       "key": "FIN5_SUB_11",
@@ -1097,7 +1260,31 @@
       ],
       "nodes": 12,
       "layout_check": "PASS",
-      "install_order": 50
+      "install_order": 58
+    },
+    {
+      "key": "MKT2_SUB_10",
+      "name": "MKT2 SUB 10 Posting Run",
+      "kind": "SUB",
+      "system": "MKT-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Posts the next approved post per channel when it is inside the channel's window and past today's minute, with the gap and daily cap kept and no near copy of a recent post (held for a person). CORE SUB 69 posts and reads back (dry run in tests); the post gets its serial, link and time, or a failure alert.",
+      "file": "workflows/mkt2/MKT2_SUB_10.json",
+      "folder": "Blueprint / MKT-2 Posts Scheduled",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_69"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "core_run_log"
+      ],
+      "nodes": 18,
+      "layout_check": "PASS",
+      "install_order": 59
     },
     {
       "key": "OPS1_SUB_10",
@@ -1123,7 +1310,7 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 51
+      "install_order": 60
     },
     {
       "key": "OPS2_SUB_14",
@@ -1146,7 +1333,7 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 52
+      "install_order": 61
     },
     {
       "key": "OPS5_SUB_12",
@@ -1169,7 +1356,7 @@
       ],
       "nodes": 12,
       "layout_check": "PASS",
-      "install_order": 53
+      "install_order": 62
     },
     {
       "key": "SAL3_SUB_10",
@@ -1195,7 +1382,7 @@
       ],
       "nodes": 23,
       "layout_check": "PASS",
-      "install_order": 54
+      "install_order": 63
     },
     {
       "key": "SUP3_SUB_11",
@@ -1219,7 +1406,7 @@
       ],
       "nodes": 33,
       "layout_check": "PASS",
-      "install_order": 55
+      "install_order": 64
     },
     {
       "key": "SUP3_SUB_13",
@@ -1242,7 +1429,7 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 56
+      "install_order": 65
     },
     {
       "key": "SUP5_SUB_11",
@@ -1265,7 +1452,7 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 57
+      "install_order": 66
     },
     {
       "key": "FIN1_SUB_12",
@@ -1288,7 +1475,7 @@
       ],
       "nodes": 17,
       "layout_check": "PASS",
-      "install_order": 58
+      "install_order": 67
     },
     {
       "key": "FIN2_SUB_10",
@@ -1311,7 +1498,7 @@
       ],
       "nodes": 11,
       "layout_check": "PASS",
-      "install_order": 59
+      "install_order": 68
     },
     {
       "key": "FIN2_SUB_12",
@@ -1334,7 +1521,7 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 60
+      "install_order": 69
     },
     {
       "key": "FIN3_SUB_10",
@@ -1358,7 +1545,7 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 61
+      "install_order": 70
     },
     {
       "key": "FIN5_SUB_10",
@@ -1381,7 +1568,32 @@
       ],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 62
+      "install_order": 71
+    },
+    {
+      "key": "MKT4_SUB_10",
+      "name": "MKT4 SUB 10 Draft Newsletter",
+      "kind": "SUB",
+      "system": "MKT-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Gathers the month's posts, updates and common questions, drafts the newsletter from them only, checks every link (a broken one is taken out and listed), runs the brand check, and sends the draft to the owner. Never to the list.",
+      "file": "workflows/mkt4/MKT4_SUB_10.json",
+      "folder": "Blueprint / MKT-4 Newsletter Drafted",
+      "calls": [
+        "CORE_SUB_56",
+        "CORE_SUB_63",
+        "MKT3_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "mkt_updates",
+        "sup_tickets",
+        "mkt_newsletters"
+      ],
+      "nodes": 18,
+      "layout_check": "PASS",
+      "install_order": 72
     },
     {
       "key": "OPS2_SUB_15",
@@ -1404,7 +1616,7 @@
       ],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 63
+      "install_order": 73
     },
     {
       "key": "SAL4_SUB_11",
@@ -1429,7 +1641,7 @@
       ],
       "nodes": 14,
       "layout_check": "PASS",
-      "install_order": 64
+      "install_order": 74
     },
     {
       "key": "SUP2_SUB_11",
@@ -1452,7 +1664,7 @@
       ],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 65
+      "install_order": 75
     },
     {
       "key": "SUP4_SUB_11",
@@ -1474,7 +1686,7 @@
       ],
       "nodes": 11,
       "layout_check": "PASS",
-      "install_order": 66
+      "install_order": 76
     },
     {
       "key": "SUP5_SUB_10",
@@ -1500,7 +1712,7 @@
       ],
       "nodes": 21,
       "layout_check": "PASS",
-      "install_order": 67
+      "install_order": 77
     },
     {
       "key": "SUP5_SUB_12",
@@ -1524,7 +1736,7 @@
       ],
       "nodes": 15,
       "layout_check": "PASS",
-      "install_order": 68
+      "install_order": 78
     },
     {
       "key": "SUP5_SUB_13",
@@ -1548,7 +1760,7 @@
       ],
       "nodes": 16,
       "layout_check": "PASS",
-      "install_order": 69
+      "install_order": 79
     },
     {
       "key": "FIN5_SUB_12",
@@ -1570,7 +1782,7 @@
       ],
       "nodes": 5,
       "layout_check": "PASS",
-      "install_order": 70
+      "install_order": 80
     },
     {
       "key": "OPS5_SUB_13",
@@ -1591,7 +1803,7 @@
       ],
       "nodes": 11,
       "layout_check": "PASS",
-      "install_order": 71
+      "install_order": 81
     },
     {
       "key": "SUP2_SUB_12",
@@ -1613,7 +1825,7 @@
       ],
       "nodes": 5,
       "layout_check": "PASS",
-      "install_order": 72
+      "install_order": 82
     },
     {
       "key": "SUP3_SUB_12",
@@ -1635,7 +1847,7 @@
       ],
       "nodes": 6,
       "layout_check": "PASS",
-      "install_order": 73
+      "install_order": 83
     },
     {
       "key": "OPS1_SUB_11",
@@ -1655,7 +1867,7 @@
       ],
       "nodes": 4,
       "layout_check": "PASS",
-      "install_order": 74
+      "install_order": 84
     },
     {
       "key": "FIN1_MAIN_01",
@@ -1675,7 +1887,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 75
+      "install_order": 85
     },
     {
       "key": "FIN1_MAIN_02",
@@ -1695,7 +1907,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 76
+      "install_order": 86
     },
     {
       "key": "FIN2_MAIN_01",
@@ -1715,7 +1927,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 77
+      "install_order": 87
     },
     {
       "key": "FIN2_MAIN_02",
@@ -1735,7 +1947,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 78
+      "install_order": 88
     },
     {
       "key": "FIN2_MAIN_03",
@@ -1755,7 +1967,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 79
+      "install_order": 89
     },
     {
       "key": "FIN3_MAIN_01",
@@ -1775,7 +1987,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 80
+      "install_order": 90
     },
     {
       "key": "FIN3_MAIN_02",
@@ -1795,7 +2007,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 81
+      "install_order": 91
     },
     {
       "key": "FIN4_MAIN_01",
@@ -1815,7 +2027,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 82
+      "install_order": 92
     },
     {
       "key": "FIN4_MAIN_03",
@@ -1835,7 +2047,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 83
+      "install_order": 93
     },
     {
       "key": "FIN5_MAIN_01",
@@ -1855,7 +2067,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 84
+      "install_order": 94
     },
     {
       "key": "FIN5_MAIN_02",
@@ -1875,7 +2087,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 85
+      "install_order": 95
     },
     {
       "key": "FIN5_MAIN_03",
@@ -1895,7 +2107,67 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 86
+      "install_order": 96
+    },
+    {
+      "key": "MKT2_MAIN_01",
+      "name": "MKT2 MAIN 01 Posting Run",
+      "kind": "MAIN",
+      "system": "MKT-2",
+      "demo_role": "main",
+      "description": "Every 15 minutes posts the next approved post per channel inside its window (gap, daily cap and no near copies kept), saves its link and serial, and alerts the owner about any failure or held post.",
+      "file": "workflows/mkt2/main/MKT2_MAIN_01.json",
+      "folder": "Blueprint / MKT-2 Posts Scheduled",
+      "calls": [
+        "MKT2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 97
+    },
+    {
+      "key": "MKT4_MAIN_01",
+      "name": "MKT4 MAIN 01 Monthly Draft",
+      "kind": "MAIN",
+      "system": "MKT-4",
+      "demo_role": "main",
+      "description": "On the 1st of each month drafts the newsletter from last month's posts, updates and common questions only, checks every link and the brand rules, and sends the draft to the owner. Never sends to the list.",
+      "file": "workflows/mkt4/main/MKT4_MAIN_01.json",
+      "folder": "Blueprint / MKT-4 Newsletter Drafted",
+      "calls": [
+        "MKT4_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 98
+    },
+    {
+      "key": "MKT5_MAIN_01",
+      "name": "MKT5 MAIN 01 Monthly Report",
+      "kind": "MAIN",
+      "system": "MKT-5",
+      "demo_role": "main",
+      "description": "On the 2nd of each month sends the owner one marketing report: the same numbers as always against the month before, best and worst post, leads by source, and three observations that each name a number from the report.",
+      "file": "workflows/mkt5/main/MKT5_MAIN_01.json",
+      "folder": "Blueprint / MKT-5 Performance Report",
+      "calls": [
+        "MKT5_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 99
     },
     {
       "key": "OPS1_MAIN_01",
@@ -1915,7 +2187,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 87
+      "install_order": 100
     },
     {
       "key": "OPS1_MAIN_02",
@@ -1935,7 +2207,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 88
+      "install_order": 101
     },
     {
       "key": "OPS2_MAIN_01",
@@ -1955,7 +2227,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 89
+      "install_order": 102
     },
     {
       "key": "OPS3_MAIN_01",
@@ -1975,7 +2247,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 90
+      "install_order": 103
     },
     {
       "key": "OPS4_MAIN_01",
@@ -1995,7 +2267,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 91
+      "install_order": 104
     },
     {
       "key": "OPS5_MAIN_01",
@@ -2015,7 +2287,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 92
+      "install_order": 105
     },
     {
       "key": "OPS5_MAIN_03",
@@ -2035,7 +2307,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 93
+      "install_order": 106
     },
     {
       "key": "OPS5_MAIN_04",
@@ -2055,7 +2327,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 94
+      "install_order": 107
     },
     {
       "key": "SAL1_MAIN_01",
@@ -2075,7 +2347,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 95
+      "install_order": 108
     },
     {
       "key": "SAL1_MAIN_02",
@@ -2096,7 +2368,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 96
+      "install_order": 109
     },
     {
       "key": "SAL1_MAIN_04",
@@ -2116,7 +2388,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 97
+      "install_order": 110
     },
     {
       "key": "SAL1_MAIN_05",
@@ -2137,7 +2409,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 98
+      "install_order": 111
     },
     {
       "key": "SAL2_MAIN_01",
@@ -2157,7 +2429,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 99
+      "install_order": 112
     },
     {
       "key": "SAL3_MAIN_01",
@@ -2177,7 +2449,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 100
+      "install_order": 113
     },
     {
       "key": "SAL4_MAIN_01",
@@ -2197,7 +2469,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 101
+      "install_order": 114
     },
     {
       "key": "SAL4_MAIN_02",
@@ -2217,7 +2489,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 102
+      "install_order": 115
     },
     {
       "key": "SUP1_MAIN_01",
@@ -2237,7 +2509,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 103
+      "install_order": 116
     },
     {
       "key": "SUP2_MAIN_02",
@@ -2257,7 +2529,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 104
+      "install_order": 117
     },
     {
       "key": "SUP2_MAIN_03",
@@ -2277,7 +2549,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 105
+      "install_order": 118
     },
     {
       "key": "SUP3_MAIN_02",
@@ -2297,7 +2569,7 @@
       "tables": [],
       "nodes": 11,
       "layout_check": "PASS",
-      "install_order": 106
+      "install_order": 119
     },
     {
       "key": "SUP3_MAIN_03",
@@ -2317,7 +2589,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 107
+      "install_order": 120
     },
     {
       "key": "SUP4_MAIN_01",
@@ -2337,7 +2609,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 108
+      "install_order": 121
     },
     {
       "key": "SUP4_MAIN_02",
@@ -2357,7 +2629,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 109
+      "install_order": 122
     },
     {
       "key": "SUP5_MAIN_01",
@@ -2377,7 +2649,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 110
+      "install_order": 123
     },
     {
       "key": "SUP5_MAIN_02",
@@ -2397,7 +2669,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 111
+      "install_order": 124
     },
     {
       "key": "SUP5_MAIN_03",
@@ -2417,7 +2689,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 112
+      "install_order": 125
     },
     {
       "key": "SUP2_SUB_10",
@@ -2450,7 +2722,7 @@
       ],
       "nodes": 34,
       "layout_check": "PASS",
-      "install_order": 113
+      "install_order": 126
     },
     {
       "key": "SAL2_SUB_11",
@@ -2478,7 +2750,7 @@
       ],
       "nodes": 37,
       "layout_check": "PASS",
-      "install_order": 114
+      "install_order": 127
     },
     {
       "key": "FIN3_SUB_13",
@@ -2504,7 +2776,7 @@
       ],
       "nodes": 23,
       "layout_check": "PASS",
-      "install_order": 115
+      "install_order": 128
     },
     {
       "key": "OPS2_SUB_11",
@@ -2529,7 +2801,7 @@
       ],
       "nodes": 19,
       "layout_check": "PASS",
-      "install_order": 116
+      "install_order": 129
     },
     {
       "key": "OPS2_SUB_13",
@@ -2554,7 +2826,7 @@
       ],
       "nodes": 18,
       "layout_check": "PASS",
-      "install_order": 117
+      "install_order": 130
     },
     {
       "key": "OPS2_SUB_12",
@@ -2578,7 +2850,7 @@
       ],
       "nodes": 19,
       "layout_check": "PASS",
-      "install_order": 118
+      "install_order": 131
     },
     {
       "key": "SUP3_SUB_10",
@@ -2602,7 +2874,7 @@
       ],
       "nodes": 13,
       "layout_check": "PASS",
-      "install_order": 119
+      "install_order": 132
     },
     {
       "key": "FIN3_MAIN_03",
@@ -2622,7 +2894,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 120
+      "install_order": 133
     },
     {
       "key": "OPS2_MAIN_02",
@@ -2642,7 +2914,7 @@
       "tables": [],
       "nodes": 9,
       "layout_check": "PASS",
-      "install_order": 121
+      "install_order": 134
     },
     {
       "key": "OPS2_MAIN_03",
@@ -2662,7 +2934,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 122
+      "install_order": 135
     },
     {
       "key": "OPS2_MAIN_04",
@@ -2682,7 +2954,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 123
+      "install_order": 136
     },
     {
       "key": "SAL2_MAIN_02",
@@ -2702,7 +2974,7 @@
       "tables": [],
       "nodes": 10,
       "layout_check": "PASS",
-      "install_order": 124
+      "install_order": 137
     },
     {
       "key": "SUP2_MAIN_01",
@@ -2722,7 +2994,7 @@
       "tables": [],
       "nodes": 8,
       "layout_check": "PASS",
-      "install_order": 125
+      "install_order": 138
     },
     {
       "key": "SUP3_MAIN_01",
@@ -2742,7 +3014,7 @@
       "tables": [],
       "nodes": 7,
       "layout_check": "PASS",
-      "install_order": 126
+      "install_order": 139
     }
   ]
 }

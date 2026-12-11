@@ -1,0 +1,149 @@
+{
+  "name": "MKT4 SUB 11 Add Update",
+  "nodes": [
+    {
+      "id": "d265637b-4e47-385a-9758-45f26331728f",
+      "name": "Note 1: SAVE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE\n**What:** One update for the month's newsletter.\n**Needs:** Table mkt_updates",
+        "width": 800,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "2cf1dae0-69cf-639c-f3a4-ba2ec7ade525",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const date = String(r.date || r.Date || ctx.now).slice(0, 10);\n  ctx.store_request = { action: 'insert', table: 'updates', data: { record_key: 'UP-' + String(ctx.now).replace(/[^0-9]/g, '').slice(0, 14), date, kind: String(r.kind || r.Kind || 'update').toLowerCase(),\n    title: String(r.title || r.Title || ''), text: String(r.text || r.Text || ''), link: String(r.link || r.Link || '') } };\n  ctx.result = { status: 'saved' }; return { json: ctx }; });\n"
+      },
+      "id": "fe646636-8185-693e-ee1d-df809bcbc6bb",
+      "name": "Read the form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "33ca9e68-3fa9-b3de-dd91-42f13991376a",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "330fc9d6-4786-9634-d661-426157758e49",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ],
+      "notes": "Ending.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the form": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "MKT4_SUB_11",
+      "kind": "SUB",
+      "system": "MKT-4",
+      "description": "Saves a win, launch, event or case study for the newsletter.",
+      "credentials": [],
+      "tables": [
+        "mkt_updates"
+      ],
+      "calls": [
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

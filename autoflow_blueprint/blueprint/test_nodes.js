@@ -505,5 +505,30 @@ const d3 = run(DOC, { settings: Object.assign({}, S64, { documents: Object.assig
 check('64: with a PDF service set -> the PDF route and a .pdf file', d3._doc_route === 'pdf' && /\.pdf$/.test(d3.document.path), d3.document);
 }
 
+
+// ---- CORE SUB 67 Report Builder (11 Dec 2026, wave 4)
+{
+const RB = code('CORE_SUB_67.json', 'Build the report');
+const rep = run(RB, { report_request: { title: 'Marketing report', period: { label: 'March 2027' }, previous_label: 'February',
+  metrics: [{ key: 'reach', label: 'Reach', value: 12000, previous: 10000 }, { key: 'cpl', label: 'Cost per lead', value: 250, previous: 200, unit: 'Rs', better: 'down' }],
+  rows: [{ name: 'Post A', eng: 120 }, { name: 'Post B', eng: 40 }, { name: 'Post C', eng: 300 }], rank_by: 'eng', rank_label: 'engagements' } }).report;
+check('67: change and percent against the last period; down is better for a cost', rep.metrics[0].change === 2000 && rep.metrics[0].change_pct === 20 && rep.metrics[1].direction === 'worse', rep.metrics);
+check('67: best and worst by the rank field, in text and HTML', rep.best === 'Post C' && rep.worst === 'Post B' && /Best: Post C \(300 engagements\)/.test(rep.text) && /<b>Best:<\/b> Post C/.test(rep.html), rep.text);
+check('67: every number in the text comes from the request (or is its change)', /Reach: 12,000 \(\+2,000, \+20% vs February\)/.test(rep.text), rep.text);
+}
+
+
+// ---- CORE SUB 68 Transcribe Audio and CORE SUB 69 Publish Post (11 Dec 2026, wave 4)
+{
+const TW = code('CORE_SUB_68.json', 'Which way?');
+check('68: given segments -> no service call; a set URL -> the service; nothing set -> none', run(TW, { settings: {}, transcribe_request: { segments: [] } })._tr_route === 'given'
+  && run(TW, { settings: { transcribe: { url: 'http://whisper:9000' } } })._tr_route === 'service' && run(TW, { settings: {} })._tr_route === 'none', 0);
+const PF = code('CORE_SUB_69.json', 'Check the format');
+const pf = (p, o) => run(PF, Object.assign({ settings: {}, test_mode: true, publish_request: p }, o || {}));
+check('69: test mode -> dry run, never a live call', pf({ channel: 'linkedin', text: 'Hello' })._pub_route === 'dry', 0);
+check('69: Instagram without an image, or with a link in the caption -> refused with the reason', pf({ channel: 'instagram', text: 'x https://a.b' })._pub_route === 'refused' && pf({ channel: 'instagram', text: 'x https://a.b' }).published.errors.length === 2, 0);
+check('69: dry_run off and a known channel -> the live route', pf({ channel: 'facebook', text: 'Hi' }, { test_mode: false, settings: { dry_run: false } })._pub_route === 'facebook', 0);
+}
+
 console.log(`${total - failed} of ${total} node checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

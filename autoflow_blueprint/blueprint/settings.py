@@ -106,6 +106,13 @@ DATATABLES = {
                   "received_at", "exported_at"],
     # record_key = the supplier's GSTIN (or name:<name>). msme and agreement: yes or empty. tds_rate in percent.
     "fin_suppliers": ["record_key", "name", "gstin", "account", "msme", "agreement", "terms_days", "tds_rate"],
+    # SUP-4 (11 Dec 2026). One row per return case. recommendation: return_refund, exchange, partial_refund, refuse, ask_proof, person.
+    "sup_returns": ["record_key", "ticket_key", "order_key", "customer_email", "customer_name", "message", "item", "reason_code",
+                    "days_since_delivery", "eligible", "recommendation", "reason", "open_question", "amount", "proof", "token",
+                    "upload_link", "approver", "decision", "decided_by", "decided_at", "status", "created_at", "updated_at"],
+    # Refunds approved by a person in SUP-4, for Finance to pay. The workflow never pays: status stays 'requested' until Finance acts.
+    "fin_refund_requests": ["record_key", "return_key", "order_key", "customer_email", "amount", "method", "status", "approved_by",
+                            "requested_at", "paid_at"],
     # SUP-1 reads it now; OPS-3 fills it (wave 3). record_key = the order number.
     "ops_orders": ["record_key", "customer_email", "customer_name", "status", "placed_at", "shipped_at", "expected_at",
                    "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at"],

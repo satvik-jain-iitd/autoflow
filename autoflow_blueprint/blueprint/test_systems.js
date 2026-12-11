@@ -558,5 +558,42 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
     dec('awaiting_approval', 'timed_out').status === 'awaiting_approval' && dec('awaiting_approval', 'rejected').status === 'rejected' && dec('draft', 'approved').status === 'draft', 0);
 }
 
+// ---------------- SUP-4
+{
+  const S = JSON.parse(find('SUP4_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const POL = code('SUP4_SUB_10', 'Apply the policy');
+  const now = '2027-03-20T06:30:00.000Z';
+  const day = (n) => new Date(Date.parse(now) - n * 864e5 - 3 * 3600e3).toISOString();
+  const order = (no, items, n, o) => Object.assign({ record_key: no, customer_email: 'a@example.com', status: 'delivered', delivered_at: day(n), items: JSON.stringify(items) }, o || {});
+  const sheet = { name: 'Cotton bedsheet double', category: 'bedding', price: 1450, qty: 1 }; const nw = { name: 'Cotton nightwear set', category: 'innerwear', price: 1199, qty: 1 };
+  const pol = (text, orders, o, rets) => run(POL, [{ settings: S, now, req: Object.assign({ name: 'Asha', email: 'a@example.com', text, order: '', return_key: '', has_photo: false }, o || {}),
+    _orders: orders, store_result: { rows: rets || [] } }])[0];
+  let p = pol('Changed my mind about KH1001, please return', [order('KH1001', [sheet], 3)]);
+  check('SUP-4 policy: changed mind on day 3 -> return and refund, with the reason', p.policy.next === 'recommend' && p.policy.rec === 'return_refund' && p.draft_request.template_key === 'sup4_return_refund', p.policy);
+  check('SUP-4 policy: changed mind on day 13 -> refuse (10-day window)', pol('Changed my mind about KH1001', [order('KH1001', [sheet], 13)]).policy.rec === 'refuse', 0);
+  check('SUP-4 policy: too small on day 12 with an exchange asked -> exchange (15 days)', pol('KH1001 is too small, exchange for a bigger size', [order('KH1001', [sheet], 12)]).policy.rec === 'exchange', 0);
+  check('SUP-4 policy: innerwear for size -> refuse; innerwear damaged with a photo -> return', pol('KH1001 too tight, return', [order('KH1001', [nw], 2)]).policy.rec === 'refuse'
+    && pol('KH1001 arrived torn', [order('KH1001', [nw], 2)], { has_photo: true }).policy.rec === 'return_refund', 0);
+  p = pol('KH1001 arrived broken', [order('KH1001', [sheet], 2)]);
+  check('SUP-4 policy: damage without a photo -> ask for the photo, the case waits', p.policy.next === 'ask_proof' && p.return_row.status === 'waiting_proof', p.policy);
+  check('SUP-4 policy: something missing -> partial refund, no photo needed', pol('One piece is missing from KH1001', [order('KH1001', [sheet], 2)]).policy.rec === 'partial_refund', 0);
+  p = pol('Please return my order, changed my mind', [order('KH1001', [sheet], 3), order('KH1002', [sheet], 5)]);
+  check('SUP-4 policy: two recent orders and no number -> a person, asked which order', p.policy.next === 'person' && p.policy.reason_code === 'which_order' && /which order/i.test(p.policy.question), p.policy);
+  check('SUP-4 policy: an order number that is not theirs -> a person (never another customer\'s order)',
+    pol('Return KH1009 please, changed my mind', [order('KH1009', [sheet], 2, { customer_email: 'b@example.com' })]).policy.reason_code === 'which_order', 0);
+  check('SUP-4 policy: no reason -> a person, asked what is wrong', pol('I want to return KH1001', [order('KH1001', [sheet], 2)]).policy.reason_code === 'reason', 0);
+  check('SUP-4 policy: damage on day 25 -> the manager decides', pol('KH1001 is torn', [order('KH1001', [sheet], 25)], { has_photo: true }).policy.reason_code === 'late_claim', 0);
+  check('SUP-4 policy: an open return for the same order -> a person', pol('KH1001 broken, refund', [order('KH1001', [sheet], 2)], {}, [{ record_key: 'RET-1', order_key: 'KH1001', status: 'waiting_proof' }]).policy.reason_code === 'already_open', 0);
+  check('SUP-4 policy: above Rs 5,000 the manager decides', !!pol('KH1001 not needed', [order('KH1001', [{ name: 'Winter quilt king', category: 'bedding', price: 6499, qty: 1 }], 2)]).policy.exception, 0);
+
+  const DEC = code('SUP4_SUB_10', 'Read the decision');
+  const dec = (decision, rec) => run(DEC, [{ settings: S, now, policy: { next: 'recommend', rec, amount: 1450 }, approval: { decision, by: 'Asha' }, outbound: {},
+    return_row: { record_key: 'RET-1', order_key: 'KH1001', customer_email: 'a@example.com' } }])[0];
+  let x = dec('approved', 'return_refund');
+  check('SUP-4 decide: an approved refund is a request row for Finance (status requested), never a payment', x.store_request.action === 'insert' && x.store_request.table === 'refunds' && x.store_request.data.status === 'requested' && x.store_request.data.approved_by === 'Asha', x.store_request);
+  check('SUP-4 decide: a rejected case asks Finance for nothing and sends nothing', dec('rejected', 'return_refund').store_request.action === 'find' && dec('rejected', 'return_refund').outbound.cancelled === true, 0);
+  check('SUP-4 decide: an approved exchange asks Finance for nothing', dec('approved', 'exchange').store_request.action === 'find', 0);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

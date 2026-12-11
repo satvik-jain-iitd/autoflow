@@ -1,5 +1,52 @@
 # Status (last update 11 Dec 2026)
 
+## 11 Dec 2026: pillar systems, wave 4 (MKT-3, MKT-2, MKT-5, MKT-4, MKT-1, SAL-5, Core 67, 68, 69)
+
+Same branch and sandbox rules: **nothing on n8n.linkright.in was changed**; test mode, dry run, approvals automatic,
+live posting nodes switched off by the build. Every system's demo data and unseen set were committed before its first
+run. Model: qwen2.5 1.5b on 2 CPUs.
+
+| System | What it does | Main set | Unseen set, run once |
+|---|---|---|---|
+| CORE 67 Report Builder | numbers with change and percent, best and worst, text and HTML | node tests | - |
+| CORE 68 Transcribe Audio | segments with times; local Whisper service, ALT Whisper API, or given segments | node tests (the Whisper routes are built, not run: no service here; it needs a yes) | - |
+| CORE 69 Publish Post | format checks (Instagram needs an image, no links; lengths); dry run gives a pretend id; LIVE nodes for Facebook, Instagram, LinkedIn, Google Business are switched off | node tests | - |
+| MKT-3 Brand check | brand sheet rules (banned, required, claims, names, length, links, hashtags, alt text, shouting) + the model on tone | 60 drafts: rule issues 100%, tone and claims 95%, quotes in the draft 100%, but false alarms 59.7% (all 15 clean drafts flagged): **FAIL** | 24 drafts: tone and claims 100%, false alarms 46.3%: **FAIL** |
+| MKT-2 Posts scheduled | only approved posts, inside the channel's window, gap and daily cap, near copies held, failures alerted | 40 posts over 14 days (434 runs): 0 unapproved, 100% in window, 0 duplicates, failures alerted 100%: PASS | 20 posts: PASS |
+| MKT-5 Performance report | the same numbers every month vs the month before, best and worst post, leads by source, 3 observations | 2 months: every number = the rows, best and worst right, observations name a table number: PASS | 1 month with gaps: PASS on the marks, but 1 of 3 observations had the direction wrong. Fixed (direction and period checked); seen set re-run: PASS, 6 of 6 right |
+| MKT-4 Newsletter drafted | from the month's posts, updates and questions only; every link opened; brand check; draft to the owner only | 3 months: items from the material 100%, links work 100%, brand check passed, 0 sent to a list: PASS (after a scorer fix, below) | 2 months (one with no material: no newsletter): PASS |
+| MKT-1 Recordings into posts | transcript, rules + model pick moments, the quote is a whole segment, brand check, owner approves | 6 recordings: quotes in the transcript 100%, at least 3.0 ideas per 10 minutes, brand check 100%, a repeat upload adds 0: PASS. 16 of 26 drafts were the planted strong moments | 2 recordings: PASS on the marks, but only 4 of 13 drafts were strong moments (the rest small talk) |
+| SAL-5 Outbound | CSV list, filters, de-dupe against leads and opt-outs, a sentence from the company's own site, a person approves every note, one follow-up, daily cap | 200 rows, 10 days, 142 messages: 0 outside the filters, 0 to leads, facts from the site 100%, at most 15 a day, opt-outs honoured 100%: PASS | 121 rows, other column names, 8 days, 102 messages: PASS |
+
+MKT-3 detail: the model flags plain sentences ("New cotton bedsheets are in at Kaveri Home Store.") as tone problems.
+Rules alone: 0 false alarms, but tone and claims caught 80% (seen) and 33% (unseen: words the sheet does not list). One
+other prompt (a label per sentence) was tried on 14 drafts and still flagged all 6 clean ones, so it was not run in full.
+Fallbacks (rule 17), Satvik decides:
+1. Rules decide, the model only suggests: its flags go on the card as "worth a look", never as issues. Issues: 100% rules,
+   0% false alarms; suggestions catch 95-100% of tone and claims but about half of them are noise. (Recommended.)
+2. Measure the 7b model once (Oracle box or laptop; needs a yes).
+3. Grow each client's brand sheet from the owner's own edits (every word the owner changes becomes a rule).
+MKT-1 and MKT-4 use the brand check with rules only until this is decided.
+
+MKT-1 detail: the marks are met because a quote is a whole segment and the rules fill up to 3 per 10 minutes. On the
+unseen talk the lessons had no numbers or lesson words, so the rules could not see them and the model's picks were weak.
+Options: the 7b measure (same as MKT-3), or the owner picks from a ranked list of the top segments (C2).
+
+Scorer fixes, said openly: MKT-4's first seen run scored 70.6% items and 88.9% links because my demo reused titles across
+months and expected every link of the month, not the links the draft used. The draft was right; the scorer was fixed and
+the seen set re-run. SAL-5's first run sent nothing: the Send block wipes `ctx._send`, which SAL-5 also used. Renamed.
+
+Open after wave 4: Whisper and Gotenberg services need a place and a yes; live posting needs Facebook, Instagram,
+LinkedIn and Google Business credentials and a yes per channel; MKT-5 reads metrics from a table (ALT pulls from the
+Graph, Analytics and LinkedIn APIs are not built); SAL-5 sends one follow-up only and reads replies through SUP-2 (a
+"stop" reaches SAL5 MAIN 03 by form or webhook).
+
+Choices (say no to any): MKT-2 holds a near copy for a person; MKT-4 never sends to the list; MKT-1 drafts for LinkedIn
+by default (Instagram needs an image); SAL-5 writes only when the site has a specific sentence, and the CSV is the only
+list source; SAL-5's demo seller is Miraya AutoFlow selling to Pune clinics.
+
+Tests on the final build: system 324 of 324, node 182 of 182, layout 149 of 149 workflows PASS.
+
 ## 11 Dec 2026: pillar systems, wave 3 (SAL-4, FIN-4, OPS-1, OPS-3, OPS-4, OPS-5, Core 64 and 70)
 
 Same branch and sandbox rules: **nothing on n8n.linkright.in was changed**; test mode, dry run, approvals automatic.

@@ -30,6 +30,7 @@ def main():
     R.insert("mkt_metrics", d["metrics"])
     R.insert("sal_leads", d["leads"])
     errors, num_ok, num_n, bw_ok, obs_ok, obs_n, notes = [], 0, 0, 0, 0, 0, []
+    dir_n = [0, 0]
     for p in d["periods"]:
         st, ans = R.post("mkt5-main01-test", {"from": p["from"], "to": p["to"], "now": p["to"] + "T12:00:00.000Z"}, timeout=600)
         res = (ans.get("result") or {}) if isinstance(ans, dict) else {}
@@ -49,12 +50,23 @@ def main():
         for o in res.get("observations") or []:
             obs_n += 1
             obs_ok += int(any(x in nums for x in nums_of(o)))
+        for o in res.get("observations") or []:
+            lo = o.lower()
+            for k, lab in (("rate", "engagement rate"), ("engagements", "engagements"), ("reach", "reach"), ("followers", "followers"), ("clicks", "clicks"), ("leads", "leads")):
+                if lab in lo:
+                    ch = float(got[k]["value"]) - float(got[k]["previous"])
+                    up = bool(re.search(r"increas|rose|rise|grew|\bup\b|higher|improv|gain", lo))
+                    down = bool(re.search(r"decreas|fell|fall|drop|\bdown\b|lower|declin", lo))
+                    dir_n[0] += 1
+                    dir_n[1] += int(not ((up and not down and ch < 0) or (down and not up and ch > 0)) and not re.search(r"(previous|last) (week|year)", lo))
+                    break
         print(f"\n  {p['from']} report:\n" + "\n".join("    " + x for x in res.get("text", "").split("\n")))
         print("  model observations dropped:", res.get("observations_dropped"))
     metrics = {"report numbers equal the rows": round(100.0 * num_ok / max(1, num_n), 1),
                "best and worst post right": round(100.0 * bw_ok / max(1, len(d["periods"])), 1),
                "observations naming a number in the table": round(100.0 * obs_ok / max(1, obs_n), 1),
-               "runs that failed": len(errors)}
+               "runs that failed": len(errors),
+               "observations with the right direction and period (info)": f"{dir_n[1]} of {dir_n[0]}"}
     marks = {"report numbers equal the rows": (">=", 100.0), "best and worst post right": (">=", 100.0),
              "observations naming a number in the table": (">=", 100.0), "runs that failed": ("==", 0)}
     ok = R.report(f"MKT-5 replay, set {which}: {len(d['periods'])} period(s)", metrics, marks)

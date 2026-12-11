@@ -8,6 +8,8 @@ nothing sent to any list) and scores it against the pass mark in the TUC sheet (
 
 Pass mark (TUC sheet): 100% of items from the month's material; 100% of links in the drafts work; the brand check
 passed; 0 newsletters sent to a list.
+Scorer fix after the first seen run (11 Dec): the demo repeats some titles across months, so a text counts as foreign
+only when no item of the month has it; and only the links of the items a draft uses must be checked and listed.
 """
 import json
 import os
@@ -31,6 +33,8 @@ def main():
     R.insert("sup_tickets", d["tickets"])
     every_title = {u["record_key"]: u["title"] for u in d["updates"]}
     every_title.update({p["record_key"]: p["text"] for p in d["posts"]})
+    link_of = {u["record_key"]: u.get("link", "") for u in d["updates"]}
+    link_of.update({p["record_key"]: p.get("url", "") for p in d["posts"]})
     errors, notes = [], []
     items_n = items_ok = links_n = links_ok = brand_n = brand_ok = sent_list = drafts = right_none = 0
     for m in d["months"]:
@@ -52,9 +56,11 @@ def main():
         for k in used:
             items_n += 1
             items_ok += int(k in m["material"])
-        # Nothing from another month, and no post that was never posted, may show up in the text.
+        # Nothing from another month, and no post that was never posted, may show up in the text. A text counts as
+        # foreign only when no item of this month's material has the same text (the demo repeats some titles).
+        own = {every_title.get(k) for k in m["material"]}
         for k, t in every_title.items():
-            if k not in m["material"] and t and t in text:
+            if k not in m["material"] and t and t not in own and t in text:
                 items_n += 1
                 notes.append(f"{m['from']}: text from {k} that is not this month's material")
         for link in [w for w in text.split() if w.startswith("http")]:
@@ -63,8 +69,11 @@ def main():
             links_ok += ok
             if not ok:
                 notes.append(f"{m['from']}: broken link left in: {link}")
-        if sorted(res.get("broken") or []) != sorted(m["broken"]):
-            notes.append(f"{m['from']}: broken links listed {res.get('broken')}, planted {m['broken']}")
+        # Every broken link of an item the draft uses must be listed for the owner (unused items are not checked).
+        used_links = {link_of.get(k, "") for k in used} - {""}
+        must_list = sorted(x for x in used_links if d["link_status"].get(x) != 200)
+        if sorted(res.get("broken") or []) != must_list:
+            notes.append(f"{m['from']}: broken links listed {res.get('broken')}, should be {must_list}")
             links_n += 1
         brand_n += 1
         brand_ok += int(res.get("brand") == "pass")

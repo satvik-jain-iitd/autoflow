@@ -84,7 +84,16 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx.setting
 const numsOf = (t) => (String(t).replace(/\d{4}-\d{2}-\d{2}/g, ' ').match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => x.replace(/,/g, '')).filter(x => x.length >= 2);
 return $input.all().map((item) => { const ctx = item.json; const rep = ctx.report; const nums = new Set(numsOf(rep.text));
   const has = (o) => numsOf(o).some(x => nums.has(x));
-  const got = (((((ctx.llm || {}).data) || {}).observations) || []).map(String).filter(has).slice(0, 3); const dropped = ((((ctx.llm || {}).data) || {}).observations || []).length - got.length;
+// A number alone is not enough: an observation that says a measure went up when the table says down (or the other way),
+// or compares with a week or a year when the period is a month, is dropped too.
+const span = Math.round((Date.parse(ctx.period.to) - Date.parse(ctx.period.from)) / 864e5) + 1; const unit = span <= 7 ? 'week' : span <= 31 ? 'month' : span <= 92 ? 'quarter' : 'year';
+const byLen = rep.metrics.slice().sort((a, b) => b.label.length - a.label.length);
+const fair = (o) => { const t = String(o).toLowerCase();
+  const m = byLen.find(x => t.includes(x.label.toLowerCase())); const up = /(increas|rose|rise|grew|grow|\bup\b|higher|improv|gain|more)/.test(t), down = /(decreas|fell|fall|drop|\bdown\b|lower|declin|less|fewer)/.test(t);
+  if (m && m.change != null && ((up && !down && m.change < 0) || (down && !up && m.change > 0))) return false;
+  const per = t.match(/\b(previous|last|prior) (day|week|month|quarter|year)\b/); if (per && per[2] !== unit) return false; return true; };
+  const all = (((((ctx.llm || {}).data) || {}).observations) || []).map(String);
+  const got = all.filter(o => has(o) && fair(o)).slice(0, 3); const dropped = all.length - got.length;
   const m = rep.metrics.filter(x => x.change != null && x.previous).sort((a, b) => Math.abs(b.change_pct || 0) - Math.abs(a.change_pct || 0));
   const shown = (x) => (rep.text.split('\n').find(l => l.startsWith(x.label + ': ')) || '').slice(x.label.length + 2).split(' (')[0] || String(x.value);
   const fixed = m.filter(x => x.change).map(x => `${x.label} ${x.change > 0 ? 'rose' : 'fell'} ${Math.abs(x.change_pct)}% to ${shown(x)}.`)

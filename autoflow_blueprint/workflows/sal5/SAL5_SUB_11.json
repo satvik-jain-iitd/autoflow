@@ -1,0 +1,429 @@
+{
+  "name": "SAL5 SUB 11 Daily Outreach",
+  "nodes": [
+    {
+      "id": "7fe5b020-96a6-2bf2-f045-6a879905a546",
+      "name": "Note 1: TODAY'S LIST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## TODAY'S LIST\n**What:** Prospects and opt-outs; follow-ups due first, then new ones, within the daily cap.\n**Needs:** Tables sal_prospects, sal_optouts, settings.outbound.daily_cap",
+        "width": 1160,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "02d6960c-03f8-5504-3c73-23347671f01d",
+      "name": "Note 2: ONE BY ONE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        60
+      ],
+      "parameters": {
+        "content": "## ONE BY ONE\n**What:** SAL5 SUB 12 per prospect: website fact, message, a person approves, send.\n**Needs:** SAL5 SUB 12",
+        "width": 1140,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e924fedf-777c-ca1d-d9c8-25d6502d93a9",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "0e7d0cd2-b076-9937-ab38-3689c0d8a4d2",
+      "name": "Ask for prospects",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fde76a1a-3dd9-c5ca-7e85-c0a9155be820",
+      "name": "Prospects",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._prospects = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'optouts', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "9769df37-3c2f-85fe-aed3-18bd3f8cf2ef",
+      "name": "Ask for opt-outs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e2cedfff-2e45-3e16-c196-5cfc5e666b83",
+      "name": "Opt-outs",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// The cap counts every message sent today, first notes and follow-ups. Follow-ups that are due go first.\nconst ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const tz = (ctx.settings.business || {}).timezone;\nconst P = ctx._prospects || []; const nowMs = Date.parse(ctx.now); const today = localOf(nowMs, tz).ymd;\nconst opt = new Set((((ctx.store_result || {}).rows) || []).flatMap(o => [String(o.email || '').toLowerCase(), String(o.domain || '').toLowerCase(), String(o.record_key || '').toLowerCase()]).filter(Boolean));\nconst blocked = (p) => opt.has(String(p.email || '').toLowerCase()) || opt.has(String(p.record_key || '').toLowerCase()) || ['opted_out', 'replied', 'bounced', 'rejected', 'skipped', 'no_fact'].includes(p.status);\nconst sentToday = P.filter(p => p.last_sent_at && localOf(Date.parse(p.last_sent_at), tz).ymd === today).length;\nconst slots = Math.max(0, Number(O.daily_cap || 0) - sentToday);\nconst follow = P.filter(p => p.status === 'sent' && Number(p.touches || 0) < Number(O.max_touches || 1) && p.next_touch_at && Date.parse(p.next_touch_at) <= nowMs && !blocked(p))\n  .sort((a, b) => String(a.next_touch_at).localeCompare(String(b.next_touch_at)));\nconst fresh = P.filter(p => p.status === 'new' && !blocked(p)).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || String(a.record_key).localeCompare(String(b.record_key)));\nconst today_list = follow.concat(fresh).slice(0, slots);\nctx.day = { date: today, cap: Number(O.daily_cap || 0), sent_before: sentToday, picked: today_list.map(p => p.record_key), follow_ups: follow.length, fresh: fresh.length };\ndelete ctx._prospects; delete ctx.store_result; delete ctx.store_request;\nif (!today_list.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nreturn today_list.map(p => ({ json: Object.assign({}, ctx, { prospect: p }) }));\n"
+      },
+      "id": "b8a66727-4910-d8a2-758d-29505eaab63d",
+      "name": "Pick today's list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c8c8eb02-26ab-824b-453c-aa4887e795be",
+              "leftValue": "={{ !$json._none }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "fe5c067d-6131-9981-f656-232a227ed74a",
+      "name": "Anyone today?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SAL5_SUB_12@@",
+          "mode": "id",
+          "cachedResultName": "SAL5 SUB 12 Write One Message"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "126774bb-5eee-4205-fb41-298586f15fe8",
+      "name": "Write and send each",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1720,
+        208
+      ],
+      "notes": "Calls SAL5 SUB 12 Write One Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "7dfe83ac-f2e9-b93c-4d9e-56195a5f29a0",
+      "name": "Nobody today",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1720,
+        392
+      ],
+      "notes": "Lane node: the cap is used, or nobody is due.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});\nconst done = outs.map(o => o.touch).filter(Boolean);\nctx.result = { status: 'done', day: ctx.day, touches: done, sent: done.filter(t => t.status === 'sent').length };\nctx.path = 'outreach'; ctx.record_id = (ctx.day || {}).date || '';\nfor (const k of ['prospect', 'touch', 'draft', 'outbound', 'approval', 'send_result', 'store_request', 'store_result', '_none', 'page_html']) delete ctx[k];\nreturn [{ json: ctx }];\n"
+      },
+      "id": "106f9ddd-972d-81a9-f765-e002371aa4b2",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1940,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "70392480-160d-1605-09e0-52994d09e7cc",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2160,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "80e1ee27-a11c-7a02-3be6-413afd6568bf",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Ask for prospects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for prospects": {
+      "main": [
+        [
+          {
+            "node": "Prospects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prospects": {
+      "main": [
+        [
+          {
+            "node": "Ask for opt-outs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for opt-outs": {
+      "main": [
+        [
+          {
+            "node": "Opt-outs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opt-outs": {
+      "main": [
+        [
+          {
+            "node": "Pick today's list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick today's list": {
+      "main": [
+        [
+          {
+            "node": "Anyone today?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone today?": {
+      "main": [
+        [
+          {
+            "node": "Write and send each",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nobody today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write and send each": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nobody today": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL5_SUB_11",
+      "kind": "SUB",
+      "system": "SAL-5",
+      "description": "Picks today's prospects within the daily cap (follow-ups first, then new ones), never anyone who opted out, replied or was rejected, and runs SAL5 SUB 12 for each.",
+      "credentials": [],
+      "tables": [
+        "sal_prospects",
+        "sal_optouts",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL5_SUB_12"
+      ]
+    }
+  }
+}

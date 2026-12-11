@@ -142,6 +142,10 @@ DATATABLES = {
     # MKT-1 writes posts (approved by a person), MKT-2 posts them. status: draft, approved, posted, failed, held_similar.
     "mkt_posts": ["record_key", "recording_key", "idea", "channel", "text", "media_url", "quote", "timestamp", "status", "approved_by",
                   "plan_date", "channel_post_id", "url", "serial", "posted_at", "error", "failed_at", "test_fail", "brand_result", "created_at"],
+    # SAL-5 (11 Dec 2026): one row per company on the outbound list (key = website domain); opt-outs kept for good.
+    "sal_prospects": ["record_key", "company", "website", "email", "first_name", "city", "industry", "employees", "status", "skip_reason",
+                      "fact", "message", "touches", "approved_by", "last_sent_at", "next_touch_at", "source_file", "created_at", "updated_at"],
+    "sal_optouts": ["record_key", "email", "domain", "reason", "at"],
     # MKT-4 (11 Dec 2026): wins, launches, events and case studies for the newsletter; one draft row per month.
     "mkt_updates": ["record_key", "date", "kind", "title", "text", "link"],
     "mkt_newsletters": ["record_key", "period", "sources", "draft", "subject_options", "brand_result", "broken_links", "status", "sent_to", "created_at"],

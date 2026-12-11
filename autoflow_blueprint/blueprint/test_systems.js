@@ -782,6 +782,8 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   const k = run(K, [{ settings: { reporting: { owner_email: 'o@example.com' } }, period: { from: '2027-03-01', to: '2027-03-31' }, report: Object.assign({}, rep), llm: { data: { observations: ['Reach doubled to 2,000.', 'March 2027 was a good month.', 'Engagement rate jumped to 20.5%.', 'Everyone loved it.'] } } }])[0];
   check('MKT-5 observations: kept only when they name a number in the report; a year is not such a number', k.observations[0] === 'Reach doubled to 2,000.' && k.observations[1] === 'Engagement rate jumped to 20.5%.' && k.obs_dropped === 2, k.observations);
   check('MKT-5 observations: the missing one is a fixed observation with the report\'s own numbers', k.observations.length === 3 && /310%|100%|POST-A/.test(k.observations[2]), k.observations);
+  const k2 = run(K, [{ settings: { reporting: {} }, period: { from: '2027-03-01', to: '2027-03-31' }, report: Object.assign({}, rep), llm: { data: { observations: ['Reach fell to 2,000.', 'Reach rose 100% on the previous week.', 'Engagement rate improved to 20.5%.'] } } }])[0];
+  check('MKT-5 observations: a wrong direction (fell when the table says rose) or a wrong comparison (week for a month) is dropped', k2.observations[0] === 'Engagement rate improved to 20.5%.' && k2.obs_dropped === 2, k2.observations);
   check('MKT-5 send: the report goes to the owner by email', k.outbound.to === 'o@example.com' && /Observations:/.test(k.outbound.text), k.outbound);
 }
 
@@ -809,6 +811,96 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   const T = code('MKT4_SUB_10', 'Draft to the owner');
   const t = run(T, [Object.assign({}, fx, { brand_check: { result: 'pass', issues: [] } })])[0];
   check('MKT-4 send: the draft goes only to the owner, never to a list', t.outbound.to === S.newsletter.owner_email && /Subject options/.test(t.outbound.text), t.outbound);
+}
+
+// ---------------- MKT-1
+{
+  const S = JSON.parse(find('MKT1_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const seg = (i, text) => ({ start: i * 30, end: i * 30 + 30, text });
+  const segs = [seg(0, 'Hi everyone, welcome to the Kaveri podcast, please subscribe.'), seg(1, 'So yeah, it was a busy week at the store and the weather was nice.'),
+    seg(2, 'The biggest mistake I made in my first year was buying 400 bedsheets in one colour, and you should never do that.'),
+    seg(3, 'Our cheap towels sell fast and they are guaranteed to last ten years if you wash them right.'),
+    seg(4, 'Here is the rule we follow now: order small, watch what sells in the first two weeks, then reorder.'),
+    seg(5, 'Anyway, let me tell you about lunch.'), seg(6, 'Most people wash linen too hot; you should use cold water and dry it in the shade for twice the life.'),
+    seg(7, 'Thanks for listening, see you next week.')];
+  const rules = [{ kind: 'banned', channel: 'all', value: 'cheap' }, { kind: 'claim', channel: 'all', value: 'guaranteed' }];
+  const A = code('MKT1_SUB_10', 'Ask for moments');
+  const a = run(A, [{ settings: S, rec: { key: 'R1', title: 'Shop talk', speaker: 'Meera' }, transcript: { ok: true, segments: segs, minutes: 4 }, store_result: { rows: rules } }])[0];
+  const sc = Object.fromEntries(a._scored.map(x => [x.n, x]));
+  check('MKT-1 score: welcome and goodbye are filler; a line with a banned or claim word is marked risky', sc[1].filler && sc[8].filler && sc[4].risk.length === 2, a._scored);
+  check('MKT-1 score: a lesson with a number scores above small talk', sc[3].score >= 4 && sc[2].score < 2 && sc[6].score < 2, a._scored.map(x => [x.n, x.score]));
+  check('MKT-1 ask: 3 moments per 10 minutes, at least 1 (4 minutes -> 2); the model sees numbered, timed segments', a._want === 2 && /\[3\] \(1:00\)/.test(a.llm_request.user), a._want);
+  const P = code('MKT1_SUB_10', 'Pick moments');
+  const pick = (model) => run(P, [Object.assign({}, a, { now: '2027-03-01T05:00:00.000Z', _want: 3, llm: { data: { moments: model } } })]);
+  let o = pick([{ n: 4, title: 'Towels that last' }, { n: 1, title: 'Welcome' }, { n: 99, title: 'Made up' }, { n: 3, title: 'Do not buy 400 sheets in one colour' }]);
+  check('MKT-1 pick: risky, filler and made-up segments are refused; a good pick stays with its title', o[0].moment.n === 3 && o[0].moment.title === 'Do not buy 400 sheets in one colour' && o[0].moments_dropped === 3, o.map(x => x.moment));
+  check('MKT-1 pick: the rules fill up to the wanted number, never next to another pick', o.length === 3 && o.map(x => x.moment.n).join() === '3,5,7', o.map(x => x.moment.n));
+  check('MKT-1 pick: the quote is the whole transcript segment, with its time', o[0].moment.quote === segs[2].text && o[0].moment.time === '1:00', o[0].moment);
+  check('MKT-1 pick: one post a day from tomorrow', o.map(x => x.moment.plan_date).join() === '2027-03-02,2027-03-03,2027-03-04', o.map(x => x.moment.plan_date));
+  o = pick([]);
+  check('MKT-1 pick: with no model answer the rules alone pick, and a weak line is never added', o.map(x => x.moment.n).join() === '3,5,7' && o.every(x => x.moment.by === 'rules'), o.map(x => x.moment));
+  const W = code('MKT1_SUB_11', 'Write the draft');
+  const d = run(W, [{ settings: S, rec: { key: 'R1', title: 'Shop talk', speaker: 'Meera' }, moment: o[0].moment }])[0];
+  check('MKT-1 draft: title, the exact quote, speaker, recording and time; sent to the brand check', d.post_draft.text.includes('"' + segs[2].text + '"') && /Meera, Shop talk \(1:00\)/.test(d.post_draft.text) && d.brand_request.text === d.post_draft.text, d.post_draft);
+  const V = code('MKT1_SUB_11', 'Save the post');
+  const v = run(V, [Object.assign({}, d, { now: '2027-03-01T05:00:00.000Z', brand_check: { result: 'pass', issues: [] }, approval: { decision: 'rejected', final_text: '' } })])[0];
+  check('MKT-1 save: a rejected draft is saved as rejected with no approver; it can never be posted', v.store_request.data.status === 'rejected' && v.store_request.data.approved_by === '', v.store_request.data);
+}
+
+// ---------------- SAL-5
+{
+  const S = JSON.parse(find('SAL5_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const C = code('SAL5_SUB_10', 'Clean the rows');
+  const rows = [{ Company: 'Smile Dental', Website: 'https://www.smiledental.example.com/home', Email: 'Dr.Rao@smiledental.example.com', 'First name': 'Anil Rao', City: 'Pune', Industry: 'Dental clinic', Staff: '12' },
+    { company: 'Big Dental', website: 'bigdental.example.com', email: 'hi@bigdental.example.com', city: 'Pune', industry: 'dental clinic', employees: '400' },
+    { company: 'Mumbai Eye', website: 'mumbaieye.example.com', email: 'a@mumbaieye.example.com', city: 'Mumbai', industry: 'eye clinic', employees: '8' },
+    { company: 'Smile Dental again', website: 'smiledental.example.com', email: 'other@smiledental.example.com', city: 'pune', industry: 'dental clinic', employees: '12' },
+    { company: 'Known Physio', website: 'knownphysio.example.com', email: 'desk@knownphysio.example.com', city: 'pune', industry: 'physiotherapy clinic', employees: '6' },
+    { company: 'Gmail Skin', website: '', email: 'skinclinic@gmail.com', city: 'pune', industry: 'skin clinic', employees: '5' },
+    { company: 'Stopped Eye', website: 'stoppedeye.example.com', email: 'x@stoppedeye.example.com', city: 'pune', industry: 'eye clinic', employees: '9' },
+    { company: 'No Mail Dental', website: 'nomail.example.com', email: '', city: 'pune', industry: 'dental clinic', employees: '9' },
+    { company: 'Old Prospect', website: 'oldprospect.example.com', email: 'o@oldprospect.example.com', city: 'pune', industry: 'eye clinic', employees: '9' }];
+  const c = run(C, [{ settings: S, file_kind: 'none', raw: { rows } }], { 'Is there a file?': [{ settings: S, file_kind: 'none', raw: { rows } }] })[0];
+  check('SAL-5 rows: any column names; the key is the website domain; a gmail address gives no company domain', c.rows[0].key === 'smiledental.example.com' && c.rows[0].email === 'dr.rao@smiledental.example.com' && c.rows[0].first_name === 'Anil' && c.rows[0].employees === 12 && c.rows[5].key === 'skinclinic@gmail.com', c.rows.slice(0, 1).concat(c.rows[5]));
+  const SR = code('SAL5_SUB_10', 'Sort the rows');
+  const leads = [{ email: 'owner@knownphysio.example.com' }, { email: 'someone@gmail.com' }];
+  const o = run(SR, [Object.assign({}, c, { now: '2027-03-01T05:00:00.000Z', _leads: leads, _prospects: [{ record_key: 'oldprospect.example.com' }], store_result: { rows: [{ record_key: 'stoppedeye.example.com', domain: 'stoppedeye.example.com' }] } })]);
+  const why = Object.fromEntries(o[0].import.skipped.map(x => [x.row, x.why]));
+  check('SAL-5 sort: outside the filters by staff and by city; no email', /400 staff/.test(why[2]) && /city/.test(why[3]) && why[8] === 'no valid email', why);
+  check('SAL-5 sort: twice in the list; already a lead by company domain; a lead on gmail does not block another gmail company', why[4] === 'twice in this list' && why[5] === 'already a lead' && !why[6], why);
+  check('SAL-5 sort: opted out before; already on the prospect list', why[7] === 'opted out before' && why[9] === 'already in the prospect list', why);
+  check('SAL-5 sort: new rows saved as new, skipped saved with the reason, copies not saved twice', o.length === 7 && o.filter(x => x.store_request.data.status === 'new').length === 2, o.map(x => x.store_request.data.record_key + ':' + x.store_request.data.status));
+  const PK = code('SAL5_SUB_11', "Pick today's list");
+  const P = (k, o2) => Object.assign({ record_key: k, email: k + '@x.example.com', status: 'new', created_at: '2027-03-01T00:00:00.000Z', touches: '0' }, o2);
+  const day = (ps, opts, cap) => run(PK, [{ settings: Object.assign({}, S, { outbound: Object.assign({}, S.outbound, { daily_cap: cap || 3 }) }), now: '2027-03-08T04:40:00.000Z', _prospects: ps, store_result: { rows: opts || [] } }]);
+  let d = day([P('a'), P('b'), P('c'), P('d'), P('f', { status: 'sent', touches: '1', next_touch_at: '2027-03-07T00:00:00.000Z', last_sent_at: '2027-03-03T05:00:00.000Z' })]);
+  check('SAL-5 day: the due follow-up goes first, then new ones, up to the cap', d.map(x => x.prospect.record_key).join() === 'f,a,b', d.map(x => x.prospect && x.prospect.record_key));
+  d = day([P('a'), P('b', { status: 'sent', touches: '1', last_sent_at: '2027-03-08T04:00:00.000Z' }), P('c', { status: 'sent', touches: '1', last_sent_at: '2027-03-08T04:10:00.000Z' }), P('e')]);
+  check('SAL-5 day: messages already sent today count against the cap', d.map(x => x.prospect.record_key).join() === 'a', d.map(x => x.prospect && x.prospect.record_key));
+  d = day([P('a'), P('b', { status: 'opted_out' }), P('c', { status: 'sent', touches: '2', next_touch_at: '' }), P('g', { status: 'sent', touches: '1', next_touch_at: '2027-03-07T00:00:00.000Z' })], [{ email: 'a@x.example.com' }, { record_key: 'g' }]);
+  check('SAL-5 day: opted out (by email, by key or status) and after the last touch: never picked', d.length === 1 && d[0]._none === true, d.map(x => x.prospect && x.prospect.record_key));
+  const F = code('SAL5_SUB_12', 'Find a fact and write');
+  const page = '<html><head><title>Smile Dental</title><script>var x = "We have 99 branches since 1900 in every city";</script></head><body><nav>Home About Login</nav>' +
+    '<h1>Gentle care for the whole family!</h1><p>We use cookies to improve your visit, see our privacy policy for 2024.</p>' +
+    '<p>We opened our second clinic in Baner in 2025 and now see 60 patients a week.</p><p>Book now on WhatsApp!</p></body></html>';
+  const pr = { record_key: 'smiledental.example.com', company: 'Smile Dental', first_name: 'Anil', email: 'dr.rao@smiledental.example.com', industry: 'dental clinic', city: 'pune', status: 'new', touches: '0' };
+  const f = run(F, [{}], { 'Which page?': [{ settings: S, test_mode: true, is_follow_up: false, _fetch: false, page_html: page, prospect: pr }] })[0];
+  check('SAL-5 fact: the most specific sentence from the page text; scripts, cookie lines and slogans never count', f.fact === 'We opened our second clinic in Baner in 2025 and now see 60 patients a week', f.fact);
+  check('SAL-5 message: quotes the fact, one reason for the trade, the offer, a stop line; goes to a person first', f.message.includes('"' + f.fact + '."') && f.message.includes(S.outbound.reasons['dental clinic']) && f.message.includes(S.outbound.stop_line) && f.draft.needs_approval && f.outbound.to === pr.email, f.message);
+  const nf = run(F, [{}], { 'Which page?': [{ settings: S, test_mode: true, is_follow_up: false, _fetch: false, page_html: '<h1>Welcome!</h1><p>Call now.</p>', prospect: pr }] })[0];
+  check('SAL-5 fact: no specific sentence -> no message at all', nf.has_message === false && nf.message === '', nf.message);
+  const fu = run(F, [{}], { 'Which page?': [{ settings: S, test_mode: true, is_follow_up: true, _fetch: false, page_html: '', prospect: Object.assign({}, pr, { status: 'sent', touches: '1', fact: 'We opened our second clinic in Baner in 2025' }) }] })[0];
+  check('SAL-5 follow-up: reuses the fact and keeps the stop line', fu.message.includes('"We opened our second clinic in Baner in 2025."') && fu.message.includes('stop') && /follow-up/.test(fu.outbound.subject), fu.message);
+  const SV = code('SAL5_SUB_12', 'Save the prospect');
+  const sv = run(SV, [Object.assign({}, f, { now: '2027-03-08T04:40:00.000Z', approval: { decision: 'rejected' }, outbound: Object.assign({}, f.outbound, { cancelled: true }) })])[0];
+  check('SAL-5 save: a rejected message is never sent and the prospect is not picked again', sv.store_request.data.status === 'rejected' && sv.store_request.data.touches === '0' && sv.touch.to === '', sv.store_request.data);
+  const sv2 = run(SV, [Object.assign({}, f, { now: '2027-03-08T04:40:00.000Z', approval: { decision: 'approved', by: 'Sanika' }, sent: { status: 'dry_run' } })])[0];
+  const sv3 = run(SV, [Object.assign({}, f, { now: '2027-03-08T04:40:00.000Z', approval: { decision: 'approved', by: 'Sanika' }, sent: { status: 'blocked' } })])[0];
+  check('SAL-5 save: approved but blocked by the send switches is not counted as sent', sv3.store_request.data.status !== 'sent' && sv3.store_request.data.touches === '0', sv3.store_request.data);
+  check('SAL-5 save: sent -> touches 1, follow-up in 4 days, approver kept', sv2.store_request.data.status === 'sent' && sv2.store_request.data.touches === '1' && sv2.store_request.data.next_touch_at === '2027-03-12T04:40:00.000Z' && sv2.store_request.data.approved_by === 'Sanika', sv2.store_request.data);
+  const OP = code('SAL5_SUB_13', 'Plan the writes');
+  const op = run(OP, [{ settings: S, now: '2027-03-09T05:00:00.000Z', raw: { email: 'Dr.Rao@smiledental.example.com' }, store_result: { rows: [pr, { record_key: 'other.example.com', email: 'z@other.example.com' }] } }]);
+  check('SAL-5 opt-out: saved for the email and its company domain; the prospect is marked opted out', op[0].store_request.data.domain === 'smiledental.example.com' && op[1].store_request.data.status === 'opted_out' && op.length === 2, op.map(x => x.store_request));
 }
 
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));

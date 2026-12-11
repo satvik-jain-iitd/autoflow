@@ -1,0 +1,290 @@
+{
+  "name": "MKT1 SUB 11 Draft One Post",
+  "nodes": [
+    {
+      "id": "26775e99-6b5f-9dad-106e-0bf44f21f0cc",
+      "name": "Note 1: DRAFT AND CHECK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## DRAFT AND CHECK\n**What:** The owner's template around the exact quote and time; the brand check.\n**Needs:** settings.content.template, MKT3 SUB 10",
+        "width": 620,
+        "height": 340,
+        "color": 1
+      }
+    },
+    {
+      "id": "c4be6644-6e38-6a32-7fe5-6433c6544211",
+      "name": "Note 2: APPROVE AND SAVE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## APPROVE AND SAVE\n**What:** The owner approves, edits or rejects (brand issues on the card); saved to mkt_posts. Never posts.\n**Needs:** CORE SUB 55, Table mkt_posts",
+        "width": 980,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "10d3e143-c558-6215-e536-2319817bed2e",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const C = ctx.settings.content || {}; const m = ctx.moment;\n  const text = String(C.template || '{title}\\n\\n\"{quote}\"').replace('{title}', m.title).replace('{quote}', m.quote).replace('{speaker}', ctx.rec.speaker)\n    .replace('{recording}', ctx.rec.title).replace('{time}', m.time);\n  ctx.post_draft = { key: `${ctx.rec.key}-${m.n}`, channel: C.channel || 'linkedin', text };\n  ctx.brand_request = { draft_key: ctx.post_draft.key, channel: ctx.post_draft.channel, text };\n  return { json: ctx }; });\n"
+      },
+      "id": "2b8805ed-0654-c9f6-8467-8f3fc7a2690e",
+      "name": "Write the draft",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:MKT3_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "MKT3 SUB 10 Check Draft"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "2f6e044c-7f72-b360-46c0-65599900a446",
+      "name": "Brand check",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls MKT3 SUB 10 Check Draft. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const bc = ctx.brand_check || {};\n  ctx.draft = { text: ctx.post_draft.text, needs_approval: true, risk_flags: ['post from a recording', `quote at ${ctx.moment.time}`]\n    .concat((bc.issues || []).map(i => `brand: ${i.kind} \"${i.quote}\" -> ${i.fix}`)) };\n  ctx.outbound = { channel: 'none', to: ((ctx.settings.approval || {}).approver) || 'owner' }; return { json: ctx }; });\n"
+      },
+      "id": "e0b489e8-069c-61d6-46bb-e6e13daa6998",
+      "name": "Card for approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b6c389da-9493-2e52-ede3-152db55a7d3c",
+      "name": "Owner approves",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const bc = ctx.brand_check || {}; const ok = a.decision === 'approved';\n  ctx.store_request = { action: 'insert', table: 'posts', data: { record_key: ctx.post_draft.key, recording_key: ctx.rec.key, idea: ctx.moment.title, channel: ctx.post_draft.channel,\n    text: a.final_text || ctx.post_draft.text, media_url: '', quote: ctx.moment.quote, timestamp: ctx.moment.time, status: ok ? 'approved' : a.decision === 'timed_out' ? 'waiting' : 'rejected',\n    approved_by: ok ? (a.by || 'owner') : '', plan_date: ctx.moment.plan_date, brand_result: bc.result || '', created_at: ctx.now } };\n  ctx.post_saved = { key: ctx.post_draft.key, n: ctx.moment.n, time: ctx.moment.time, title: ctx.moment.title, quote: ctx.moment.quote, by: ctx.moment.by,\n    text: ctx.post_draft.text, brand: bc.result || '', brand_issues: bc.issues || [], decision: a.decision || '' };\n  return { json: ctx }; });\n"
+      },
+      "id": "c27f4e9f-192a-b49f-329d-39f9434d1b12",
+      "name": "Save the post",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7e4984c7-6d93-c30b-6b51-6b9552a288c8",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "8a05391e-58d3-3eda-567d-bd4b1111171f",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        208
+      ],
+      "notes": "Ending. ctx.post_saved.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Write the draft",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the draft": {
+      "main": [
+        [
+          {
+            "node": "Brand check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand check": {
+      "main": [
+        [
+          {
+            "node": "Card for approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Card for approval": {
+      "main": [
+        [
+          {
+            "node": "Owner approves",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner approves": {
+      "main": [
+        [
+          {
+            "node": "Save the post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the post": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "MKT1_SUB_11",
+      "kind": "SUB",
+      "system": "MKT-1",
+      "description": "One moment into one post: the owner's template around the speaker's exact words and time, the brand check (MKT3 SUB 10), the owner's approval (CORE SUB 55, with any brand issues on the card), saved to mkt_posts as approved or rejected. Never posts.",
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "mkt_checks"
+      ],
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_63",
+        "MKT3_SUB_10"
+      ]
+    }
+  }
+}

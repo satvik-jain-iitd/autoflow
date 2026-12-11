@@ -1,0 +1,646 @@
+{
+  "name": "MKT1 SUB 10 Find Moments",
+  "nodes": [
+    {
+      "id": "6d6f626b-db48-e634-f537-02d22a370c6c",
+      "name": "Note 1: TRANSCRIPT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## TRANSCRIPT\n**What:** Done before? Then no work. Else the recording becomes time-stamped segments (CORE SUB 68).\n**Needs:** Table mkt_posts, settings.transcribe",
+        "width": 980,
+        "height": 520,
+        "color": 4
+      }
+    },
+    {
+      "id": "83e1a9be-aad9-7690-c368-294af56d042d",
+      "name": "Note 2: MOMENTS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "content": "## MOMENTS\n**What:** Rules score each segment; the model picks; only real, safe segments stay; the rules fill up.\n**Needs:** Table mkt_brand_rules, settings.content, CORE SUB 50",
+        "width": 1360,
+        "height": 520,
+        "color": 6
+      }
+    },
+    {
+      "id": "aa4f66ff-e4bf-7440-f6e7-bcd9fe663f70",
+      "name": "Note 3: DRAFTS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        60
+      ],
+      "parameters": {
+        "content": "## DRAFTS\n**What:** One post per moment: draft, brand check, owner's approval, saved (MKT1 SUB 11). Result and run log.\n**Needs:** MKT1 SUB 11",
+        "width": 1140,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "cf782dec-e244-8356-1580-1272fb5650ca",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The form gives the file as binary; the test webhook gives segments. One recording key per recording.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const b = item.binary || {}; const k = Object.keys(b)[0];\n  const title = String(r.title || r.Title || 'Recording').trim(); const key = String(r.recording_key || ('REC-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + String(ctx.now).slice(0, 10)));\n  ctx.rec = { key, title, speaker: String(r.speaker || r.Speaker || '').trim() || (ctx.settings.business || {}).name || '', language: r.language || '' };\n  ctx._tr = Array.isArray(r.segments) ? { segments: r.segments } : { language: ctx.rec.language };\n  ctx.store_request = { action: 'find', table: 'posts', where: [{ field: 'recording_key', value: key }] };\n  return { json: ctx, binary: k ? { data: b[k] } : undefined }; });\n"
+      },
+      "id": "443049db-1e95-5fc1-8862-65f6fe380bb8",
+      "name": "Read the request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8e4bdf74-54a7-fde3-fc89-af910029d04b",
+      "name": "Done before?",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A recording already turned into drafts is not done again: it skips transcription (no segments).\nreturn $input.all().map((item) => { const ctx = item.json; ctx.rec.already = (((ctx.store_result || {}).rows) || []).length > 0;\n  ctx.transcribe_request = ctx.rec.already ? { segments: [] } : ctx._tr; delete ctx._tr; delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx, binary: item.binary }; });\n"
+      },
+      "id": "8355ae4f-b1ae-c052-9ba7-64523820f9f7",
+      "name": "Plan transcription",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_68@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 68 Transcribe Audio"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5bcb40a1-8d32-e312-9074-4ab6fcb255f9",
+      "name": "Transcribe",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 68 Transcribe Audio. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'brand_rules', limit: 10000 }; return { json: ctx }; });\n"
+      },
+      "id": "618a6f69-b91d-eb0a-c6af-701034d5c48c",
+      "name": "Ask for brand rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8f9fe6bc-0334-4711-c83f-2d1969707a6b",
+      "name": "Brand rules",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Fixed rules, the editor's first pass: a number, a lesson or contrast word, talking to 'you', a good length; filler and\n// lines that would break the brand sheet are out. Score per segment.\nconst fmtT = (s) => { s = Math.max(0, Math.round(Number(s) || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;\n  return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0'); };\nconst esc = (w) => w.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst hasWord = (t, w) => new RegExp('(^|[^a-z0-9])' + esc(String(w).toLowerCase()) + '($|[^a-z0-9])').test(String(t).toLowerCase());\nconst scoreSegments = (segs, C, rules) => {\n  const risky = rules.filter(r => ['banned', 'claim'].includes(r.kind) && String(r.value || '').trim()).map(r => r.value);\n  return segs.map((s, i) => { const t = String(s.text || '').trim(); const words = t.split(/\\s+/).filter(Boolean).length;\n    const filler = (C.filler_words || []).some(w => t.toLowerCase().includes(w));\n    const risk = risky.filter(w => hasWord(t, w));\n    let sc = 0; const why = [];\n    if (/\\d/.test(t) || /\\b(one|two|three|four|five|six|seven|eight|nine|ten|twenty|hundred|thousand|half|twice)\\b/i.test(t)) { sc += 2; why.push('number'); }\n    if ((C.strong_words || []).some(w => hasWord(t, w))) { sc += 2; why.push('lesson word'); }\n    if (/\\byou(r)?\\b/i.test(t)) { sc += 1; why.push('talks to you'); }\n    if (words >= 15 && words <= 70) { sc += 1; why.push('good length'); } else if (words < 8) { sc -= 3; why.push('too short'); }\n    return { n: i + 1, start: Number(s.start) || 0, time: fmtT(s.start), text: t, words, score: filler ? -9 : sc, filler, risk, why }; });\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const C = ctx.settings.content || {}; const T = ctx.transcript || {};\n  const segs = T.ok === false ? [] : (T.segments || []); ctx._rules = ((ctx.store_result || {}).rows) || [];\n  ctx._scored = scoreSegments(segs, C, ctx._rules); const minutes = Number(T.minutes) || (segs.length ? (Number(segs[segs.length - 1].end) || 0) / 60 : 0);\n  ctx._want = Math.min(Number(C.max_per_recording || 10), Math.max(1, Math.ceil(minutes / 10 * Number(C.per_10_min || 3))));\n  ctx._minutes = Math.round(minutes * 10) / 10;\n  ctx.want_model = !!C.use_model && ctx._scored.length > 0;\n  if (ctx.want_model) ctx.llm_request = { json: true, max_tokens: 60 + 30 * ctx._want, temperature: 0,\n    system: 'You are a social media editor. You pick moments from a transcript. You never invent words.',\n    user: `Transcript of \"${ctx.rec.title}\" by ${ctx.rec.speaker}, in numbered segments:\\n` + ctx._scored.map(s => `[${s.n}] (${s.time}) ${s.text.slice(0, 220)}`).join('\\n') +\n      `\\n\\nPick the ${ctx._want} best moments for posts. A good moment says one clear, useful thing in a strong line: a lesson, a number, a mistake or a tip. Skip greetings, sponsor reads and small talk.\\n` +\n      `Return JSON {\"moments\": [{\"n\": segment number, \"title\": \"a 4 to 9 word headline in plain words\"}]}` };\n  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "2f47bf6a-3ac5-e6e5-24b0-11bf0bc96fa3",
+      "name": "Ask for moments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d9e80ba3-2af0-8616-4838-3212027225b4",
+              "leftValue": "={{ $json.want_model }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "90bd83c9-1d41-5d80-4a5b-5aabd15314b6",
+      "name": "Use the model?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_50@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 50 LLM Call"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0abe055e-4270-3b16-ea6c-ad542f73b86c",
+      "name": "Ask the model",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        208
+      ],
+      "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "d4cad60e-c23d-0aac-d496-ec6e583ee7d5",
+      "name": "Rules only",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        392
+      ],
+      "notes": "Lane node: settings.content.use_model is off, or there is no transcript.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The model's picks count only when the segment exists, is not filler, breaks no brand rule, scores at least 0 and is not\n// next to another pick. Then the rules fill up to the wanted number with segments at min_score or more.\nconst ctx = Object.assign({}, $input.first().json); const C = ctx.settings.content || {}; const S = ctx._scored || [];\nconst ok = (s) => s && !s.filler && !s.risk.length && s.score >= 0; const taken = [];\nconst near = (n) => taken.some(t => Math.abs(t.n - n) <= 1);\nconst cleanTitle = (t, s) => { t = String(t || '').replace(/[\"\u201c\u201d]/g, '').trim(); const w = t.split(/\\s+/).filter(Boolean).length;\n  const risky = (ctx._rules || []).filter(r => ['banned', 'claim'].includes(r.kind)).some(r => new RegExp('\\\\b' + String(r.value).toLowerCase() + '\\\\b').test(t.toLowerCase()));\n  if (w >= 3 && w <= 12 && !risky) return t; const first = s.text.split(/[.!?]/)[0].split(/\\s+/).slice(0, 9).join(' '); return first.charAt(0).toUpperCase() + first.slice(1); };\nlet dropped = 0;\nfor (const m of ((((ctx.llm || {}).data) || {}).moments) || []) { const s = S.find(x => x.n === Number(m.n));\n  if (!ok(s) || near(s.n) || taken.length >= ctx._want) { dropped++; continue; } taken.push(Object.assign({}, s, { title: cleanTitle(m.title, s), by: 'model' })); }\nfor (const s of S.filter(x => ok(x) && x.score >= Number(C.min_score || 2)).sort((a, b) => b.score - a.score || a.n - b.n)) {\n  if (taken.length >= ctx._want) break; if (near(s.n)) continue; taken.push(Object.assign({}, s, { title: cleanTitle('', s), by: 'rules' })); }\ntaken.sort((a, b) => a.n - b.n);\nctx.moments = taken.map(t => ({ n: t.n, time: t.time, title: t.title, quote: t.text, score: t.score, by: t.by }));\nctx.moments_dropped = dropped; ctx.risky_skipped = S.filter(s => s.risk.length).map(s => s.n);\ndelete ctx.llm; delete ctx.llm_request; delete ctx._scored; delete ctx._rules;\nif (!taken.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nconst day = (k) => new Date(Date.parse(ctx.now) + (k + 1) * 864e5).toISOString().slice(0, 10);\nreturn taken.map((t, k) => ({ json: Object.assign({}, ctx, { moment: { n: t.n, time: t.time, title: t.title, quote: t.text, by: t.by, plan_date: day(k) } }) }));\n"
+      },
+      "id": "bb7e6693-d361-b51c-a98a-2f1f111e432f",
+      "name": "Pick moments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0ecc86e6-63af-31fb-8b14-9836db062536",
+              "leftValue": "={{ !$json._none }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8ad281a0-bf2d-8463-4808-16f4ca5fa4a2",
+      "name": "Any moments?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2880,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:MKT1_SUB_11@@",
+          "mode": "id",
+          "cachedResultName": "MKT1_SUB_11"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9f393b8a-8649-62d4-3810-023991b39f29",
+      "name": "Draft each",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3100,
+        208
+      ],
+      "notes": "Calls MKT1_SUB_11. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "29bd8e5f-b0d6-add9-272d-868f588cf9ae",
+      "name": "No moments",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        392
+      ],
+      "notes": "Lane node: already done, no transcript, or no segment good enough.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {}); const T = ctx.transcript || {};\nconst drafts = outs.map(o => o.post_saved).filter(Boolean);\nctx.result = { status: ctx.rec.already ? 'already done' : T.ok === false ? 'not transcribed' : drafts.length ? 'drafted' : 'no moments', error: T.error || '',\n  recording_key: ctx.rec.key, minutes: ctx._minutes || 0, wanted: ctx._want || 0, moments: ctx.moments || [], moments_dropped: ctx.moments_dropped || 0,\n  risky_skipped: ctx.risky_skipped || [], drafts, ideas_per_10_min: ctx._minutes ? Math.round(drafts.length / ctx._minutes * 100) / 10 : 0 };\nctx.path = 'moments:' + ctx.result.status; ctx.record_id = ctx.rec.key;\nfor (const k of ['moment', 'post_saved', 'brand_check', 'brand_request', 'brand_issues', 'approval', 'draft', 'outbound', '_none']) delete ctx[k];\nreturn [{ json: ctx }];\n"
+      },
+      "id": "2bd48300-f15b-b6e0-1bf9-99870809436b",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c4c83e55-7321-b7e1-f59b-1716c5af6682",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3540,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "1474edd2-455c-ca41-6980-2a2ebc260493",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3760,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the request": {
+      "main": [
+        [
+          {
+            "node": "Done before?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Done before?": {
+      "main": [
+        [
+          {
+            "node": "Plan transcription",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan transcription": {
+      "main": [
+        [
+          {
+            "node": "Transcribe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe": {
+      "main": [
+        [
+          {
+            "node": "Ask for brand rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for brand rules": {
+      "main": [
+        [
+          {
+            "node": "Brand rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brand rules": {
+      "main": [
+        [
+          {
+            "node": "Ask for moments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for moments": {
+      "main": [
+        [
+          {
+            "node": "Use the model?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use the model?": {
+      "main": [
+        [
+          {
+            "node": "Ask the model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Rules only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the model": {
+      "main": [
+        [
+          {
+            "node": "Pick moments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rules only": {
+      "main": [
+        [
+          {
+            "node": "Pick moments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick moments": {
+      "main": [
+        [
+          {
+            "node": "Any moments?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any moments?": {
+      "main": [
+        [
+          {
+            "node": "Draft each",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No moments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft each": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No moments": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "MKT1_SUB_10",
+      "kind": "SUB",
+      "system": "MKT-1",
+      "description": "Transcribes a recording (CORE SUB 68), scores every segment by fixed rules, asks the model to pick the moments (CORE SUB 50), keeps only real, safe segments and fills up from the rules, then drafts one post per moment (MKT1 SUB 11). A recording is done once.",
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "mkt_brand_rules",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_68",
+        "MKT1_SUB_11"
+      ]
+    }
+  }
+}

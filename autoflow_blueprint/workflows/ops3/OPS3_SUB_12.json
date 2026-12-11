@@ -1,0 +1,273 @@
+{
+  "name": "OPS3 SUB 12 Hold Decision",
+  "nodes": [
+    {
+      "id": "2848a7f2-6be7-1c35-ee5d-1e014f2b4e6d",
+      "name": "Note 1: DECIDE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## DECIDE\n**What:** Release (stock reserved only if it is there) or cancel a held order.\n**Needs:** Tables ops_orders, ops_stock, ops_tasks",
+        "width": 1520,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "0121ee6b-95ec-dc42-fa4a-24c2a19902e4",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.decide = { order_no: String(r.order_no || r['Order number'] || '').trim().toUpperCase(), action: String(r.action || r.Decision || '').toLowerCase().startsWith('c') ? 'cancel' : 'release', by: String(r.by || r['Your name'] || 'person') };\n  ctx.store_request = { action: 'find', table: 'orders', where: [{ field: 'record_key', value: ctx.decide.order_no || '__none__' }] }; return { json: ctx }; });\n"
+      },
+      "id": "d4f53c4c-441b-cdbf-1eba-236e7a2819ea",
+      "name": "Read the form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7f503552-25ba-62c6-31bd-474e7020e242",
+      "name": "The order",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._order = ((ctx.store_result || {}).rows || [])[0] || null;\n  ctx.store_request = { action: 'list', table: 'stock', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "04906b51-4a53-163f-4aeb-579c5b16ce17",
+      "name": "Ask for stock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "89bdab22-89ae-072d-d023-14b012d0f109",
+      "name": "Stock",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $input.first().json); const O = ctx._order; const d = ctx.decide; const num = (x) => Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')) || 0;\nconst stock = Object.fromEntries(((ctx.store_result || {}).rows || []).map(r => [r.record_key, r])); const F = ctx.settings.fulfil || {};\nlet items = []; try { items = JSON.parse((O || {}).items || '[]'); } catch (e) { items = []; }\nlet why = !O ? 'no such order' : O.status !== 'on_hold' ? `order is ${O.status}` : ''; const writes = [];\nif (!why && d.action === 'cancel') writes.push({ action: 'update', table: 'orders', data: { record_key: O.record_key, status: 'cancelled', hold_reason: `${O.hold_reason} | cancelled by ${d.by}`, updated_at: ctx.now } });\nelse if (!why) { const short = items.filter(i => !stock[i.sku] || num(stock[i.sku].on_hand) - num(stock[i.sku].reserved) < i.qty);\n  if (short.length) why = 'still not enough stock: ' + short.map(i => i.sku).join(', ');\n  else { writes.push({ action: 'update', table: 'orders', data: { record_key: O.record_key, status: 'placed', hold_reason: `${O.hold_reason} | released by ${d.by}`, updated_at: ctx.now } });\n    for (const i of items) writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, reserved: String(num(stock[i.sku].reserved) + i.qty), updated_at: ctx.now } });\n    writes.push({ action: 'insert', table: 'tasks', data: { record_key: 'PACK-' + O.record_key, project_key: '', title: `Pack order ${O.record_key}`, role: 'warehouse', owner: F.warehouse || '', due_date: ctx.now, status: 'open', order: '' } }); } }\nctx.result = { status: why ? 'refused' : d.action === 'cancel' ? 'cancelled' : 'placed', why, order: d.order_no };\nconst list = writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx._order; delete ctx.store_result;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "2f337f36-6fce-c4b1-d50f-4dda194630a9",
+      "name": "Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "41eef0a5-bb21-ff6c-bfca-b017ca4aa5c0",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: Object.assign({}, $('Plan').first().json, { store_request: undefined }) }];\n"
+      },
+      "id": "1a057232-ee57-bd0a-6b00-af32c2100ffe",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the form": {
+      "main": [
+        [
+          {
+            "node": "The order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The order": {
+      "main": [
+        [
+          {
+            "node": "Ask for stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for stock": {
+      "main": [
+        [
+          {
+            "node": "Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stock": {
+      "main": [
+        [
+          {
+            "node": "Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS3_SUB_12",
+      "kind": "SUB",
+      "system": "OPS-3",
+      "description": "A person settles a held order: release it (stock is reserved if it is there, never below zero) or cancel it.",
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "ops_stock",
+        "ops_tasks"
+      ],
+      "calls": [
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

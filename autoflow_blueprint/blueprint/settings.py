@@ -129,7 +129,14 @@ DATATABLES = {
                    "approval_reason", "approved_by", "sent_at", "accepted_at", "superseded_by", "created_at"],
     # SUP-1 reads it now; OPS-3 fills it (wave 3). record_key = the order number.
     "ops_orders": ["record_key", "customer_email", "customer_name", "status", "placed_at", "shipped_at", "expected_at",
-                   "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at"],
+                   "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at",
+                   # OPS-3 (wave 3): the checks before an order moves.
+                   "customer_phone", "address", "pin", "payment", "payment_status", "cod_risk", "hold_reason", "checks", "channel"],
+    # OPS-3 (11 Dec 2026). record_key = the SKU. reserved = in placed orders, not yet shipped. Stock left = on_hand - reserved.
+    "ops_stock": ["record_key", "name", "on_hand", "reserved", "daily_sales", "lead_days", "safety_days", "cover_days", "min_order",
+                  "supplier", "supplier_email", "unit_cost", "updated_at"],
+    "ops_purchase_orders": ["record_key", "po_no", "supplier", "supplier_email", "sku", "qty", "unit_cost", "total", "status", "reason",
+                            "pdf_ref", "approved_by", "created_at"],
     # OPS-2 (11 Dec 2026). received = the customer's answers as JSON {item: value or 'file: names'}.
     "ops_onboarding": ["record_key", "customer_key", "name", "email", "service", "owner", "status", "missing", "received",
                        "owner_checks", "token", "intake_link", "welcome_sent_at", "reminder_count", "last_reminder_at",

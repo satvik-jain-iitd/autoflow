@@ -664,5 +664,25 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
     && /expired/.test(ca({ status: 'sent', valid_until: '2027-03-19' })) && /not valid/.test(ca(null)), 0);
 }
 
+// ---------------- OPS-3
+{
+  const S = JSON.parse(find('OPS3_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const CK = code('OPS3_SUB_10', 'Check the order');
+  const stock = [{ record_key: 'A', name: 'Sheet', on_hand: '5', reserved: '2', daily_sales: '1', lead_days: '1', safety_days: '0', cover_days: '5', min_order: '2', unit_cost: '100', supplier: 'S' },
+    { record_key: 'B', name: 'Towel', on_hand: '50', reserved: '0', daily_sales: '1', lead_days: '2', safety_days: '1', cover_days: '5', min_order: '2', unit_cost: '50', supplier: 'S' }];
+  const ck = (o, orders, pos) => run(CK, [{ settings: S, now: '2027-03-10T05:00:00.000Z', order: Object.assign({ order_no: 'KH1', name: 'A', email: 'a@x.com', phone: '9820011111',
+    address: 'Flat 2, Lane 3, Kothrud, Pune 411038', pin: '', payment: 'prepaid', payment_status: 'paid', items: [{ sku: 'B', qty: 1 }], total: 899 }, o), _orders: orders || [], _stock: stock, store_result: { rows: pos || [] } }])[0];
+  check('OPS-3 check: paid prepaid order with stock -> placed, stock reserved, packing task', ck({}).check.ok && ck({})._writes.some(w => w.table === 'tasks') && ck({})._writes.some(w => w.table === 'stock' && w.data.reserved === '1'), 0);
+  check('OPS-3 check: payment not confirmed -> held', ck({ payment_status: 'pending' }).check.hold.includes('payment not confirmed'), 0);
+  check('OPS-3 check: cash order with an address without PIN or number -> held', ck({ payment: 'cod', address: 'Near temple, Pune' }).check.hold.some(h => /address/.test(h)), 0);
+  check('OPS-3 check: +91 and leading 0 are fine; 5 as the first digit is not', ck({ payment: 'cod', phone: '+91 98200 11111' }).check.ok && ck({ payment: 'cod', phone: '09820011111' }).check.ok && !ck({ payment: 'cod', phone: '5820011111' }).check.ok, 0);
+  check('OPS-3 check: an earlier return to origin holds a cash order', !ck({ payment: 'cod' }, [{ customer_email: 'a@x.com', status: 'returned_to_origin' }]).check.ok, 0);
+  const x = ck({ items: [{ sku: 'A', qty: 3 }, { sku: 'B', qty: 1 }] });
+  check('OPS-3 check: one short line holds the whole order and reserves nothing', !x.check.ok && !x._writes.some(w => w.table === 'stock'), x.check);
+  const y = ck({ items: [{ sku: 'A', qty: 2 }] });
+  check('OPS-3 check: stock left at the reorder point -> one draft purchase order; none when one is open', y.reorder.length === 1 && y.reorder[0].sku === 'A' && ck({ items: [{ sku: 'A', qty: 2 }] }, [], [{ sku: 'A', status: 'draft', po_no: 'PO-1' }]).reorder.length === 0, y.reorder);
+  check('OPS-3 check: a repeated order number writes nothing', ck({}, [{ record_key: 'KH1' }])._writes.length === 0, 0);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

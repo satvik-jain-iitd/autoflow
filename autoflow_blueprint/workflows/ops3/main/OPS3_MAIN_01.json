@@ -1,0 +1,362 @@
+{
+  "name": "OPS3 MAIN 01 New Order",
+  "nodes": [
+    {
+      "id": "1b0849fb-d14b-ed44-7d33-fc13d5a8dc5f",
+      "name": "Note 1: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n**Does:** Checks each new order (payment or cash-on-delivery risk, stock), places it with a packing task or holds it for a person, and drafts a purchase order for the owner when a SKU reaches its reorder point.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops3-main01-test. Body: {order_no, name, email, phone, address, pin, payment, payment_status, items, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 360,
+        "height": 740,
+        "color": 5
+      }
+    },
+    {
+      "id": "f09e9bb8-4ffe-b87a-fce0-aea5682bf27a",
+      "name": "Note 2: TRIGGERS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        60
+      ],
+      "parameters": {
+        "content": "## TRIGGERS\n**What:** The store posts a new order; Someone enters a phone order. The test webhook replays a dataset row.\n**Needs:** Header Auth 'AutoFlow Intake Key'; Nothing",
+        "width": 620,
+        "height": 740,
+        "color": 4
+      }
+    },
+    {
+      "id": "24df4190-6f39-e85a-2d5b-7b4ca03f3ffb",
+      "name": "Note 3: SETTINGS AND SAFETY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1440,
+        60
+      ],
+      "parameters": {
+        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
+        "width": 620,
+        "height": 740,
+        "color": 1
+      }
+    },
+    {
+      "id": "6c833579-d0af-ece4-2f9a-ccf8f2035059",
+      "name": "Note 4: HAND OVER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        60
+      ],
+      "parameters": {
+        "content": "## HAND OVER\n**What:** Builds the context and runs OPS3 SUB 10 Check Order. The test webhook gets the result back.\n**Needs:** OPS3 SUB 10 Check Order id (install.py fills it)",
+        "width": 440,
+        "height": 740,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ops3-order",
+        "responseMode": "onReceived",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "7bdb8248-99d3-d214-7114-a35bc4bc0d70",
+      "name": "New order",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        700,
+        229
+      ],
+      "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops3-order",
+      "notesInFlow": false,
+      "webhookId": "9e6b5712-9b4c-4229-4786-003f20105976"
+    },
+    {
+      "parameters": {
+        "formTitle": "Enter an order",
+        "formDescription": "For phone and WhatsApp orders.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Order number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Name",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Phone",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Address",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "PIN",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Payment",
+              "placeholder": "prepaid or cod"
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "path": "ops3-order-form"
+        }
+      },
+      "id": "23d50474-84f3-4536-893f-b860d5a22751",
+      "name": "Order form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        413
+      ],
+      "notes": "Public form. Path: ops3-order-form",
+      "notesInFlow": false,
+      "webhookId": "0fd04378-48b4-0d52-7f68-eeaa89cfe9e8"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ops3-main01-test",
+        "responseMode": "lastNode",
+        "options": {},
+        "responseData": "firstEntryJson",
+        "authentication": "headerAuth"
+      },
+      "id": "1cfb0aae-81cb-9b45-eade-6ea954df28cc",
+      "name": "Test webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        597
+      ],
+      "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops3-main01-test",
+      "notesInFlow": false,
+      "webhookId": "a3daf962-6dfa-27f2-e1f2-190a821d37c3"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"OPS-3\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Kaveri Home Store\",\n      \"industry\": \"Online store\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team Kaveri Home Store\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"ollama\",\n      \"base_url\": \"http://host.docker.internal:11434/v1\",\n      \"model\": \"qwen2.5:7b-instruct\",\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"orders\": \"@@TABLE:ops_orders@@\",\n        \"stock\": \"@@TABLE:ops_stock@@\",\n        \"pos\": \"@@TABLE:ops_purchase_orders@@\",\n        \"tasks\": \"@@TABLE:ops_tasks@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {},\n    \"fulfil\": {\n      \"cod_max_value\": 5000,\n      \"cod_max_rto\": 1,\n      \"warehouse\": \"Ravi\",\n      \"owner\": \"Satvik\",\n      \"pack_hours\": 24,\n      \"_doc\": \"Cash on delivery is held for a person when the order is above cod_max_value (rupees), the customer has had cod_max_rto or more orders returned to origin, the address has no house number or no 6-digit PIN, or the mobile number is not a 10-digit Indian mobile. Reorder point per SKU = daily_sales x (lead_days + safety_days).\"\n    },\n    \"documents\": {\n      \"pdf_url\": \"\",\n      \"letterhead\": {\n        \"name\": \"Kaveri Home Store\",\n        \"address\": \"Pune\",\n        \"gstin\": \"\",\n        \"phone\": \"\"\n      },\n      \"templates\": {\n        \"ops3_po\": \"<h2>Purchase order {po_no}</h2><p>Date: {date}<br>To: {supplier}</p>{{lines}}<p><b>Total: Rs {total}</b> (before GST)</p><p class=\\\"small\\\">{reason}</p>\"\n      },\n      \"_doc\": \"pdf_url: a Gotenberg service for PDF purchase orders (empty: HTML).\"\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"files_root\": \"/home/node/.n8n-files/autoflow\",\n      \"store\": \"disk\"\n    }\n  }\n}",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "7ef84398-7348-0020-043e-997592e12f7d",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1520,
+        208
+      ],
+      "notes": "All settings for this workflow. Change values here, nowhere else.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0336b612-5e11-bc27-a6e3-f959daec484d",
+              "leftValue": "={{ $json.settings.kill_switch }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "45a6cd9a-f496-f611-0f19-550cda1769a2",
+      "name": "Kill switch on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1700,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "aee7fbf7-e1c1-0f7d-ee57-1b135860380a",
+      "name": "Stopped by kill switch",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1880,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"New order\", \"channel\": \"webhook\"}, {\"node\": \"Order form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+      },
+      "id": "756a289f-5ca4-287b-3b6d-466ce4992ad7",
+      "name": "Build context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2340,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:OPS3_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "OPS3 SUB 10 Check Order"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f15fdea1-6417-04c8-940b-fa24ddee0b70",
+      "name": "Run OPS3 SUB 10 Check Order",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2520,
+        229
+      ],
+      "notes": "Calls OPS3 SUB 10 Check Order. The installer fills in its id.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "New order": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Order form": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Kill switch on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kill switch on?": {
+      "main": [
+        [
+          {
+            "node": "Stopped by kill switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build context": {
+      "main": [
+        [
+          {
+            "node": "Run OPS3 SUB 10 Check Order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS3_MAIN_01",
+      "kind": "MAIN",
+      "system": "OPS-3",
+      "description": "Checks each new order (payment or cash-on-delivery risk, stock), places it with a packing task or holds it for a person, and drafts a purchase order for the owner when a SKU reaches its reorder point.",
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "calls": [
+        "OPS3_SUB_10"
+      ]
+    }
+  }
+}

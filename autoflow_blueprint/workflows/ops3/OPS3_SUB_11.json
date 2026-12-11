@@ -1,0 +1,273 @@
+{
+  "name": "OPS3 SUB 11 Shipped",
+  "nodes": [
+    {
+      "id": "68ad6d1a-15b3-78ec-bad6-73cfa4737bea",
+      "name": "Note 1: SHIP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## SHIP\n**What:** Placed orders only, with courier and tracking; the packing task is done; stock down.\n**Needs:** Tables ops_orders, ops_stock, ops_tasks",
+        "width": 1520,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "11fea2df-7824-f589-4c38-15a77b0d2372",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.ship = { order_no: String(r.order_no || r['Order number'] || '').trim().toUpperCase(), courier: String(r.courier || r.Courier || '').trim(), tracking_link: String(r.tracking_link || r['Tracking link'] || '').trim(),\n    expected_at: String(r.expected_at || r['Expected delivery (YYYY-MM-DD)'] || '').trim() };\n  ctx.store_request = { action: 'find', table: 'orders', where: [{ field: 'record_key', value: ctx.ship.order_no || '__none__' }] }; return { json: ctx }; });\n"
+      },
+      "id": "15ff2f06-e4c7-63ce-4631-7a2cc2575398",
+      "name": "Read the form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "dacab9ac-a8bc-2d7a-6d4f-e6b0cd510910",
+      "name": "The order",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._order = ((ctx.store_result || {}).rows || [])[0] || null;\n  ctx.store_request = { action: 'list', table: 'stock', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "19ed5b88-220e-dba0-0a7d-a917188ab22e",
+      "name": "Ask for stock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e6405f41-3bf1-07b1-c7e9-6fcac3473079",
+      "name": "Stock",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Only a placed order ships, and only with a tracking link. Stock: on hand and reserved both go down by the quantity.\nconst ctx = Object.assign({}, $input.first().json); const O = ctx._order; const s = ctx.ship; const num = (x) => Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')) || 0;\nconst stock = Object.fromEntries(((ctx.store_result || {}).rows || []).map(r => [r.record_key, r]));\nconst why = !O ? 'no such order' : O.status !== 'placed' ? `order is ${O.status}` : !s.tracking_link ? 'a tracking link is needed' : !s.courier ? 'the courier is needed' : '';\nconst writes = [];\nif (!why) { let items = []; try { items = JSON.parse(O.items || '[]'); } catch (e) { items = []; }\n  writes.push({ action: 'update', table: 'orders', data: { record_key: O.record_key, status: 'shipped', shipped_at: ctx.now, courier: s.courier, tracking_link: s.tracking_link, expected_at: s.expected_at || O.expected_at || '', updated_at: ctx.now } });\n  writes.push({ action: 'update', table: 'tasks', data: { record_key: 'PACK-' + O.record_key, status: 'done' } });\n  for (const i of items) { const st = stock[i.sku]; if (!st) continue; writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, on_hand: String(Math.max(0, num(st.on_hand) - i.qty)), reserved: String(Math.max(0, num(st.reserved) - i.qty)), updated_at: ctx.now } }); } }\nctx.result = { status: why ? 'refused' : 'shipped', why, order: s.order_no };\nconst list = writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx._order; delete ctx.store_result;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "e97b0da7-8abf-7163-7ff2-d74ed12b1d35",
+      "name": "Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9b9b3828-53ac-0909-2a76-0082e5f2742c",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: Object.assign({}, $('Plan').first().json, { store_request: undefined }) }];\n"
+      },
+      "id": "a93450f5-fbfc-25b6-1f46-fe1fc5ff33f8",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the form": {
+      "main": [
+        [
+          {
+            "node": "The order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The order": {
+      "main": [
+        [
+          {
+            "node": "Ask for stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for stock": {
+      "main": [
+        [
+          {
+            "node": "Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stock": {
+      "main": [
+        [
+          {
+            "node": "Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS3_SUB_11",
+      "kind": "SUB",
+      "system": "OPS-3",
+      "description": "The warehouse marks an order shipped with the courier and the tracking link: the order is shipped (SUP-1 can now answer with the tracking), the packing task is done, and the stock goes down (on hand and reserved).",
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "ops_stock",
+        "ops_tasks"
+      ],
+      "calls": [
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

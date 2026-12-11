@@ -1,0 +1,185 @@
+{
+  "name": "OPS4 SUB 11 Job Done",
+  "nodes": [
+    {
+      "id": "d73a4c9a-48af-26ee-f289-a40e5c7a5dce",
+      "name": "Note 1: DONE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## DONE\n**What:** Done, or not done with the reason for the dispatcher.\n**Needs:** Table ops_jobs",
+        "width": 980,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "6c2ce75d-a5f6-fbc8-f689-1d76d4ed3bf9",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const done = !/^n/i.test(String(r.done ?? r.Done ?? 'yes'));\n  ctx.done = { job: String(r.job || r.Job || '').trim(), done, note: String(r.note || r.Note || '').trim() };\n  ctx.store_request = { action: 'update', table: 'jobs', data: { record_key: ctx.done.job || '__none__', status: done ? 'done' : 'not_done', reason: ctx.done.note, done_at: ctx.now } };\n  ctx.alert = done ? { skip: true } : { kind: 'info', title: `Job ${ctx.done.job} not done`, text: ctx.done.note || 'no reason given' };\n  ctx.result = { status: done ? 'done' : 'not_done', job: ctx.done.job }; return { json: ctx }; });\n"
+      },
+      "id": "cccdd610-f6d6-206e-189e-3c5142d75bc3",
+      "name": "Read the form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9e1b42df-97f6-96a3-6e20-21a93807fc02",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7e293982-c62f-82b6-1ba3-9e18167a1ae7",
+      "name": "Tell the dispatcher",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        680,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "0ae2498f-dd3b-1b1e-d90f-11cf4dcd6b5e",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the form": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Tell the dispatcher",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the dispatcher": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS4_SUB_11",
+      "kind": "SUB",
+      "system": "OPS-4",
+      "description": "A staff member marks a job done, or not done with the reason (the dispatcher is told).",
+      "credentials": [],
+      "tables": [
+        "ops_jobs"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

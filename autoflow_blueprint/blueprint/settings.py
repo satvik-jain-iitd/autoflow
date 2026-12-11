@@ -127,6 +127,10 @@ DATATABLES = {
     "sal_quotes": ["record_key", "quote_no", "version", "lead_key", "lead_email", "lead_name", "service", "lines", "subtotal", "discount",
                    "fees", "taxable", "tax", "round_off", "total", "discount_pct", "margin_pct", "valid_until", "status", "pdf_ref", "token",
                    "approval_reason", "approved_by", "sent_at", "accepted_at", "superseded_by", "created_at"],
+    # OPS-4 (11 Dec 2026). Jobs for a date (window in local HH:MM) and the staff who do them.
+    "ops_jobs": ["record_key", "date", "customer_name", "customer_email", "customer_phone", "address", "pin", "skill", "minutes",
+                 "window_start", "window_end", "priority", "assigned_to", "start_at", "end_at", "status", "reason", "planned_by", "done_at"],
+    "ops_staff": ["record_key", "name", "email", "phone", "skills", "shift_start", "shift_end", "leave", "home_pin", "max_jobs"],
     # SUP-1 reads it now; OPS-3 fills it (wave 3). record_key = the order number.
     "ops_orders": ["record_key", "customer_email", "customer_name", "status", "placed_at", "shipped_at", "expected_at",
                    "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at",

@@ -684,5 +684,27 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('OPS-3 check: a repeated order number writes nothing', ck({}, [{ record_key: 'KH1' }])._writes.length === 0, 0);
 }
 
+// ---------------- OPS-4
+{
+  const S = JSON.parse(find('OPS4_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const MP = code('OPS4_SUB_10', 'Make the plan');
+  const staff = [{ record_key: 'S1', name: 'Amit', skills: 'ac_service,electrical', shift_start: '09:00', shift_end: '18:00', leave: '', home_pin: '411038', max_jobs: '3' },
+    { record_key: 'S2', name: 'Bilal', skills: 'plumbing', shift_start: '09:00', shift_end: '18:00', leave: '2027-03-11', home_pin: '411001', max_jobs: '6' }];
+  const job = (k, skill, ws, we, min, pin, pr) => ({ record_key: k, skill, window_start: ws, window_end: we, minutes: String(min), pin: pin || '411038', priority: String(pr || 2), status: 'open' });
+  const mp = (jobs) => run(MP, [{ settings: S, plan_date: '2027-03-11', _jobs: jobs, store_result: { rows: staff } }])[0].plan;
+  let p = mp([job('J1', 'ac_service', '10:00', '13:00', 60), job('J2', 'ac_service', '10:00', '13:00', 60)]);
+  check('OPS-4 plan: two jobs in one window for one person do not overlap (travel and buffer between)', p.assigned.length === 2 && p.assigned[1].start >= '11:20', p.assigned);
+  p = mp([job('J1', 'plumbing', '10:00', '12:00', 60)]);
+  check('OPS-4 plan: the only plumber is on leave -> not placed, with the reason', p.unassigned[0].reason.includes('leave'), p);
+  p = mp([job('J1', 'carpentry', '10:00', '12:00', 60)]);
+  check('OPS-4 plan: nobody has the skill -> not placed, with the reason', /skill/.test(p.unassigned[0].reason), p);
+  p = mp([job('J1', 'electrical', '07:00', '08:30', 60)]);
+  check('OPS-4 plan: a window before the shift -> not placed (never outside the window)', p.unassigned.length === 1 && /window/.test(p.unassigned[0].reason), p);
+  p = mp([1, 2, 3, 4].map(i => job('J' + i, 'electrical', '09:00', '18:00', 30)));
+  check('OPS-4 plan: at most max_jobs per person', p.assigned.length === 3 && /most jobs/.test(p.unassigned[0].reason), p);
+  p = mp([job('L', 'ac_service', '09:00', '18:00', 60, '411038', 3), job('H', 'ac_service', '09:00', '10:30', 60, '411038', 1)]);
+  check('OPS-4 plan: a high-priority job is placed first', p.assigned[0].job === 'H', p.assigned);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

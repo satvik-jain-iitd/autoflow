@@ -1,5 +1,40 @@
 # Status (last update 11 Dec 2026)
 
+## 11 Dec 2026: pillar systems, wave 3 (SAL-4, FIN-4, OPS-1, OPS-3, OPS-4, OPS-5, Core 64 and 70)
+
+Same branch and sandbox rules: **nothing on n8n.linkright.in was changed**; test mode, dry run, approvals automatic.
+Every system has an unseen set written and committed before its first run. The main-set numbers below are the final
+build (all re-run at the end).
+
+| System | What it does | Main set (final build) | Unseen set, first run |
+|---|---|---|---|
+| CORE 70 Match Records | pairs two lists with a score and a reason, never forced (payments mode, keys mode) | node tests 12 | - |
+| FIN-4 Payments matched | bank lines to open invoices: number, exact amount, TDS-short, gateway fee, name, several invoices | 120 lines: exact 100%, TDS and fee 100%, 0 wrong sure, every leftover listed, re-upload adds 0: PASS | 35 lines, other bank: exact 85% (UPI names as one word): FAIL. After the fix 95%; the 1 miss left is my answer key's fault (two equal invoices: 'maybe' is right) |
+| OPS-1 Tools kept in sync | field map in Config, match by key, log each change, never delete | 2 datasets: 0 duplicates created, conflicts by rule 100%, 0 deletions, second run 0 changes: PASS | pass mark met, but 7 needless changes (lower-case GSTIN copied over); fixed |
+| CORE 64 Make Document | template + lines on the letterhead, escaped; HTML, PDF via Gotenberg when set | node tests 4 (the PDF route is built, not run: no service here; it needs a yes) | - |
+| SAL-4 Quotes and proposals | price list only, in paise; minimums, bundles, discount, rush, travel, GST per item, versions, accept | 32 requests: totals exact 29/29 (Python Decimal reference), 3 stopped for items not on the list, big discounts wait for the owner 7/7, accepts start onboarding 9/9: PASS | 12 requests: PASS |
+| OPS-3 Orders to fulfilment | payment and COD checks, all-or-nothing stock, packing task, tracking, purchase orders | 100 orders: stock never below zero, 0 moved without the check, POs for 100% at the reorder point, tracking on all 63 shipped, statuses 100/100: PASS | 40 orders: PASS |
+| OPS-4 Scheduling and dispatch | skill, leave, window, PIN travel, urgent room; dispatcher approves | 3 days, 120 jobs: 0 skill mismatches, 0 overlaps, 0 on leave, 100% inside the window, every unplaced job listed: PASS. Placed 85 of 120 | 45 jobs, tight windows: PASS, but placed only 26 of 45 |
+| OPS-5 Hiring shortlist | identity out, must-haves by rules, nice-to-haves by words then the model with checked quotes | 40 CVs: must-haves 100%, quotes in the CV 100%, accountant 5 of the expert's top 5, marketing 3 of 5: **FAIL** | 12 CVs: must-haves 100%, quotes 100%, all qualified listed (only 3 per role qualified) |
+
+OPS-5 detail: the 1.5b model's quotes were mostly not in the CV (129 dropped in the final run), so the ranking rests on
+the rubric's words, which miss paraphrases ("campaigns on Facebook and Instagram"). Asking the model for line numbers
+instead found more points but more wrong ones (0 of 2 roles), so it was undone. Fallbacks (rule 17), Satvik decides:
+1. The recruiter adds synonyms to each role's rubric at set-up (C1 per role). On the seen set, 8 synonyms give 5 of 5
+   and 4 of 5: both roles pass. Needs a fresh set of CVs to confirm.
+2. Measure the 7b model on the Oracle box (needs a yes).
+3. Ship as is: the ranked list is a starting point; the manager reads the 'to check' list and the quotes.
+
+Open after wave 3: OPS-3 does not re-check the reorder point when a held order is released; OPS-4 places 58-71% of
+jobs (safe, but whether more fit is not measured); FIN-4's month-end summary waits for CORE 67 (wave 4); SAL-3 does
+not yet follow up quotes specifically; ALT paths (Shopify, Shiprocket, Google Maps, Razorpay settlements) are not built.
+
+Choices (say no to any): one dispatcher approval covers the day's fixed notices (OPS-4); OPS-5 keeps only the CV's
+text, not the file; personal data is erased only after a person approves; the quote page is HTML until a Gotenberg
+service is approved; SAL-4 carries OPS-2's Config so an accept starts onboarding.
+
+Tests on the final build: system 268 of 268, node 175 of 175, layout 126 of 126 workflows PASS.
+
 ## 11 Dec 2026: pillar systems, wave 2 (SUP-2, SUP-1, SUP-5, FIN-5, FIN-2, SUP-4)
 
 Same branch, same sandbox rules as wave 1: **nothing on n8n.linkright.in was changed**; test mode, dry run, approvals

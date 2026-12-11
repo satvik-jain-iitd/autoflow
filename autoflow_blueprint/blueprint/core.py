@@ -1469,6 +1469,122 @@ return $input.all().map((item) => { const ctx = item.json; delete ctx._intake_ro
     return w
 
 
+# ---------------------------------------------------------------------------
+# CORE SUB 70 Match Records (11 Dec 2026, wave 3)
+# ---------------------------------------------------------------------------
+MATCH_JS = r"""
+// Pairs rows from two lists with a score and a reason, and never forces a pair.
+// ctx.match_request = { mode: 'payments', left: [payment lines], right: [open invoices], rules } or
+//                     { mode: 'keys', left, right, keys: ['email', 'phone', ...] }
+const mNum = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };
+const r2 = (x) => Math.round(x * 100) / 100;
+const STOP = new Set(['pvt', 'private', 'ltd', 'limited', 'llp', 'company', 'and', 'the', 'enterprises', 'traders', 'india', 'neft', 'rtgs', 'imps', 'upi', 'transfer', 'payment', 'from', 'credit', 'bank']);
+const mWords = (s) => String(s || '').toLowerCase().replace(/m\/s/g, ' ').split(/[^a-z0-9]+/).filter(w => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w));
+// UPI writes names glued together ("UPI-SAGARSEAFOODS-pay"): the glued name in the glued text also counts as a match.
+const nameScore = (text, name) => { const have = new Set(mWords(text)); const want = mWords(name); if (!want.length) return 0;
+  const glue = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]/g, ''); if (want.join('').length >= 8 && glue(text).includes(want.join(''))) return 1;
+  return want.filter(w => have.has(w)).length / want.length; };
+const invRefs = (narr, invoices) => { const N = String(narr || '').toUpperCase(); const glued = N.replace(/[^A-Z0-9]/g, '');
+  return invoices.filter(I => { const k = String(I.invoice_no || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (k.length < 3) return false;
+    if (/[A-Z]/.test(k) && glued.includes(k)) return true;
+    // The serial alone also counts ("INV 412" for MC/27-28/0412), as a whole number, never inside a longer one.
+    const tail = (String(I.invoice_no || '').match(/(\d{3,})\D*$/) || [])[1] || '';
+    return [k.replace(/^[A-Z]+/, ''), tail].some(d => d.length >= 3 && new RegExp('(^|[^0-9])0*' + d.replace(/^0+/, '') + '([^0-9]|$)').test(N)); }); };
+const matchPayments = (left, right, R) => {
+  R = Object.assign({ tolerance: 1, gst_rate: 18, tds_rates: [10, 2], fee_rate: 2, fee_gst: 18, name_min: 0.6, gateway_words: 'razorpay|rzp|payu|cashfree|stripe|paytm|ccavenue|phonepe pg' }, R || {});
+  const bal = (I) => r2(mNum(I.amount) - mNum(I.paid_amount)); const tol = Number(R.tolerance);
+  const taxable = (I) => I.taxable ? mNum(I.taxable) : r2(mNum(I.amount) / (1 + Number(R.gst_rate) / 100));
+  const open = right.filter(I => bal(I) > 0);
+  const fits = (I, amt, gateway) => { const b = bal(I);
+    if (Math.abs(amt - b) <= tol) return { kind: 'exact', tds: 0, fee: 0 };
+    for (const rate of R.tds_rates) { const t = r2(taxable(I) * rate / 100); if (Math.abs(amt - (b - t)) <= tol) return { kind: 'tds', tds: t, fee: 0, rate }; }
+    if (gateway) { const net = r2(b * (1 - Number(R.fee_rate) / 100 * (1 + Number(R.fee_gst) / 100))); if (Math.abs(amt - net) <= tol + 1) return { kind: 'fee', tds: 0, fee: r2(b - amt) }; }
+    return null; };
+  const why = (f, I) => f.kind === 'exact' ? `amount equals the balance of ${I.invoice_no}` : f.kind === 'tds' ? `balance of ${I.invoice_no} less TDS at ${f.rate}% (Rs ${f.tds})` : `balance of ${I.invoice_no} less the gateway fee (Rs ${f.fee})`;
+  const out = [];
+  for (const L of left) {
+    const amt = mNum(L.amount); const narr = String(L.narration || ''); const gateway = L.source === 'gateway' || new RegExp(R.gateway_words, 'i').test(narr);
+    const res = { left_key: L.record_key, amount: amt, status: 'unmatched', right_keys: [], parts: [], score: 0, reason: '' };
+    const refs = invRefs(narr, open);
+    if (refs.length === 1) { const I = refs[0]; const f = fits(I, amt, gateway);
+      if (f) Object.assign(res, { status: 'sure', right_keys: [I.record_key], parts: [Object.assign({ key: I.record_key, cash: amt }, f)], score: f.kind === 'exact' ? 100 : 95, reason: 'invoice number in the narration; ' + why(f, I) });
+      else Object.assign(res, { status: 'maybe', right_keys: [I.record_key], score: 60, reason: `invoice number ${I.invoice_no} in the narration, but Rs ${amt} is not its balance (Rs ${bal(I)}): part payment?` });
+    } else if (refs.length > 1) {
+      let total = 0; const parts = []; let ok = true;
+      for (const I of refs) { parts.push({ key: I.record_key, cash: bal(I), kind: 'exact', tds: 0, fee: 0 }); total += bal(I); }
+      if (Math.abs(r2(total) - amt) > tol) { ok = false;
+        for (const rate of R.tds_rates) { const ts = refs.map(I => r2(taxable(I) * rate / 100)); if (Math.abs(r2(total - ts.reduce((a, b) => a + b, 0)) - amt) <= tol * refs.length) {
+          ok = true; refs.forEach((I, i) => { parts[i] = { key: I.record_key, cash: r2(bal(I) - ts[i]), kind: 'tds', tds: ts[i], fee: 0, rate }; }); break; } } }
+      if (ok) Object.assign(res, { status: 'sure', right_keys: refs.map(I => I.record_key), parts, score: 95, reason: `${refs.length} invoice numbers in the narration; the amount equals their balances` + (parts[0].kind === 'tds' ? ' less TDS' : '') });
+      else Object.assign(res, { status: 'maybe', right_keys: refs.map(I => I.record_key), score: 50, reason: `invoices ${refs.map(I => I.invoice_no).join(', ')} in the narration, but the amount does not equal their balances` });
+    } else {
+      const text = (L.payer || '') + ' ' + narr;
+      const named = open.filter(I => nameScore(text, I.customer_name) >= Number(R.name_min));
+      const exact = named.map(I => [I, fits(I, amt, gateway)]).filter(([I, f]) => f && f.kind === 'exact');
+      const other = named.map(I => [I, fits(I, amt, gateway)]).filter(([I, f]) => f && f.kind !== 'exact');
+      const pick = exact.length ? exact : other;
+      if (pick.length === 1) { const [I, f] = pick[0]; Object.assign(res, { status: 'sure', right_keys: [I.record_key], parts: [Object.assign({ key: I.record_key, cash: amt }, f)], score: f.kind === 'exact' ? 90 : 85, reason: `payer name matches ${I.customer_name}; ` + why(f, I) }); }
+      else if (pick.length > 1) Object.assign(res, { status: 'maybe', right_keys: pick.map(([I]) => I.record_key), score: 50, reason: `payer name matches and ${pick.length} invoices fit the amount (${pick.map(([I]) => I.invoice_no).join(', ')}): which one?` });
+      else if (named.length > 1) {
+        // One transfer for several invoices of the same customer: a pair or three whose balances add up. A person confirms it.
+        const n = named.slice(0, 12); let combo = null;
+        for (let i = 0; i < n.length && !combo; i++) for (let j = i + 1; j < n.length && !combo; j++) { if (Math.abs(bal(n[i]) + bal(n[j]) - amt) <= tol) combo = [n[i], n[j]];
+          for (let k = j + 1; k < n.length && !combo; k++) if (Math.abs(bal(n[i]) + bal(n[j]) + bal(n[k]) - amt) <= tol) combo = [n[i], n[j], n[k]]; }
+        if (combo) Object.assign(res, { status: 'maybe', right_keys: combo.map(I => I.record_key), score: 55, reason: `payer name matches; invoices ${combo.map(I => I.invoice_no).join(' + ')} add up to the amount` });
+      }
+      if (res.status === 'unmatched') {
+        const any = open.filter(I => Math.abs(bal(I) - amt) <= tol);
+        if (any.length) Object.assign(res, { status: 'maybe', right_keys: any.slice(0, 5).map(I => I.record_key), score: 30, reason: `no invoice number and no name; ${any.length} invoice(s) have this balance` });
+        else res.reason = named.length ? 'payer name matches but no invoice or combination fits the amount' : 'no invoice number, no known payer and no invoice with this amount';
+      }
+    }
+    out.push(res);
+  }
+  // Never force: an invoice claimed by two sure matches makes both of them 'maybe'.
+  const claims = {}; out.filter(m => m.status === 'sure').forEach(m => m.right_keys.forEach(k => { claims[k] = (claims[k] || 0) + 1; }));
+  out.forEach(m => { if (m.status === 'sure' && m.right_keys.some(k => claims[k] > 1)) { m.status = 'maybe'; m.score = 40; m.reason = 'two payments point to the same invoice: ' + m.reason; } });
+  return out;
+};
+const normKey = (k, v) => { const s = String(v ?? '').trim(); if (!s) return '';
+  if (k === 'email') return s.toLowerCase(); if (k === 'phone') { const d = s.replace(/\D/g, ''); return d.length >= 10 ? d.slice(-10) : ''; }
+  return s.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
+const matchKeys = (left, right, keys) => {
+  const idx = {}; keys.forEach(k => { idx[k] = {}; right.forEach(r => { const v = normKey(k, r[k]); if (v) (idx[k][v] = idx[k][v] || []).push(r); }); });
+  const seen = {};
+  return left.map(L => { const res = { left_key: L.record_key, status: 'unmatched', right_keys: [], score: 0, reason: 'no record with the same ' + keys.join(', ') };
+    for (const k of keys) { const v = normKey(k, L[k]); if (!v) continue; const hit = idx[k][v] || [];
+      const sk = k + ':' + v; seen[sk] = (seen[sk] || 0) + 1;
+      if (hit.length === 1) { Object.assign(res, { status: 'sure', right_keys: [hit[0].record_key], score: 100, reason: `same ${k}` }); break; }
+      if (hit.length > 1) { Object.assign(res, { status: 'maybe', right_keys: hit.map(r => r.record_key), score: 50, reason: `${hit.length} records share this ${k}: a duplicate on the other side` }); break; } }
+    return res; }).map((res, i) => { const L = left[i];
+      const dup = keys.some(k => { const v = normKey(k, L[k]); return v && seen[k + ':' + v] > 1; });
+      if (dup && res.status === 'sure') { res.status = 'maybe'; res.score = 50; res.reason = 'this key appears twice on this side: ' + res.reason; }
+      return res; });
+};
+"""
+
+def match_records():
+    w = core("CORE_SUB_70", 70, "Match Records",
+             "Pairs rows from two lists with a score and a reason, and never forces a pair. Mode 'payments': bank or "
+             "gateway lines to open invoices (invoice number, exact amount, TDS deducted, gateway fee, name, several "
+             "invoices in one transfer). Mode 'keys': records in two tools by email, phone or another key. No outside tools.")
+    start(w)
+    code(w, "Match", MATCH_JS + r"""
+return $input.all().map((item) => { const ctx = item.json; const r = ctx.match_request || {};
+  const left = r.left || [], right = r.right || [];
+  const m = r.mode === 'keys' ? matchKeys(left, right, r.keys || ['email']) : matchPayments(left, right, r.rules || {});
+  const used = new Set(m.filter(x => x.status === 'sure').flatMap(x => x.right_keys));
+  ctx.matches = m; ctx.match_summary = { sure: m.filter(x => x.status === 'sure').length, maybe: m.filter(x => x.status === 'maybe').length,
+    unmatched: m.filter(x => x.status === 'unmatched').length, right_unused: right.filter(x => !used.has(x.record_key)).length };
+  delete ctx.match_request; return { json: ctx }; });
+""")
+    w.chain("Start", "Match")
+    w.step("MATCH", "Sure: one clear reason (invoice number with the right amount, or a known payer with exactly one fitting "
+                    "invoice, or the same key). Maybe: more than one fit, or a fit without proof. Unmatched: nothing fits. "
+                    "An invoice wanted by two sure matches makes both maybe.", "ctx.match_request", "logic", [["Start", "Match"]])
+    return w
+
+
 def build_core(settings):
     return [llm_call(), normalize(), record_store(), match_save(), classify(), draft(), alert(), approve(), send(),
-            due_check(), booking(), read_document(), checklist(), run_log(), payment_link(), file_intake(), error_alert(settings)]
+            due_check(), booking(), read_document(), checklist(), run_log(), payment_link(), file_intake(), match_records(), error_alert(settings)]

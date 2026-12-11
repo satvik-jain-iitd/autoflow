@@ -80,7 +80,12 @@ DATATABLES = {
     # FIN-1 (11 Dec 2026). Amounts as text with digits only (e.g. 12400.50). Dates YYYY-MM-DD.
     "fin_invoices": ["record_key", "invoice_no", "customer_key", "customer_name", "customer_email", "customer_type", "amount",
                      "currency", "issue_date", "due_date", "status", "paid_amount", "last_stage", "last_reminder_at",
-                     "promise_date", "dispute", "pay_link", "pdf_ref", "updated_at"],
+                     "promise_date", "dispute", "pay_link", "pdf_ref", "updated_at",
+                     # FIN-4 (wave 3): what the matched payments added up to.
+                     "taxable", "tds_deducted", "fee", "paid_at", "payment_refs"],
+    # FIN-4 (11 Dec 2026). One row per bank or gateway line (money in). match_status: sure, maybe, unmatched, confirmed, not_customer.
+    "fin_payments": ["record_key", "date", "amount", "payer", "narration", "ref", "source", "match_status", "invoice_keys", "score",
+                     "reason", "tds", "fee", "person_status", "imported_at"],
     # FIN-3 (11 Dec 2026)
     "fin_clients": ["record_key", "name", "email", "phone", "client_type", "period_type", "active"],
     "fin_doc_requests": ["record_key", "client_key", "client_name", "client_email", "client_type", "period", "checklist", "status",

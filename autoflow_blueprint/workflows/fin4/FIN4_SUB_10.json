@@ -1,0 +1,715 @@
+{
+  "name": "FIN4 SUB 10 Match Statement",
+  "nodes": [
+    {
+      "id": "61d81808-4874-d5ad-342f-2253b041425f",
+      "name": "Note 1: READ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ\n**What:** CSV or Excel from the form (columns found by name), or lines from the test or a gateway event. Money in only.\n**Needs:** An uploaded statement",
+        "width": 1140,
+        "height": 700,
+        "color": 4
+      }
+    },
+    {
+      "id": "52926542-36ab-761b-59c9-7f8f30b300f4",
+      "name": "Note 2: MATCH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        60
+      ],
+      "parameters": {
+        "content": "## MATCH\n**What:** Drops lines imported before; open invoices; CORE SUB 70 with the TDS rates, the gateway fee and the tolerance.\n**Needs:** settings.matching, Tables fin_payments, fin_invoices",
+        "width": 980,
+        "height": 700,
+        "color": 1
+      }
+    },
+    {
+      "id": "146d9230-31d8-620a-7e56-6722740ba8d4",
+      "name": "Note 3: SAVE AND LIST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2580,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE AND LIST\n**What:** Every line saved with its status and reason; sure matches update the invoice; one list for a person.\n**Needs:** Tables fin_payments, fin_invoices, settings.alert",
+        "width": 1340,
+        "height": 700,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "d77df460-0b08-5170-c732-7d4f40b9be21",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The upload form gives the file as binary; the test webhook and the gateway event give lines in raw.\nreturn $input.all().map((item) => { const ctx = item.json; const b = item.binary || {}; const k = Object.keys(b)[0];\n  ctx.file_kind = k ? (/\\.xlsx?$/i.test(b[k].fileName || '') ? 'xlsx' : 'csv') : 'none';\n  return { json: ctx, binary: k ? { data: b[k] } : undefined }; });\n"
+      },
+      "id": "147247d6-b00d-3910-84bf-2e06fc2562a6",
+      "name": "Is there a file?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c41c9c64-db3a-3b04-3959-ad99102cf383",
+                    "leftValue": "={{ $json.file_kind }}",
+                    "rightValue": "csv",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "csv"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "7faff0c1-dd18-77b5-6adf-42b737481392",
+                    "leftValue": "={{ $json.file_kind }}",
+                    "rightValue": "xlsx",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "xlsx"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ec619790-c158-a711-4e7f-a5fe68483cf4",
+                    "leftValue": "={{ $json.file_kind }}",
+                    "rightValue": "none",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "none"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "fe7b94ea-eae4-11f4-1a76-5453f2193558",
+      "name": "Which file?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "csv",
+        "binaryPropertyName": "data",
+        "options": {
+          "headerRow": true
+        }
+      },
+      "id": "30ad466d-4bba-5e13-a9a1-44091f33929a",
+      "name": "Read CSV",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        800,
+        208
+      ],
+      "notes": "One item per statement row, with the bank's own column names.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "binaryPropertyName": "data",
+        "options": {
+          "headerRow": true
+        }
+      },
+      "id": "a7cc5caa-f0f0-eb70-4e53-b01f4ea68788",
+      "name": "Read Excel",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        800,
+        392
+      ],
+      "notes": "One item per statement row, with the bank's own column names.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "6ead88b6-d998-b335-e009-d7f108d222b4",
+      "name": "Lines in the request",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        800,
+        576
+      ],
+      "notes": "Lane node: test lines, or one gateway event.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Bank statements differ by bank: the columns are found by their names. Only money in (credits) is kept.\nconst pick = (keys, res) => keys.find(k => res.some(re => re.test(k)));\nconst amt = (x) => { const s = String(x ?? '').replace(/,/g, '').trim(); if (!s || s === '-') return 0; const n = Number(s.replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };\nconst MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };\nconst day = (s) => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{2,4})/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }\n  m = s.match(/^(\\d{1,2})[\\s\\-]([A-Za-z]{3})[a-z]*[\\s\\-,]+(\\d{2,4})/); if (m && MON[m[2].toLowerCase()]) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${String(MON[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`; }\n  return s.slice(0, 10); };\nconst hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };\nconst cleanLines = (rows, source) => {\n  if (!rows.length) return [];\n  const keys = Object.keys(rows[0]);\n  const kDate = pick(keys, [/^(txn|transaction|tran)\\.? ?date/i, /^date$/i, /date/i]);\n  const kNarr = pick(keys, [/narration|description|particulars|remarks|details/i]);\n  const kRef = pick(keys, [/utr|ref|chq|cheque/i]);\n  const kCr = pick(keys, [/deposit|credit|cr\\.? ?amount|amount ?\\(?cr|^cr$/i]);\n  const kDr = pick(keys, [/withdrawal|debit|dr\\.? ?amount|amount ?\\(?dr|^dr$/i]);\n  const kAmt = pick(keys, [/^amount|amount \\(inr\\)|txn amount/i]); const kType = pick(keys, [/^(cr\\/dr|dr\\/cr|type)$/i]);\n  return rows.map(r => { let credit = kCr ? amt(r[kCr]) : 0;\n    if (!kCr && kAmt) { const t = String(r[kType] || '').toLowerCase(); credit = (!kType || /^c/.test(t)) ? amt(r[kAmt]) : 0; if (kDr && amt(r[kDr]) > 0) credit = 0; }\n    const narration = String(r[kNarr] || '').trim(); const ref = String(r[kRef] || '').trim(); const date = day(r[kDate]);\n    return { record_key: 'PAY-' + hash(`${date}|${credit}|${narration}|${ref}`), date, amount: credit, narration, ref, payer: String(r.payer || ''), source: r.source || source || 'bank' }; })\n    .filter(l => l.amount > 0);\n};\n\nconst ctx = Object.assign({}, $('Is there a file?').first().json); const raw = ctx.raw || {};\nlet rows;\nif (ctx.file_kind === 'none') {\n  // ALT gateway event: one captured payment becomes one line (source gateway, net of fee arrives later in the settlement).\n  const e = ((raw.payload || {}).payment || {}).entity;\n  rows = e ? [{ date: new Date((e.created_at || 0) * 1000).toISOString().slice(0, 10), narration: `RAZORPAY ${e.id} ${e.description || ''} ${(e.notes || {}).invoice_no || ''}`, amount: (e.amount || 0) / 100, ref: e.id, payer: e.email || '', source: 'gateway' }]\n    : (raw.lines || []);\n} else rows = $input.all().map(x => x.json);\nctx.lines = cleanLines(rows, ctx.file_kind === 'none' ? (raw.source || 'bank') : 'bank');\nctx.store_request = { action: 'list', table: 'payments', limit: 100000 };\nreturn [{ json: ctx }];\n"
+      },
+      "id": "3d51d735-545e-dfb7-1cc7-ee6e01d6bfba",
+      "name": "Clean the lines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1c9d425d-6f9e-e2e6-e663-53ebd99d687b",
+      "name": "Imported before",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1480,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const have = new Set(((ctx.store_result || {}).rows || []).map(r => r.record_key));\n  ctx.repeat_lines = ctx.lines.filter(l => have.has(l.record_key)).length; ctx.lines = ctx.lines.filter(l => !have.has(l.record_key));\n  ctx.store_request = { action: 'list', table: 'invoices', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "0e6a5613-a0c3-7d28-70ff-16b28d5b0596",
+      "name": "Ask for invoices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1660,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "76d72e36-e15c-7194-8e09-ee0f6eae6dc2",
+      "name": "Open invoices",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1840,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const inv = (ctx.store_result || {}).rows || [];\n  ctx._invoices = inv; ctx.match_request = { mode: 'payments', left: ctx.lines, right: inv, rules: ctx.settings.matching || {} };\n  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "e750a89b-3ecd-e015-4a74-3596e19c0163",
+      "name": "Ask for matches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_70@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 70 Match Records"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "84b42bf6-ef1d-ba71-ef06-ba090429af94",
+      "name": "Match",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        208
+      ],
+      "notes": "Calls CORE SUB 70 Match Records. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Every line is saved with its status and reason. A sure match adds cash, TDS and fee to the invoice's paid amount;\n// balance 0 (within the tolerance) is paid, otherwise part paid. FIN-1 stops chasing a paid invoice.\nconst ctx = Object.assign({}, $input.first().json); const tol = Number((ctx.settings.matching || {}).tolerance ?? 1);\nconst num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? n : 0; }; const r2 = (x) => Math.round(x * 100) / 100;\nconst byLine = Object.fromEntries(ctx.lines.map(l => [l.record_key, l])); const inv = Object.fromEntries((ctx._invoices || []).map(I => [I.record_key, I]));\nconst ups = {}; const writes = [];\nfor (const m of ctx.matches) { const l = byLine[m.left_key];\n  const tds = r2((m.parts || []).reduce((a, p) => a + Number(p.tds || 0), 0)); const fee = r2((m.parts || []).reduce((a, p) => a + Number(p.fee || 0), 0));\n  writes.push({ action: 'insert', table: 'payments', data: { record_key: l.record_key, date: l.date, amount: String(l.amount), payer: l.payer || '', narration: l.narration.slice(0, 500),\n    ref: l.ref, source: l.source, match_status: m.status, invoice_keys: m.right_keys.join(','), score: String(m.score), reason: m.reason.slice(0, 500),\n    tds: String(tds), fee: String(fee), person_status: m.status === 'sure' ? '' : 'to check', imported_at: ctx.now } });\n  if (m.status !== 'sure') continue;\n  for (const p of m.parts) { const I = inv[p.key]; const u = ups[p.key] || (ups[p.key] = { paid: num(I.paid_amount), tds: num(I.tds_deducted), fee: num(I.fee), refs: I.payment_refs ? String(I.payment_refs).split(',') : [] });\n    u.paid = r2(u.paid + Number(p.cash || 0) + Number(p.tds || 0) + Number(p.fee || 0)); u.tds = r2(u.tds + Number(p.tds || 0)); u.fee = r2(u.fee + Number(p.fee || 0)); u.refs.push(l.record_key); } }\nfor (const [k, u] of Object.entries(ups)) { const I = inv[k]; const left = r2(num(I.amount) - u.paid);\n  writes.push({ action: 'update', table: 'invoices', data: { record_key: k, paid_amount: String(u.paid), tds_deducted: String(u.tds), fee: String(u.fee),\n    status: left <= tol ? 'paid' : 'part_paid', paid_at: ctx.now, payment_refs: u.refs.join(','), updated_at: ctx.now } }); }\nctx.plan = { lines: ctx.lines.length, invoices_updated: Object.keys(ups).length };\nconst doWrite = !ctx.settings.dry_run || ctx.test_mode === true;\ndelete ctx._invoices;\nconst list = doWrite && writes.length ? writes : [{ action: 'find', table: 'payments', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "071f1548-bbc2-bbe8-1e63-fa893550294c",
+      "name": "Plan the writes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2660,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "aa5701cb-004d-800f-4aaf-e5ddc16af87f",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2840,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One message: every maybe with its candidates and reason, then every leftover. Nothing is left out.\nconst ctx = Object.assign({}, $('Plan the writes').first().json); const byLine = Object.fromEntries(ctx.lines.map(l => [l.record_key, l]));\nconst maybe = ctx.matches.filter(m => m.status === 'maybe'); const left = ctx.matches.filter(m => m.status === 'unmatched');\nconst line = (m) => { const l = byLine[m.left_key]; return `${l.date} Rs ${l.amount} \"${l.narration.slice(0, 60)}\" [${l.record_key}]`; };\nconst text = (maybe.length ? 'To confirm:\\n' + maybe.map(m => `- ${line(m)} -> ${m.right_keys.join(', ')}: ${m.reason}`).join('\\n') : '') +\n  (left.length ? '\\n\\nNot matched:\\n' + left.map(m => `- ${line(m)}: ${m.reason}`).join('\\n') : '');\nctx.person_list = { maybe: maybe.map(m => m.left_key), unmatched: left.map(m => m.left_key) };\nctx.alert = maybe.length + left.length ? { kind: 'info', title: `Bank lines to check: ${maybe.length} to confirm, ${left.length} not matched`, text: text.trim() + '\\n\\nUse the Person Decides form for each.' } : { skip: true };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "d9f07cbc-7161-862a-416c-edcc4703d456",
+      "name": "List for a person",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a98ae3c8-f5f5-5379-3eda-5350869985eb",
+      "name": "Tell a person",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3200,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.result = { status: 'done', lines: ctx.plan.lines, repeat_lines: ctx.repeat_lines || 0, summary: ctx.match_summary, invoices_updated: ctx.plan.invoices_updated,\n    matches: ctx.matches.map(m => ({ line: m.left_key, status: m.status, invoices: m.right_keys, score: m.score, reason: m.reason, parts: m.parts })), person_list: ctx.person_list };\n  ctx.path = 'match:' + ctx.plan.lines; ctx.record_id = String(ctx.now || '').slice(0, 10); delete ctx.alert; delete ctx.matches; delete ctx.lines; return { json: ctx }; });\n"
+      },
+      "id": "feee8822-bc8c-190f-59d2-3d2c11907a91",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3380,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8afd6a37-24e0-2f38-681c-ceb4775ef1bd",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3560,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "f5d31226-ecfe-609b-aff3-0fe3f6f90a09",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3740,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Is there a file?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is there a file?": {
+      "main": [
+        [
+          {
+            "node": "Which file?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which file?": {
+      "main": [
+        [
+          {
+            "node": "Read CSV",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Excel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Lines in the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read CSV": {
+      "main": [
+        [
+          {
+            "node": "Clean the lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Excel": {
+      "main": [
+        [
+          {
+            "node": "Clean the lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lines in the request": {
+      "main": [
+        [
+          {
+            "node": "Clean the lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean the lines": {
+      "main": [
+        [
+          {
+            "node": "Imported before",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Imported before": {
+      "main": [
+        [
+          {
+            "node": "Ask for invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for invoices": {
+      "main": [
+        [
+          {
+            "node": "Open invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open invoices": {
+      "main": [
+        [
+          {
+            "node": "Ask for matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for matches": {
+      "main": [
+        [
+          {
+            "node": "Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match": {
+      "main": [
+        [
+          {
+            "node": "Plan the writes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the writes": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "List for a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List for a person": {
+      "main": [
+        [
+          {
+            "node": "Tell a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell a person": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN4_SUB_10",
+      "kind": "SUB",
+      "system": "FIN-4",
+      "description": "Reads a bank statement or gateway lines, keeps the money in, drops lines already imported, matches the rest to open invoices (CORE SUB 70), marks sure matches paid or part paid on the invoice (with TDS and fee), saves every line with its status and reason, and sends a person one list of the maybes and leftovers.",
+      "credentials": [],
+      "tables": [
+        "fin_payments",
+        "fin_invoices",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_70"
+      ]
+    }
+  }
+}

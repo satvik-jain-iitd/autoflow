@@ -455,5 +455,38 @@ check('66: no base URL -> link not ok, with the reason', ik.intake.ok === false 
 ik = intake({ action: 'save', folder: 'FIN-3/C 1/2027-03', files: [{ name: 'bank statement March.pdf', size: 1200 }, { name: '../../etc/passwd', size: 1 }] }, {});
 check('66: test-mode files are listed with safe names and no path tricks', ik._intake_route === 'no_binary' && ik._test_files[1].name === '.._.._etc_passwd' && !ik._test_files[1].path.includes('../'), ik._test_files);
 
+// ---- CORE SUB 70 Match Records (11 Dec 2026, wave 3)
+{
+const M = code('CORE_SUB_70.json', 'Match');
+const inv = (k, no, name, amount, o) => Object.assign({ record_key: k, invoice_no: no, customer_name: name, amount: String(amount), paid_amount: '0' }, o || {});
+const I = [inv('I1', 'INV-1042', 'Acme Trading Pvt Ltd', 11800), inv('I2', 'INV-1043', 'Bharat Steel', 23600), inv('I3', 'INV-1044', 'Bharat Steel', 5900),
+  inv('I4', 'INV-1045', 'Chetan Foods', 4720), inv('I5', 'INV-1046', 'Deepak Motors', 9440), inv('I6', 'INV-1047', 'Deepak Motors', 9440), inv('I7', 'INV-1048', 'Esha Clinic', 2000, { paid_amount: '2000' })];
+const mp = (lines, rules) => run(M, { match_request: { mode: 'payments', left: lines, right: I, rules } }).matches;
+const L = (k, amount, narration, o) => Object.assign({ record_key: k, amount: String(amount), narration }, o || {});
+let m = mp([L('P1', 11800, 'NEFT CR-UTIB0001-ACME TRADING-INV1042')])[0];
+check('70: invoice number + exact amount -> sure, 100, with the reason', m.status === 'sure' && m.right_keys[0] === 'I1' && m.score === 100 && /invoice number/.test(m.reason), m);
+m = mp([L('P1', 10800, 'NEFT ACME TRADING INV-1042')])[0];
+check('70: invoice number + balance less 10% TDS on the taxable value -> sure, TDS recorded', m.status === 'sure' && m.parts[0].kind === 'tds' && m.parts[0].tds === 1000, m);
+m = mp([L('P1', 4608.61, 'RAZORPAY SETTLEMENT pay_N1x INV 1045')])[0];
+check('70: gateway line, net of 2% + GST fee -> sure, fee recorded', m.status === 'sure' && m.parts[0].kind === 'fee' && m.parts[0].fee > 100, m);
+m = mp([L('P1', 29500, 'RTGS BHARAT STEEL INV-1043 INV-1044')])[0];
+check('70: two invoice numbers and their sum -> sure for both', m.status === 'sure' && m.right_keys.join() === 'I2,I3', m);
+m = mp([L('P1', 4720, 'IMPS CHETAN FOODS')])[0];
+check('70: no number, payer name and exact balance, one invoice -> sure', m.status === 'sure' && m.right_keys[0] === 'I4' && m.score === 90, m);
+m = mp([L('P1', 9440, 'NEFT DEEPAK MOTORS')])[0];
+check('70: two invoices of that customer fit -> maybe, never forced', m.status === 'maybe' && m.right_keys.length === 2, m);
+m = mp([L('P1', 29500, 'NEFT BHARAT STEEL')])[0];
+check('70: name only and two invoices add up -> maybe for a person', m.status === 'maybe' && m.right_keys.sort().join() === 'I2,I3', m);
+m = mp([L('P1', 777, 'INTEREST CREDIT')])[0];
+check('70: a UPI name written as one word still matches', mp([L('P1', 4720, 'UPI-CHETANFOODS-pay')])[0].status === 'sure', 0);
+check('70: nothing fits -> unmatched, with the reason', m.status === 'unmatched' && /no invoice/.test(m.reason), m);
+check('70: a paid invoice is never matched', mp([L('P1', 2000, 'ESHA CLINIC INV-1048')])[0].status !== 'sure', 0);
+m = mp([L('P1', 11800, 'ACME INV-1042'), L('P2', 11800, 'ACME TRADING INV 1042')]);
+check('70: two payments for one invoice -> both maybe', m.every(x => x.status === 'maybe'), m);
+const mk = run(M, { match_request: { mode: 'keys', keys: ['email', 'phone'], left: [{ record_key: 'A', email: 'Asha@X.com' }, { record_key: 'B', phone: '+91 98200 11111' }, { record_key: 'C', email: 'c@x.com' }],
+  right: [{ record_key: 'R1', email: 'asha@x.com' }, { record_key: 'R2', phone: '9820011111' }, { record_key: 'R3', email: 'c@x.com' }, { record_key: 'R4', email: 'c@x.com' }] } }).matches;
+check('70 keys: same email (any case), same phone (last 10 digits) -> sure; two on the other side -> maybe', mk[0].status === 'sure' && mk[0].right_keys[0] === 'R1' && mk[1].right_keys[0] === 'R2' && mk[2].status === 'maybe', mk);
+}
+
 console.log(`${total - failed} of ${total} node checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

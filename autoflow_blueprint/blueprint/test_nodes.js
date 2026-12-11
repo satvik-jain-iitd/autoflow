@@ -489,5 +489,21 @@ check('70 keys: a key twice on the left with no match on the right -> maybe (so 
 check('70 keys: same email (any case), same phone (last 10 digits) -> sure; two on the other side -> maybe', mk[0].status === 'sure' && mk[0].right_keys[0] === 'R1' && mk[1].right_keys[0] === 'R2' && mk[2].status === 'maybe', mk);
 }
 
+
+// ---- CORE SUB 64 Make Document (11 Dec 2026, wave 3)
+{
+const DOC = code('CORE_SUB_64.json', 'Fill the template');
+const S64 = { business: { name: 'Brightside Creative' }, documents: { letterhead: { name: 'Brightside Creative', gstin: '27AAKCK4821M1Z4' }, pdf_url: '',
+  templates: { q: '<h2>Quote {quote_no}</h2>{{lines}}<p>Total Rs {total}</p><p>{note}</p>' } }, intake: { files_root: '/data' } };
+const d = run(DOC, { settings: S64, test_mode: true, document_request: { template_key: 'q', fields: { quote_no: 'Q-1', total: '1,180.00', note: '<script>x</script>' },
+  lines: [{ item: 'Logo', amount: '1,000.00' }], columns: [['Item', 'item'], ['Amount', 'amount']], file_name: 'Q-1 v1', folder: 'SAL-4' } });
+check('64: fields and a lines table on the letterhead, every value escaped', /Quote Q-1/.test(d.document.html) && /<td class="num">1,000.00<\/td>/.test(d.document.html) && !/<script>/.test(d.document.html) && /GSTIN 27AAKCK4821M1Z4/.test(d.document.html), d.document);
+check('64: test mode -> nothing written, the HTML comes back; safe file name', d._doc_route === 'test' && d.document.file_name === 'Q-1_v1.html' && d.document.ok, d.document);
+const d2 = run(DOC, { settings: S64, document_request: { template_key: 'q', fields: { quote_no: 'Q-2' } } });
+check('64: a field missing from the record is named, not invented', d2.document.ok === false && d2.document.missing_fields.join() === 'total,note' && d2._doc_route === 'html', d2.document);
+const d3 = run(DOC, { settings: Object.assign({}, S64, { documents: Object.assign({}, S64.documents, { pdf_url: 'http://gotenberg:3000' }) }), document_request: { template_key: 'q', fields: { quote_no: 'Q', total: '1', note: '' } } });
+check('64: with a PDF service set -> the PDF route and a .pdf file', d3._doc_route === 'pdf' && /\.pdf$/.test(d3.document.path), d3.document);
+}
+
 console.log(`${total - failed} of ${total} node checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

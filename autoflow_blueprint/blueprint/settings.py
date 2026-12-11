@@ -122,6 +122,11 @@ DATATABLES = {
     "ops_contacts_crm": ["record_key", "name", "email", "phone", "gstin", "address", "credit_days", "updated_at", "synced_at"],
     "ops_contacts_books": ["record_key", "source_key", "name", "email", "phone", "gstin", "address", "credit_days", "updated_at", "synced_at"],
     "ops_sync_log": ["record_key", "run", "map", "side", "target_key", "field", "old", "new", "action", "why", "at"],
+    # SAL-4 (11 Dec 2026). The price list the client keeps (record_key = the item code), and one row per quote version.
+    "sal_price_list": ["record_key", "name", "unit", "price", "tax_rate", "min_qty", "min_charge", "bundle_qty", "bundle_price", "cost"],
+    "sal_quotes": ["record_key", "quote_no", "version", "lead_key", "lead_email", "lead_name", "service", "lines", "subtotal", "discount",
+                   "fees", "taxable", "tax", "round_off", "total", "discount_pct", "margin_pct", "valid_until", "status", "pdf_ref", "token",
+                   "approval_reason", "approved_by", "sent_at", "accepted_at", "superseded_by", "created_at"],
     # SUP-1 reads it now; OPS-3 fills it (wave 3). record_key = the order number.
     "ops_orders": ["record_key", "customer_email", "customer_name", "status", "placed_at", "shipped_at", "expected_at",
                    "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at"],

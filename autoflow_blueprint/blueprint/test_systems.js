@@ -632,5 +632,37 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('OPS-1 plan: never a delete in the writes', out.every(x => x.store_request.action !== 'delete'), 0);
 }
 
+// ---------------- SAL-4
+{
+  const S = JSON.parse(find('SAL4_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const PR = code('SAL4_SUB_10', 'Price the quote');
+  const list = [{ record_key: 'logo', name: 'Logo design', unit: 'design', price: '15000', tax_rate: '18', min_qty: '', min_charge: '', bundle_qty: '', bundle_price: '', cost: '6000' },
+    { record_key: 'post', name: 'Social media post', unit: 'post', price: '1499.50', tax_rate: '18', min_qty: '4', min_charge: '', bundle_qty: '12', bundle_price: '15000', cost: '500' },
+    { record_key: 'brochure', name: 'Printed brochures (100)', unit: 'pack', price: '2333.33', tax_rate: '12', min_qty: '', min_charge: '5000', bundle_qty: '', bundle_price: '', cost: '' }];
+  const pr = (req) => run(PR, [{ settings: S, now: '2027-03-10T05:00:00.000Z', req: Object.assign({ name: 'Asha', email: 'a@x.com', service: 'Website build', items: [] }, req), _list: list, _quotes: [], store_result: { rows: [] } }])[0];
+  let r = pr({ items: [{ item: 'Logo design', qty: 1 }] });
+  check('SAL-4 price: one item, 18% split CGST/SGST, total rounded to the rupee', r.quote.ok && r.quote.totals.taxable === 1500000 && r.quote.totals.cgst === 135000 && r.quote.totals.total === 1770000 && r.quote.quote_no && r.quote.version === 1, r.quote.totals);
+  r = pr({ items: [{ item: 'post', qty: 14 }] });
+  check('SAL-4 price: a bundle of 12 plus 2 single posts', r.quote.lines[0].amount === 1500000 + 2 * 149950, r.quote.lines[0]);
+  r = pr({ items: [{ item: 'post', qty: 2 }] });
+  check('SAL-4 price: below the minimum quantity -> the minimum, noted', r.quote.lines[0].qty === 4 && /minimum 4/.test(r.quote.lines[0].note), r.quote.lines[0]);
+  r = pr({ items: [{ item: 'Printed brochures (100)', qty: 1 }] });
+  check('SAL-4 price: below the minimum charge -> the minimum charge, GST at the item rate (12%)', r.quote.lines[0].amount === 500000 && r.quote.lines[0].tax === 60000, r.quote.lines[0]);
+  r = pr({ items: [{ item: 'Logo design', qty: 1 }, { item: 'Website hosting', qty: 1 }] });
+  check('SAL-4 price: an item not on the list stops the quote and is named', r.quote.ok === false && r.quote.missing.join() === 'Website hosting', r.quote);
+  r = pr({ items: [{ item: 'Logo design', qty: 1 }], discount_pct: 15, rush: true, travel_km: 25 });
+  check('SAL-4 price: discount, rush on the work after discount, travel beyond 10 km; a discount over 10% names the owner',
+    r.quote.totals.discount === 225000 && r.quote.lines.find(l => l.key === 'rush').amount === 255000 && r.quote.lines.find(l => l.key === 'travel').amount === 18000 && r.quote.flags.some(f => /owner/.test(f)), r.quote);
+  r = pr({ items: [{ item: 'Logo design', qty: 1 }], customer_state: 'Karnataka' });
+  check('SAL-4 price: another state -> IGST, no CGST or SGST', r.quote.totals.igst === 270000 && r.quote.totals.cgst === 0, r.quote.totals);
+  const r2 = run(PR, [{ settings: S, now: '2027-03-12T05:00:00.000Z', req: { name: 'Asha', email: 'a@x.com', service: 'Website build', items: [{ item: 'logo', qty: 1 }] }, _list: list,
+    _quotes: [{ record_key: 'Q-2703-0001-v1', quote_no: 'Q-2703-0001', version: '1', lead_email: 'a@x.com', service: 'Website build', status: 'sent' }], store_result: { rows: [] } }])[0];
+  check('SAL-4 price: an open quote for the same lead and service -> version 2 of the same number', r2.quote.quote_no === 'Q-2703-0001' && r2.quote.version === 2 && r2.quote.previous === 'Q-2703-0001-v1', r2.quote);
+  const CA = code('SAL4_SUB_11', 'Can it be accepted?');
+  const ca = (q) => run(CA, [{ settings: S, now: '2027-03-20T05:00:00.000Z', store_result: { rows: q ? [q] : [] } }])[0].stop;
+  check('SAL-4 accept: only a sent, latest, unexpired quote', ca({ status: 'sent', valid_until: '2027-03-25' }) === '' && /newer version/.test(ca({ status: 'superseded', superseded_by: 'v2' }))
+    && /expired/.test(ca({ status: 'sent', valid_until: '2027-03-19' })) && /not valid/.test(ca(null)), 0);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

@@ -1,0 +1,211 @@
+{
+  "name": "SAL4 SUB 12 Show Quote",
+  "nodes": [
+    {
+      "id": "a6caa685-fa85-9baf-afe5-d184d471069a",
+      "name": "Note 1: SHOW",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## SHOW\n**What:** The quote from its saved lines, as a page (CORE SUB 64 inline).\n**Needs:** Table sal_quotes",
+        "width": 1160,
+        "height": 340,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "eb92d4ec-b82a-480c-6229-3e10847ec350",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const q = r.query || r;\n  ctx.store_request = { action: 'find', table: 'quotes', where: [{ field: 'token', value: String(q.t || q.token || '').trim() || '__none__' }] }; return { json: ctx }; });\n"
+      },
+      "id": "690af20e-e850-d3b8-7e0a-1c9425b6b08b",
+      "name": "Read the link",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a264a9d7-2f28-2a6b-7061-368575afd79c",
+      "name": "Find the quote",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Everything in paise (whole numbers). Half a paisa rounds up.\nconst P = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? Math.round(n * 100) : 0; };\nconst pct = (p, r) => Math.round(p * Number(r) / 100);\nconst rs = (p) => (p / 100).toFixed(2);\nconst inr = (p) => { const neg = p < 0; let [w, f] = (Math.abs(p) / 100).toFixed(2).split('.'); if (w.length > 3) { let h = w.slice(0, -3); const t = w.slice(-3); const parts = []; while (h.length > 2) { parts.unshift(h.slice(-2)); h = h.slice(0, -2); } if (h) parts.unshift(h); w = parts.join(',') + ',' + t; } return (neg ? '-' : '') + w + '.' + f; };\nconst priceQuote = (req, list, Q) => {\n  const find = (n) => { n = String(n || '').trim().toLowerCase(); return list.find(i => String(i.record_key).toLowerCase() === n || String(i.name).toLowerCase() === n); };\n  const missing = [], work = [];\n  for (const it of req.items || []) { const L = find(it.item); if (!L) { missing.push(String(it.item)); continue; }\n    let qty = Math.max(0, Math.round(Number(it.qty || 1))); const notes = [];\n    const minq = Number(L.min_qty || 0); if (minq && qty < minq) { notes.push(`minimum ${minq} ${L.unit}`); qty = minq; }\n    const price = P(L.price); const bq = Number(L.bundle_qty || 0), bp = P(L.bundle_price); let amount;\n    if (bq > 1 && bp > 0 && qty >= bq) { amount = Math.floor(qty / bq) * bp + (qty % bq) * price; notes.push(`${Math.floor(qty / bq)} x bundle of ${bq} at Rs ${rs(bp)}`); }\n    else amount = qty * price;\n    const minc = P(L.min_charge); if (minc && amount < minc) { amount = minc; notes.push(`minimum charge Rs ${rs(minc)}`); }\n    work.push({ item: L.name, key: L.record_key, unit: L.unit, qty, rate: price, amount, tax_rate: Number(L.tax_rate || 18), cost: L.cost !== '' && L.cost != null ? qty * P(L.cost) : null, note: notes.join('; ') }); }\n  if (missing.length || !work.length) return { ok: false, missing: missing.length ? missing : ['no items'] };\n  const d = Number(req.discount_pct || 0);\n  work.forEach(l => { l.discount = pct(l.amount, d); l.taxable = l.amount - l.discount; });\n  const fees = []; const workTaxable = work.reduce((a, l) => a + l.taxable, 0);\n  if (req.rush && Number(Q.rush_pct)) { const a = pct(workTaxable, Q.rush_pct); fees.push({ item: 'Rush delivery', key: 'rush', unit: 'fee', qty: 1, rate: a, amount: a, discount: 0, taxable: a, tax_rate: 18, cost: 0, note: `${Q.rush_pct}% of the work` }); }\n  const km = Math.round(Number(req.travel_km || 0)) - Number(Q.free_km || 0);\n  if (km > 0) { const a = km * P(Q.per_km); fees.push({ item: 'Travel', key: 'travel', unit: 'km', qty: km, rate: P(Q.per_km), amount: a, discount: 0, taxable: a, tax_rate: 18, cost: a, note: `beyond ${Q.free_km} km` }); }\n  const lines = work.concat(fees); const inter = String(req.customer_state || Q.business_state).toLowerCase() !== String(Q.business_state).toLowerCase();\n  lines.forEach(l => { l.tax = pct(l.taxable, l.tax_rate); if (inter) { l.igst = l.tax; l.cgst = 0; l.sgst = 0; } else { l.cgst = Math.round(l.tax / 2); l.sgst = l.tax - l.cgst; l.igst = 0; } });\n  const sum = (k, arr) => (arr || lines).reduce((a, l) => a + l[k], 0);\n  const t = { subtotal: sum('amount', work), discount: sum('discount', work), fees: sum('amount', fees), taxable: sum('taxable'), tax: sum('tax'), cgst: sum('cgst'), sgst: sum('sgst'), igst: sum('igst') };\n  t.grand = t.taxable + t.tax; t.total = Math.round(t.grand / 100) * 100; t.round_off = t.total - t.grand;\n  const costed = work.every(l => l.cost != null); const cost = costed ? sum('cost', work) : null;\n  t.margin_pct = costed && workTaxable ? Math.round((workTaxable - cost) * 1000 / workTaxable) / 10 : null;\n  const flags = [];\n  if (d > Number(Q.discount_limit_pct)) flags.push(`discount ${d}% is above the ${Q.discount_limit_pct}% limit: the owner decides`);\n  if (t.margin_pct != null && t.margin_pct < Number(Q.min_margin_pct)) flags.push(`margin ${t.margin_pct}% is below ${Q.min_margin_pct}%`);\n  return { ok: true, lines, totals: t, inter, flags, discount_pct: d };\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const q = ((ctx.store_result || {}).rows || [])[0]; const Q = ctx.settings.quotes || {};\n  if (!q) { ctx.document_request = { template_key: 'sal4_missing', inline: true, fields: {} }; ctx.settings = Object.assign({}, ctx.settings, { documents: Object.assign({}, ctx.settings.documents, { templates: Object.assign({}, (ctx.settings.documents || {}).templates, { sal4_missing: '<p>This link is not valid.</p>' }) }) }); return { json: ctx }; }\n  let lines = []; try { lines = JSON.parse(q.lines || '[]'); } catch (e) { lines = []; }\n  const p = (x) => P(x);\n  ctx.document_request = { template_key: 'sal4_quote', inline: true, fields: { quote_no: q.quote_no, version: q.version, date: String(q.created_at).slice(0, 10), valid_until: q.valid_until,\n    customer: `${q.lead_name} (${q.lead_email})`, service: q.service, subtotal: inr(p(q.subtotal)), discount: p(q.discount) ? '-' + inr(p(q.discount)) : '0.00', fees: inr(p(q.fees)),\n    taxable: inr(p(q.taxable)), tax_label: 'GST', tax: inr(p(q.tax)), round_off: inr(p(q.round_off)), total: inr(p(q.total)), terms: Q.terms || '' },\n    lines: lines.map(l => ({ item: l.item, qty: String(l.qty), unit: '', rate: inr(p(l.rate)), amount: inr(p(l.taxable)), tax: l.tax_rate + '%' })),\n    columns: [['Item', 'item'], ['Qty', 'qty'], ['Rate', 'rate'], ['Amount', 'amount'], ['GST', 'tax']] };\n  return { json: ctx }; });\n"
+      },
+      "id": "1e3561f6-2b34-8cbe-9c80-0044991ada2a",
+      "name": "Ask for the page",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_64@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 64 Make Document"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c4f1a326-6c58-99e7-b874-17abba44cdfb",
+      "name": "Make the page",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 64 Make Document. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.page = (ctx.document || {}).html || '<p>Not found.</p>'; ctx.result = { status: 'shown' }; return { json: ctx }; });\n"
+      },
+      "id": "1ff557d7-61ea-507d-c1dd-b3c74cd8b331",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ],
+      "notes": "Ending. ctx.page is the HTML.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the link": {
+      "main": [
+        [
+          {
+            "node": "Find the quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the quote": {
+      "main": [
+        [
+          {
+            "node": "Ask for the page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for the page": {
+      "main": [
+        [
+          {
+            "node": "Make the page",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make the page": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL4_SUB_12",
+      "kind": "SUB",
+      "system": "SAL-4",
+      "description": "Shows a quote as a page from its saved lines, behind the one-time link in the message.",
+      "credentials": [],
+      "tables": [
+        "sal_quotes"
+      ],
+      "calls": [
+        "CORE_SUB_63",
+        "CORE_SUB_64"
+      ]
+    }
+  }
+}

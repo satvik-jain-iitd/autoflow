@@ -1586,6 +1586,81 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.match_r
     return w
 
 
+# ---------------------------------------------------------------------------
+# CORE SUB 64 Make Document (11 Dec 2026, wave 3)
+# ---------------------------------------------------------------------------
+DOC_JS = r"""
+// Fills an HTML template with record fields and a table of lines. Every value is escaped; numbers come from the record.
+const esc = (x) => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const fillDoc = (tpl, fields, lines, cols) => {
+  const table = lines && lines.length ? '<table class="lines"><thead><tr>' + cols.map(c => `<th>${esc(c[0])}</th>`).join('') + '</tr></thead><tbody>' +
+    lines.map(l => '<tr>' + cols.map(c => `<td${/amount|rate|price|qty|tax/i.test(c[1]) ? ' class="num"' : ''}>${esc(l[c[1]])}</td>`).join('') + '</tr>').join('') + '</tbody></table>' : '';
+  const missing = [];
+  const html = String(tpl || '').replace(/\{\{lines\}\}/g, table).replace(/\{([a-z0-9_]+)\}/g, (m, k) => { if (fields[k] === undefined) { missing.push(k); return ''; } return esc(fields[k]).replace(/\n/g, '<br>'); });
+  return { html, missing };
+};
+const PAGE = (body, L) => `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;margin:32px}` +
+  `h1{font-size:18px;margin:0}.head{border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:16px}.small{color:#555;font-size:11px}` +
+  `table.lines{width:100%;border-collapse:collapse;margin:12px 0}table.lines th,table.lines td{border:1px solid #bbb;padding:4px 6px;text-align:left}` +
+  `td.num{text-align:right}.totals td{padding:2px 6px}.totals td.num{text-align:right}</style></head><body>` +
+  `<div class="head"><h1>${esc(L.name)}</h1><div class="small">${esc(L.address || '')}${L.gstin ? ' &middot; GSTIN ' + esc(L.gstin) : ''}${L.phone ? ' &middot; ' + esc(L.phone) : ''}</div></div>${body}</body></html>`;
+"""
+
+
+def make_document():
+    w = core("CORE_SUB_64", 64, "Make Document",
+             "Fills a document template (quote, purchase order) with record fields and lines, on the letterhead in "
+             "settings.documents. MAIN: an HTML file, turned into a PDF by a Gotenberg service when settings.documents.pdf_url "
+             "is set. ALT: a Google Docs template copied and exported as PDF. Every number comes from the record.",
+             credentials=["ALT Google Docs OAuth2"])
+    start(w)
+    code(w, "Fill the template", DOC_JS + r"""
+// ctx.document_request = { template_key, fields: {...}, lines: [...], columns: [[label, field], ...], file_name, folder }
+return $input.all().map((item) => { const ctx = item.json; const D = (ctx.settings || {}).documents || {}; const r = ctx.document_request || {};
+  const tpl = (D.templates || {})[r.template_key]; if (!tpl) throw new Error('CORE SUB 64: no template ' + r.template_key);
+  const f = fillDoc(tpl, r.fields || {}, r.lines || [], r.columns || []); const L = Object.assign({ name: ((ctx.settings || {}).business || {}).name || '' }, D.letterhead || {});
+  const html = PAGE(f.html, L); const name = String(r.file_name || r.template_key).replace(/[^A-Za-z0-9._-]+/g, '_');
+  const root = String((ctx.settings.intake || {}).files_root || '/home/node/.n8n-files/autoflow').replace(/\/$/, '');
+  // inline: the caller wants the HTML back (a page shown in the browser), nothing written.
+  const inline = ctx.test_mode === true || r.inline === true; const pdf = !!D.pdf_url && !inline;
+  ctx.document = { ok: f.missing.length === 0, missing_fields: f.missing, kind: pdf ? 'pdf' : 'html', file_name: name + (pdf ? '.pdf' : '.html'),
+    path: `${root}/${String(r.folder || 'documents').replace(/[^A-Za-z0-9/_-]+/g, '_')}/${name}${pdf ? '.pdf' : '.html'}`, html: inline ? html : undefined, chars: html.length };
+  ctx._doc_route = inline ? 'test' : pdf ? 'pdf' : 'html';
+  return { json: ctx, binary: { data: { data: Buffer.from(html, 'utf8').toString('base64'), mimeType: 'text/html', fileName: 'index.html', fileExtension: 'html' } } }; });
+""")
+    switch(w, "PDF, HTML or test?", "={{ $json._doc_route }}", ["pdf", "html", "test"], fallback=False)
+    w.add("PDF service (Gotenberg)", "n8n-nodes-base.httpRequest", 4.2,
+          {"method": "POST", "url": "={{ $json.settings.documents.pdf_url.replace(/\\/$/, '') + '/forms/chromium/convert/html' }}",
+           "sendBody": True, "contentType": "multipart-form-data",
+           "bodyParameters": {"parameters": [{"parameterType": "formBinaryData", "name": "files", "inputDataFieldName": "data"}]},
+           "options": {"response": {"response": {"responseFormat": "file", "outputPropertyName": "data"}}, "timeout": 60000}},
+          notes="Gotenberg (a small Docker service) turns index.html into a PDF. Runs only when settings.documents.pdf_url is set; "
+                "the service itself needs a yes before it is installed anywhere.", retryOnFail=True, maxTries=3, waitBetweenTries=2000)
+    noop(w, "HTML file", notes="Lane node: no PDF service set; the HTML file is the document (it prints to PDF from any browser).")
+    w.add("Write the file", "n8n-nodes-base.readWriteFile", 1.1,
+          {"operation": "write", "fileName": "={{ $json.document.path }}", "dataPropertyName": "data", "options": {}},
+          notes="Saves the document on the n8n machine, inside N8N_RESTRICT_FILE_ACCESS_TO.")
+    noop(w, "Test: not written", notes="Lane node: in test mode, or when the caller asks for the page (inline), the HTML comes back in ctx.document.html and nothing is written.")
+    code(w, "Return", r"""
+const starts = $('Fill the template').all();
+return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); delete ctx._doc_route; return { json: ctx }; });
+""", notes="Ending. ctx.document: ok, kind, file_name, path (and html in test mode).")
+    w.chain("Start", "Fill the template", "PDF, HTML or test?")
+    w.link("PDF, HTML or test?", "PDF service (Gotenberg)", 0)
+    w.link("PDF, HTML or test?", "HTML file", 1)
+    w.link("PDF, HTML or test?", "Test: not written", 2)
+    w.link("PDF service (Gotenberg)", "Write the file")
+    w.link("HTML file", "Write the file")
+    w.link("Write the file", "Return")
+    w.link("Test: not written", "Return")
+    w.step("FILL", "The template with the record's fields and a lines table, on the letterhead; every value escaped.",
+           "ctx.document_request, settings.documents", "logic", [["Start", "Fill the template", "PDF, HTML or test?"]])
+    w.step("FILE", "PDF through Gotenberg when settings.documents.pdf_url is set, else the HTML file; saved on the n8n machine. "
+                   "Test mode writes nothing.", "settings.documents.pdf_url, settings.intake.files_root", "write",
+           [["PDF service (Gotenberg)", "Write the file", "Return"], ["HTML file", None, None], ["Test: not written", None, None]], grid=True)
+    return w
+
+
 def build_core(settings):
     return [llm_call(), normalize(), record_store(), match_save(), classify(), draft(), alert(), approve(), send(),
-            due_check(), booking(), read_document(), checklist(), run_log(), payment_link(), file_intake(), match_records(), error_alert(settings)]
+            due_check(), booking(), read_document(), checklist(), run_log(), payment_link(), file_intake(), make_document(), match_records(), error_alert(settings)]

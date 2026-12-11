@@ -131,6 +131,10 @@ DATATABLES = {
     "ops_jobs": ["record_key", "date", "customer_name", "customer_email", "customer_phone", "address", "pin", "skill", "minutes",
                  "window_start", "window_end", "priority", "assigned_to", "start_at", "end_at", "status", "reason", "planned_by", "done_at"],
     "ops_staff": ["record_key", "name", "email", "phone", "skills", "shift_start", "shift_end", "leave", "home_pin", "max_jobs"],
+    # OPS-5 (11 Dec 2026). One row per application. Personal data is blanked after delete_after, once a person says yes.
+    "ops_candidates": ["record_key", "role", "name", "email", "phone", "consent_at", "fields", "knockouts", "unknown", "score", "reason",
+                       "model_dropped", "evidence", "cv_text", "status", "delete_after", "created_at", "ack_status", "decision", "decided_at",
+                       "message_status", "erased_at"],
     # SUP-1 reads it now; OPS-3 fills it (wave 3). record_key = the order number.
     "ops_orders": ["record_key", "customer_email", "customer_name", "status", "placed_at", "shipped_at", "expected_at",
                    "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at",

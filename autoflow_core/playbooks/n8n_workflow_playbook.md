@@ -411,6 +411,13 @@ s.post(f"{B}/rest/workflows/{wid}/unarchive", headers=H)
 | 2026-12-11 | A second request about a case that is already open must not open a second live case, or it blocks the first one (the policy then says 'already open' to its own case). Keep it as a pointer with status duplicate | SUP-4: the broken-lamp case could not be re-checked after its photo |
 | 2026-12-11 | When one system's SUB runs inside another's hand-over, it runs with the caller's Config: the caller carries the callee's sections, tables and templates, and keeps its own record_id and draft safe across the call | SUP-2 calling SUP1 SUB 10 and SUP4 SUB 10 |
 | 2026-12-11 | The installer creates workflows in registry order and needs the id of every SUB a workflow calls: build the called systems first | SUP-1 and SUP-4 before SUP-2 |
+| 2026-12-11 | Never chain a commit after tests through a pipe (`node tests \| tail -1 && git commit`): the pipe hides the test's exit code and a red test gets committed. Check the result first, or use `set -o pipefail` | OPS-3: a wrong test was committed, fixed in the next commit |
+| 2026-12-11 | For money, write the expected totals with a second, independent implementation (Python Decimal, half up, in paise) and compare to the paisa. Work in whole paise in JavaScript too | SAL-4: 29 of 29 quotes exact on the first run |
+| 2026-12-11 | A matcher must never force a pair: one clear reason makes it sure, more than one candidate makes it maybe, and an invoice wanted by two sure payments makes both maybe | CORE 70, FIN-4: 0 wrong sure matches in 155 lines |
+| 2026-12-11 | UPI narrations write names as one word ("UPI-SAGARSEAFOODS-pay"): also compare the name with its spaces taken out | FIN-4 unseen set: 2 misses until this |
+| 2026-12-11 | In a sync, compare IDs (GSTIN, PAN) in any case and phones by their last 10 digits; otherwise a sync copies a lower-case value over the right one every night | OPS-1 unseen set: 7 needless changes |
+| 2026-12-11 | A plan can be safe and still weak: next to the pass mark (no overlaps, no wrong skills) report how many jobs it placed | OPS-4: 85 of 120 placed, 26 of 45 on the unseen day |
+| 2026-12-11 | A small model rewrites sentences when told to copy them (OPS-5: 123 of its quotes were not in the CV). Ask it for line numbers instead and take the line itself as the quote; still check the line exists and is not already used | OPS-5 SUB 10 |
 
 ---
 

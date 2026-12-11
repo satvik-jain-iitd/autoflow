@@ -1,0 +1,839 @@
+{
+  "name": "OPS5 SUB 10 Screen Candidate",
+  "nodes": [
+    {
+      "id": "2327d3cb-46f3-1f32-5d03-8dc246b066e8",
+      "name": "Note 1: CV TEXT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## CV TEXT\n**What:** The CV's text from the PDF (the file is not kept), or cv_text in the request.\n**Needs:** An uploaded PDF",
+        "width": 1140,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "6c26e4c1-acd0-645c-c4dd-37aca4b93099",
+      "name": "Note 2: READ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        60
+      ],
+      "parameters": {
+        "content": "## READ\n**What:** Identity lines out; must-haves by rules; nice-to-haves by the rubric's words. No consent or no CV: stop (bottom row).\n**Needs:** settings.hiring.roles",
+        "width": 920,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "fe49099f-a191-9923-34e3-4cfb99321cb8",
+      "name": "Note 3: EVIDENCE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2520,
+        60
+      ],
+      "parameters": {
+        "content": "## EVIDENCE\n**What:** The model (CORE SUB 50) only for points the words missed; a point counts only with a quote found in the CV.\n**Needs:** CORE SUB 50",
+        "width": 700,
+        "height": 540,
+        "color": 6
+      }
+    },
+    {
+      "id": "87470468-351e-15c8-ea9b-e704155cb961",
+      "name": "Note 4: ACKNOWLEDGE AND SAVE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3420,
+        60
+      ],
+      "parameters": {
+        "content": "## ACKNOWLEDGE AND SAVE\n**What:** 'We received it' after approval (CORE SUB 54, 55, 56); the candidate saved with a delete date.\n**Needs:** settings.templates.ops5_received, Table ops_candidates",
+        "width": 1880,
+        "height": 540,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "251f8551-39b0-5007-e68c-0d701ab235e8",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The form gives the CV as a file; only its text is used and kept (the file itself is not stored).\nreturn $input.all().map((item) => { const ctx = item.json; const b = item.binary || {}; const k = Object.keys(b)[0]; ctx.has_cv_file = !!k;\n  return { json: ctx, binary: k ? { data: b[k] } : undefined }; });\n"
+      },
+      "id": "4acea13b-033f-b1c4-996f-8005b757cca3",
+      "name": "Is there a CV file?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "61a156a7-1f25-b74e-af65-7357f4151677",
+              "leftValue": "={{ $json.has_cv_file }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "fb21df81-c6ca-d16b-094e-c8e98008f6ca",
+      "name": "CV file?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "0005d34e-3406-3198-43ac-4e5e2a399754",
+      "name": "Take the CV text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        800,
+        208
+      ],
+      "notes": "PDF text. A scan gives no text: the application is refused as 'no readable CV text' and a person looks.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const base = $('Is there a CV file?').first().json; const t = $input.first().json || {};\nconst ctx = Object.assign({}, base); ctx.raw = Object.assign({}, ctx.raw || {}, { cv_text: typeof t.text === 'string' ? t.text : '' }); return [{ json: ctx }];\n"
+      },
+      "id": "72750621-46b2-9375-42c3-9c6fd9448206",
+      "name": "CV text in",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "a15b0ba8-e8d2-45ce-21d2-e5df6fd26548",
+      "name": "CV text in the request",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        800,
+        392
+      ],
+      "notes": "Lane node: test mode or another tool sends cv_text.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Identity out, must-haves by rules, nice-to-haves by the rubric's words with the line that proves each one.\nconst lines = (t) => String(t || '').split(/\\r?\\n|(?<=[.;])\\s+(?=[A-Z])/).map(l => l.trim()).filter(Boolean);\nconst redact = (text, name) => { const out = [], removed = [];\n  for (const l of String(text || '').split(/\\r?\\n/)) { const low = l.toLowerCase();\n    if (/\\b(gender|sex|date of birth|dob|age|marital status|nationality|religion|photo)\\b\\s*[:\\-]/i.test(l) || /\\b(university|college|institute|school)\\b/i.test(l)) { removed.push(l.trim()); continue; }\n    let x = l.replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]').replace(/(\\+?91[\\s-]?)?[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[phone]');\n    for (const part of String(name || '').split(/\\s+/).filter(p => p.length > 2)) x = x.replace(new RegExp('\\\\b' + part.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '\\\\b', 'gi'), '[name]');\n    out.push(x); }\n  return { text: out.join('\\n'), removed }; };\nconst W2N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };\nconst noticeDays = (t) => { const low = t.toLowerCase(); const m = low.match(/notice(?: period)?\\s*(?:of|is|:|-)?\\s*(immediate(?:ly)?|serving[^\\n.]*|\\d+|one|two|three|four|six)\\s*(days?|weeks?|months?)?/);\n  if (!m) return null; if (/^immediate/.test(m[1])) return 0; if (/^serving/.test(m[1])) { const d = m[1].match(/(\\d+)\\s*days?/); return d ? Number(d[1]) : null; }\n  const n = Number(m[1]) || W2N[m[1]] || 0; const u = m[2] || 'days'; return /month/.test(u) ? n * 30 : /week/.test(u) ? n * 7 : n; };\nconst yearsOf = (t, nowYear) => { const low = t.toLowerCase(); const m = low.match(/(\\d+(?:\\.\\d+)?)\\+?\\s*(?:years?|yrs?)\\s*(?:of\\s*)?(?:experience|exp|in)/);\n  if (m) return Number(m[1]);\n  let total = 0; for (const r of low.matchAll(/\\b(20\\d{2}|19\\d{2})\\s*(?:-|to|\u2013)\\s*(20\\d{2}|present|current|now|date)\\b/g)) total += (/\\d/.test(r[2]) ? Number(r[2]) : nowYear) - Number(r[1]);\n  return total || null; };\nconst quoteFor = (text, words) => { for (const l of lines(text)) { const low = l.toLowerCase(); if (words.some(w => low.includes(w))) return l.slice(0, 240); } return ''; };\nconst screen = (cvText, name, role, nowYear) => {\n  const red = redact(cvText, name); const t = red.text; const low = t.toLowerCase(); const must = [];\n  for (const m of role.must) { let status = 'unknown', evidence = '';\n    if (m.type === 'location') { const l = lines(t).find(x => /\\b(location|address|based in|lives in|city)\\b/i.test(x)) || '';\n      if (l) { status = m.values.some(v => l.toLowerCase().includes(v)) ? 'pass' : 'fail'; evidence = l; } }\n    else if (m.type === 'notice_max_days') { const d = noticeDays(t); if (d != null) { status = d <= m.value ? 'pass' : 'fail'; evidence = (lines(t).find(x => /notice/i.test(x)) || '').slice(0, 200); } }\n    else if (m.type === 'years_min') { const y = yearsOf(t, nowYear); if (y != null) { status = y >= m.value ? 'pass' : 'fail'; evidence = `${y} years`; } }\n    else if (m.type === 'certificate') { const q = quoteFor(t, m.words); status = q ? 'pass' : 'fail'; evidence = q; }\n    must.push({ key: m.key, label: m.label, status, evidence }); }\n  const nice = role.nice.map(n => ({ key: n.key, label: n.label, weight: n.weight, quote: quoteFor(t, n.words), by: 'words' }));\n  return { text: t, removed: red.removed, must, nice };\n};\nconst inCv = (quote, text) => { const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim(); const q = norm(quote); return q.length >= 12 && norm(text).includes(q); };\n\n// raw = { name, email, phone, role, consent, cv_text } (test) or the form's fields with the CV text from MAIN.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const H = ctx.settings.hiring || {};\n  const a = { name: String(r.name || r.Name || ''), email: String(r.email || r.Email || '').toLowerCase().trim(), phone: String(r.phone || r.Phone || ''),\n    role: String(r.role || r.Role || '').trim(), consent: /^(y|yes|true|1|on|i agree)/i.test(String(r.consent ?? r.Consent ?? '')), cv: String(r.cv_text || r.text || '') };\n  const role = (H.roles || {})[a.role];\n  ctx.app = a; ctx.stop = !a.consent ? 'no consent' : !role ? 'unknown role' : a.cv.replace(/\\s+/g, '').length < 80 ? 'no readable CV text' : '';\n  if (!ctx.stop) { ctx.scr = screen(a.cv, a.name, role, Number(String(ctx.now).slice(0, 4)));\n    const open = ctx.scr.nice.filter(n => !n.quote);\n    ctx.need_model = open.length > 0;\n    // Measured 11 Dec: asking for line numbers instead found more points but more wrong ones (0 of 2 roles vs 1 of 2), so the model copies sentences and an unproven one is dropped.\n    if (ctx.need_model) ctx.llm_request = { json: true, max_tokens: 500, temperature: 0,\n      system: 'You check a CV against a list of points. You only copy sentences that are in the CV, word for word. You never guess.',\n      user: `Points:\\n${open.map(n => `- ${n.key}: ${n.label}`).join('\\n')}\\n\\nCV:\\n'''${ctx.scr.text.slice(0, 5000)}'''\\n\\n` +\n        `For each point the CV clearly shows, copy the one sentence from the CV that proves it. Leave out points the CV does not show.\\nReturn JSON {\"points\": [{\"key\": \"...\", \"quote\": \"exact sentence\"}]}` }; }\n  ctx.record_id = 'CAND-' + (a.email || 'x'); return { json: ctx }; });\n"
+      },
+      "id": "f6aac577-60ee-3945-bd60-1896efa47210",
+      "name": "Read the application",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1480,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aadec80a-e38f-e58d-5d23-3bc4503377d1",
+              "leftValue": "={{ !$json.stop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "3bc41c1a-2a63-8f5d-074a-ccfac5ac85fc",
+      "name": "Application usable?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1700,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7dd1bdfa-9fbd-5ebb-8033-7fdbffcd1cfe",
+              "leftValue": "={{ $json.need_model }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "faa67839-8421-7552-b42b-1340be8bea7c",
+      "name": "Ask the model?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2600,
+        229
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "80dad600-a3ce-c2ad-a304-6647dde34163",
+      "name": "Words found all",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2820,
+        413
+      ],
+      "notes": "Lane node: the rubric's words found every nice-to-have, or none are left to ask about.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_50@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 50 LLM Call"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fb20ed8c-7536-f5e5-f019-4ba1b168c732",
+      "name": "Ask the model",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2820,
+        229
+      ],
+      "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Identity out, must-haves by rules, nice-to-haves by the rubric's words with the line that proves each one.\nconst lines = (t) => String(t || '').split(/\\r?\\n|(?<=[.;])\\s+(?=[A-Z])/).map(l => l.trim()).filter(Boolean);\nconst redact = (text, name) => { const out = [], removed = [];\n  for (const l of String(text || '').split(/\\r?\\n/)) { const low = l.toLowerCase();\n    if (/\\b(gender|sex|date of birth|dob|age|marital status|nationality|religion|photo)\\b\\s*[:\\-]/i.test(l) || /\\b(university|college|institute|school)\\b/i.test(l)) { removed.push(l.trim()); continue; }\n    let x = l.replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]').replace(/(\\+?91[\\s-]?)?[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[phone]');\n    for (const part of String(name || '').split(/\\s+/).filter(p => p.length > 2)) x = x.replace(new RegExp('\\\\b' + part.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '\\\\b', 'gi'), '[name]');\n    out.push(x); }\n  return { text: out.join('\\n'), removed }; };\nconst W2N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };\nconst noticeDays = (t) => { const low = t.toLowerCase(); const m = low.match(/notice(?: period)?\\s*(?:of|is|:|-)?\\s*(immediate(?:ly)?|serving[^\\n.]*|\\d+|one|two|three|four|six)\\s*(days?|weeks?|months?)?/);\n  if (!m) return null; if (/^immediate/.test(m[1])) return 0; if (/^serving/.test(m[1])) { const d = m[1].match(/(\\d+)\\s*days?/); return d ? Number(d[1]) : null; }\n  const n = Number(m[1]) || W2N[m[1]] || 0; const u = m[2] || 'days'; return /month/.test(u) ? n * 30 : /week/.test(u) ? n * 7 : n; };\nconst yearsOf = (t, nowYear) => { const low = t.toLowerCase(); const m = low.match(/(\\d+(?:\\.\\d+)?)\\+?\\s*(?:years?|yrs?)\\s*(?:of\\s*)?(?:experience|exp|in)/);\n  if (m) return Number(m[1]);\n  let total = 0; for (const r of low.matchAll(/\\b(20\\d{2}|19\\d{2})\\s*(?:-|to|\u2013)\\s*(20\\d{2}|present|current|now|date)\\b/g)) total += (/\\d/.test(r[2]) ? Number(r[2]) : nowYear) - Number(r[1]);\n  return total || null; };\nconst quoteFor = (text, words) => { for (const l of lines(text)) { const low = l.toLowerCase(); if (words.some(w => low.includes(w))) return l.slice(0, 240); } return ''; };\nconst screen = (cvText, name, role, nowYear) => {\n  const red = redact(cvText, name); const t = red.text; const low = t.toLowerCase(); const must = [];\n  for (const m of role.must) { let status = 'unknown', evidence = '';\n    if (m.type === 'location') { const l = lines(t).find(x => /\\b(location|address|based in|lives in|city)\\b/i.test(x)) || '';\n      if (l) { status = m.values.some(v => l.toLowerCase().includes(v)) ? 'pass' : 'fail'; evidence = l; } }\n    else if (m.type === 'notice_max_days') { const d = noticeDays(t); if (d != null) { status = d <= m.value ? 'pass' : 'fail'; evidence = (lines(t).find(x => /notice/i.test(x)) || '').slice(0, 200); } }\n    else if (m.type === 'years_min') { const y = yearsOf(t, nowYear); if (y != null) { status = y >= m.value ? 'pass' : 'fail'; evidence = `${y} years`; } }\n    else if (m.type === 'certificate') { const q = quoteFor(t, m.words); status = q ? 'pass' : 'fail'; evidence = q; }\n    must.push({ key: m.key, label: m.label, status, evidence }); }\n  const nice = role.nice.map(n => ({ key: n.key, label: n.label, weight: n.weight, quote: quoteFor(t, n.words), by: 'words' }));\n  return { text: t, removed: red.removed, must, nice };\n};\nconst inCv = (quote, text) => { const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim(); const q = norm(quote); return q.length >= 12 && norm(text).includes(q); };\n\n// A model point counts only with a quote that is really in the (redacted) CV. Must-haves: fail = knocked out; unknown = a person checks.\nreturn $input.all().map((item) => { const ctx = item.json; const H = ctx.settings.hiring || {}; const s = ctx.scr;\n  const got = ((((ctx.llm || {}).data) || {}).points) || []; let dropped = 0;\n  const nq = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();\n  const used = s.nice.filter(n => n.quote).map(n => nq(n.quote));\n  for (const p of got) { const n = s.nice.find(x => x.key === p.key && !x.quote); if (!n) continue;\n    // The quote must really be in the CV and must not be (part of) a line that already proves another point.\n    const q = nq(p.quote); const twice = used.some(u => u.includes(q) || q.includes(u));\n    if (inCv(p.quote, s.text) && !twice) { n.quote = String(p.quote).slice(0, 240); n.by = 'model'; used.push(q); } else dropped++; }\n  const score = s.nice.filter(n => n.quote).reduce((a, n) => a + Number(n.weight || 1), 0);\n  const knock = s.must.filter(m => m.status === 'fail').map(m => m.label); const unknown = s.must.filter(m => m.status === 'unknown').map(m => m.label);\n  const reason = knock.length ? 'not a fit: ' + knock.join('; ') : `${score} points: ` + (s.nice.filter(n => n.quote).map(n => n.label).join(', ') || 'no nice-to-haves shown') + (unknown.length ? ` (check: ${unknown.join('; ')})` : '');\n  const a = ctx.app; const del = new Date(Date.parse(ctx.now) + Number(H.retention_days || 180) * 864e5).toISOString().slice(0, 10);\n  ctx.cand = { record_key: ctx.record_id + '-' + a.role.toLowerCase().replace(/[^a-z]+/g, '-'), role: a.role, name: a.name, email: a.email, phone: a.phone, consent_at: ctx.now,\n    fields: JSON.stringify(s.must), knockouts: knock.join('; '), unknown: unknown.join('; '), score: String(score), reason, model_dropped: String(dropped),\n    evidence: JSON.stringify(s.nice.filter(n => n.quote).map(n => ({ key: n.key, label: n.label, quote: n.quote, by: n.by }))), cv_text: s.text.slice(0, 8000),\n    status: knock.length ? 'not_a_fit' : unknown.length ? 'to_check' : 'ranked', delete_after: del, created_at: ctx.now };\n  ctx.draft_request = { template_key: 'ops5_received', to_name: a.name, fields: { role: a.role } };\n  delete ctx.llm; delete ctx.llm_request; return { json: ctx }; });\n"
+      },
+      "id": "9635ff5b-2a46-d225-ee9d-03819523d855",
+      "name": "Score with evidence",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3040,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e42093e0-855e-3aba-df22-b44fb9abfced",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3500,
+        208
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; ctx.draft.risk_flags = ['message to a candidate'];\n  ctx.outbound = { channel: 'email', to: ctx.app.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });\n"
+      },
+      "id": "a79c8fc7-1563-8246-dcdd-874a1b219750",
+      "name": "Message to approve",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "10a6af94-2acd-b635-43f5-47fe3a9c7f4a",
+      "name": "Approve",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3860,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved'; } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "25908d48-e7d6-9421-d52f-be34ce2f5e96",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "352aa27f-e186-31b5-ed10-5106e92fc1a7",
+      "name": "Send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4220,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'insert', table: 'candidates', data: Object.assign({}, ctx.cand, { ack_status: (ctx.sent || {}).status || '' }) };\n  ctx.result = { status: ctx.cand.status, candidate: ctx.cand.record_key, role: ctx.cand.role, score: Number(ctx.cand.score), must: JSON.parse(ctx.cand.fields), evidence: JSON.parse(ctx.cand.evidence),\n    reason: ctx.cand.reason, removed_lines: ctx.scr.removed.length, model_dropped: Number(ctx.cand.model_dropped) };\n  return { json: ctx }; });\n"
+      },
+      "id": "8dd7efa8-01c1-04be-5c88-17da3dd20542",
+      "name": "Save the candidate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4400,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a3add800-d2f9-72fb-d3f8-095b4076997a",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4580,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'screen:' + ctx.result.status; delete ctx.scr; delete ctx.cand; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "3ab4b6eb-ac31-4b45-c5da-8462ca727cc1",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4760,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5582dc0c-9bd3-190c-b6d4-76dfd3e992d2",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4940,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "23c2afdc-479e-20bd-c5fd-5f4619d014c8",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5120,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });\n"
+      },
+      "id": "05649b29-74bf-2378-e6f6-1ab8a8e11e47",
+      "name": "Not usable",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "11fd5a37-37ea-d2e0-653f-f94f21b93f4e",
+      "name": "Not usable: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2140,
+        392
+      ],
+      "notes": "Ending: no consent, unknown role or no CV text. Nothing saved.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Is there a CV file?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is there a CV file?": {
+      "main": [
+        [
+          {
+            "node": "CV file?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CV file?": {
+      "main": [
+        [
+          {
+            "node": "Take the CV text",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CV text in the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take the CV text": {
+      "main": [
+        [
+          {
+            "node": "CV text in",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CV text in": {
+      "main": [
+        [
+          {
+            "node": "Read the application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CV text in the request": {
+      "main": [
+        [
+          {
+            "node": "Read the application",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the application": {
+      "main": [
+        [
+          {
+            "node": "Application usable?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Application usable?": {
+      "main": [
+        [
+          {
+            "node": "Ask the model?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not usable",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not usable": {
+      "main": [
+        [
+          {
+            "node": "Not usable: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the model?": {
+      "main": [
+        [
+          {
+            "node": "Ask the model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Words found all",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the model": {
+      "main": [
+        [
+          {
+            "node": "Score with evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Words found all": {
+      "main": [
+        [
+          {
+            "node": "Score with evidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score with evidence": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Message to approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message to approve": {
+      "main": [
+        [
+          {
+            "node": "Approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send": {
+      "main": [
+        [
+          {
+            "node": "Save the candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the candidate": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS5_SUB_10",
+      "kind": "SUB",
+      "system": "OPS-5",
+      "description": "Reads one application: takes out name, contact, gender, age and college lines, checks the must-haves by rules (unknown goes to a person, never a knock-out), finds nice-to-haves by the rubric's words, asks the model only about the rest and keeps only points with a quote that is really in the CV, saves the candidate with a delete date, and sends the 'we received it' message after approval.",
+      "credentials": [],
+      "tables": [
+        "ops_candidates",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

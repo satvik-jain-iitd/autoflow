@@ -706,5 +706,25 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('OPS-4 plan: a high-priority job is placed first', p.assigned[0].job === 'H', p.assigned);
 }
 
+// ---------------- OPS-5
+{
+  const S = JSON.parse(find('OPS5_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const RA = code('OPS5_SUB_10', 'Read the application');
+  const cv = ['Asha Rao', 'asha@x.com | +91 98200 11111', 'Gender: Female', 'Date of Birth: 01/02/1995', 'Location: Kothrud, Pune', 'Accountant with 4 years of experience.',
+    '- Filed monthly GSTR-1 and GSTR-3B for 40 clients.', 'B.Com, Pune University', 'Tally Prime certified (2021).', 'Notice period: one month'].join('\n');
+  const ra = (o) => run(RA, [{ settings: S, now: '2027-03-15T05:00:00.000Z', raw: Object.assign({ name: 'Asha Rao', email: 'asha@x.com', role: 'Accountant', consent: 'yes', cv_text: cv }, o || {}) }])[0];
+  let r = ra();
+  check('OPS-5 read: gender, birth date and college lines removed; name, email and phone masked', !/Female|1995|University|Asha|asha@x|98200/.test(r.scr.text) && r.scr.removed.length === 3, r.scr.text);
+  check('OPS-5 read: must-haves by rules (Pune, one month = 30 days, 4 years, Tally)', r.scr.must.every(m => m.status === 'pass'), r.scr.must);
+  check('OPS-5 read: a nice-to-have found by words carries the CV line', r.scr.nice.find(n => n.key === 'gst').quote.includes('GSTR-1'), r.scr.nice);
+  check('OPS-5 read: no notice period in the CV -> unknown (a person checks), not a knock-out', ra({ cv_text: cv.replace('Notice period: one month', '') }).scr.must.find(m => m.key === 'notice').status === 'unknown', 0);
+  check('OPS-5 read: 3 months notice -> fail', ra({ cv_text: cv.replace('one month', '3 months') }).scr.must.find(m => m.key === 'notice').status === 'fail', 0);
+  check('OPS-5 read: no consent -> stop, nothing scored', ra({ consent: '' }).stop === 'no consent', 0);
+  const SC = code('OPS5_SUB_10', 'Score with evidence');
+  const base = ra(); base.llm = { data: { points: [{ key: 'tds', quote: 'Handled TDS for all vendors every quarter.' }, { key: 'recon', quote: 'Filed monthly GSTR-1 and GSTR-3B for 40 clients.' }] } };
+  const sc = run(SC, [base])[0];
+  check('OPS-5 score: a quote not in the CV is dropped; a CV line already proving another point is not used twice', !JSON.parse(sc.cand.evidence).some(e => e.key === 'tds' || e.key === 'recon') && sc.cand.model_dropped === '2', sc.cand);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

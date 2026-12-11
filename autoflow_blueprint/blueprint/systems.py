@@ -19,6 +19,7 @@ import ops1
 import sal4
 import ops3
 import ops4
+import ops5
 
 SYSTEM_FOLDERS = [  # (folder key, folder name, parent key) for install.py
     ("sal2", "SAL2 First Meeting Booked", "sales"),
@@ -38,6 +39,7 @@ SYSTEM_FOLDERS = [  # (folder key, folder name, parent key) for install.py
     ("sal4", "SAL4 Quotes and Proposals", "sales"),
     ("ops3", "OPS3 Orders to Fulfilment", "operations"),
     ("ops4", "OPS4 Scheduling and Dispatch", "operations"),
+    ("ops5", "OPS5 Hiring Shortlist", "operations"),
 ]
 FOLDER_OF = {"Blueprint / SAL-2 First Meeting Booked": "sal2", "Blueprint / SAL-3 Follow-up of Quiet Leads": "sal3",
              "Blueprint / SUP-3 Reminders and Rescheduling": "sup3",
@@ -54,9 +56,10 @@ FOLDER_OF = {"Blueprint / SAL-2 First Meeting Booked": "sal2", "Blueprint / SAL-
              "Blueprint / OPS-1 Tools Kept in Sync": "ops1",
              "Blueprint / SAL-4 Quotes and Proposals": "sal4",
              "Blueprint / OPS-3 Orders to Fulfilment": "ops3",
-             "Blueprint / OPS-4 Scheduling and Dispatch": "ops4"}
+             "Blueprint / OPS-4 Scheduling and Dispatch": "ops4",
+             "Blueprint / OPS-5 Hiring Shortlist": "ops5"}
 
 
 def build_all(base):
     # SUP-1 and SUP-4 before SUP-2: SUP-2 calls their SUBs, so their ids must exist first.
-    return sal2.build_sal2(base) + sal3.build_sal3(base) + sup3.build_sup3(base, sal2.BOOKING) + fin1.build_fin1(base) + fin3.build_fin3(base) + ops2.build_ops2(base) + sup1.build_sup1(base) + sup4.build_sup4(base) + sup2.build_sup2(base) + sup5.build_sup5(base, sup2.TRIAGE) + fin5.build_fin5(base) + fin2.build_fin2(base) + fin4.build_fin4(base) + ops1.build_ops1(base) + sal4.build_sal4(base) + ops3.build_ops3(base) + ops4.build_ops4(base)
+    return sal2.build_sal2(base) + sal3.build_sal3(base) + sup3.build_sup3(base, sal2.BOOKING) + fin1.build_fin1(base) + fin3.build_fin3(base) + ops2.build_ops2(base) + sup1.build_sup1(base) + sup4.build_sup4(base) + sup2.build_sup2(base) + sup5.build_sup5(base, sup2.TRIAGE) + fin5.build_fin5(base) + fin2.build_fin2(base) + fin4.build_fin4(base) + ops1.build_ops1(base) + sal4.build_sal4(base) + ops3.build_ops3(base) + ops4.build_ops4(base) + ops5.build_ops5(base)

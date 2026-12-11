@@ -41,6 +41,10 @@ import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# --build-dir dist/oracle reads the Oracle copy (made by: python3 blueprint/build.py --target oracle).
+SRC = ROOT
+if "--build-dir" in sys.argv:
+    SRC = os.path.join(ROOT, sys.argv[sys.argv.index("--build-dir") + 1])
 
 # key -> (folder name, parent key). A parent always comes before its children.
 FOLDERS = [
@@ -61,7 +65,7 @@ FOLDER_OF = {  # the "folder" label in install/registry.json -> folder key
     "Blueprint / SAL-1 Enquiry Desk / ALT intake": "sal1_alt",
 }
 # The pillar systems (SAL-2 onward) add their folders here; build.py writes install/folders.json.
-_extra = os.path.join(ROOT, "install", "folders.json")
+_extra = os.path.join(SRC, "install", "folders.json")
 if os.path.exists(_extra):
     _f = json.load(open(_extra))
     FOLDERS += [tuple(x) for x in _f.get("folders", []) if tuple(x) not in FOLDERS]
@@ -130,7 +134,7 @@ def pages(path):
 
 
 def load(p):
-    with open(os.path.join(ROOT, p), encoding="utf-8") as f:
+    with open(os.path.join(SRC, p), encoding="utf-8") as f:
         return json.load(f)
 
 
@@ -221,6 +225,10 @@ def main():
                     help="after installing, PUBLISH the demo path: Core, SAL1 SUB 10 and SAL1 MAIN 01 Form. Off by default; nothing else is ever switched on")
     ap.add_argument("--publish-system", action="append", default=[],
                     help="with --publish: also publish this system's SUBs and MAIN-path MAINs (ALT intake stays off), for example SAL-2. Repeat for more")
+    ap.add_argument("--build-dir", help="read the build from this folder, for example dist/oracle (the Oracle copy)")
+    ap.add_argument("--project-id", help="the n8n project to put the folders and workflows in. Folders are then made FIRST, "
+                                         "and a workflow whose folder is missing is never created (it would land in the project root)")
+    ap.add_argument("--backup-dir", help="before any change, save every workflow that will be updated to this folder (JSON, one file each)")
     a = ap.parse_args()
 
     reg = load("install/registry.json")["workflows"]
@@ -323,8 +331,11 @@ def main():
 
     # 4. Workflows, in order
     ids = state["workflows"]
+    if a.project_id:
+        state["project_id"] = a.project_id
     project_id = state.get("project_id")
     use_folders = not a.no_folders
+    strict_folders = bool(a.project_id) and use_folders
     blocked = []   # published on this n8n, could not be saved yet (see below)
     later = []     # created before CORE MAIN 01 existed: the error workflow is added in a second pass
     to_place = []  # created before the folders existed
@@ -356,6 +367,23 @@ def main():
             have_f.append({"id": res["id"], "name": name, "parentFolderId": pid})
             print(f"folder   {name}")
         save()
+
+    if a.backup_dir:
+        bdir = os.path.join(ROOT, a.backup_dir)
+        os.makedirs(bdir, exist_ok=True)
+        n_b = 0
+        for r in reg:
+            if r["key"] in ids:
+                wf = api("GET", f"/workflows/{ids[r['key']]}")
+                with open(os.path.join(bdir, f"{r['key']}__{ids[r['key']]}.json"), "w") as f:
+                    json.dump(wf, f, indent=2)
+                n_b += 1
+        print(f"backup   {n_b} workflows that will be updated -> {a.backup_dir}")
+    if strict_folders:
+        ensure_folders()
+        missing = sorted({r["folder"] for r in reg if not state["folders"].get(FOLDER_OF.get(r["folder"]))})
+        if missing:
+            raise SystemExit("Stopped before any workflow: no folder for " + ", ".join(missing))
 
     if a.make_test_key:
         make_test_key()
@@ -415,6 +443,8 @@ def main():
         fkey = FOLDER_OF.get(r["folder"])
         if use_folders and project_id and state["folders"].get(fkey):
             body["parentFolderId"] = state["folders"][fkey]
+        if strict_folders and "parentFolderId" not in body:
+            raise SystemExit(f"Stopped at {r['name']}: its folder is missing, and a workflow never lands in the project root.")
         try:
             if r["key"] in ids:
                 api("PUT", f"/workflows/{ids[r['key']]}", {**body, "description": r["description"]})

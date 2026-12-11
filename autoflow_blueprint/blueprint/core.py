@@ -6,6 +6,11 @@ Number rule: CORE SUB 50 + the shared sub-workflow number from the blueprint
 MAIN path = the option shown in the demo. ALT path = built, off until its
 credential is added. Every adapter Switch lists the MAIN option first.
 """
+import os
+
+# AUTOFLOW_TARGET=oracle builds the copy for the Oracle server: no calls to Facebook, Instagram or LinkedIn.
+ORACLE = os.environ.get("AUTOFLOW_TARGET", "") == "oracle"
+
 from lib import (WF, code, config, if_, switch, run_sub, start, noop, http, telegram,
                  email_send, slack, dt_get, dt_write, sheets, wait_form, extract_pdf, gcal)
 
@@ -907,7 +912,7 @@ def send():
              credentials=["MAIN SMTP", "ALT Header Auth 'AutoFlow WhatsApp Token' (Authorization: Bearer)",
                           "ALT Header Auth 'AutoFlow SMS Key'", "ALT Telegram bot", "ALT Header Auth 'AutoFlow Send Webhook'"])
     start(w)
-    code(w, "Check switches", r"""
+    code(w, "Check switches", (r"""
 // ctx.outbound = { channel, to, subject, text, cancelled }
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const o = Object.assign({}, ctx.outbound || {}); const cfg = s.send || {};
@@ -922,11 +927,13 @@ return $input.all().map((item) => {
   else if (o.channel === 'email' && blocked.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'blocked domain ' + dom; }
   else if (o.channel === 'email' && allowed.length && !allowed.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'domain not on allow list'; }
   ctx._send = Object.assign({ status, reason, from: cfg.from_email || '', from_name: cfg.from_name || '', reply_to: cfg.reply_to || cfg.from_email || '',
-    wa_url: `https://graph.facebook.com/${(cfg.whatsapp || {}).api_version || 'v21.0'}/${(cfg.whatsapp || {}).phone_number_id || ''}/messages`,
-    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);
+    wa_url: @@WA_URL@@,
+    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);@@WA_BLOCK@@
   return { json: ctx };
 });
-""")
+""").replace("@@WA_URL@@", "''" if ORACLE else "`https://graph.facebook.com/${(cfg.whatsapp || {}).api_version || 'v21.0'}/${(cfg.whatsapp || {}).phone_number_id || ''}/messages`")
+     .replace("@@WA_BLOCK@@", "\n  // Built for a datacenter server: WhatsApp is sent only from the laptop n8n (house rule A12, session guard).\n"
+              "  if (ctx._send.channel === 'whatsapp' && ctx._send.status === 'go') { ctx._send.status = 'blocked'; ctx._send.reason = 'WhatsApp is sent only from the laptop n8n'; }" if ORACLE else ""))
     if_(w, "Send for real?", "={{ $json._send.status }}", op="equals", right="go", typ="string")
     switch(w, "Which channel?", "={{ $json._send.channel }}", ["email", "whatsapp", "sms", "telegram", "webhook"], fallback=False)
     email_send(w, "MAIN: Email", "={{ $json._send.from_name ? $json._send.from_name + ' <' + $json._send.from + '>' : $json._send.from }}",

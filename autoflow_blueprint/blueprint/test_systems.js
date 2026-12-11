@@ -595,5 +595,16 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('SUP-4 decide: an approved exchange asks Finance for nothing', dec('approved', 'exchange').store_request.action === 'find', 0);
 }
 
+// ---------------- SUP-2 hand-over
+{
+  const S = JSON.parse(find('SUP2_MAIN_01').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const HO = code('SUP2_SUB_10', 'Hand over?');
+  const ho = (topic, handoff, joined, test) => run(HO, [{ settings: S, test_mode: !!test, raw: test ? { handoff } : {}, triage: { topic }, ticket: { joined: !!joined }, record_id: 'M1', draft: { text: 'ack' } }])[0];
+  check('SUP-2 hand-over: off by default in Config (no other system is assumed)', S.triage.handoff.status === false && S.triage.handoff.refund_or_return === false && ho('status').handoff_to === '', 0);
+  check('SUP-2 hand-over: status -> SUP-1, refund or return -> SUP-4 when switched on', ho('status', { status: true }, false, true).handoff_to === 'SUP-1' && ho('refund_or_return', { refund_or_return: true }, false, true).handoff_to === 'SUP-4', 0);
+  check('SUP-2 hand-over: a ticket joined to an open one is not handed over again; other topics never', ho('status', { status: true }, true, true).handoff_to === '' && ho('billing', { status: true, billing: true }, false, true).handoff_to === '', 0);
+  check('SUP-2 hand-over: the Config carries SUP-1 and SUP-4 sections and templates', !!S.status && !!S.returns && !!S.templates.sup1_order && !!S.templates.sup4_refuse, 0);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

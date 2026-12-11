@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## READ AND FIND\n**What:** CORE SUB 51 reads any channel; CORE SUB 52 finds the customer and saves the message as a ticket row.\n**Needs:** Tables sal_leads, sup_tickets",
         "width": 800,
-        "height": 540,
+        "height": 740,
         "color": 4
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## LABEL\n**What:** Fixed rules decide a clear topic and any urgent words. The model (CORE SUB 50) only when the words are not clear; its answer is checked against the label set.\n**Needs:** settings.triage, settings.ai",
         "width": 920,
-        "height": 540,
+        "height": 740,
         "color": 6
       }
     },
@@ -45,7 +45,7 @@
       "parameters": {
         "content": "## ROUTE\n**What:** Joins an open ticket on the same topic, or opens a new one: key-customer owner, else the least loaded person for the topic; reply-by time from the urgency.\n**Needs:** settings.triage.routing, Table sup_tickets",
         "width": 980,
-        "height": 540,
+        "height": 740,
         "color": 3
       }
     },
@@ -61,13 +61,13 @@
       "parameters": {
         "content": "## ACKNOWLEDGE\n**What:** The fixed acknowledgement with the ticket number, the owner and the reply-by time. A person approves unless auto_send_ack is on.\n**Needs:** settings.templates.sup2_ack, settings.approval",
         "width": 1580,
-        "height": 540,
+        "height": 740,
         "color": 3
       }
     },
     {
       "id": "b37dac4c-fee0-2dfd-b992-b8b3f78c9724",
-      "name": "Note 5: ALERT AND FINISH",
+      "name": "Note 5: ALERT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -75,9 +75,41 @@
         60
       ],
       "parameters": {
-        "content": "## ALERT AND FINISH\n**What:** An urgent ticket alerts its owner now. Result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
-        "width": 1160,
-        "height": 540,
+        "content": "## ALERT\n**What:** An urgent ticket alerts its owner now.\n**Needs:** settings.alert",
+        "width": 620,
+        "height": 740,
+        "color": 3
+      }
+    },
+    {
+      "id": "3f374226-2dfa-21d5-2bf2-a112b216b264",
+      "name": "Note 6: HAND OVER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5960,
+        60
+      ],
+      "parameters": {
+        "content": "## HAND OVER\n**What:** A status question goes to SUP-1, a return or refund to SUP-4, when settings.triage.handoff says so.\n**Needs:** settings.triage.handoff, SUP1 SUB 10, SUP4 SUB 10",
+        "width": 700,
+        "height": 740,
+        "color": 1
+      }
+    },
+    {
+      "id": "8998cc93-fa2e-0b1a-f0ff-de31d72d8548",
+      "name": "Note 7: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6860,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** Result (with the hand-over's result) and a run-log row.\n**Needs:** Table core_run_log",
+        "width": 620,
+        "height": 740,
         "color": 3
       }
     },
@@ -608,14 +640,179 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $input.first().json); const tr = ctx.triage;\nctx.result = { ticket_key: ctx.ticket.ticket_key, record_key: ctx.record_id, joined: ctx.ticket.joined, topic: tr.topic, urgency: tr.urgency, urgent_why: tr.urgent_why,\n  owner: ctx.ticket.owner, reply_by: ctx.ticket.reply_by, decided_by: tr.decided_by, model_used: tr.model_used || '', key_customer: tr.key_customer,\n  ack_status: ctx.ack_status, ack_seconds: ctx.ack_seconds, text: ctx.test_mode ? (ctx.draft || {}).text : undefined };\nctx.path = 'triage:' + tr.topic; ctx.classification = { intent: tr.topic, urgency: tr.urgency, source: tr.decided_by };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+        "jsCode": "// A status question goes on to SUP-1 and a return or refund to SUP-4, when this client has them (settings.triage.handoff).\n// A ticket joined to an open one is not handed over again. In test mode raw.handoff can switch it on.\nreturn $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {};\n  const H = Object.assign({}, T.handoff || {}, ctx.test_mode === true && ctx.raw && ctx.raw.handoff ? ctx.raw.handoff : {});\n  const topic = (ctx.triage || {}).topic; const joined = (ctx.ticket || {}).joined;\n  ctx.handoff_to = !joined && H[topic] ? (topic === 'status' ? 'SUP-1' : topic === 'refund_or_return' ? 'SUP-4' : '') : '';\n  if (ctx.handoff_to) ctx._sup2 = { record_id: ctx.record_id, draft: ctx.draft };\n  delete ctx.store_request; delete ctx.store_result;\n  return { json: ctx }; });\n"
+      },
+      "id": "37421ebd-9fb1-73ea-d0dd-09992f412056",
+      "name": "Hand over?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        6040,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1761a030-2334-23a1-385e-e62760f1df7d",
+                    "leftValue": "={{ $json.handoff_to || 'none' }}",
+                    "rightValue": "none",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "none"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "62735a16-adc1-31b6-0eb2-ea1d5cf37d65",
+                    "leftValue": "={{ $json.handoff_to || 'none' }}",
+                    "rightValue": "SUP-1",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SUP-1"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f1c91101-c7b9-3d31-b4f9-640f113823aa",
+                    "leftValue": "={{ $json.handoff_to || 'none' }}",
+                    "rightValue": "SUP-4",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "SUP-4"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "be0c94d9-6c81-ee11-9c9c-23bd1e79c13a",
+      "name": "Which system?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        6260,
+        229
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "c741f498-45b8-1a06-240f-69d92cf687f3",
+      "name": "No hand-over",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        6480,
+        229
+      ],
+      "notes": "Lane node: no other system takes this topic, or the ticket joined an open one.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SUP1_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "SUP1 SUB 10 Answer Status"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9a2e2d08-ae35-f77b-51f8-1f33b0475086",
+      "name": "Status answer (SUP-1)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        6480,
+        413
+      ],
+      "notes": "Calls SUP1 SUB 10 Answer Status. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SUP4_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "SUP4 SUB 10 Check Return"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f9a02169-ef99-d3db-5eaf-cab942bdc794",
+      "name": "Return check (SUP-4)",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        6480,
+        597
+      ],
+      "notes": "Calls SUP4 SUB 10 Check Return. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $input.first().json); const tr = ctx.triage;\n// After a hand-over the other system's result is kept under 'handoff'; this ticket's own key and acknowledgement come back.\nconst handed = ctx.handoff_to ? { to: ctx.handoff_to, result: ctx.result || null } : null;\nif (ctx._sup2) { ctx.record_id = ctx._sup2.record_id; ctx.draft = ctx._sup2.draft; delete ctx._sup2; }\nctx.result = { ticket_key: ctx.ticket.ticket_key, record_key: ctx.record_id, joined: ctx.ticket.joined, topic: tr.topic, urgency: tr.urgency, urgent_why: tr.urgent_why,\n  owner: ctx.ticket.owner, reply_by: ctx.ticket.reply_by, decided_by: tr.decided_by, model_used: tr.model_used || '', key_customer: tr.key_customer,\n  ack_status: ctx.ack_status, ack_seconds: ctx.ack_seconds, text: ctx.test_mode ? (ctx.draft || {}).text : undefined, handoff: handed };\nctx.path = 'triage:' + tr.topic; ctx.classification = { intent: tr.topic, urgency: tr.urgency, source: tr.decided_by };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "49bc06e6-e578-a063-17ef-6b735c2f77bb",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5760,
+        6940,
         208
       ]
     },
@@ -637,7 +834,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5940,
+        7120,
         208
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
@@ -654,7 +851,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6120,
+        7300,
         208
       ],
       "notes": "Ending. ctx.result.",
@@ -955,6 +1152,75 @@
       "main": [
         [
           {
+            "node": "Hand over?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hand over?": {
+      "main": [
+        [
+          {
+            "node": "Which system?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which system?": {
+      "main": [
+        [
+          {
+            "node": "No hand-over",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Status answer (SUP-1)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return check (SUP-4)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No hand-over": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Status answer (SUP-1)": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Return check (SUP-4)": {
+      "main": [
+        [
+          {
             "node": "Build result",
             "type": "main",
             "index": 0
@@ -1014,7 +1280,9 @@
         "CORE_SUB_56",
         "CORE_SUB_61",
         "CORE_SUB_62",
-        "CORE_SUB_63"
+        "CORE_SUB_63",
+        "SUP1_SUB_10",
+        "SUP4_SUB_10"
       ]
     }
   }

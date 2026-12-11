@@ -43,4 +43,5 @@ FOLDER_OF = {"Blueprint / SAL-2 First Meeting Booked": "sal2", "Blueprint / SAL-
 
 
 def build_all(base):
-    return sal2.build_sal2(base) + sal3.build_sal3(base) + sup3.build_sup3(base, sal2.BOOKING) + fin1.build_fin1(base) + fin3.build_fin3(base) + ops2.build_ops2(base) + sup2.build_sup2(base) + sup1.build_sup1(base) + sup5.build_sup5(base, sup2.TRIAGE) + fin5.build_fin5(base) + fin2.build_fin2(base) + sup4.build_sup4(base)
+    # SUP-1 and SUP-4 before SUP-2: SUP-2 calls their SUBs, so their ids must exist first.
+    return sal2.build_sal2(base) + sal3.build_sal3(base) + sup3.build_sup3(base, sal2.BOOKING) + fin1.build_fin1(base) + fin3.build_fin3(base) + ops2.build_ops2(base) + sup1.build_sup1(base) + sup4.build_sup4(base) + sup2.build_sup2(base) + sup5.build_sup5(base, sup2.TRIAGE) + fin5.build_fin5(base) + fin2.build_fin2(base)

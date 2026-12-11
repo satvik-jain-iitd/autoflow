@@ -19,12 +19,15 @@ The people are in sal_leads (the same register SAL-1 uses); tickets in sup_ticke
 a ticket carries its owner, reply-by time and status).
 CORE 53's prompt is built for sales enquiries (services and details), so support uses its own label prompt through CORE 50.
 """
-from lib import WF, code, if_, noop, run_sub, start, schedule, form_trigger, webhook, imap
+from lib import WF, code, if_, noop, run_sub, start, schedule, form_trigger, webhook, imap, switch
 from sysbase import settings_for, main, FMT_TIME_JS
+import sup1
+import sup4
 
 SYSTEM = "SUP-2"
 FOLDER = "Blueprint / SUP-2 Messages Sorted and Routed"
-TABLES = {"leads": "sal_leads", "tickets": "sup_tickets"}
+TABLES = {"leads": "sal_leads", "tickets": "sup_tickets", "orders": "ops_orders", "bookings": "sal_bookings", "projects": "ops_projects",
+          "tasks": "ops_tasks", "returns": "sup_returns", "refunds": "fin_refund_requests"}
 
 TRIAGE = {
     "topics": ["status", "complaint", "refund_or_return", "booking_change", "how_to", "billing", "other"],
@@ -51,6 +54,8 @@ TRIAGE = {
     "warn_minutes_before": 30,
     "join_days": 7,
     "auto_send_ack": False,
+    "handoff": {"status": False, "refund_or_return": False,
+                "_doc": "Turn on when SUP-1 (status answers) or SUP-4 (returns and refunds) is installed: those tickets then go on to it."},
     "_doc": "topics and topic_words: the label set and the words that decide a topic by rule; anything else goes to the model. "
             "urgent_words and angry_words: they never lower a label. routing: topic -> people, least loaded first; a key "
             "customer goes to key_customer_owner. key_customers: emails or @domains (the example.com one is demo data: replace it). auto_send_ack: false = a person approves "
@@ -215,11 +220,29 @@ return $input.all().map((item) => { const ctx = item.json; const tr = ctx.triage
 """)
     run_sub(w, "Save the acknowledgement", "CORE_SUB_63")
     run_sub(w, "Tell the owner", "CORE_SUB_61")
+    code(w, "Hand over?", r"""
+// A status question goes on to SUP-1 and a return or refund to SUP-4, when this client has them (settings.triage.handoff).
+// A ticket joined to an open one is not handed over again. In test mode raw.handoff can switch it on.
+return $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {};
+  const H = Object.assign({}, T.handoff || {}, ctx.test_mode === true && ctx.raw && ctx.raw.handoff ? ctx.raw.handoff : {});
+  const topic = (ctx.triage || {}).topic; const joined = (ctx.ticket || {}).joined;
+  ctx.handoff_to = !joined && H[topic] ? (topic === 'status' ? 'SUP-1' : topic === 'refund_or_return' ? 'SUP-4' : '') : '';
+  if (ctx.handoff_to) ctx._sup2 = { record_id: ctx.record_id, draft: ctx.draft };
+  delete ctx.store_request; delete ctx.store_result;
+  return { json: ctx }; });
+""")
+    switch(w, "Which system?", "={{ $json.handoff_to || 'none' }}", ["none", "SUP-1", "SUP-4"], fallback=False)
+    noop(w, "No hand-over", notes="Lane node: no other system takes this topic, or the ticket joined an open one.")
+    run_sub(w, "Status answer (SUP-1)", "SUP1_SUB_10")
+    run_sub(w, "Return check (SUP-4)", "SUP4_SUB_10")
     code(w, "Build result", r"""
 const ctx = Object.assign({}, $input.first().json); const tr = ctx.triage;
+// After a hand-over the other system's result is kept under 'handoff'; this ticket's own key and acknowledgement come back.
+const handed = ctx.handoff_to ? { to: ctx.handoff_to, result: ctx.result || null } : null;
+if (ctx._sup2) { ctx.record_id = ctx._sup2.record_id; ctx.draft = ctx._sup2.draft; delete ctx._sup2; }
 ctx.result = { ticket_key: ctx.ticket.ticket_key, record_key: ctx.record_id, joined: ctx.ticket.joined, topic: tr.topic, urgency: tr.urgency, urgent_why: tr.urgent_why,
   owner: ctx.ticket.owner, reply_by: ctx.ticket.reply_by, decided_by: tr.decided_by, model_used: tr.model_used || '', key_customer: tr.key_customer,
-  ack_status: ctx.ack_status, ack_seconds: ctx.ack_seconds, text: ctx.test_mode ? (ctx.draft || {}).text : undefined };
+  ack_status: ctx.ack_status, ack_seconds: ctx.ack_seconds, text: ctx.test_mode ? (ctx.draft || {}).text : undefined, handoff: handed };
 ctx.path = 'triage:' + tr.topic; ctx.classification = { intent: tr.topic, urgency: tr.urgency, source: tr.decided_by };
 delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
@@ -237,7 +260,13 @@ return [{ json: ctx }];
     w.link("Ask a person?", "Sends by itself", 1)
     w.chain("Approve", "Approved?", "Send")
     w.chain("Sends by itself", "Skip approval", "Send")
-    w.chain("Send", "Urgent alert", "Save the acknowledgement", "Tell the owner", "Build result", "Write run log", "Return")
+    w.chain("Send", "Urgent alert", "Save the acknowledgement", "Tell the owner", "Hand over?", "Which system?")
+    w.link("Which system?", "No hand-over", 0)
+    w.link("Which system?", "Status answer (SUP-1)", 1)
+    w.link("Which system?", "Return check (SUP-4)", 2)
+    for n in ("No hand-over", "Status answer (SUP-1)", "Return check (SUP-4)"):
+        w.link(n, "Build result")
+    w.chain("Build result", "Write run log", "Return")
     N = None
     w.step("READ AND FIND", "CORE SUB 51 reads any channel; CORE SUB 52 finds the customer and saves the message as a ticket row.",
            "Tables sal_leads, sup_tickets", "input", [["Start", "Prepare", "Read the message", "Find the customer"]])
@@ -251,8 +280,13 @@ return [{ json: ctx }];
            "unless auto_send_ack is on.", "settings.templates.sup2_ack, settings.approval", "write",
            [["Acknowledge", "Write the acknowledgement", "Acknowledgement to send", "Ask a person?", "Approve", "Approved?", "Send"],
             [N, N, N, N, "Sends by itself", "Skip approval", N]], grid=True)
-    w.step("ALERT AND FINISH", "An urgent ticket alerts its owner now. Result and a run-log row.", "settings.alert, Table core_run_log",
-           "write", [["Urgent alert", "Save the acknowledgement", "Tell the owner", "Build result", "Write run log", "Return"]])
+    w.step("ALERT", "An urgent ticket alerts its owner now.", "settings.alert", "write",
+           [["Urgent alert", "Save the acknowledgement", "Tell the owner"]])
+    w.step("HAND OVER", "A status question goes to SUP-1, a return or refund to SUP-4, when settings.triage.handoff says so.",
+           "settings.triage.handoff, SUP1 SUB 10, SUP4 SUB 10", "logic",
+           [["Hand over?", "Which system?", "No hand-over"], [None, None, "Status answer (SUP-1)"], [None, None, "Return check (SUP-4)"]], grid=True)
+    w.step("FINISH", "Result (with the hand-over's result) and a run-log row.", "Table core_run_log", "write",
+           [["Build result", "Write run log", "Return"]])
     return w
 
 
@@ -326,7 +360,8 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
 
 
 def build_sup2(base):
-    s = settings_for(base, SYSTEM, TABLES, TEMPLATES, triage=TRIAGE)
+    # SUP-2 hands tickets to SUP-1 and SUP-4, which run with this Config: it carries their sections and templates too.
+    s = settings_for(base, SYSTEM, TABLES, dict(TEMPLATES, **sup1.TEMPLATES, **sup4.TEMPLATES), triage=TRIAGE, status=sup1.STATUS, returns=sup4.RETURNS)
     s["rules"] = dict(base["rules"])
     form = {"make": lambda w: form_trigger(w, "Support form", "sup2-support", "Contact support", "Tell us what happened. We reply by the time in our acknowledgement.",
                                            [{"fieldLabel": "Name", "requiredField": True},

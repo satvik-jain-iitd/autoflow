@@ -606,5 +606,31 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('SUP-2 hand-over: the Config carries SUP-1 and SUP-4 sections and templates', !!S.status && !!S.returns && !!S.templates.sup1_order && !!S.templates.sup4_refuse, 0);
 }
 
+// ---------------- OPS-1
+{
+  const S = JSON.parse(find('OPS1_MAIN_02').nodes.find(n => n.name === 'Config').parameters.jsonOutput).settings;
+  const PL = code('OPS1_SUB_10', 'Plan the changes');
+  const map = S.sync.maps[0];
+  const pl = (src, tgt, matches, dry) => run(PL, [{ settings: Object.assign({}, S, { dry_run: !!dry }), test_mode: !dry, now: '2027-03-10T00:00:00.000Z', map, _left_keys: src.map(r => r.record_key), _src: src, _tgt: tgt, matches }]);
+  const a = { record_key: 'A1', name: 'Asha Rao', email: 'asha@x.com', phone: '9820011111', gstin: '', address: 'Pune', credit_days: '', updated_at: '2027-03-05T00:00:00Z' };
+  const b = { record_key: 'B1', name: 'Asha Rao', email: 'ASHA@x.com', phone: '9820099999', gstin: '27AAKCK4821M1Z4', address: 'Mumbai', credit_days: '30', updated_at: '2027-03-01T00:00:00Z' };
+  let out = pl([a], [b], [{ left_key: 'A1', status: 'sure', right_keys: ['B1'] }]); let p = out[0].plan;
+  check('OPS-1 plan: phone goes source to target, GSTIN and credit days target to source, newest address wins; email case is not a change',
+    p.changes.some(c => c.side === 'target' && c.field === 'phone' && c.new === '9820011111') && p.changes.some(c => c.side === 'source' && c.field === 'gstin')
+    && p.changes.some(c => c.side === 'target' && c.field === 'address' && c.new === 'Pune') && !p.changes.some(c => c.field === 'email'), p.changes);
+  p = pl([Object.assign({}, a, { name: 'Asha R' })], [b], [{ left_key: 'A1', status: 'sure', right_keys: ['B1'] }])[0].plan;
+  check('OPS-1 plan: a name the map leaves to a person is reported, not written', p.conflicts.length === 1 && !p.changes.some(c => c.field === 'name'), p.conflicts);
+  p = pl([a], [b], [{ left_key: 'A1', status: 'unmatched', right_keys: [] }])[0].plan;
+  check('OPS-1 plan: no match -> created in the target with the source key, never the target-owned fields', p.creates.length === 1 && p.creates[0].record_key === 'BK-A1' && p.creates[0].credit_days === undefined, p.creates);
+  p = pl([a], [b], [{ left_key: 'A1', status: 'maybe', right_keys: ['B1', 'B2'] }])[0].plan;
+  check('OPS-1 plan: a duplicate is reported and nothing is written or created', p.duplicates.length === 1 && !p.changes.length && !p.creates.length, p);
+  p = pl([a], [b, { record_key: 'B9', email: 'z@x.com' }], [{ left_key: 'A1', status: 'sure', right_keys: ['B1'] }])[0].plan;
+  check('OPS-1 plan: a target record with no source is reported missing, never deleted', p.missing_in_source.join() === 'B9', p.missing_in_source);
+  out = pl([a], [b], [{ left_key: 'A1', status: 'sure', right_keys: ['B1'] }], true);
+  check('OPS-1 plan: dry run writes nothing', out.length === 1 && out[0].store_request.action === 'find', out[0].store_request);
+  out = pl([a], [Object.assign({}, b, { phone: a.phone, address: a.address })], [{ left_key: 'A1', status: 'sure', right_keys: ['B1'] }]);
+  check('OPS-1 plan: never a delete in the writes', out.every(x => x.store_request.action !== 'delete'), 0);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

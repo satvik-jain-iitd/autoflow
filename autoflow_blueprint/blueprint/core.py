@@ -1558,7 +1558,8 @@ const matchKeys = (left, right, keys) => {
       if (hit.length > 1) { Object.assign(res, { status: 'maybe', right_keys: hit.map(r => r.record_key), score: 50, reason: `${hit.length} records share this ${k}: a duplicate on the other side` }); break; } }
     return res; }).map((res, i) => { const L = left[i];
       const dup = keys.some(k => { const v = normKey(k, L[k]); return v && seen[k + ':' + v] > 1; });
-      if (dup && res.status === 'sure') { res.status = 'maybe'; res.score = 50; res.reason = 'this key appears twice on this side: ' + res.reason; }
+      // A key twice on this side is a duplicate whether or not the other side has it: a person decides, nothing is created.
+      if (dup && res.status !== 'maybe') { res.status = 'maybe'; res.score = 50; res.reason = 'this key appears twice on this side: ' + res.reason; }
       return res; });
 };
 """

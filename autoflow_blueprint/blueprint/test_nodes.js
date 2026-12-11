@@ -485,6 +485,7 @@ m = mp([L('P1', 11800, 'ACME INV-1042'), L('P2', 11800, 'ACME TRADING INV 1042')
 check('70: two payments for one invoice -> both maybe', m.every(x => x.status === 'maybe'), m);
 const mk = run(M, { match_request: { mode: 'keys', keys: ['email', 'phone'], left: [{ record_key: 'A', email: 'Asha@X.com' }, { record_key: 'B', phone: '+91 98200 11111' }, { record_key: 'C', email: 'c@x.com' }],
   right: [{ record_key: 'R1', email: 'asha@x.com' }, { record_key: 'R2', phone: '9820011111' }, { record_key: 'R3', email: 'c@x.com' }, { record_key: 'R4', email: 'c@x.com' }] } }).matches;
+check('70 keys: a key twice on the left with no match on the right -> maybe (so nothing is created twice)', run(M, { match_request: { mode: 'keys', keys: ['email'], left: [{ record_key: 'A', email: 'd@x.com' }, { record_key: 'B', email: 'D@x.com' }], right: [] } }).matches.every(x => x.status === 'maybe'), 0);
 check('70 keys: same email (any case), same phone (last 10 digits) -> sure; two on the other side -> maybe', mk[0].status === 'sure' && mk[0].right_keys[0] === 'R1' && mk[1].right_keys[0] === 'R2' && mk[2].status === 'maybe', mk);
 }
 

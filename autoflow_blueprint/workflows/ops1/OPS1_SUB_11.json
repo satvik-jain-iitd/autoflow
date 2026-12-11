@@ -1,0 +1,149 @@
+{
+  "name": "OPS1 SUB 11 All Maps",
+  "nodes": [
+    {
+      "id": "14b159cf-76de-fc08-7bb9-8e09b693f174",
+      "name": "Note 1: EVERY MAP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## EVERY MAP\n**What:** One run of OPS1 SUB 10 per map.\n**Needs:** settings.sync.maps",
+        "width": 800,
+        "height": 340,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "d70e0065-5cc3-bffb-7782-235da2768dfb",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; const maps = (ctx.settings.sync || {}).maps || [];\nreturn maps.map(m => ({ json: Object.assign({}, ctx, { map_name: m.name }) }));\n"
+      },
+      "id": "e635413e-7bfe-48df-9f70-244579bea598",
+      "name": "One item per map",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:OPS1_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "OPS1 SUB 10 Sync One Map"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "44203023-484a-a4ef-48a9-cbc447cc2701",
+      "name": "Sync each map",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls OPS1 SUB 10 Sync One Map. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});\nctx.result = { status: 'done', maps: outs.map(o => o.result) }; return [{ json: ctx }];\n"
+      },
+      "id": "ce29139b-153b-f6bd-b709-585676600810",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ],
+      "notes": "Ending. ctx.result.maps.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "One item per map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per map": {
+      "main": [
+        [
+          {
+            "node": "Sync each map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sync each map": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS1_SUB_11",
+      "kind": "SUB",
+      "system": "OPS-1",
+      "description": "Runs OPS1 SUB 10 once for every map in settings.sync.maps and returns one line per map.",
+      "credentials": [],
+      "tables": [
+        "core_run_log"
+      ],
+      "calls": [
+        "OPS1_SUB_10"
+      ]
+    }
+  }
+}

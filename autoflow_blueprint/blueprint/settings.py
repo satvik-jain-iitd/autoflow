@@ -118,6 +118,10 @@ DATATABLES = {
     # Refunds approved by a person in SUP-4, for Finance to pay. The workflow never pays: status stays 'requested' until Finance acts.
     "fin_refund_requests": ["record_key", "return_key", "order_key", "customer_email", "amount", "method", "status", "approved_by",
                             "requested_at", "paid_at"],
+    # OPS-1 (11 Dec 2026): the two demo tools (a CRM and the books) and the change log. Nothing is ever deleted.
+    "ops_contacts_crm": ["record_key", "name", "email", "phone", "gstin", "address", "credit_days", "updated_at", "synced_at"],
+    "ops_contacts_books": ["record_key", "source_key", "name", "email", "phone", "gstin", "address", "credit_days", "updated_at", "synced_at"],
+    "ops_sync_log": ["record_key", "run", "map", "side", "target_key", "field", "old", "new", "action", "why", "at"],
     # SUP-1 reads it now; OPS-3 fills it (wave 3). record_key = the order number.
     "ops_orders": ["record_key", "customer_email", "customer_name", "status", "placed_at", "shipped_at", "expected_at",
                    "new_expected_at", "delivered_at", "courier", "tracking_link", "delay_reason", "items", "total", "updated_at"],

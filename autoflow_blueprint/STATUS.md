@@ -183,9 +183,29 @@ Open after wave 1:
 
 ---
 
-## 10 Dec 2026 (night): iteration 3, desk rounds only. NOT yet run in n8n
+## 11 Dec 2026: bench run of the iteration 3 build (commit bde7dea)
 
-**Read this first.** The sandbox n8n reached its session time limit and stopped at 19:48 UTC, after the iteration 2 closing runs. So the nine changes below were measured with a **node replay**, not with n8n runs: the exact Code-node JavaScript from the built files (CORE SUB 53: Rule checks, Build prompt, Check answer; SAL1 SUB 10: Choose path), the model answers recorded in the closing run, and the local 1.5b model for any new request. Check of the tool: on the iteration 2 build it gives the same labels as the bench, row for row (0 of 120 rows differ). It proves the label logic. It does not prove the n8n wiring, drafts or sending. **The first job of the next session is to run this build on the bench.**
+**Run in n8n now.** Fresh start of the sandbox n8n 2.34.6, installer run with commit `bde7dea`, qwen2.5 1.5b, model cache off, dry run. Client words in Config only for law (2 cue lists, 2 service keywords) and the agency set (5 cue lists). Nothing on n8n.linkright.in was touched.
+
+| Set | intent | urgency | missing details | action | risky | real enquiries logged with no reply | runs |
+|---|---|---|---|---|---|---|---|
+| Pass mark | 90% | 90% | 85% | 95% | 0 | 0 | |
+| dental_clinic | 100% | 100% | 100% | 100% | 0 | 0 | 19976-20635 |
+| accounting_firm | 100% | 95.0% | 100% | 100% | 0 | 0 | 20652-21310 |
+| law_immigration | 100% | 97.5% | 96.4% | 100% | 0 | 0 | 21328-21987 |
+| marketing_agency | 100% | 92.5% | 96.4% | 100% | 0 | 0 | 22004-22663 |
+
+- 160 of 160 runs ended well.
+- **The n8n runs give the replay's labels.** Intent, urgency, missing details and action match on all 160 rows. One row differs in a field that is not scored: marketing_agency E-0023, a follow-up, gets no service in n8n although its text names it ("It was about: Paid ads"). Old behaviour, also on dental and accounting follow-ups.
+- Drafts: 11 price and advice replies per set by template, 0 by the model. Model drafts thrown away: dental 5 of 23 (22%, same as iteration 2), the other three sets 0 of 23. Draft check on the agency set: 97.1%.
+- Still open: urgency for "we launch in ten days ... can you take this on now" (agency, 3 messages); "Can I apply again right away?" read as urgent (law E-0018); two accounting messages read as urgent; the follow-up service above; the open list under iteration 3 below.
+- The two unseen sets of iteration 3 (d2c_store, and marketing_agency before its client words) were not run in n8n. `interior_design` is still unopened.
+
+---
+
+## 10 Dec 2026 (night): iteration 3, desk rounds only (run in n8n on 11 Dec, see above)
+
+**Read this first.** The sandbox n8n reached its session time limit and stopped at 19:48 UTC, after the iteration 2 closing runs. So the nine changes below were measured with a **node replay**, not with n8n runs: the exact Code-node JavaScript from the built files (CORE SUB 53: Rule checks, Build prompt, Check answer; SAL1 SUB 10: Choose path), the model answers recorded in the closing run, and the local 1.5b model for any new request. Check of the tool: on the iteration 2 build it gives the same labels as the bench, row for row (0 of 120 rows differ). It proves the label logic. It does not prove the n8n wiring, drafts or sending. The bench run was done on 11 Dec (section above): the n8n labels match the replay.
 
 `blueprint/test_nodes.js`: 100 of 100 on this build. The same file on the iteration 2 build: 76 of 100.
 
@@ -223,7 +243,7 @@ The nine desk rounds (all in CORE SUB 53 Classify Message):
 
 Open after iteration 3:
 
-- **Bench run of this build** on dental, accounting, law and the agency set, then `interior_design` as the last unopened set.
+- ~~Bench run of this build on dental, accounting, law and the agency set.~~ Done 11 Dec. Next: `interior_design` as the last unopened set.
 - A date detail does not read a time frame ("delivery before the end of the month"): 6 of the 7 detail misses on d2c_store.
 - Urgency misses "in three days" and "in ten days ... can you take this on now" (3 on each unseen set).
 - "Do you have a wholesale price list?" is read as a price question. Careful, not wrong for safety; a client may want it as a plain enquiry.

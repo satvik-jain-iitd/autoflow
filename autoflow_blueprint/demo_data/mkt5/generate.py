@@ -2,7 +2,7 @@
 """
 generate.py - MKT-5 demo: daily numbers for 4 channels from February to April 2027 (reach, engagements, clicks, followers,
 with post-level engagements), leads with their source, and the expected report numbers for March and April worked out
-here in Python. Written before any MKT-5 run. holdout.json: May with gaps (missing days, a channel with no reach), kept
+here in Python. 'Before' is the calendar month before, as an analyst compares. Written before any MKT-5 run. holdout.json: May with gaps (missing days, a channel with no reach), kept
 unseen until the last run.
 """
 import json
@@ -59,11 +59,11 @@ def expect(rows, leads, f, t):
 
 def main():
     rows, leads = build(5, date(2027, 2, 1), date(2027, 4, 30))
-    periods = [("2027-03-01", "2027-03-31", "2027-01-29", "2027-02-28"), ("2027-04-01", "2027-04-30", "2027-03-02", "2027-03-31")]
+    periods = [("2027-03-01", "2027-03-31", "2027-02-01", "2027-02-28"), ("2027-04-01", "2027-04-30", "2027-03-01", "2027-03-31")]
     exp = [{"from": f, "to": t, "now": expect(rows, leads, f, t), "before": expect(rows, leads, pf, pt)} for f, t, pf, pt in periods]
     json.dump({"metrics": rows, "leads": leads, "periods": exp}, open(os.path.join(HERE, "scenarios.json"), "w"), indent=1)
     hrows, hleads = build(9, date(2027, 4, 1), date(2027, 5, 31), gaps=True)
-    hexp = [{"from": "2027-05-01", "to": "2027-05-31", "now": expect(hrows, hleads, "2027-05-01", "2027-05-31"), "before": expect(hrows, hleads, "2027-03-31", "2027-04-30")}]
+    hexp = [{"from": "2027-05-01", "to": "2027-05-31", "now": expect(hrows, hleads, "2027-05-01", "2027-05-31"), "before": expect(hrows, hleads, "2027-04-01", "2027-04-30")}]
     json.dump({"metrics": hrows, "leads": hleads, "periods": hexp}, open(os.path.join(HERE, "holdout.json"), "w"), indent=1)
     print(len(rows), "rows", len(leads), "leads |", exp[0]["now"])
 

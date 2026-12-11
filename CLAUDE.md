@@ -22,7 +22,7 @@
 | PostgreSQL | Docker container `postiz_postiz-db_1` — structured CRM, financials, lead scores |
 | MongoDB | Native v8.0.20 on VM, port `27017` — raw JSON, AI drafts, n8n node library, vectors |
 | Telegram bot | **Aurora** — control plane for founders + consultants |
-| Local LLMs | Ollama on VM: `gemma3:1b`, `llama3.2:1b`, `qwen2.5:1.5b` (bulk/cheap tasks) |
+| Local LLMs | Ollama on VM: `gemma3:1b`, `llama3.2:1b`, `qwen2.5:1.5b` (bulk/cheap tasks). **No new or bigger model on the VM** (Satvik, 11 Dec 2026: not enough memory, it would crash). Bigger models only through an API (OpenRouter) |
 | Social scheduler | Postiz (Docker on VM) |
 
 **Secrets**: always in `~/Desktop/Secrets/autoflow/.env`. NEVER commit. Already gitignored.

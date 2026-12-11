@@ -1,5 +1,47 @@
 # Status (last update 11 Dec 2026)
 
+## 11 Dec 2026: pillar systems, wave 2 (SUP-2, SUP-1, SUP-5, FIN-5, FIN-2, SUP-4)
+
+Same branch, same sandbox rules as wave 1: **nothing on n8n.linkright.in was changed**; test mode, dry run, approvals
+automatic, example.com addresses. Pass marks come from the TUC sheet and were not moved. Model on the sandbox: qwen2.5
+1.5b instruct Q4_K_M (the Config says qwen2.5:7b-instruct; the server answers with that name, but it serves the 1.5b).
+
+New this wave: an **unseen set** for every system that reads free text. It was written and committed before the first
+run of that system and run once after tuning on the main set. The first run of an unseen set is the honest number;
+after it, the set is seen and only shows that a fix works.
+
+| System | What it does | Main set (final build) | Unseen set, first run | Unseen set after fixes (now seen) |
+|---|---|---|---|---|
+| SUP-2 Messages sorted and routed | rules first, model second; owner by skill and load; reply-by clock; urgent alert | 80 messages: topic 100%, 0 urgent missed, owner 100%, ack 14.3 s max, 0 missed reply-by without alert: PASS | set B (40): topic 77.5%, 3 urgent missed, owner 80.0%: FAIL. Set C (30, written after B): topic 86.7%, 2 urgent missed, owner 90.0%: FAIL | B 97.5% and C 93.3% topic, 0 urgent missed (desk replay) |
+| SUP-1 Status questions answered | the customer's own order, booking or project; asks which one when unclear; facts only from the record | 60 questions: right record 100%, asks when unclear 100%, 0 facts not in the record, 60/60 right action: PASS | no free-text unseen set (rules on records) | - |
+| SUP-5 Feedback and reviews | one ask per customer after the work, same review link for all; low score opens a ticket; review replies approved | 100 items, 70 customers: 60/60 asked once, 0 inside the gap, link 100%, 24/24 low scores ticketed, 0 replies posted without approval: PASS | - | - |
+| FIN-5 Deadlines tracked | GST, TDS, PF/ESI, advance tax, ITR, ROC per entity profile; reminders -10/-5/-2/0; overdue daily | 5 entities, one year: 210/210 dates equal the hand-typed reference, 0 alerts after done, every overdue day alerted: PASS | - | - |
+| FIN-2 Bills and receipts entered | rules-first reading (model only for a missing number, date or total); GSTIN check digit, sums, duplicates, dates; usual account; MSME pay-by; approver above Rs 50,000; CSV export | 50 bills (13 scans as OCR text): fields 100%, duplicates 6/6, mismatches 8/8, 0 over the limit without a person, export once: PASS | 15 bills, 3 new layouts: fields 92.9%, 0/2 mismatches flagged as mismatches (both still went to a person), 10 clean bills sent to a person: FAIL | 15/15 right |
+| SUP-4 Returns and refunds checked | policy as rules (window, item type, reason, photo, limit); photo link; a person decides every case; refund only as a request for Finance | 60 requests: clear 47/47, unclear 13/13 to a person with the question, 0 refunds paid, 4/4 right after the photo: PASS | 20 requests: clear 7 of 13 (all 6 misses went to a person, none got a wrong recommendation), unclear 7/7: FAIL | 13/13 and 7/7 |
+
+Hand-over SUP-2 to SUP-1 and SUP-4 (off by default, `settings.triage.handoff`): 10 of 10 messages handed to the right
+system with a result, 0 failures, 0 refunds paid (pass mark written before the run).
+
+Tests on the final build: system 231 of 231, node 158 of 158, layout 91 of 91 workflows PASS.
+
+What the unseen sets say: the rule word lists generalise to new wording at about 78-90% (SUP-2), 93% (FIN-2 fields)
+and 54% (SUP-4 reason). Every miss we saw failed safe (to a person, or "no reason, ask"), except SUP-2's urgent misses
+in sets B and C (a cooker that sparks, a payment page down, an officer's deadline today, a fainting, a legal notice).
+Those are the risk. Proposed fallbacks for Satvik (rule 17), with what each costs:
+1. Per client, at onboarding: 40 of their real past messages (or bills, or return requests) as a replay before go-live,
+   with the same pass marks; cue words added from it. C2 per client.
+2. SUP-2 and SUP-4: when no rule fires, the model labels it and a person sees it for the first two weeks. C2.
+3. Measure the 7b model on the Oracle box against the 1.5b on sets B and C (needs a yes: nothing installs there
+   without one). C2.
+
+Choices made in wave 2 (say no to any and it changes):
+- FIN-2 codes a new supplier from keywords in the chart of accounts, not the model; a person confirms it. A photo or a
+  scan with no text goes to a person (OCR or a vision model is the ALT path).
+- FIN-2's IMAP inbox MAIN is built and switched off until the IMAP credential exists; the upload form is the demo path.
+- SUP-4 asks for a photo through every approval like any message; a repeat request for an open case is kept as a
+  pointer and never blocks the first case.
+- SUP-2 carries SUP-1's and SUP-4's Config sections, because those SUBs run inside SUP-2's hand-over.
+
 ## 11 Dec 2026: pillar systems, wave 1 (SAL-2, SAL-3, SUP-3, FIN-1, FIN-3, OPS-2)
 
 Branch `feat/autoflow-pillar-systems`, built on `feat/autoflow-blueprint-improve-2026-12-10`. Plan: the TUC sheet v1

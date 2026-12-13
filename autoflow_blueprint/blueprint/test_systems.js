@@ -903,5 +903,42 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('SAL-5 opt-out: saved for the email and its company domain; the prospect is marked opted out', op[0].store_request.data.domain === 'smiledental.example.com' && op[1].store_request.data.status === 'opted_out' && op.length === 2, op.map(x => x.store_request));
 }
 
+// ---------------- MODEL SIZE (Satvik, 13 Dec 2026: a 7B model does not run properly on the Oracle box; 4B is the
+// biggest local model ever used, 1B to 2B is the normal size. A bigger model goes through an API with a key.)
+{
+  const KEYLESS = ['ollama', 'lmstudio', 'vllm', 'local'];
+  const sizeB = (tag) => { const m = String(tag).match(/(\d+(?:\.\d+)?)b(?![a-z])/i); return m ? Number(m[1]) : null; };
+  const scan = (root, label, oracle) => {
+    if (!fs.existsSync(root)) return 0;
+    let files = 0;
+    const walk = (d) => { for (const f of fs.readdirSync(d)) { const p = path.join(d, f);
+      if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith('.json')) {
+        files++;
+        const wf = JSON.parse(fs.readFileSync(p, 'utf8'));
+        for (const n of wf.nodes) {
+          const js = (n.parameters || {}).jsonOutput;
+          if (typeof js === 'string' && js.includes('"ai"')) {
+            let ai = null; try { ai = (JSON.parse(js.replace(/^=/, '')).settings || {}).ai; } catch (e) { /* not plain JSON */ }
+            if (ai && KEYLESS.includes(ai.provider)) {
+              const s = sizeB(ai.model);
+              check(`${label} ${f} ${n.name}: local model ${ai.model} is 4B or smaller`, s !== null && s <= 4, ai.model);
+              if (oracle) check(`${label} ${f} ${n.name}: model address is on the box itself`, /\/\/(127\.0\.0\.1|localhost):11434\//.test(ai.base_url), ai.base_url);
+            }
+          }
+          if (n.name === 'Build request' && /CORE_SUB_50/.test(f)) {
+            const m = (n.parameters.jsCode || '').match(/model: '([^']+)'/);
+            const s = m ? sizeB(m[1]) : null;
+            check(`${label} CORE SUB 50 default model is 4B or smaller`, s !== null && s <= 4, m && m[1]);
+          }
+        }
+      } } };
+    walk(root);
+    return files;
+  };
+  const nLaptop = scan(WF, 'model size (laptop build)', false);
+  check('model size: the laptop build was scanned', nLaptop > 100, nLaptop);
+  scan(path.join(__dirname, '..', 'dist', 'oracle', 'workflows'), 'model size (oracle build)', true);
+}
+
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

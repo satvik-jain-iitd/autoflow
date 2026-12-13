@@ -22,7 +22,7 @@
 | PostgreSQL | Docker container `postiz_postiz-db_1` — structured CRM, financials, lead scores |
 | MongoDB | Native v8.0.20 on VM, port `27017` — raw JSON, AI drafts, n8n node library, vectors |
 | Telegram bot | **Aurora** — control plane for founders + consultants |
-| Local LLMs | Ollama on VM: `gemma3:1b`, `llama3.2:1b`, `qwen2.5:1.5b` (bulk/cheap tasks). **No new or bigger model on the VM** (Satvik, 11 Dec 2026: not enough memory, it would crash). Bigger models only through an API (OpenRouter) |
+| Local LLMs | Ollama on VM: `gemma3:1b`, `llama3.2:1b`, `qwen2.5:1.5b` (May 2026 list; the Oct 2026 bench saw `qwen2.5:3b` and others, so check `ollama list` before naming a model). **Model size rule** (Satvik, 13 Dec 2026): a 7B model does not run properly on the VM, never use it. 4B (Gemma 3 4B, Bonsai 4B) runs slowly but works; 1B to 2B is best. 4B is the biggest local model ever. A job that needs 7B-class goes through an API with a key (OpenRouter). **No new model on the VM** (11 Dec 2026: not enough memory). AutoFlow default: `qwen2.5:1.5b`; the build fails on a local model above 4B |
 | Social scheduler | Postiz (Docker on VM) |
 
 **Secrets**: always in `~/Desktop/Secrets/autoflow/.env`. NEVER commit. Already gitignored.

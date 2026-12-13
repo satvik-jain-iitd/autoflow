@@ -168,11 +168,13 @@ The test key value is saved on your laptop in `~/.autoflow/`, outside the repo.
 
 ### Optional: a real AI model
 
-The default settings expect **Ollama** on your laptop with the model `qwen2.5:7b-instruct` (about 5 GB):
+The default settings expect **Ollama** on your laptop with the model `qwen2.5:1.5b` (about 1 GB):
 
 ```
-ollama pull qwen2.5:7b-instruct
+ollama pull qwen2.5:1.5b
 ```
+
+Model size rule: a local model is 4B or smaller (1B to 2B is best). A 7B model does not run properly on the Oracle box. If a job needs a bigger model, use an API model with a key (see `ai._alt_examples`), not a bigger local one. The build fails on a local model above 4B.
 
 If you skip this, every reply uses a fixed template and the result says `fallback`. That is enough to test the plumbing.
 
@@ -376,7 +378,7 @@ Tested on 9 Dec 2026 on two brand-new n8n 2.34.6 instances. They ran from npm in
 Not tested:
 
 - **Docker itself**, and Windows.
-- **Ollama and the default 7B model.** The 9 Dec run used a keyword stand-in in place of a model. On 10 Dec a real local model (qwen2.5 1.5b, run with llama.cpp) labelled and answered the demo sets; the scores are in `STATUS.md`. Ollama itself and `qwen2.5:7b-instruct` were not run.
+- **Ollama itself.** The 9 Dec run used a keyword stand-in in place of a model. From 10 Dec a real local model (qwen2.5 1.5b, run with llama.cpp) labelled and answered the demo sets; the scores are in `STATUS.md`. Since 13 Dec that 1.5b is also the default in the settings.
 - **Real Telegram delivery, the approval card and its link, real email sending.**
 - **Folders through the installer** on an n8n that has the licence.
 - **Most ALT paths**: email intake as a whole run; Slack; Google Sheets and Calendar; Supabase. WhatsApp intake, webhook intake and the daily scorecard had one dry run each on 10 Dec (sandbox, stand-in credentials).

@@ -39,7 +39,10 @@ BASE_SETTINGS = {
     # risky_reply_by_template: a price or advice question gets a fixed reply; the model does not write it.
     "rules": {"auto_send_simple_ack": False, "price_needs_approval": True, "advice_needs_approval": True,
               "risky_reply_by_template": True, "follow_up_days": 14},
-    "ai": {"provider": "ollama", "base_url": "http://host.docker.internal:11434/v1", "model": "qwen2.5:7b-instruct",
+    # Model size rule (Satvik, 13 Dec 2026): a local model is 4B or smaller; 1B to 2B is the normal size.
+    # A 7B model does not run properly on the Oracle box. For a bigger model use an API with a key (_alt_examples).
+    # The build fails on a bigger local model (test_systems.js "MODEL SIZE"). The Oracle build points base_url at the box itself.
+    "ai": {"provider": "ollama", "base_url": "http://host.docker.internal:11434/v1", "model": "qwen2.5:1.5b",
            "temperature": 0.2, "max_tokens": 800, "timeout_ms": 60000, "json_mode": True,
            "_alt_examples": {
                "openrouter": {"provider": "openrouter", "base_url": "https://openrouter.ai/api/v1", "model": "meta-llama/llama-3.3-70b-instruct"},

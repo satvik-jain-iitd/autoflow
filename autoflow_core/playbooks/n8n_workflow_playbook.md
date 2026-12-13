@@ -425,6 +425,7 @@ s.post(f"{B}/rest/workflows/{wid}/unarchive", headers=H)
 | 2026-12-11 | A count mark ("at least 3 ideas per 10 minutes") makes the rules fill with weak lines when the model picks badly. Next to the mark, report how many picks were the planted strong moments | MKT-1: 16 of 26 strong (seen), 4 of 13 (unseen), marks met |
 | 2026-12-11 | Answer keys need unique texts: demo months that reuse a title made "text from another month" fire on a correct draft. Score only what the output uses (the links of the chosen items, not every link of the month). Say so when a scorer is fixed after a run | MKT-4 first seen run: 70.6% until the scorer fix; draft unchanged |
 | 2026-12-11 | Plan dates in a replay must be days the run actually visits: an opt-out planned for a Saturday never fired (4 of 6 opt-outs ran) | SAL-5 plan |
+| 2026-12-13 | Model size is a build test, not a note. The default model must be the one the scores were measured on (qwen2.5 1.5b), not a bigger "nice to have" (7b sat in every Config for weeks while every replay ran 1.5b). On the Oracle box: 7B does not run properly, 4B is slow but usable, 1B to 2B is best; 7B-class work goes to an API with a key. n8n on the box runs next to Ollama, so the address is 127.0.0.1:11434, not host.docker.internal | Satvik, 13 Dec; test_systems.js MODEL SIZE (185 fails red, 0 green) |
 
 ---
 

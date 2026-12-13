@@ -39,7 +39,7 @@ def llm_call():
 const KEYLESS = ['ollama', 'lmstudio', 'vllm', 'local'];
 return $input.all().map((item) => {
   const ctx = item.json;
-  const ai = Object.assign({ provider: 'ollama', base_url: 'http://localhost:11434/v1', model: 'qwen2.5:7b-instruct',
+  const ai = Object.assign({ provider: 'ollama', base_url: 'http://localhost:11434/v1', model: 'qwen2.5:1.5b',
     temperature: 0.2, max_tokens: 800, timeout_ms: 60000, json_mode: true }, (ctx.settings || {}).ai || {});
   const req = ctx.llm_request || {};
   if (!req.user) throw new Error('CORE SUB 50: llm_request.user is empty');

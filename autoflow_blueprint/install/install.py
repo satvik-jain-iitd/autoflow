@@ -106,11 +106,15 @@ class ApiError(Exception):
         self.code, self.text = code, text
 
 
+# n8n.linkright.in sits behind Cloudflare, which refuses Python's default user agent (HTTP 403, error 1010).
+USER_AGENT = "autoflow-installer/1.0"
+
+
 def api(method, path, body=None):
     url = os.environ.get("N8N_URL", "http://localhost:5678").rstrip("/") + "/api/v1" + path
     req = urllib.request.Request(url, method=method, data=json.dumps(body).encode() if body is not None else None,
                                  headers={"X-N8N-API-KEY": os.environ["N8N_API_KEY"], "Content-Type": "application/json",
-                                          "Accept": "application/json"})
+                                          "Accept": "application/json", "User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=90) as r:
             raw = r.read().decode()

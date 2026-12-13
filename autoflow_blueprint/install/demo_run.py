@@ -112,7 +112,7 @@ def main():
     results, failed = [], 0
     for n, e in enumerate(enquiries, 1):
         req = urllib.request.Request(url, data=json.dumps(e).encode(), method="POST",
-                                     headers={"Content-Type": "application/json", header: value})
+                                     headers={"Content-Type": "application/json", header: value, "User-Agent": "autoflow-installer/1.0"})
         t = time.time()
         try:
             with urllib.request.urlopen(req, timeout=a.timeout) as resp:

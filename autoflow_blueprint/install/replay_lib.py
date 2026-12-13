@@ -90,7 +90,7 @@ def post(path, body, timeout=240):
     """POST to a test webhook; returns (http status, json answer)."""
     header, value = test_key()
     req = urllib.request.Request(f"{base()}/webhook/{path}", data=json.dumps(body).encode(), method="POST",
-                                 headers={"Content-Type": "application/json", header: value})
+                                 headers={"Content-Type": "application/json", header: value, "User-Agent": "autoflow-installer/1.0"})
     t = time.time()
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:

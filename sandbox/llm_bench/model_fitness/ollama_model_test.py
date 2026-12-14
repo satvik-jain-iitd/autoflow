@@ -14,6 +14,7 @@ It grew out of ollama_mem_check.py (memory and speed only). It now also tests th
     python3 ollama_model_test.py rescore results/run_X.jsonl   # after a test was fixed: new scores, no model called
     python3 ollama_model_test.py pack results/run_X.jsonl      # blind pack of written answers for the judge
     python3 ollama_model_test.py report results/run_X.jsonl    # the report (add --scores and --prev when you have them)
+    python3 ollama_model_test.py bundle results/run_X.jsonl    # one zip of reports, answers, marks and logs to send back
 
 Safety on the box: one call at a time; it never unloads a model it did not load; it skips a model when free memory
 is short; it unloads each model when done; it stops before the 09:20-09:45 IST window (run the same command again
@@ -495,7 +496,13 @@ def measure(name, size_gb, strict=True):
             body = {"model": name, "prompt": PROMPT, "stream": False, "keep_alive": "10m", "options": {"num_predict": 32, "temperature": 0}}
             if "thinking" in caps:
                 body["think"] = False
-            r = call("/api/generate", body)
+            try:
+                r = call("/api/generate", body)
+            except Exception:
+                if kind != "decision":
+                    raise
+                # a decision-only model may refuse plain text: load it through its own door instead
+                r = http(HOST + "/v1/systemone", {"model": name, "state": "hello", "questions": {"q": {"type": "noul", "instructions": "This is a greeting."}}})
             if r.get("eval_count") and r.get("eval_duration"):
                 row["tokens_per_s"] = round(r["eval_count"] / (r["eval_duration"] / 1e9), 1)
             if r.get("load_duration"):
@@ -792,6 +799,22 @@ def cmd_judge(a):
             json.dump(scores, f, ensure_ascii=False, indent=1)
         time.sleep(1)
     print("%d of %d judged -> %s" % (len(scores), len(pack["items"]), path))
+
+
+def cmd_bundle(a):
+    """One zip to send back to the chat: reports, answers, judge marks, logs and box facts."""
+    import zipfile
+    folder = os.path.dirname(os.path.abspath(a.results[0]))
+    bases = [os.path.basename(p)[:-6] if p.endswith(".jsonl") else os.path.basename(p) for p in a.results]
+    names = sorted(n for n in os.listdir(folder) if not n.endswith(".zip") and (any(n.startswith(b + ".") for b in bases) or n == "box_facts.txt" or n.endswith(".log")))
+    out = os.path.join(folder, "for_claude_chat_" + ist_now().strftime("%Y%m%d_%H%M") + ".zip")
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for n in names:
+            z.write(os.path.join(folder, n), n)
+    print("%d files -> %s\n%s" % (len(names), out, "\n".join("  " + n for n in names)))
+    missing = [b for b in bases if not any(n.startswith(b + ".report") for n in names)]
+    if missing:
+        print("No report yet for: %s. Run `report` first, then bundle again." % ", ".join(missing))
 
 
 # ----------------------------------------------------------------------------- report
@@ -1107,12 +1130,14 @@ def main():
     s.add_argument("--prev", default="", help="an older results file, to show what changed")
     s.add_argument("--out", default="")
     s.add_argument("--max-rows", type=int, default=40)
+    s = sub.add_parser("bundle", help="zip the reports, answers, judge marks and logs to send back")
+    s.add_argument("results", nargs="+")
     sub.add_parser("selftest", help="prove the scoring rules; calls no model")
     a = p.parse_args()
     if not a.cmd:
         p.print_help()
         return
-    {"mem": cmd_mem, "run": cmd_run, "rescore": cmd_rescore, "pack": cmd_pack, "judge": cmd_judge, "report": cmd_report, "selftest": cmd_selftest}[a.cmd](a)
+    {"mem": cmd_mem, "run": cmd_run, "rescore": cmd_rescore, "pack": cmd_pack, "judge": cmd_judge, "report": cmd_report, "bundle": cmd_bundle, "selftest": cmd_selftest}[a.cmd](a)
 
 
 if __name__ == "__main__":

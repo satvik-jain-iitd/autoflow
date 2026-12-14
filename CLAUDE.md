@@ -172,7 +172,7 @@ Credential IDs are stored in n8n's native credential store — reference by ID o
 Before any coding session:
 1. `bd ready` — check unblocked issues
 2. Check which `deploy_benchmark_vX.py` is latest (currently v9)
-3. Confirm Oracle VM is reachable: `ssh oracle-vm` or `ping 80.225.198.184`
+3. Confirm Oracle VM is reachable: `ssh -i ~/.ssh/oracle_new opc@80.225.198.184` (Satvik's Mac has no `oracle-vm` alias; checked 14 Dec 2026) or `ping 80.225.198.184`
 
 Before ending session:
 1. `bd close <ids>` for completed work

@@ -906,8 +906,12 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
 // ---------------- MODEL SIZE (Satvik, 13 Dec 2026: a 7B model does not run properly on the Oracle box; 4B is the
 // biggest local model ever used, 1B to 2B is the normal size. A bigger model goes through an API with a key.)
 {
+  // 14 Dec 2026: the model must also be on the Oracle box and its license must allow client work (oracle_models.json).
   const KEYLESS = ['ollama', 'lmstudio', 'vllm', 'local'];
-  const sizeB = (tag) => { const m = String(tag).match(/(\d+(?:\.\d+)?)b(?![a-z])/i); return m ? Number(m[1]) : null; };
+  const BOX = JSON.parse(fs.readFileSync(path.join(__dirname, 'guards', 'oracle_models.json'), 'utf8')).models;
+  const onBox = (tag) => BOX.find((m) => m.name === tag || m.name === tag + ':latest');
+  const sizeB = (tag) => { const b = onBox(tag); if (b) return b.params_b; const m = String(tag).match(/(\d+(?:\.\d+)?)b(?![a-z])/i); return m ? Number(m[1]) : null; };
+  const allowed = (tag, oracle) => { const b = onBox(tag); return b ? b.client_work : !oracle; };
   const scan = (root, label, oracle) => {
     if (!fs.existsSync(root)) return 0;
     let files = 0;
@@ -922,6 +926,7 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
             if (ai && KEYLESS.includes(ai.provider)) {
               const s = sizeB(ai.model);
               check(`${label} ${f} ${n.name}: local model ${ai.model} is 4B or smaller`, s !== null && s <= 4, ai.model);
+              check(`${label} ${f} ${n.name}: ${ai.model} is on the box list and allowed for client work`, allowed(ai.model, oracle), ai.model);
               if (oracle) check(`${label} ${f} ${n.name}: model address is on the box itself`, /\/\/(127\.0\.0\.1|localhost):11434\//.test(ai.base_url), ai.base_url);
             }
           }
@@ -929,6 +934,7 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
             const m = (n.parameters.jsCode || '').match(/model: '([^']+)'/);
             const s = m ? sizeB(m[1]) : null;
             check(`${label} CORE SUB 50 default model is 4B or smaller`, s !== null && s <= 4, m && m[1]);
+            check(`${label} CORE SUB 50 default model is on the box and allowed for client work`, m && allowed(m[1], true), m && m[1]);
           }
         }
       } } };

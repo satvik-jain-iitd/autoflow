@@ -39,7 +39,8 @@ def llm_call():
 const KEYLESS = ['ollama', 'lmstudio', 'vllm', 'local'];
 return $input.all().map((item) => {
   const ctx = item.json;
-  const ai = Object.assign({ provider: 'ollama', base_url: 'http://localhost:11434/v1', model: 'qwen2.5:1.5b',
+  // Model choice: autoflow_core/playbooks/oracle_model_guide.md (smallest model that passes the test; 4B at most).
+  const ai = Object.assign({ provider: 'ollama', base_url: 'http://localhost:11434/v1', model: 'qwen3.5:2b', reasoning_effort: 'none',
     temperature: 0.2, max_tokens: 800, timeout_ms: 60000, json_mode: true }, (ctx.settings || {}).ai || {});
   const req = ctx.llm_request || {};
   if (!req.user) throw new Error('CORE SUB 50: llm_request.user is empty');
@@ -58,6 +59,8 @@ return $input.all().map((item) => {
     body = { model: ai.model, temperature, max_tokens: maxTokens,
       messages: [{ role: 'system', content: system }, { role: 'user', content: req.user }] };
     if (req.json && ai.json_mode !== false) body.response_format = { type: 'json_object' };
+    // Ollama turns thinking on by default for models that can think; "none" turns it off. Local models only.
+    if (ai.reasoning_effort && route === 'main_no_key') body.reasoning_effort = ai.reasoning_effort;
   }
   return { json: { route, url, body, timeout: ai.timeout_ms, provider: ai.provider, model: ai.model, want_json: !!req.json, started: Date.now() } };
 });
@@ -84,7 +87,8 @@ return $input.all().map((item, i) => {
   else if (Array.isArray(r.content)) text = r.content.filter(c => c.type === 'text').map(c => c.text).join('');
   else if (r.message && r.message.content) text = r.message.content;
   else if (typeof r.response === 'string') text = r.response;
-  text = String(text || '').trim();
+  // Some models put their thinking inside the answer: <think> ... </think>. Only the part after it is the answer.
+  text = String(text || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*<\/think>/i, '').trim();
   let data = null;
   if (q.want_json && text) {
     const clean = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();

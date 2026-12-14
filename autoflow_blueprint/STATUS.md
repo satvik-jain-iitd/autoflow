@@ -1,4 +1,11 @@
-# Status (last update 13 Dec 2026)
+# Status (last update 14 Dec 2026)
+
+**14 Dec 2026: model guide.** Satvik sent the box's `ollama list`. `qwen2.5:1.5b` is not on the box, and `qwen2.5:3b`
+is research-only (non-commercial license). New default: `qwen3.5:2b` with `reasoning_effort: "none"` (Ollama turns
+thinking on by default for it). CORE SUB 50 sends that switch to local models only and drops `<think>` text before
+reading JSON. The build test also checks the model is on the box list and allowed for client work
+(`blueprint/guards/oracle_models.json`). Which model for which job: `autoflow_core/playbooks/oracle_model_guide.md`.
+Tests: system 634/634, node 189/189, layout and session guard 149/149. Not measured on the box yet.
 
 **Satvik, 13 Dec 2026: model size rule.** On the Oracle box a 7B model does not run properly: never use it. 4B models
 (Gemma 3 4B, Bonsai 4B) run slowly but work. 1B to 2B models are best for local jobs. 4B is the biggest local model ever.

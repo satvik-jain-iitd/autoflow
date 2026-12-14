@@ -530,5 +530,30 @@ check('69: Instagram without an image, or with a link in the caption -> refused 
 check('69: dry_run off and a known channel -> the live route', pf({ channel: 'facebook', text: 'Hi' }, { test_mode: false, settings: { dry_run: false } })._pub_route === 'facebook', 0);
 }
 
+// ---- CORE SUB 50 LLM Call: thinking switch and thinking text (14 Dec 2026, Oracle model guide)
+{
+  const BR = code('CORE_SUB_50.json', 'Build request');
+  const req = (ai) => run(BR, { settings: { ai }, llm_request: { user: 'Hi', json: true } });
+  const off = req({ provider: 'ollama', base_url: 'http://127.0.0.1:11434/v1', model: 'qwen3.5:2b', reasoning_effort: 'none' });
+  check('50: a local model with reasoning_effort none sends it (Ollama turns thinking on by default)', off.body.reasoning_effort === 'none' && off.route === 'main_no_key', off.body);
+  const plain = req({ provider: 'ollama', base_url: 'http://127.0.0.1:11434/v1', model: 'gemma3:1b', reasoning_effort: '' });
+  check('50: reasoning_effort "" in settings -> the switch is not sent', !('reasoning_effort' in plain.body), plain.body);
+  const dflt = req({ provider: 'ollama', base_url: 'http://127.0.0.1:11434/v1', model: 'gemma3:1b' });
+  check('50: reasoning_effort left out of settings -> the default "none" is sent', dflt.body.reasoning_effort === 'none', dflt.body);
+  const api = req({ provider: 'openrouter', base_url: 'https://openrouter.ai/api/v1', model: 'x/y', reasoning_effort: 'none' });
+  check('50: an API model never gets the local thinking switch', !('reasoning_effort' in api.body) && api.route === 'alt_with_key', api.body);
+  const def = run(BR, { llm_request: { user: 'Hi' } });
+  check('50: the default model is qwen3.5:2b with thinking off', def.body.model === 'qwen3.5:2b' && def.body.reasoning_effort === 'none', def.body);
+  const RA = code('CORE_SUB_50.json', 'Read answer');
+  const read = (resp, wantJson) => {
+    const $ = (n) => ({ all: () => [{ json: n === 'Build request' ? { want_json: wantJson, provider: 'ollama', model: 'm', started: Date.now() } : { settings: {} } }] });
+    return new Function('$input', '$', RA)({ all: () => [{ json: resp }] }, $)[0].json.llm;
+  };
+  const t = read({ choices: [{ message: { content: '<think>\nThe user wants {a: 1}...\n</think>\n\n{"intent": "new_enquiry"}' } }] }, true);
+  check('50: thinking text in the answer is removed before the JSON is read', t.ok && t.data && t.data.intent === 'new_enquiry' && !/think/.test(t.text), t);
+  const e = read({ choices: [{ message: { content: '', reasoning: 'thinking only' } }] }, true);
+  check('50: thinking but no answer -> an error, not a pass', !e.ok && e.error, e);
+}
+
 console.log(`${total - failed} of ${total} node checks passed` + (failed ? ' - FAILED' : ''));
 process.exit(failed ? 1 : 0);

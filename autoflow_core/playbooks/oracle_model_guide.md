@@ -60,7 +60,7 @@ High-criticality jobs: the model only suggests, rules decide, a person approves.
 
 ---
 
-## 2. What is on the box, with measured memory and speed
+## 2. What is on the box (18 models), with measured memory and speed
 
 Box: Oracle Ampere, ARM64, 4 cores, 24 GB memory, no graphics card. 16.6 GB was free on 14 Dec 2026, 08:50 IST.
 Measured columns (14 Dec): **RAM** = memory while loaded, at the context Ollama gave it (8,192 tokens for most);
@@ -86,9 +86,9 @@ Measured columns (14 Dec): **RAM** = memory while loaded, at the context Ollama 
 | `qwen2.5-coder:3b` | Alibaba Qwen2.5 Coder 3B, text, code | 3.1B | 2.77 GB | 19.2 s | 22.5 | yes | **No** (Qwen Research License) | Research and testing only |
 | `twil-lm3-v2:latest` | webAI TwIL-LM3 (from SmolLM3-3B), formal logic | 3B | 2.71 GB | 19.2 s | 22.9 | no | **No** (webAI Non-Commercial License) | Not for AutoFlow |
 | `twil-lm2-v2:latest` | webAI TwIL-LM family, formal logic | about 1.7B | 2.70 GB | 9.8 s | 36.2 | no | **No** (webAI Non-Commercial License) | Not for AutoFlow |
-| `hf.co/prism-ml/Bonsai-8B-gguf:Q1_0` | PrismML 1-bit Bonsai 8B (from Qwen3-8B), can think | **8B** | 3.56 GB | 12.1 s | **5.9** (slowest) | yes | License yes, **size rule no** | Out: over the 4B rule, as much memory as a 4B and the slowest on the box |
 
-Not on the box any more (in older notes): `qwen2.5:1.5b` (every AutoFlow sandbox replay used it), `phi4-mini`.
+Not on the box any more: `hf.co/prism-ml/Bonsai-8B-gguf:Q1_0` (removed by Satvik on 14 Dec 2026: far too slow, 5.9 tokens a second);
+`qwen2.5:1.5b` (every AutoFlow sandbox replay used it) and `phi4-mini` (in older notes).
 Do not name them in a Config.
 
 ---
@@ -128,7 +128,7 @@ What they show:
 5. **For step 3, `gemma3:4b` is faster** than `bonsai-2:4b` (13.5 vs 9.4); `bonsai-2:4b` uses less memory (2.1 vs 3.6 GB).
    Speed matters more on this box, so `gemma3:4b` comes first.
 6. **`falcon3:1b` takes 2.9 GB for a 1B model**: the heaviest for its size. With no Hindi and an 8K context, it has no job.
-7. **`Bonsai-8B` takes 3.6 GB and is the slowest (5.9)**: a small file does not make a small model. It stays out.
+7. **`Bonsai-8B` took 3.6 GB and was the slowest (5.9)**: a small file does not make a small model. Satvik removed it from the box the same day.
 8. **Two numbers to recheck:** `lfm2.5-1.2b-instruct` 1.0 a second (31 in October) and `gemma3:270m` 6.6. Both most likely
    gave almost no answer, so the speed is not real. Ollama now marks `lfm2.5-1.2b-instruct` as a thinking model. Recheck
    with a longer answer before using either.
@@ -215,6 +215,7 @@ To measure memory and speed again: `python3 ~/ollama_mem_check.py` on the box (i
 | 14 Dec 2026 | Local or API is decided by the job's needs (section 0); System 1 is step 1 for every label, yes/no or score | Satvik, 14 Dec: API allowed; local only when it meets the needs |
 | **next** | System 1 pilot: learned head on `snowflake-arctic-embed2` for SAL-1 intent and SUP-2 topic, against `qwen3.5:2b` (right %, seconds, low-confidence share). No new model | cheapest System 1; nothing new on the box |
 | **next** | Quality test `bonsai-2:2b` against `qwen3.5:2b` on the SAL-1 set, pass marks as agreed for SAL-1. If `bonsai-2:2b` passes, it becomes the default | same speed, a third of the memory and load time |
+| 14 Dec 2026 | `hf.co/prism-ml/Bonsai-8B-gguf:Q1_0` removed from the box by Satvik | ultra slow (5.9 tokens a second); over the 4B rule anyway |
 | open | Recheck `lfm2.5-1.2b-instruct` and `gemma3:270m` with a longer answer | their 14 Dec speed looks wrong |
 | open | OPS-5 and MKT-3: rules decide (recommended), or `gemma3:4b` / `bonsai-2:4b` measured, or an API model | TUC sheet decisions 8 and 9, Satvik decides |
 

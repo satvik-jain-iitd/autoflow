@@ -22,7 +22,7 @@ from a list, yes/no, or a score) and returns a probability for every allowed ans
 - Login from this Mac: `ssh -i ~/.ssh/oracle_new opc@80.225.198.184`
 - **It runs a live business.** n8n (n8n.linkright.in, under pm2), GoServe, the Instagram poster system and other
   workflows run on it. Several live workflows call Ollama at `127.0.0.1:11434`.
-- Ollama models on 14 Dec 2026 (19): bonsai-2:4b, twil-lm3-v2, twil-lm2-v2, falcon3:1b, hf.co/prism-ml/Bonsai-8B-gguf:Q1_0,
+- Ollama models on 14 Dec 2026 (18; Satvik removed Bonsai-8B that day): bonsai-2:4b, twil-lm3-v2, twil-lm2-v2, falcon3:1b,
   bonsai-2:2b, llama3.2:1b, gemma3:270m, qwen3.5:0.8b, qwen3.5:2b, nomic-embed-text, gemma3:1b, gemma3:4b, lfm2.5-2.6b,
   lfm2.5-vl-1.6b-extract, lfm2.5-1.2b-instruct, snowflake-arctic-embed2, qwen2.5-coder:3b, qwen2.5:3b.
   The biggest takes 3.6 GB of memory when loaded; 16.6 GB was free.
@@ -84,7 +84,7 @@ and how Ollama runs (systemd service or something else). If it is already 0.35 o
    restarts; for about 10 to 60 seconds any workflow calling it fails), when (a quiet time he picks), undo
    (`curl -fsSL https://ollama.com/install.sh | OLLAMA_VERSION=<old version> sh`).
 3. After "haan": run `curl -fsSL https://ollama.com/install.sh | sh`.
-4. Check: `ollama --version`; `ollama list` still shows the same 19 models; `systemctl cat ollama` still has every
+4. Check: `ollama --version`; `ollama list` still shows the same models as the backup; `systemctl cat ollama` still has every
    `Environment=` line it had before (compare with the backup; if one is missing, stop and tell Satvik, do not fix it
    on your own); `systemctl status ollama` is active.
 5. Check that the models live workflows use still answer. One call at a time:

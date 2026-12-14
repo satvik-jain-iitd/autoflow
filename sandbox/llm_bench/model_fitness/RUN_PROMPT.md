@@ -67,7 +67,10 @@ Every 10 to 15 minutes:
 - If free memory drops under 3 GB, or Satvik says a live workflow is slow: stop the run with
   `pkill -f ollama_model_test.py` on the box, then `ollama ps`. Tell Satvik which model the test left loaded,
   if any, and let him decide. The run can be continued later with the same command (it skips what is done).
-- If the log says it stopped for the 09:20 IST window, run the same command again after 09:45 IST.
+- If the log says it stopped for the 09:20 IST window: the same command continues where it stopped. Run it
+  again the next night at 22:15 IST or later. It may go on in the daytime (after 09:45 IST) only with Satvik's
+  "haan", and then it must be stopped by 19:15 IST. (11 to 14 Dec had no Ollama use between 09:00 and 19:15 IST,
+  but his chat bots can call Ollama at any time in the day.)
 - A model that is "stopped: 3 errors" or "over 120 minutes" is a finding. Do not retry it; report it.
 
 STEP 5. Bring the smoke results back and make the smoke report (Mac)
@@ -90,8 +93,8 @@ STEP 6. Stage B: the full run (all 249 cases). This is the one the final report 
   stopped. This rule is fixed now, before the results. Name them with --skip, exact names from `ollama list`
   (drop --skip when there is nothing to leave out).
 - Get Satvik's "haan" to start it right after the smoke check, the same night. The script stops itself at
-  09:15 IST. If it has not finished, start the same command again the next night at 22:15 IST or later: it
-  continues where it stopped. Nobody needs to stay connected overnight; check again in the morning.
+  09:15 IST. If it has not finished, continue it as STEP 4 says: the same command continues where it stopped.
+  Nobody needs to stay connected overnight; check again in the morning.
   ssh -i ~/.ssh/oracle_new opc@80.225.198.184 'cd ~/model_fitness && nohup python3 ollama_model_test.py run --profile full --skip <names,with,commas> --out results/run_full.jsonl > run_full.log 2>&1 &'
 - Watch it as in STEP 4 (use run_full.log). If Satvik cannot stay, tell him the command to check it later.
 

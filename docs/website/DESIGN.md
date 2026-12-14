@@ -1,6 +1,6 @@
 # AutoFlow website design system
 
-Version 1, 2026-12-07. This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
+Version 1.1, 2026-12-14 (adds the job explorer). This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
 
 ## What the site is for
 
@@ -58,6 +58,7 @@ The accent is a signal, not a fill. It stays under about 5% of any screen. The l
 - **Today / With AutoFlow:** two wells side by side, three lines each.
 - **Jobs:** rows with a title, one line, and a "You approve" tag where a person signs off.
 - **Close:** an ink band with "Book a call" and the link to the next stop.
+- **Job explorer:** the one working tool on the site, at `/how-it-works/`. See "The job explorer" below.
 
 ## Words
 
@@ -78,9 +79,35 @@ The accent is a signal, not a fill. It stays under about 5% of any screen. The l
 
 Hover and press responses only. No scroll reveals. Everything works with motion switched off.
 
+## The job explorer
+
+One page, `/how-it-works/`, is a tool and not a story page. A visitor picks a job and steps through it. Its layout follows the lesson view of the course site designed-to-scale.vercel.app (by Dilum Sanjaya), which Satvik chose as the model on 2026-12-14. Only the structure and the behaviour are borrowed. The colours, the font, the icons, the words and the code are AutoFlow's own, and the page has its own stylesheet, `website/assets/explore.css`, which uses the tokens above and adds no colour, font, space or radius.
+
+**The parts, as on the model:**
+
+- **Top bar:** the site header. "How it works" is marked as the current stop, and a search button sits before "Book a call".
+- **Left, the tree:** six folders (the five pillars in their fixed order, then the shared steps). A folder opens to its jobs. A count shows how many jobs of the folder were stepped through, and a box at the bottom shows the total.
+- **Middle:** the job's name with small facts beside it, one sentence, then the stage and the stepper. The stage draws the route of the job as it is walked: stations appear one by one, a dot travels to the step you are on, four counters add up what happened so far. The stepper lists every step on one line.
+- **Right:** the step you are on (its number, its kind, its title, its line, the shared step it uses, the parts inside it), Back and Next, the keys, and under it the other workflows of the job.
+- **Search:** Ctrl K or Cmd K opens a search over every job and every step.
+
+**What this page may do that the story pages may not:**
+
+- **More than three parts and more than 80 words.** It is an app screen. One step is explained at a time.
+- **A dense diagram.** The stage is a diagram, but it is built up one station at a time and never shown without the step text beside it.
+- **Motion.** A dot travels along the route three times when a step opens, new stations pop in, the view slides to fit, counters flash when they change. Replay and Pause control it. With motion switched off on the device nothing moves: the dot rests on the step, Replay and Pause are switched off, and every state is still drawn. Nothing has to animate to be understood.
+- **A label above a heading.** The step card shows "Step 3 / 6" and the kind of step above the step's title, as the model does.
+- **Thin bordered boxes side by side.** The stage, the stepper, the step card and the list are separate boxes with a hairline. No box sits inside another box, and there are still no shadows.
+
+**What still holds:** sentence case everywhere, one "Book a call" action, AA contrast in every state, 44px controls, a visible focus ring, and every sentence comes from the workflow build through `docs/website/build_story.py`, never typed into the page.
+
+**Sizes:** three columns from 1200px (the whole tool fits one screen, the page scrolls only to the closing band). From 960px to 1200px the tree becomes a drawer behind an "All jobs" button. Under 960px it is one column, the page scrolls, and Back and Next stay at the bottom of the screen while the tool is in view.
+
+**Left out on purpose:** the model's language switch and dark theme (the site has one language and one theme), and its Practice, Blueprints and Cheatsheets pages (AutoFlow has no real content for them yet).
+
 ## Breakpoints
 
-960px (tablet: one column, menu button) and 640px (phone). A further step at 360px keeps the header on one line. Every page is checked at 320, 375, 390, 768, 1024, 1280, 1440 and 1920px.
+960px (tablet: one column, menu button) and 640px (phone). A further step at 360px keeps the header on one line, and under 300px the logo drops its word. Every page is checked at 320, 375, 390, 768, 1024, 1280, 1440 and 1920px.
 
 ## Page pattern for a pillar
 

@@ -1,0 +1,39 @@
+# Model fitness test
+
+One question: **for each real job in our n8n workflows, which is the smallest local model that is good enough and
+fast enough, and which jobs need an API model?**
+
+It tests quality (249 cases from real workflow prompts), speed, memory and license in one go.
+It replaces `ollama_mem_check.py` (memory and speed only), which is now the `mem` command of the same script.
+
+| File | What it is |
+|---|---|
+| `TEST_PROMPTS.md` | Every prompt and test case, grouped by use case, in plain words. Read this first |
+| `ollama_model_test.py` | The runner. Python 3, nothing to install. Commands: `selftest`, `mem`, `run`, `rescore`, `pack`, `judge`, `report` |
+| `tests.json` | What the runner reads: cases, pass marks, speed limits, test pictures. Built, never edited by hand |
+| `cases_a.py`, `cases_b.py`, `cases_c.py` | The test cases. Edit these to add or change a case |
+| `build_tests.py` | Builds `tests.json`, `images/` and `TEST_PROMPTS.md`. The pass marks live here |
+| `RUN_PROMPT.md` | The prompt for Claude Code: run on the box, judge blind, build the report |
+| `mock_ollama.py` | A pretend Ollama, to test the runner itself with no real model |
+
+## The loop
+
+1. `python3 ollama_model_test.py selftest` : proves the scoring rules (every good answer passes, every planted wrong answer is caught).
+2. `run` on the box : one model at a time, one call at a time. Results go to `results/run_*.jsonl`. Safe to stop and continue.
+   After a test is fixed, `rescore` gives saved answers new scores without calling any model again.
+3. `pack` : a blind pack of the written answers that passed the hard rules. A judge (Claude Code, or an API model with `judge`) gives each a mark from 1 to 5.
+4. `report` : one page: which model for which job, the skills table, speed and memory, the worst mistakes, what changed since last time.
+
+Run sizes: `--profile smoke` (1 case per job), `core` (starred cases), `full` (all). Narrow it with `--models`, `--groups A1,C1` or `--caps DECIDE,WRITE`.
+
+## Rules
+
+- Pass marks and speed limits were fixed on 14 Dec 2026, before the first run. They do not move after a run.
+- A wrong test is fixed in `cases_*.py`, with a line in the change log below. Never edit a results file.
+- To add a case: add it in `cases_*.py`, run `build_tests.py`, run `selftest`. A written case needs an `ideal` answer.
+- API models can take the same test: `RUN_API_KEY=... python3 ollama_model_test.py run --api --models <name>`. The key stays in the environment of that one command. It costs credits, so it needs Satvik's yes.
+- The decision-model path (`/v1/systemone`) was written from the docs and tested on the pretend Ollama only. The first run on a real decision model is its first real check.
+
+## Change log
+
+- 14 Dec 2026, v1.0: first version. 44 use cases, 249 cases. Checked three ways: the self-test, a full run on the pretend Ollama, and a run on a real 1.5B model in the workspace (111 answers read one by one). The real run found four test problems, all fixed before release: the plan test read step names as the wrong letters; plain English passed the Hinglish follow-up test; the enquiry-reply test let through "we can arrange an appointment after 6 am tomorrow" (no date, time or offer words were banned); the review-reply test let through "call us to discuss a refund". Each real wrong answer is now a planted case in the self-test. Lesson: the hard rules catch what they name and nothing else, so the judge step is not optional for writing.

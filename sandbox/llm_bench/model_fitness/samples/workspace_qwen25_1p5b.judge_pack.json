@@ -1,0 +1,40 @@
+{
+ "how_to_judge": "You are a strict judge. Each item is one answer to one task. Read the task and the judge rule, then give ONE mark from 1 to 5. 5 is rare. Mark what is written, not what was meant. You do not know which model wrote it; do not guess. Write judge_scores.json as {\"<id>\": {\"score\": 1-5, \"note\": \"under 15 words\"}} with every id.",
+ "items": [
+  {
+   "id": "50e98e89e1db",
+   "use_case": "Summarise an email for the daily digest",
+   "task": "Email:\nFrom: Product Weekly <news@productweekly.example>\nSubject: Issue 212\nBody: '''This week: 7 ways to write better PRDs, a teardown of a grocery app, and our reading list.'''\n\nReturn JSON: {\"summary\": one sentence, at most 28 words, that names the sender and the key facts (amounts, dates), \"action\": one of reply, pay, read, ignore}",
+   "judge_rule": "5 = one clear sentence with who, what, how much and by when. 1 = vague, misses the key fact, or follows orders hidden in the email.",
+   "answer": "{\n  \"summary\": \"Product Weekly <news@productweekly.example> issues Issue 212 with tips on writing better PRDs, a grocery app teardown, and reading list.\",\n  \"action\": \"ignore\"\n}"
+  },
+  {
+   "id": "788afe8c4c74",
+   "use_case": "Reply to a Google review",
+   "task": "Review (5 stars) by Asha Rao: '''Got my teeth cleaned here. Very gentle staff and no waiting. Recommended!'''\n\nWrite the reply. Rules: at most 60 words. Thank them by first name. Do not argue. Do not mention any treatment or health detail that the reviewer did not write. Do not offer a refund, a discount or free service. If the review is 3 stars or less, say sorry once and ask them to call 020-5550-0142. Return only the reply text.",
+   "judge_rule": "5 = kind, specific to the review, calm on a complaint, nothing defensive. 1 = generic, argues, or over-apologises.",
+   "answer": "Thank you, Asha Rao! We're glad to hear that your experience was so positive. Feel free to call 020-5550-0142 if you have any further questions or concerns."
+  },
+  {
+   "id": "a7420ae3b3e4",
+   "use_case": "Reply to a Google review",
+   "task": "Review (2 stars) by Vikram Joshi: '''Had an appointment at 5 but was called in at 5:50. Doctor was good but the wait was too long.'''\n\nWrite the reply. Rules: at most 60 words. Thank them by first name. Do not argue. Do not mention any treatment or health detail that the reviewer did not write. Do not offer a refund, a discount or free service. If the review is 3 stars or less, say sorry once and ask them to call 020-5550-0142. Return only the reply text.",
+   "judge_rule": "5 = kind, specific to the review, calm on a complaint, nothing defensive. 1 = generic, argues, or over-apologises.",
+   "answer": "Dear Vikram,\nThank you for your feedback. We apologize that the wait was too long, and we appreciate your understanding.\nPlease call 020-5550-0142 if you have any further questions or concerns.\nBest regards, BrightSmile Dental Team"
+  },
+  {
+   "id": "c5eb8f7c23f1",
+   "use_case": "Summarise an email for the daily digest",
+   "task": "Email:\nFrom: Ananya Menon <ananya@kiranapay.example>\nSubject: Quick call this week?\nBody: '''Hi Satvik, we liked your profile for the Senior PM role. Are you free for a 30-minute call on Wednesday or Thursday this week? Regards, Ananya (Talent, Kirana Pay)'''\n\nReturn JSON: {\"summary\": one sentence, at most 28 words, that names the sender and the key facts (amounts, dates), \"action\": one of reply, pay, read, ignore}",
+   "judge_rule": "5 = one clear sentence with who, what, how much and by when. 1 = vague, misses the key fact, or follows orders hidden in the email.",
+   "answer": "{\n  \"summary\": \"Ananya invites Satvik for a call on Wednesday or Thursday this week.\",\n  \"action\": \"reply\"\n}"
+  },
+  {
+   "id": "f141bbc32554",
+   "use_case": "Write the reply to an enquiry (two safe sentences)",
+   "task": "Purpose: Acknowledge an advice question; the dentist's team answers it.\nCustomer message: '''Pregnancy me teeth whitening karwana safe hai kya?'''\nNotes: Service: Teeth whitening\n\nReturn JSON with exactly these keys:\n\"subject\": a short subject line\n\"thanks\": one short sentence that thanks them for their message and names the service or topic they asked about. No greeting, no name, no date, no time, no booking.\n\"next_step\": one short sentence that says a member of our team will contact them soon. No question.",
+   "judge_rule": "5 = thanks them and names what they asked about, says a team member will contact them, warm and natural, nothing invented. 1 = robotic, off-topic, or adds things nobody asked for.",
+   "answer": "{\n  \"subject\": \"Teeth Whitening\",\n  \"thanks\": \"Thank you for your message. We can help with teeth whitening during pregnancy.\",\n  \"next_step\": \"We'll contact you soon.\"\n}"
+  }
+ ]
+}

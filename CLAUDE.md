@@ -111,7 +111,7 @@ Client email sign-off on TUC + data schema = mandatory gate before Build phase.
 6. **Rate-limit resilience** — every workflow must handle HTTP 429 with retry/wait logic.
 7. **Guided setup** — never ask for a technical ID without providing step-by-step extraction guide.
 8. **Stop-and-log mandate** — any error (400, timeout, UI mismatch) → stop, log root cause + fix in session notes BEFORE proceeding.
-9. **Model selection** — never assume. Local (Oracle) models: follow `autoflow_core/playbooks/oracle_model_guide.md`, needle before sword. Show Pros/Cons from `autoflow_core/secrets/openrouter_models.txt`. Free-tier `:free` models for benchmarks.
+9. **Model selection** — never assume. Local (Oracle) models: follow `autoflow_core/playbooks/oracle_model_guide.md`, needle before sword. A model is named for a job only after it passed that job in the quality test (`sandbox/llm_bench/model_fitness/`, guide section 5a). Show Pros/Cons from `autoflow_core/secrets/openrouter_models.txt`. Free-tier `:free` models for benchmarks.
 10. **Secrets** — `~/Desktop/Secrets/autoflow/.env` only. NEVER in code, commits, or logs.
 
 ---

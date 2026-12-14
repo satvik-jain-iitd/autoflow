@@ -1,6 +1,7 @@
 # Oracle box: model selection guide
 
-Version 2, 14 Dec 2026 (version 1 the same morning; version 2 adds the memory and speed measured on the box).
+Version 3, 14 Dec 2026 (v1 the box list; v2 memory and speed measured on the box; v3 local-or-API by the job's needs,
+and System 1 decision models). Research and fine-tuning plan: `system1_decision_models.md` (project: `claude/system1_decision_models_2026-12-14.md`).
 Read this before you choose a model for any workflow that runs on the Oracle box (n8n.linkright.in). Update it when
 the box's `ollama list` changes, or when a test on the box gives new numbers.
 
@@ -10,18 +11,36 @@ Raw measurement: `sandbox/llm_bench/results/ollama_mem_20261214_0850.csv` (scrip
 
 ---
 
+## 0. First: local or API? Decide by what the job needs (Satvik, 14 Dec 2026)
+
+An API with a key is allowed. A local model is used only when it meets the job's needs: speed, time limit, quality and
+privacy. Ask five questions (long form in `system1_decision_models.md`, section 1):
+
+1. **Who waits?** Now (a person waits, under 3 s) / Soon (a person approves anyway, under 2 minutes) / Later (background).
+2. **What breaks if it is wrong?** High (money, legal, customer words, cannot undo) / Medium (a label a person sees later) / Low.
+3. **Whose data?** A client's personal data stays local unless Satvik says yes for that client (demo data first).
+4. **How many a day?**
+5. **Does the local model pass the test, in time, on the box?** (pass mark fixed first, seconds per call measured)
+
+Take the first option that meets all five: rules → local System 1 → local 1B-2B text model → local 4B → API System 1 →
+API text model. "Now" jobs never wait for a cold model (27 s for `qwen3.5:2b`). "Later" jobs may be slow but stay local.
+High-criticality jobs: the model only suggests, rules decide, a person approves.
+
+---
+
 ## 1. The rules
 
 1. **Needle before sword.** Use the smallest thing that passes the test. Go up one step only after the step below
-   failed a test with a pass mark fixed before the run. The steps:
+   failed a test with a pass mark fixed before the run. **System 1 decides, System 2 writes:** a label, yes/no or score
+   goes to a decision model or a learned head, never to a text model first. The steps:
 
    | Step | What | Use it for |
    |---|---|---|
    | 0 | No model: rules, word lists, regex, lookups, templates, code | Anything with fixed words or numbers: opt-out, dates, totals, GSTIN check, "paid", fixed replies |
-   | 1 | Tiny or 1B model | One label from a short list, pull a few fields, English only |
-   | 2 | 2B model (the AutoFlow default) | Labels, fields to JSON, short drafts, Hindi and Hinglish |
-   | 3 | 4B model (slow) | Judging tone or quality, long text, harder drafts. Background jobs only |
-   | 4 | API model with a key | Anything a 7B or bigger model is needed for |
+   | 1 | **System 1**: embeddings (already on the box) + a learned head, or a small decision model (needs Ollama 0.35+ and a yes) | One label from a list, yes/no, a score, with a probability. Fast, cheap. Low confidence goes up a step or to a person |
+   | 2 | Small text model, 1B to 2B (`qwen3.5:2b` is the AutoFlow default) | Pull fields to JSON, short drafts, Hindi and Hinglish |
+   | 3 | 4B text model (slow) | Judging tone or quality, long text, harder drafts. Background jobs only |
+   | 4 | API with a key: System 1 (Jev, Kev-4B, Clef-flash) or a text model | When no local option passes in time; anything a 7B or bigger model is needed for |
 
 2. **Size (Satvik, 13 Dec 2026).** A 7B model does not run properly on the box: never use it. 4B runs slowly but works.
    1B to 2B is best. 4B is the biggest local model ever used. Count parameters, not file size: a 1-bit 8B model is still 8B.
@@ -50,8 +69,8 @@ Measured columns (14 Dec): **RAM** = memory while loaded, at the context Ollama 
 | Model name on the box | What it is | Params | RAM | Load | Speed | Hindi | Client work | Verdict |
 |---|---|---|---|---|---|---|---|---|
 | `gemma3:270m` | Google Gemma 3 270M, text, 32K | 0.27B | 0.53 GB | 2.6 s | 6.6 (recheck) | - | Yes (Gemma terms) | Only after fine-tuning on one narrow job |
-| `qwen3.5:0.8b` | Alibaba Qwen3.5 0.8B, text+image, can think | 0.8B | **0.91 GB** | 13.3 s | 31.6 | yes (201 languages) | Yes (Apache 2.0) | **Step 1:** a router or a yes/no label. Measure quality first |
-| `gemma3:1b` | Google Gemma 3 1B, text, 32K | 1B | 1.23 GB | 7.7 s | 33.1 | **no, English only** | Yes (Gemma terms) | Step 1 for English-only short jobs |
+| `qwen3.5:0.8b` | Alibaba Qwen3.5 0.8B, text+image, can think | 0.8B | **0.91 GB** | 13.3 s | 31.6 | yes (201 languages) | Yes (Apache 2.0) | Smallest step 2 text model: a router or a yes/no label when no System 1 option fits. Measure quality first |
+| `gemma3:1b` | Google Gemma 3 1B, text, 32K | 1B | 1.23 GB | 7.7 s | 33.1 | **no, English only** | Yes (Gemma terms) | Step 2 for English-only short jobs |
 | `llama3.2:1b` | Meta Llama 3.2 1B Instruct, text, 128K | 1.2B | 2.13 GB | 13.1 s | 37.2 | yes (8 languages incl. Hindi) | Yes (Llama 3.2 license) | Backup 1B for Hindi text. Weak at reasoning |
 | `falcon3:1b` | TII Falcon3 1B Instruct, text, 8K | 1B | **2.93 GB** | 17.6 s | 36.8 | **no** (EN, FR, ES, PT) | Yes (Falcon license 2.0) | Do not use: heaviest memory for its size, no Hindi, short context |
 | `lfm2.5-1.2b-instruct:latest` | Liquid AI LFM2.5 1.2B, text, 32K; Ollama now marks it "thinks" | 1.2B | 1.12 GB | 7.3 s | 1.0 (recheck; was 31 in Oct) | **no** | Yes while Miraya earns under USD 10M a year | English field pulling. Recheck before use: on 14 Dec it gave almost no answer |
@@ -78,8 +97,8 @@ Do not name them in a Config.
 
 | Job | Step 0 first | Then | If that fails the test | Never |
 |---|---|---|---|---|
-| Opt-out, "stop", paid / not paid, fixed keywords | word list or regex | `qwen3.5:0.8b` | `bonsai-2:2b` or `qwen3.5:2b` | a 4B model |
-| One label from a short list (intent, topic, urgency) | word lists decide when they can | `qwen3.5:2b` or `bonsai-2:2b` (whichever wins the section 7 test); `gemma3:1b` if the text is surely English | `gemma3:4b` | `qwen2.5:3b` (license) |
+| Opt-out, "stop", paid / not paid, fixed keywords | word list or regex | System 1 (learned head on `snowflake-arctic-embed2`) | `qwen3.5:0.8b`, then `bonsai-2:2b` or `qwen3.5:2b` | a 4B model |
+| One label from a short list (intent, topic, urgency) | word lists decide when they can | **System 1** (learned head on `snowflake-arctic-embed2`; later a 0.8B decision model) | `qwen3.5:2b` or `bonsai-2:2b`, then `gemma3:4b`; a "Now" job that fails locally: API System 1 | `qwen2.5:3b` (license) |
 | Pull fields from a message, form or email into JSON | fixed detectors for dates, phones, emails, amounts | `qwen3.5:2b` or `bonsai-2:2b` | `gemma3:4b` | a model for sums or tax |
 | Read a picture (bill, receipt, screenshot) | OCR text, then the text rules | `lfm2.5-vl-1.6b-extract` (fastest on the box) | `qwen3.5:2b` or `gemma3:4b` with the image | `gemma3:1b` (no images) |
 | Short reply draft a person reviews (2 to 5 lines) | owner's template | `qwen3.5:2b` or `bonsai-2:2b` | `gemma3:4b` | sending without a person (house rule) |
@@ -193,6 +212,8 @@ To measure memory and speed again: `python3 ~/ollama_mem_check.py` on the box (i
 | 14 Dec 2026 | Build test: a Config model must be on the box list, 4B or smaller, and allowed for client work | So rules 2, 4 and 5 cannot be broken by mistake |
 | 14 Dec 2026 | `qwen2.5:3b`, `qwen2.5-coder:3b`, both `twil` models: not for AutoFlow | non-commercial licenses |
 | 14 Dec 2026 | Memory and speed measured on the box (section 4a). `falcon3:1b` and `Bonsai-8B` confirmed out. `gemma3:4b` before `bonsai-2:4b` at step 3 | measured: falcon3 2.9 GB for 1B; Bonsai-8B 3.6 GB and 5.9 a second; gemma3:4b 13.5 vs 9.4 a second |
+| 14 Dec 2026 | Local or API is decided by the job's needs (section 0); System 1 is step 1 for every label, yes/no or score | Satvik, 14 Dec: API allowed; local only when it meets the needs |
+| **next** | System 1 pilot: learned head on `snowflake-arctic-embed2` for SAL-1 intent and SUP-2 topic, against `qwen3.5:2b` (right %, seconds, low-confidence share). No new model | cheapest System 1; nothing new on the box |
 | **next** | Quality test `bonsai-2:2b` against `qwen3.5:2b` on the SAL-1 set, pass marks as agreed for SAL-1. If `bonsai-2:2b` passes, it becomes the default | same speed, a third of the memory and load time |
 | open | Recheck `lfm2.5-1.2b-instruct` and `gemma3:270m` with a longer answer | their 14 Dec speed looks wrong |
 | open | OPS-5 and MKT-3: rules decide (recommended), or `gemma3:4b` / `bonsai-2:4b` measured, or an API model | TUC sheet decisions 8 and 9, Satvik decides |

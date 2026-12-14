@@ -16,7 +16,8 @@ It grew out of ollama_mem_check.py (memory and speed only). It now also tests th
     python3 ollama_model_test.py report results/run_X.jsonl    # the report (add --scores and --prev when you have them)
     python3 ollama_model_test.py bundle results/run_X.jsonl    # one zip of reports, answers, marks and logs to send back
 
-Safety on the box: one call at a time; it never unloads a model it did not load; it skips a model when free memory
+Safety on the box: one call at a time; it waits while a model it did not load is in use (live work goes first);
+it never unloads a model it did not load; it skips a model when free memory
 is short; it unloads each model when done; it stops before the 09:20-09:45 IST window (run the same command again
 to continue); it changes no setting, pulls nothing, deletes nothing, restarts nothing; it never runs code a model wrote.
 """
@@ -659,6 +660,20 @@ def cmd_run(a):
             for cs in cases:
                 if (name, cs["id"]) in done:
                     continue
+                busy = False
+                if not a.api:       # live work goes first: wait while a model we did not load is in use
+                    t_wait = time.time()
+                    while [m for m in loaded() if not is_me(m, name)] and not in_window():
+                        if time.time() - t_wait > a.yield_min * 60:
+                            busy = True
+                            break
+                        if not busy and time.time() - t_wait < 1:
+                            print("    waiting: another model is in use on the box (live work goes first)", flush=True)
+                        time.sleep(15)
+                    waited = time.time() - t_wait
+                    if waited > 5:
+                        started += waited       # waiting does not count against this model's time
+                        put({"type": "wait", "model": name, "before_case": cs["id"], "minutes": round(waited / 60, 1), "gave_up": busy})
                 if not a.api and in_window():
                     status, stop_all = "stopped before the 09:20-09:45 IST window", True
                     break
@@ -668,7 +683,6 @@ def cmd_run(a):
                 if errs >= 3:
                     status = "stopped: 3 errors or timeouts in a row"
                     break
-                busy = False if a.api else bool([m for m in loaded() if not is_me(m, name)])
                 row = {"type": "result", "model": name, "group": g["id"], "cap": g["cap"], "case": cs["id"], "busy": busy, "via": kind}
                 try:
                     if kind == "decision":
@@ -1117,6 +1131,7 @@ def main():
     s.add_argument("--timeout", type=int, default=180, help="seconds per call")
     s.add_argument("--max-min", type=int, default=120, help="minutes allowed per model")
     s.add_argument("--wait-busy", type=int, default=60, help="seconds to wait for another loaded model before starting a model")
+    s.add_argument("--yield-min", type=float, default=20, help="before each case: minutes to wait while a model we did not load is in use")
     s.add_argument("--api", action="store_true", help="test API models (RUN_API_KEY, RUN_BASE_URL in the environment) instead of Ollama")
     s = sub.add_parser("rescore", help="apply today's checks to saved answers (after a test was fixed)")
     s.add_argument("results")

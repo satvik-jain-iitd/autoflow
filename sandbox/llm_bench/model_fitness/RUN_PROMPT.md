@@ -15,8 +15,13 @@ Romanized Hindi (Hinglish), short. Files and commands stay in English.
 RULES THAT DO NOT MOVE
 - The box runs a live business. Do not restart, install, pull, delete or change anything on it. This job only
   copies 2 files into a new folder in the home folder, runs one Python script, and copies results back.
-- Never run between 09:15 and 09:45 IST. Best time: late evening or night. Tell Satvik the time you picked and
-  wait for his "haan" before each run starts.
+- When to run (measured on the server, 11 to 14 Dec 2026): the Instagram poster system uses Ollama every day
+  from 19:30 IST until about 22:00 IST (it ended at 21:19, 21:59 and 20:58). Nothing else used Ollama between
+  22:00 and 08:00. The box restarts around 09:25 IST. So start a run at 22:15 IST or later, and only when
+  `ollama ps` on the box shows no model loaded. Never start between 19:15 and 22:15 IST, or between 09:15 and
+  09:45 IST. Tell Satvik the time you picked and wait for his "haan" before each run starts.
+- The script also protects live work by itself: before each case it waits while a model it did not load is in
+  use. A log line "waiting: another model is in use" is normal. Do not work around it.
 - One run at a time. If `pgrep -f ollama_model_test.py` on the box shows a run, do not start another.
 - Do not move a pass mark. Do not edit tests.json or a results file. If a test looks wrong, write it in the
   report under "Test problems" and tell Satvik; do not fix it yourself.
@@ -52,7 +57,8 @@ STEP 2. Copy the two files (the only write on the box: a new folder in the home 
 Expect "SELFTEST PASS" on the box too.
 
 STEP 3. Stage A: the smoke run (1 case per job, every model). It is the check before the long run.
-After Satvik's "haan" for the time, start it so it keeps going when the connection drops:
+After Satvik's "haan", at 22:15 IST or later, check that `ollama ps` on the box shows no model loaded. Then
+start it so it keeps going when the connection drops:
   ssh -i ~/.ssh/oracle_new opc@80.225.198.184 'cd ~/model_fitness && nohup python3 ollama_model_test.py run --profile smoke --out results/run_smoke.jsonl > run_smoke.log 2>&1 &'
 
 STEP 4. Watch it, without touching it
@@ -83,7 +89,9 @@ STEP 6. Stage B: the full run (all 249 cases). This is the one the final report 
 - Leave out of the full run: any model with no ✅ at all in the smoke report, and any model the smoke run
   stopped. This rule is fixed now, before the results. Name them with --skip, exact names from `ollama list`
   (drop --skip when there is nothing to leave out).
-- Get Satvik's "haan" for the start time. It must end, or be stopped, before 09:15 IST.
+- Get Satvik's "haan" to start it right after the smoke check, the same night. The script stops itself at
+  09:15 IST. If it has not finished, start the same command again the next night at 22:15 IST or later: it
+  continues where it stopped. Nobody needs to stay connected overnight; check again in the morning.
   ssh -i ~/.ssh/oracle_new opc@80.225.198.184 'cd ~/model_fitness && nohup python3 ollama_model_test.py run --profile full --skip <names,with,commas> --out results/run_full.jsonl > run_full.log 2>&1 &'
 - Watch it as in STEP 4 (use run_full.log). If Satvik cannot stay, tell him the command to check it later.
 
@@ -128,7 +136,8 @@ it shows.
 
 ## What Claude Code needs from you
 
-- Your "haan" for the start time of the smoke run and of the full run. Neither may overlap 09:15 to 09:45 IST.
+- Your "haan" for the start of the smoke run and of the full run. Start at 22:15 IST or later: before that the
+  Instagram poster system is using Ollama (19:30 to about 22:00 IST every day). The script stops itself at 09:15 IST.
 - At the end: upload the zip it names to the AutoFlow chat.
 
 ## What is in the kit

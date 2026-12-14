@@ -87,6 +87,22 @@ Measured columns (14 Dec): **RAM** = memory while loaded, at the context Ollama 
 | `twil-lm3-v2:latest` | webAI TwIL-LM3 (from SmolLM3-3B), formal logic | 3B | 2.71 GB | 19.2 s | 22.9 | no | **No** (webAI Non-Commercial License) | Not for AutoFlow |
 | `twil-lm2-v2:latest` | webAI TwIL-LM family, formal logic | about 1.7B | 2.70 GB | 9.8 s | 36.2 | no | **No** (webAI Non-Commercial License) | Not for AutoFlow |
 
+**Who uses which model** (read-only scan of all 332 workflows on n8n.linkright.in, 14 Dec 2026; scripts outside n8n
+were not scanned). AutoFlow on the server still has the old 8 Dec build, so it names none of these yet.
+
+| Model | Live workflows that name it |
+|---|---|
+| `gemma3:4b` | 21 (18 active): Miraya AI Video, Image Prompt Studio, Ghostwriter daily post, Referrals message draft, Instagram INSTA-1 and INSTA-5 |
+| `qwen2.5:3b` | 13 (12 active): Miraya AI Video, Image Prompt Studio |
+| `qwen2.5-coder:3b` | 10 (10 active): Miraya AI Video |
+| `bonsai-2:4b` | 8 (8 active): Instagram INSTA-1, 3, 5, 6 and SUB 11 to 14 |
+| `nomic-embed-text` | 3 (3 active): Referrals Amex and Navii embeddings |
+| `llama3.2:1b` | 1 (1 active): Ghostwriter GW SUB 11 Write Post |
+| all others | none |
+
+Note for the other chat: Miraya AI Video and Image Prompt Studio use `qwen2.5:3b` and `qwen2.5-coder:3b`, whose license
+is research-only. Miraya is a business, so those workflows should move to an allowed model (that chat owns them).
+
 Not on the box any more: `hf.co/prism-ml/Bonsai-8B-gguf:Q1_0` (removed by Satvik on 14 Dec 2026: far too slow, 5.9 tokens a second);
 `qwen2.5:1.5b` (every AutoFlow sandbox replay used it) and `phi4-mini` (in older notes).
 Do not name them in a Config.
@@ -216,7 +232,8 @@ To measure memory and speed again: `python3 ~/ollama_mem_check.py` on the box (i
 | **next** | System 1 pilot: learned head on `snowflake-arctic-embed2` for SAL-1 intent and SUP-2 topic, against `qwen3.5:2b` (right %, seconds, low-confidence share). No new model | cheapest System 1; nothing new on the box |
 | **next** | Quality test `bonsai-2:2b` against `qwen3.5:2b` on the SAL-1 set, pass marks as agreed for SAL-1. If `bonsai-2:2b` passes, it becomes the default | same speed, a third of the memory and load time |
 | 14 Dec 2026 | `hf.co/prism-ml/Bonsai-8B-gguf:Q1_0` removed from the box by Satvik | ultra slow (5.9 tokens a second); over the 4B rule anyway |
-| open | Recheck `lfm2.5-1.2b-instruct` and `gemma3:270m` with a longer answer | their 14 Dec speed looks wrong |
+| proposed 14 Dec | Remove to save about 6.8 GB: `falcon3:1b`, `twil-lm3-v2`, `twil-lm2-v2`, `lfm2.5-2.6b`, `gemma3:270m` (Satvik runs `ollama rm` himself) | no workflow names them; no job for them in this guide (no Hindi, non-commercial, too slow, or only a fine-tuning base that can be pulled again) |
+| open | Recheck `lfm2.5-1.2b-instruct` with a longer answer | its 14 Dec speed looks wrong |
 | open | OPS-5 and MKT-3: rules decide (recommended), or `gemma3:4b` / `bonsai-2:4b` measured, or an API model | TUC sheet decisions 8 and 9, Satvik decides |
 
 ---

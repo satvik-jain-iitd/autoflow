@@ -23,6 +23,9 @@ import os
 import re
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from site_names import job_names   # noqa: E402
+
 # ---------- settings ----------
 
 # Show workflow codes such as "SAL1 SUB 10" on the public page? Satvik decides. False hides them.
@@ -440,10 +443,12 @@ def demo_values(build_dir):
 
 # ---------- 6. the whole file ----------
 
-def build(build_dir, story_path):
+def build(build_dir, story_path, website_dir=None):
     with open(story_path, encoding="utf-8") as handle:
         story = json.load(handle)
     workflows = load_workflows(build_dir)
+    # A job has one name on the whole site: the one on its pillar page (site_names.py).
+    site_names = job_names(website_dir) if website_dir else {}
 
     # What each shared step gives back: every record field its own code nodes set.
     shared_step_gives = {}
@@ -466,7 +471,7 @@ def build(build_dir, story_path):
             for fid in system["mains"]:
                 flow = story["flows"][fid]
                 job = {"fid": fid, "sid": sid, "flow": fid[len(sid) + 1:], "gid": group["id"], "g": group["name"],
-                       "job": system["name"], "name": flow["name"], "does": plain(flow["does"]),
+                       "job": site_names.get(sid, system["name"]), "name": flow["name"], "does": plain(flow["does"]),
                        "start": (flow.get("starts") or [""])[0]}
                 if SHOW_CODES:
                     job["code"] = flow["code"]
@@ -509,6 +514,8 @@ def write(data, out_path):
 if __name__ == "__main__":
     if len(sys.argv) != 4:
         sys.exit("usage: build_graph.py <build folder> <story.json> <output file>")
-    graph = build(sys.argv[1], sys.argv[2])
+    # The output file sits in <website>/assets/data/, so the pillar pages are three folders up.
+    website = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(sys.argv[3]))))
+    graph = build(sys.argv[1], sys.argv[2], website if os.path.isfile(os.path.join(website, "index.html")) else None)
     write(graph, sys.argv[3])
     print("wrote", sys.argv[3], "-", ", ".join(str(count) + " " + name for name, count in graph["meta"]["counts"].items()))

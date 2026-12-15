@@ -132,6 +132,10 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` });
     if (!job || !s.title.includes(job.job) || !s.treeNow.includes(job.job) || !/^Moment 1 of/.test(s.count)) wrong.push(sid);
   }
   check('every one of the 25 links opens its own job at moment 1, marked in the tree', wrong.length === 0, wrong);
+  // The systems map on the home page links to the same 25 jobs, so the check above covers its links too.
+  const home = await (await fetch(`${base}/`)).text();
+  const mapLinks = [...home.slice(home.indexOf('<!-- map:start'), home.indexOf('<!-- map:end -->')).matchAll(/href="\/how-it-works\/#\/([a-z0-9]+)"/g)].map(match => match[1]);
+  check('the map on the home page holds the same 25 links, one per job', mapLinks.length === 25 && new Set(mapLinks).size === 25 && mapLinks.every(sid => links.includes(sid)), mapLinks.length);
   await page.context().close();
 }
 

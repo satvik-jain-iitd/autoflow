@@ -1,6 +1,6 @@
 # AutoFlow website design system
 
-Version 1.2, 2026-12-15 (the job explorer is rebuilt on the focus view; 1.1 added the job explorer). This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
+Version 1.3, 2026-12-15 (the systems map on the home page, one name per job, the menu opens the explorer; 1.2 rebuilt the job explorer on the focus view; 1.1 added it). This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
 
 ## What the site is for
 
@@ -138,6 +138,22 @@ A part has an ink outline and a sign on its top face (ink, or the card colour on
 **Known limits (2026-12-15):** the page was tested in Chrome only. The panels show the names of fields, not their values, except for a few demo values on one journey. "Many at once" is not drawn yet. The 20 shared steps are named but cannot be opened as journeys. Five nodes are shown as "Work it out" although they only pass work on.
 
 **Left out on purpose:** the model's language switch and dark theme (the site has one language and one theme), and its Practice, Blueprints and Cheatsheets pages (AutoFlow has no real content for them yet).
+
+## The systems map
+
+The home page shows every job on one map, in the section before "Every job works the same way". The idea and the first form are Bhavya's.
+
+- **What it is:** five columns, one per pillar, in the site's order. Each column has the pillar's number and name (a link to its page) and its five jobs (each a link to its steps on `/how-it-works/`). Under the columns one panel names the shared Core blocks.
+- **True by script:** `docs/website/build_map.py` writes it from the pillar pages and the build. No name and no number in it is typed.
+- **One name per job:** the name on the pillar page is the name everywhere: on the map, in the explorer's tree, in its heading and in its search.
+- **Plain names in the Core row:** "Approve", not a workflow code. A block shows "18 of 25" when 10 or more of the 25 jobs use it.
+- **A job name stays on one line.** The columns: five from 1400px, three from 900px, two from 560px, one below. The test fails if a name wraps at any of 15 widths.
+- **Shape:** no boxes around the columns. A hairline under each row, a small chevron at its end, a 48px row so a thumb can hit it. The Core panel is the only filled area.
+- **Words it must not say:** that every job asks for approval. Approve is in 18 of the 25.
+
+## The menu
+
+"How it works" opens the page `/how-it-works/` on every page. The short three-step section of the home page keeps its own link, "Step through a real job".
 
 ## Breakpoints
 

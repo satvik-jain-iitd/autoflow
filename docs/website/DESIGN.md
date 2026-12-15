@@ -1,6 +1,6 @@
 # AutoFlow website design system
 
-Version 1.2, 2026-12-15 (the job explorer is rebuilt on the focus view; 1.1 added the job explorer). This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
+Version 1.4, 2026-12-15 (the map sorts the shared blocks by the kind of work they do; 1.3 added the systems map on the home page, one name per job, and the menu opening the explorer; 1.2 rebuilt the job explorer on the focus view; 1.1 added it). This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
 
 ## What the site is for
 
@@ -138,6 +138,27 @@ A part has an ink outline and a sign on its top face (ink, or the card colour on
 **Known limits (2026-12-15):** the page was tested in Chrome only. The panels show the names of fields, not their values, except for a few demo values on one journey. "Many at once" is not drawn yet. The 20 shared steps are named but cannot be opened as journeys. Five nodes are shown as "Work it out" although they only pass work on.
 
 **Left out on purpose:** the model's language switch and dark theme (the site has one language and one theme), and its Practice, Blueprints and Cheatsheets pages (AutoFlow has no real content for them yet).
+
+## The systems map
+
+The home page shows every job on one map, in the section before "Every job works the same way". The idea and the first form are Bhavya's.
+
+- **What it is:** five columns, one per pillar, in the site's order. Each column has the pillar's number and name (a link to its page) and its five jobs (each a link to its steps on `/how-it-works/`). Under the columns one panel names the shared Core blocks.
+- **True by script:** `docs/website/build_map.py` writes it from the pillar pages and the build. No name and no number in it is typed.
+- **One name per job:** the name on the pillar page is the name everywhere: on the map, in the explorer's tree, in its heading and in its search.
+- **The shared blocks, sorted by the kind of work they do.** A shared block does not belong to one pillar, so the panel does not sort by pillar. It sorts by what a block does, in seven kinds: Take in and send out, Understand, Write, Check the time, Files and links, Your records, Your team.
+- **One language with the explorer.** The kinds are the explorer's own kit (see "The kit" above). An action of the home "AutoFlow" is a kind of its own, under the explorer's name for it. The actions of the homes "Outside", "Your records" and "Your team" stand together. Each kind shows the explorer's sign for one of its actions, drawn as a thin ink line. The script reads the action of each block from `SHARED_STEP_ACTION` in `build_graph.py` and the signs from `assets/explore.js`, so the map and `/how-it-works/` cannot drift apart.
+- **A kind:** a sign, its name and the number of its blocks on one line with an ink hairline under it, then its blocks. A block is one line: its plain name ("Approve", never a workflow code) and, in quiet grey, how many of the 25 jobs use it ("18 of 25"). A block that no job uses yet says "no job yet". Inside a kind the most used block comes first.
+- **A sign never stands alone.** It is decoration: the name beside it says the kind in words.
+- **Columns of kinds:** four from 1100px, two from 560px, one below. Never three: that would leave the seventh kind alone in a row, and three equal columns that each open on an icon are a look the design gate rejects. The gap between columns is the same as between the pillar columns. A block's name and number stay on one line at every width.
+- **Size marks:** the map is at most 1,260px tall at 1440px wide and at most 3,300px at 390px wide. The browser test fails above that.
+- **A job name stays on one line.** The columns: five from 1400px, three from 900px, two from 560px, one below. The test fails if a name wraps at any of 15 widths.
+- **Shape:** no boxes around the columns. A hairline under each row, a small chevron at its end, a 48px row so a thumb can hit it. The Core panel is the only filled area.
+- **Words it must not say:** that every job asks for approval, or that every job uses every shared block. Approve is in 18 of the 25, and six blocks are used by one job each. The test fails on such words. Every number in the panel's words is counted by the script, and the test counts it again its own way.
+
+## The menu
+
+"How it works" opens the page `/how-it-works/` on every page. The short three-step section of the home page keeps its own link, "Step through a real job".
 
 ## Breakpoints
 

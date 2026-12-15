@@ -34,23 +34,24 @@ A visitor picks one of the 25 jobs and steps through it, one moment at a time. T
 - **Ticks:** a workflow is ticked when its last moment was opened. The ticks are kept in the visitor's own browser (`localStorage`, key `af-explored`). Nothing is sent anywhere.
 - **Files:** `how-it-works/index.html`, `assets/explore.css`, `assets/explore.js`, `assets/data/graph.json`, and five small icons in `assets/icons/` (search, folder, chevron, menu, arrow left).
 
-Nothing on the stage is typed by hand. The page reads one data file, `assets/data/graph.json`. Two scripts make it from the workflow build (branch `feat/autoflow-pillar-systems`): `build_story.py` reads the step boxes, and `build_graph.py` adds every node, its wires and what it adds to the record. A new workflow in the build becomes a new journey on the page. No workflow address or id is in that file.
+Nothing on the stage is typed by hand. The page reads one data file, `assets/data/graph.json`. Two scripts make it from the workflow build (the folder `autoflow_blueprint/` in this repo): `build_story.py` reads the step boxes, and `build_graph.py` adds every node, its wires and what it adds to the record. A new workflow in the build becomes a new journey on the page. No workflow address or id is in that file.
+
+A job has one name on the whole site: the heading above its "See the steps" link on its pillar page. `build_graph.py` and the systems map both read the names from there (`docs/website/site_names.py`). To rename a job, change that heading, then run the commands below.
 
 One switch decides whether workflow codes such as "SAL1 SUB 10" are shown: `SHOW_CODES` at the top of `docs/website/build_graph.py`. It is off.
 
-To refresh the data after the workflows change, run these from the repo root:
+To refresh the data after the workflows or a job name change, run these from the repo root:
 
 ```bash
-git fetch origin feat/autoflow-pillar-systems:refs/remotes/origin/feat/autoflow-pillar-systems
-mkdir -p /tmp/af_build
-git archive origin/feat/autoflow-pillar-systems autoflow_blueprint/workflows autoflow_blueprint/install/registry.json autoflow_blueprint/install/folders.json autoflow_blueprint/demo_data/sal1/dental_clinic | tar -x -C /tmp/af_build
-python3 docs/website/build_story.py /tmp/af_build/autoflow_blueprint /tmp/af_story.json "$(git rev-parse --short origin/feat/autoflow-pillar-systems)"
+python3 docs/website/build_story.py autoflow_blueprint /tmp/af_story.json "$(git log -1 --format=%h -- autoflow_blueprint/workflows)"
 python3 docs/website/test_story.py /tmp/af_story.json
-python3 docs/website/build_graph.py /tmp/af_build/autoflow_blueprint /tmp/af_story.json website/assets/data/graph.json
+python3 docs/website/build_graph.py autoflow_blueprint /tmp/af_story.json website/assets/data/graph.json
 python3 docs/website/test_graph.py website/assets/data/graph.json
+python3 docs/website/build_map.py autoflow_blueprint website
+python3 docs/website/test_site.py autoflow_blueprint website
 ```
 
-Both tests must end with "all checks passed". `test_story.py` checks the build as a whole (149 workflows, 419 steps, 1,667 parts). `test_graph.py` checks the file the page loads (61 journeys, 338 steps, 1,486 nodes, 1,486 wires, 1,066 moments), that every journey holds together, and that no address, email, id, workflow code or secret-looking text is in it. If the build grows, the counts change: change the pass marks at the top of a test only after the new counts are agreed. `/tmp/af_story.json` is a working file. The site does not ship it.
+All three tests must end with "all checks passed". `test_story.py` checks the build as a whole (149 workflows, 419 steps, 1,667 parts). `test_graph.py` checks the file the page loads (61 journeys, 338 steps, 1,486 nodes, 1,486 wires, 1,066 moments), that every journey holds together, and that no address, email, id, workflow code or secret-looking text is in it. If the build grows, the counts change: change the pass marks at the top of a test only after the new counts are agreed. `/tmp/af_story.json` is a working file. The site does not ship it.
 
 To check the page itself after any change to it, serve the site and run the two browser tests:
 
@@ -58,18 +59,33 @@ To check the page itself after any change to it, serve the site and run the two 
 python3 -m http.server 8765 --bind 127.0.0.1 --directory website
 node docs/website/check_explorer.mjs http://127.0.0.1:8765 /tmp/explorer-shots
 node docs/website/sweep_focus.mjs http://127.0.0.1:8765
+node docs/website/check_map.mjs http://127.0.0.1:8765
 ```
 
-- `check_explorer.mjs` is the click-through (69 checks): stepping, the address, the 25 links from the pillar pages, choices, chips, the steps line, the tree, search, the drawer, the phone bar, motion switched off, the error state, and the saved ticks. Its last line must read "all 69 click-through checks passed".
+- `check_explorer.mjs` is the click-through (70 checks): stepping, the address, the 25 links from the pillar pages and from the map on the home page, choices, chips, the steps line, the tree, search, the drawer, the phone bar, motion switched off, the error state, and the saved ticks. Its last line must read "all 70 click-through checks passed".
 - `sweep_focus.mjs` walks every moment of every journey (1,066) at four screen sizes and checks the promises of the focus view. Its last line must read "every promise held at every moment of every journey". To walk other screen sizes too, name them: `node docs/website/sweep_focus.mjs http://127.0.0.1:8765 1366x650,1920x1080`.
 
-Both need Playwright and Chrome. Their first lines say how to point at them.
+- `check_map.mjs` looks at the systems map on the home page (22 checks): 5 columns, 25 links, the shared blocks (every kind with its sign, name and blocks, every block on one line with its number, the size of the map), every width from 320px to 1920px, no job name on two lines, the keyboard, and the page with JavaScript switched off. Its last line must read "all 22 map checks passed".
+
+All three need Playwright and Chrome. Their first lines say how to point at them.
+
+Two older tests in `tests/` open all ten pages: `node tests/csp_no_console_errors.mjs` (no console error under the site's security header) and `node tests/posthog_no_storage.mjs` (no cookie and nothing stored in the browser). Bhavya wrote the wider page lists.
 
 To send someone the page before it is live, make one file that holds everything (styles, script, data and icons):
 
 ```bash
 python3 docs/website/make_preview.py website how-it-works/index.html /tmp/autoflow-how-it-works-preview.html
 ```
+
+## The systems map (home page)
+
+The section "All 25 jobs on one map" shows the five pillars with their 25 jobs, and under them the shared Core blocks ("Under the jobs: 22 shared blocks"). Each job opens its steps on `/how-it-works/`. The idea and the first form are Bhavya's.
+
+- **It is written by a script.** Everything between `<!-- map:start` and `<!-- map:end -->` in `index.html` comes from `docs/website/build_map.py`. Do not edit it by hand: the test fails when the page and the script differ.
+- **Where its facts come from:** the pillars and job names from the five pillar pages, the Core blocks and every number from the build. A job "uses" a block when one of its workflows calls it, or calls another block that calls it.
+- **How the shared blocks are shown:** sorted by the kind of work they do, in seven kinds (Understand, Write, Your records ...). The kinds, their names and their signs are the job explorer's own: the script reads each block's action from `SHARED_STEP_ACTION` in `build_graph.py` and the signs from `assets/explore.js`. The list of kinds is `KINDS_OF_WORK` at the top of `build_map.py`. A new shared block with a new action needs one line there, or the script stops and says so.
+- **The number beside a block** is how many of the 25 jobs use it. `test_site.py` counts it a second way, on its own (it reads the workflow files as plain text). If the script and the test ever disagree, the test fails.
+- **Styles:** the `.sysmap` rules at the end of `assets/site.css`. No new file is loaded and it needs no JavaScript.
 
 ## The one action: Book a call
 Every "Book a call" button points at the Cal.com booking page `https://cal.com/satvik-jain-maqfy3/30min`. To change it, search the `website` folder for that address and replace it everywhere.

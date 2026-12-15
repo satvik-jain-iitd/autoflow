@@ -151,7 +151,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 /* The five stops on the home page */
 .stops__list { counter-reset: stop; }
 .stop:not(:last-child)::after { content: ""; position: absolute; left: 27px; top: calc(var(--stop-pad) + 28px); width: 2px; height: 100%; background: var(--color-ink); }
-.stop { --stop-pad: var(--space-3xl); counter-increment: stop; position: relative; display: grid; grid-template-columns: 56px minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--gap-columns); align-items: center; padding-block: var(--stop-pad); border-top: 1px solid var(--color-rule); scroll-margin-top: var(--header-h); }
+.stop { --stop-pad: var(--space-2xl); counter-increment: stop; position: relative; display: grid; grid-template-columns: 56px minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--gap-columns); align-items: center; padding-block: var(--stop-pad); border-top: 1px solid var(--color-rule); scroll-margin-top: var(--header-h); }
 .stop:last-child { border-bottom: 1px solid var(--color-rule); }
 .stop::before { content: counter(stop); position: relative; z-index: var(--z-base); align-self: start; display: grid; place-items: center; width: 56px; height: 56px; border: 2px solid var(--color-ink); border-radius: var(--radius-pill); background: var(--color-paper); font: 600 var(--text-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .stop__text { display: grid; gap: var(--space-lg); justify-items: start; align-content: start; }
@@ -166,7 +166,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .job__from { display: flex; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); color: var(--color-muted); }
 .job__from b { font-weight: 600; color: var(--color-ink); }
 .job__from .brand-mark { width: 20px; height: 22px; color: var(--color-ink); }
-.job__line { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: var(--space-sm); align-items: start; font-size: var(--text-xl); line-height: 1.25; font-weight: 500; letter-spacing: -0.01em; }
+.job__line { display: grid; grid-template-columns: 28px minmax(0, 1fr); column-gap: var(--space-sm); align-items: start; font-size: var(--text-xl); line-height: 1.3; font-weight: 500; letter-spacing: -0.01em; }
 .job__line img { width: 28px; height: 28px; object-fit: contain; }
 .job__line .ic { width: 28px; height: 28px; color: var(--color-accent); }
 .job__line--done { color: var(--color-ink-2); font-weight: 400; }
@@ -385,3 +385,35 @@ ul.rows--yes > li::before { background-color: var(--color-accent); -webkit-mask-
   html { scroll-behavior: auto; }
   *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* The systems map on the home page: the five pillars, their 25 jobs and the shared blocks.
+   Its HTML is written by docs/website/build_map.py. */
+.sysmap { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); column-gap: var(--space-lg); row-gap: var(--space-2xl); }
+.sysmap__col h3 { display: flex; align-items: center; gap: var(--space-sm); max-width: none; padding-bottom: var(--space-md); border-bottom: var(--rule-hair) solid var(--color-ink); font-size: var(--text-lg); }
+.sysmap__col h3 a { color: inherit; text-decoration: none; transition: color var(--dur-short) var(--ease-out); }
+.sysmap__col h3 a:hover { color: var(--color-accent); text-decoration: underline; }
+.sysmap__col h3 a:active { color: var(--color-ink-2); }
+.sysmap__n { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: var(--rule-hair) solid var(--color-ink); border-radius: 50%; font-size: var(--text-sm); font-weight: 600; font-variant-numeric: tabular-nums; }
+.sysmap__col li a { display: flex; align-items: center; justify-content: space-between; gap: var(--space-xs); min-height: 48px; padding-block: var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-rule); color: var(--color-ink); text-decoration: none; line-height: 1.35; transition: color var(--dur-short) var(--ease-out); }
+.sysmap__col li a:hover { color: var(--color-accent); text-decoration: underline; }
+.sysmap__col li a::after { content: ""; flex: none; width: 16px; height: 16px; background-color: var(--color-muted); -webkit-mask: url(icons/ui-chevron-right.svg) center / contain no-repeat; mask: url(icons/ui-chevron-right.svg) center / contain no-repeat; transition: transform var(--dur-short) var(--ease-out), background-color var(--dur-short) var(--ease-out); }
+.sysmap__col li a:hover::after { background-color: var(--color-accent); transform: translateX(2px); }
+.sysmap__col li a:active { color: var(--color-ink-2); }
+.sysmap-core { margin-top: var(--space-2xl); padding: var(--space-xl); border-radius: var(--radius-card); background: var(--color-paper-2); }
+.sysmap-core h3 { font-size: var(--text-lg); }
+.sysmap-core p { max-width: 60ch; margin: var(--space-xs) 0 0; color: var(--color-ink-2); }
+/* The shared blocks, sorted by the kind of work they do. The names and the signs are the job explorer's own. */
+.sysmap-kinds { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-xl) var(--space-lg); margin-top: var(--space-lg); }
+.sysmap-kind h4 { margin: 0; display: flex; align-items: center; gap: var(--space-xs); padding-bottom: var(--space-xs); border-bottom: var(--rule-hair) solid var(--color-ink); font-size: var(--text-sm); font-weight: 600; line-height: 1.3; color: var(--color-ink); }
+.sysmap-kind__sign { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--color-ink); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.sysmap-core__count { margin-left: auto; font-weight: 600; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.sysmap-kind ul { margin-top: var(--space-xs); }
+.sysmap-core__block { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); padding-block: var(--space-2xs); font-size: var(--text-sm); line-height: 1.3; color: var(--color-ink); }
+.sysmap-core__name { white-space: nowrap; }
+.sysmap-core__n { flex: none; font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The columns are never narrower than the longest job name, so a name stays on one line. */
+@media (max-width: 1399px) { .sysmap { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* The kinds go from four columns straight to two: three would leave the seventh kind alone in a row. */
+@media (max-width: 1099px) { .sysmap-kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 899px) { .sysmap { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 559px) { .sysmap { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-xl); } .sysmap-core { padding: var(--space-lg); } .sysmap-kinds { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); } }

@@ -65,7 +65,7 @@ node docs/website/check_map.mjs http://127.0.0.1:8765
 - `check_explorer.mjs` is the click-through (70 checks): stepping, the address, the 25 links from the pillar pages and from the map on the home page, choices, chips, the steps line, the tree, search, the drawer, the phone bar, motion switched off, the error state, and the saved ticks. Its last line must read "all 70 click-through checks passed".
 - `sweep_focus.mjs` walks every moment of every journey (1,066) at four screen sizes and checks the promises of the focus view. Its last line must read "every promise held at every moment of every journey". To walk other screen sizes too, name them: `node docs/website/sweep_focus.mjs http://127.0.0.1:8765 1366x650,1920x1080`.
 
-- `check_map.mjs` looks at the systems map on the home page (14 checks): 5 columns, 25 links, the Core row, every width from 320px to 1920px, no job name on two lines, the keyboard, and the page with JavaScript switched off. Its last line must read "all 14 map checks passed".
+- `check_map.mjs` looks at the systems map on the home page (22 checks): 5 columns, 25 links, the shared blocks (the band and the two tables, words behind every dot, each dot under its own pillar, the size of the map), every width from 320px to 1920px, no job name on two lines, the keyboard, and the page with JavaScript switched off. Its last line must read "all 22 map checks passed".
 
 All three need Playwright and Chrome. Their first lines say how to point at them.
 
@@ -83,7 +83,8 @@ The section "All 25 jobs on one map" shows the five pillars with their 25 jobs, 
 
 - **It is written by a script.** Everything between `<!-- map:start` and `<!-- map:end -->` in `index.html` comes from `docs/website/build_map.py`. Do not edit it by hand: the test fails when the page and the script differ.
 - **Where its facts come from:** the pillars and job names from the five pillar pages, the Core blocks and every number from the build. A job "uses" a block when one of its workflows calls it, or calls another block that calls it.
-- **Which blocks show a number:** the ones used by 10 or more of the 25 jobs (`SHOW_COUNT_FROM` in `build_map.py`).
+- **How the shared blocks are shown:** by which pillars use them. A band of chips for the blocks all five pillars use, then two small tables with a dot under each pillar that uses the block. The script works out the groups, the order of the rows and every dot.
+- **The test counts on its own.** `test_site.py` reads the workflow files as plain text and counts pillar use a second way. If the script and the test ever disagree, the test fails.
 - **Styles:** the `.sysmap` rules at the end of `assets/site.css`. No new file is loaded and it needs no JavaScript.
 
 ## The one action: Book a call

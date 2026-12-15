@@ -1,6 +1,6 @@
 # AutoFlow website design system
 
-Version 1.3, 2026-12-15 (the systems map on the home page, one name per job, the menu opens the explorer; 1.2 rebuilt the job explorer on the focus view; 1.1 added it). This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
+Version 1.4, 2026-12-15 (the map shows which pillars use each shared block; 1.3 added the systems map on the home page, one name per job, and the menu opening the explorer; 1.2 rebuilt the job explorer on the focus view; 1.1 added it). This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
 
 ## What the site is for
 
@@ -146,10 +146,18 @@ The home page shows every job on one map, in the section before "Every job works
 - **What it is:** five columns, one per pillar, in the site's order. Each column has the pillar's number and name (a link to its page) and its five jobs (each a link to its steps on `/how-it-works/`). Under the columns one panel names the shared Core blocks.
 - **True by script:** `docs/website/build_map.py` writes it from the pillar pages and the build. No name and no number in it is typed.
 - **One name per job:** the name on the pillar page is the name everywhere: on the map, in the explorer's tree, in its heading and in its search.
-- **Plain names in the Core row:** "Approve", not a workflow code. A block shows "18 of 25" when 10 or more of the 25 jobs use it.
+- **The shared blocks, sorted by who uses them.** One block does not belong to one pillar: a shared block is built to be shared. So the panel shows which pillars use each block:
+  - one band of chips for the blocks that all five pillars use, each with "18 of 25", the number of jobs that use it;
+  - two small tables, "In two to four pillars" and "In one pillar". A filled dot under a pillar means a job of that pillar uses the block. A short dash means none does;
+  - a block that no job uses yet is the last row, in words.
+- **Plain names:** "Approve", never a workflow code.
+- **A dot never stands alone.** Behind each dot are words for a screen reader ("3 of 5 Finance jobs"), behind each dash "not used". Each column head carries its pillar's name.
+- **Column heads:** from 1400px the pillar names in full. Below that the numbers 1 to 5, in the same circle the pillar heads carry, and one line above the tables that says which number is which pillar. The two tables stand side by side from 1100px, one under the other below.
+- **Rows are sorted by the script:** more pillars first, then by pillar order, then by the build's file name.
+- **Size marks:** the map is at most 1,260px tall at 1440px wide and at most 3,300px at 390px wide. The browser test fails above that.
 - **A job name stays on one line.** The columns: five from 1400px, three from 900px, two from 560px, one below. The test fails if a name wraps at any of 15 widths.
 - **Shape:** no boxes around the columns. A hairline under each row, a small chevron at its end, a 48px row so a thumb can hit it. The Core panel is the only filled area.
-- **Words it must not say:** that every job asks for approval, or that every job uses every shared block. Approve is in 18 of the 25, and six blocks are used by one job each. The test fails on such words.
+- **Words it must not say:** that every job asks for approval, or that every job uses every shared block. Approve is in 18 of the 25, and six blocks are used by one job each. The test fails on such words. Every number in the panel's words is counted by the script, and the test counts it again its own way.
 
 ## The menu
 

@@ -28,31 +28,47 @@ The site follows the five-pillar framework in `autoflow_core/templates/00_engine
 Every page loads the same three files: `assets/site.css`, `assets/site.js` and `assets/analytics/posthog.js`. The job explorer page also loads `assets/explore.css` and `assets/explore.js`. The design rules are in `docs/website/DESIGN.md` (kept outside this folder so it is not published).
 
 ## The job explorer (`/how-it-works/`)
-A visitor picks one of the 25 jobs and steps through it, like a lesson in a course app: a tree of jobs on the left, a stage that draws the route in the middle, the step you are on at the right. Each job on a pillar page links to its own view, for example `/how-it-works/#/sal1`. The address keeps the place: `#/sal1/main-01/3` is the job SAL-1, its first workflow, step 3.
+A visitor picks one of the 25 jobs and steps through it, one moment at a time. The page is built on the focus view: a tree of jobs on the left, then the steps line, the stage and three panels (Comes in, this moment, Goes out). A camera keeps the current node in the middle of the stage, so a job can be as long as it likes. Each job on a pillar page links to its own view, for example `/how-it-works/#/sal1`. The rules of the page are in `docs/website/DESIGN.md` ("The job explorer").
 
-- **Keys:** left and right arrows step, R replays, Space pauses, Ctrl K or Cmd K opens search.
-- **Ticks:** a workflow is ticked when its last step was opened. The ticks are kept in the visitor's own browser (`localStorage`, key `af-explored`). Nothing is sent anywhere.
-- **Files:** `how-it-works/index.html`, `assets/explore.css`, `assets/explore.js`, `assets/data/story.json`, and seven small icons in `assets/icons/` (search, play, replay, folder, chevron, menu, arrow left).
+- **Keys:** left and right arrows step, Ctrl K or Cmd K opens search.
+- **Ticks:** a workflow is ticked when its last moment was opened. The ticks are kept in the visitor's own browser (`localStorage`, key `af-explored`). Nothing is sent anywhere.
+- **Files:** `how-it-works/index.html`, `assets/explore.css`, `assets/explore.js`, `assets/data/graph.json`, and five small icons in `assets/icons/` (search, folder, chevron, menu, arrow left).
 
-Nothing on that page is typed by hand. It reads one data file, `assets/data/story.json`, which a script makes from the step boxes of the workflow build (branch `feat/autoflow-pillar-systems`). The step card lists the node names and the workflow code of each step.
+Nothing on the stage is typed by hand. The page reads one data file, `assets/data/graph.json`. Two scripts make it from the workflow build (branch `feat/autoflow-pillar-systems`): `build_story.py` reads the step boxes, and `build_graph.py` adds every node, its wires and what it adds to the record. A new workflow in the build becomes a new journey on the page. No workflow address or id is in that file.
+
+One switch decides whether workflow codes such as "SAL1 SUB 10" are shown: `SHOW_CODES` at the top of `docs/website/build_graph.py`. It is off.
 
 To refresh the data after the workflows change, run these from the repo root:
 
 ```bash
 git fetch origin feat/autoflow-pillar-systems:refs/remotes/origin/feat/autoflow-pillar-systems
 mkdir -p /tmp/af_build
-git archive origin/feat/autoflow-pillar-systems autoflow_blueprint/workflows autoflow_blueprint/install/registry.json autoflow_blueprint/install/folders.json | tar -x -C /tmp/af_build
-python3 docs/website/build_story.py /tmp/af_build/autoflow_blueprint website/assets/data/story.json "$(git rev-parse --short origin/feat/autoflow-pillar-systems)"
-python3 docs/website/test_story.py website/assets/data/story.json
+git archive origin/feat/autoflow-pillar-systems autoflow_blueprint/workflows autoflow_blueprint/install/registry.json autoflow_blueprint/install/folders.json autoflow_blueprint/demo_data/sal1/dental_clinic | tar -x -C /tmp/af_build
+python3 docs/website/build_story.py /tmp/af_build/autoflow_blueprint /tmp/af_story.json "$(git rev-parse --short origin/feat/autoflow-pillar-systems)"
+python3 docs/website/test_story.py /tmp/af_story.json
+python3 docs/website/build_graph.py /tmp/af_build/autoflow_blueprint /tmp/af_story.json website/assets/data/graph.json
+python3 docs/website/test_graph.py website/assets/data/graph.json
 ```
 
-The test must end with "all checks passed". It checks the counts (149 workflows, 419 steps, 1,667 parts), that every link resolves, and that no internal name, address or secret-looking text is in the file. If the build grows, change the pass marks at the top of the test in the same commit and say why. To change a sentence, change the step box in the workflow build, or add a wording rule to `REWORD` in `docs/website/build_story.py`. Do not edit `story.json` by hand.
+Both tests must end with "all checks passed". `test_story.py` checks the build as a whole (149 workflows, 419 steps, 1,667 parts). `test_graph.py` checks the file the page loads (61 journeys, 338 steps, 1,486 nodes, 1,486 wires, 1,066 moments), that every journey holds together, and that no address, email, id, workflow code or secret-looking text is in it. If the build grows, the counts change: change the pass marks at the top of a test only after the new counts are agreed. `/tmp/af_story.json` is a working file. The site does not ship it.
 
-To check the page itself after any change to it, serve the site and run the click-through (45 checks: stepping, the stage, keys, pause, the tree, search, the drawer, the phone bar, motion switched off, and the error state):
+To check the page itself after any change to it, serve the site and run the two browser tests:
 
 ```bash
 python3 -m http.server 8765 --bind 127.0.0.1 --directory website
 node docs/website/check_explorer.mjs http://127.0.0.1:8765 /tmp/explorer-shots
+node docs/website/sweep_focus.mjs http://127.0.0.1:8765
+```
+
+- `check_explorer.mjs` is the click-through (69 checks): stepping, the address, the 25 links from the pillar pages, choices, chips, the steps line, the tree, search, the drawer, the phone bar, motion switched off, the error state, and the saved ticks. Its last line must read "all 69 click-through checks passed".
+- `sweep_focus.mjs` walks every moment of every journey (1,066) at four screen sizes and checks the promises of the focus view. Its last line must read "every promise held at every moment of every journey". To walk other screen sizes too, name them: `node docs/website/sweep_focus.mjs http://127.0.0.1:8765 1366x650,1920x1080`.
+
+Both need Playwright and Chrome. Their first lines say how to point at them.
+
+To send someone the page before it is live, make one file that holds everything (styles, script, data and icons):
+
+```bash
+python3 docs/website/make_preview.py website how-it-works/index.html /tmp/autoflow-how-it-works-preview.html
 ```
 
 ## The one action: Book a call

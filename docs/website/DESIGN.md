@@ -1,6 +1,6 @@
 # AutoFlow website design system
 
-Version 1.1, 2026-12-14 (adds the job explorer). This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
+Version 1.2, 2026-12-15 (the job explorer is rebuilt on the focus view; 1.1 added the job explorer). This file locks the look and the rules of the website in `website/`. Every page reads from one stylesheet, `website/assets/site.css`, whose token block matches the values below. Change a value here and there together.
 
 ## What the site is for
 
@@ -81,27 +81,61 @@ Hover and press responses only. No scroll reveals. Everything works with motion 
 
 ## The job explorer
 
-One page, `/how-it-works/`, is a tool and not a story page. A visitor picks a job and steps through it. Its layout follows the lesson view of the course site designed-to-scale.vercel.app (by Dilum Sanjaya), which Satvik chose as the model on 2026-12-14. Only the structure and the behaviour are borrowed. The colours, the font, the icons, the words and the code are AutoFlow's own, and the page has its own stylesheet, `website/assets/explore.css`, which uses the tokens above and adds no colour, font, space or radius.
+One page, `/how-it-works/`, is a tool and not a story page. A visitor picks a job and steps through it, one moment at a time. Since 2026-12-15 the page is built on the **focus view**.
 
-**The parts, as on the model:**
+The shell (a tree on the left, search, keys) follows the lesson view of the course site designed-to-scale.vercel.app (by Dilum Sanjaya), which Satvik chose as the model on 2026-12-14. Only the structure and the behaviour are borrowed. The colours, the font, the icons, the words and the code are AutoFlow's own. The page has its own stylesheet, `website/assets/explore.css`. It uses the tokens above. The only values it adds are five colours for the 3D parts, listed below.
+
+**The idea.** Think of a film camera on a long road. The road is the job. It can be as long as it likes. The camera never tries to show the whole road. It follows the car, which is the current moment, and keeps it in the middle. Nothing is ever shrunk to fit.
+
+**The promises.** Each one is a check in `docs/website/sweep_focus.mjs`, run at every moment of every job.
+
+1. The current node is in the middle of the stage, at a size you can read. It is never cut off and nothing covers it.
+2. The node before and every way on are in view: on the stage, or as a chip on the edge of the stage.
+3. The job is one line of steps, left to right. A choice forks into rows. It never wraps.
+4. Comes in, this moment and Goes out sit side by side. New and changed fields are marked.
+5. A panel never needs its own scroll bar. Older rows fold behind one button.
+6. The steps line slides so the current step is always fully in view.
+7. The whole picture is drawn from the build by script. A new workflow needs no drawing.
+
+**The parts of the page:**
 
 - **Top bar:** the site header. "How it works" is marked as the current stop, and a search button sits before "Book a call".
-- **Left, the tree:** six folders (the five pillars in their fixed order, then the shared steps). A folder opens to its jobs. A count shows how many jobs of the folder were stepped through, and a box at the bottom shows the total.
-- **Middle:** the job's name with small facts beside it, one sentence, then the stage and the stepper. The stage draws the route of the job as it is walked: stations appear one by one, a dot travels to the step you are on, four counters add up what happened so far. The stepper lists every step on one line.
-- **Right:** the step you are on (its number, its kind, its title, its line, the shared step it uses, the parts inside it), Back and Next, the keys, and under it the other workflows of the job.
+- **Left, the tree:** five folders, the pillars in their fixed order. A folder opens to its jobs. The open job lists its workflows, the ways that job runs. A count shows how many jobs of the folder were stepped through, and a box at the bottom shows the total.
+- **The heading:** the job and the workflow, small facts beside it (what starts it, whether a person approves, how many steps, and a mark when demo values are shown), and one sentence.
+- **The steps line:** the whole job as numbered steps on one connected line. The moments of a step sit on the line as beads. When there are more steps than fit, the line slides so the current step stays in view.
+- **The stage:** the real wiring of the job. Every node is a 3D part with its name under it. Wires join them as the build wired them. The camera keeps the current node in the middle. Each step is a band with its name riding along the top. Ways that are not taken stay on the stage, faded.
+- **Three panels:** "Comes in" (the record before this moment), the moment itself (its part, its action, its name, its step, its ways on, Back and Next), and "Goes out" (what this moment added or changed).
 - **Search:** Ctrl K or Cmd K opens a search over every job and every step.
+
+**The kit.** Every node is one of 15 kinds: 13 actions, "Work it out" (a node that changes the record but fits no action), and plumbing (drawn as a small dot, skipped by Back and Next). A test door is never drawn. A choice node is always "Decide", whatever its name says. Each action has one home, and the home sets the colours of its part.
+
+| Home | Actions | Top | Left side | Right side |
+|---|---|---|---|---|
+| Outside | Arrive, Send | `--part-out-a` `#f0b08c` | `--logo-b` | `--color-signal` |
+| AutoFlow | Understand, Decide, Write, Check the time, Do many at once, Files and links, Work it out | `--part-af-a` `#a9d6bd` | `--part-af-b` `#4f9a73` | `--color-success` |
+| Your records | Look up or save, Write the run log | `--logo-d` | `--part-rec-b` `#5ea3b3` | `--color-accent` |
+| Your team | A person approves, Tell the team | `--color-muted` | `--color-ink-2` | `--color-ink` |
+| Safety and plumbing | Safety check, plumbing | `--color-card` | `--part-safe-b` `#dcdbd2` | `--color-rule` |
+
+A part has an ink outline and a sign on its top face (ink, or the card colour on the dark team parts). These colours carry no text. A new kind of work costs one new sign and one line in the kit. Nothing else is ever drawn by hand.
+
+**The stage in numbers.** A node is 136px wide with its name. Columns are 155px apart and rows 125px. The camera zooms out only for neighbours that still fit, and never below 0.72, so a name is never smaller than about 9px. A neighbour that does not fit waits as a chip: at the left or right edge when it is far to the side, in one row along the bottom (or the top) when it is below (or above). On a stage narrower than 480px every chip goes to the bottom row. A chip never covers the current node. A yes or no choice names its two ways ("Yes: Skip the model", "No: Ask the model").
+
+**Words in the panels.** A record field is shown by a plain name from one list in `docs/website/build_graph.py`. Example values are shown only where the build's own demo data has them, and each carries the word "Demo".
 
 **What this page may do that the story pages may not:**
 
-- **More than three parts and more than 80 words.** It is an app screen. One step is explained at a time.
-- **A dense diagram.** The stage is a diagram, but it is built up one station at a time and never shown without the step text beside it.
-- **Motion.** A dot travels along the route three times when a step opens, new stations pop in, the view slides to fit, counters flash when they change. Replay and Pause control it. With motion switched off on the device nothing moves: the dot rests on the step, Replay and Pause are switched off, and every state is still drawn. Nothing has to animate to be understood.
-- **A label above a heading.** The step card shows "Step 3 / 6" and the kind of step above the step's title, as the model does.
-- **Thin bordered boxes side by side.** The stage, the stepper, the step card and the list are separate boxes with a hairline. No box sits inside another box, and there are still no shadows.
+- **More than three parts and more than 80 words.** It is an app screen. One moment is explained at a time.
+- **A dense diagram.** The stage is a diagram, but the camera shows only the part of it around the current moment, and the panels explain that moment beside it.
+- **Motion.** When a moment opens, the camera slides to it (420ms), the wire that leads to it draws itself once, a ring pulses three times around it, and new fields rise into place. Nothing loops. With motion switched off on the device nothing slides, draws or pulses, and every state is still drawn. Nothing has to animate to be understood.
+- **A label above a heading.** The middle panel shows the action and "Moment 3 of 20" above the name of the node.
+- **Thin bordered boxes side by side.** The steps line with the stage, and the three panels, are separate boxes with a hairline. No box sits inside another box, and there are still no shadows.
 
-**What still holds:** sentence case everywhere, one "Book a call" action, AA contrast in every state, 44px controls, a visible focus ring, and every sentence comes from the workflow build through `docs/website/build_story.py`, never typed into the page.
+**What still holds:** sentence case everywhere, one "Book a call" action, AA contrast in every state, 44px controls on touch screens, a visible focus ring, and every name on the stage comes from the workflow build through `docs/website/build_graph.py`, never typed into the page.
 
-**Sizes:** three columns from 1200px (the whole tool fits one screen, the page scrolls only to the closing band). From 960px to 1200px the tree becomes a drawer behind an "All jobs" button. Under 960px it is one column, the page scrolls, and Back and Next stay at the bottom of the screen while the tool is in view.
+**Sizes:** from 1200px the tree sits at the side and the whole tool fits one screen. From 960px to 1200px the tree becomes a drawer behind an "All jobs" button. Under 960px it is one column, the page scrolls, and Back and Next stay at the bottom of the screen while the tool is in view. Under 640px the steps line and the stage run from edge to edge. On a screen 800px high or less, the heading takes one line and the small facts step aside, so the stage keeps its room. On a screen 700px high or less the panels and the stage both give a little. On the smallest phones (360px wide or less) the stage is a little taller, so a choice with five ways still has room for its chips.
+
+**Known limits (2026-12-15):** the page was tested in Chrome only. The panels show the names of fields, not their values, except for a few demo values on one journey. "Many at once" is not drawn yet. The 20 shared steps are named but cannot be opened as journeys. Five nodes are shown as "Work it out" although they only pass work on.
 
 **Left out on purpose:** the model's language switch and dark theme (the site has one language and one theme), and its Practice, Blueprints and Cheatsheets pages (AutoFlow has no real content for them yet).
 

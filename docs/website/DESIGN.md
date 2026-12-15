@@ -149,7 +149,7 @@ The home page shows every job on one map, in the section before "Every job works
 - **Plain names in the Core row:** "Approve", not a workflow code. A block shows "18 of 25" when 10 or more of the 25 jobs use it.
 - **A job name stays on one line.** The columns: five from 1400px, three from 900px, two from 560px, one below. The test fails if a name wraps at any of 15 widths.
 - **Shape:** no boxes around the columns. A hairline under each row, a small chevron at its end, a 48px row so a thumb can hit it. The Core panel is the only filled area.
-- **Words it must not say:** that every job asks for approval. Approve is in 18 of the 25.
+- **Words it must not say:** that every job asks for approval, or that every job uses every shared block. Approve is in 18 of the 25, and six blocks are used by one job each. The test fails on such words.
 
 ## The menu
 

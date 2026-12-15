@@ -44,6 +44,8 @@ FORBIDDEN = {
     "secret word": r"api[_-]?key|password|passwd|secret|bearer|authorization|credential",
     "file name of the build": r"\b[A-Z]{3,4}\d?_(?:MAIN|SUB)_\d+\b",
     "workflow code": r"\b[A-Z]{3,4}\d? (?:MAIN|SUB) \d+\b",
+    # some shared blocks are used by one job only, and the approve block by 18 of the 25
+    "claim that every job uses every shared block": r"under every job|many jobs share|every job (?:uses|asks|shares)",
 }
 
 failed = 0

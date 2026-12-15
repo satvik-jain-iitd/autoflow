@@ -103,9 +103,10 @@ def make(build_dir, website_dir):
         add(1, "</li>")
     add(0, "</ol>")
     add(0, '<div class="sysmap-core">')
-    add(1, "<h3>Under every job: %d shared blocks</h3>" % len(blocks))
-    add(1, "<p>The %d jobs run on %d workflows. %d of them are blocks that many jobs share, like asking you to approve "
-           "or writing the run log. A number shows in how many of the %d jobs a block is used.</p>" % (jobs, workflows, len(blocks), jobs))
+    add(1, "<h3>Under the jobs: %d shared blocks</h3>" % len(blocks))
+    add(1, "<p>The %d jobs run on %d workflows. %d of them are shared blocks, built once and used by any job that needs "
+           "them, like asking you to approve or writing the run log. A number shows in how many of the %d jobs a block "
+           "is used.</p>" % (jobs, workflows, len(blocks), jobs))
     add(1, "<ul>")
     for name, count in blocks:
         number = ' <span class="sysmap-core__n">%d of %d</span>' % (count, jobs) if count >= SHOW_COUNT_FROM else ""

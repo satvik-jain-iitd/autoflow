@@ -79,7 +79,7 @@ python3 docs/website/make_preview.py website how-it-works/index.html /tmp/autofl
 
 ## The systems map (home page)
 
-The section "All 25 jobs on one map" shows the five pillars with their 25 jobs, and under them the shared Core blocks. Each job opens its steps on `/how-it-works/`. The idea and the first form are Bhavya's.
+The section "All 25 jobs on one map" shows the five pillars with their 25 jobs, and under them the shared Core blocks ("Under the jobs: 22 shared blocks"). Each job opens its steps on `/how-it-works/`. The idea and the first form are Bhavya's.
 
 - **It is written by a script.** Everything between `<!-- map:start` and `<!-- map:end -->` in `index.html` comes from `docs/website/build_map.py`. Do not edit it by hand: the test fails when the page and the script differ.
 - **Where its facts come from:** the pillars and job names from the five pillar pages, the Core blocks and every number from the build. A job "uses" a block when one of its workflows calls it, or calls another block that calls it.

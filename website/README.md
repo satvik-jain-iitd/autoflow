@@ -49,9 +49,10 @@ python3 docs/website/build_graph.py autoflow_blueprint /tmp/af_story.json websit
 python3 docs/website/test_graph.py website/assets/data/graph.json
 python3 docs/website/build_map.py autoflow_blueprint website
 python3 docs/website/test_site.py autoflow_blueprint website
+python3 docs/website/check_io.py . /tmp/af_panels.json
 ```
 
-All three tests must end with "all checks passed". `test_story.py` checks the build as a whole (149 workflows, 419 steps, 1,667 parts). `test_graph.py` checks the file the page loads (61 journeys, 338 steps, 1,486 nodes, 1,486 wires, 1,066 moments), that every journey holds together, and that no address, email, id, workflow code or secret-looking text is in it. If the build grows, the counts change: change the pass marks at the top of a test only after the new counts are agreed. `/tmp/af_story.json` is a working file. The site does not ship it.
+All four must end with "all checks passed". `test_story.py` checks the build as a whole (149 workflows, 419 steps, 1,667 parts). `test_graph.py` checks the file the page loads (61 journeys, 338 steps, 1,486 nodes, 1,486 wires, 1,066 moments), that every journey holds together, and that no address, email, id, workflow code or secret-looking text is in it. If the build grows, the counts change: change the pass marks at the top of a test only after the new counts are agreed. `/tmp/af_story.json` is a working file. The site does not ship it.
 
 To check the page itself after any change to it, serve the site and run the two browser tests:
 
@@ -60,11 +61,15 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory website
 node docs/website/check_explorer.mjs http://127.0.0.1:8765 /tmp/explorer-shots
 node docs/website/sweep_focus.mjs http://127.0.0.1:8765
 node docs/website/check_map.mjs http://127.0.0.1:8765
+node docs/website/walk_io.mjs http://127.0.0.1:8765 /tmp/af_panels.json
 ```
 
-- `check_explorer.mjs` is the click-through (70 checks): stepping, the address, the 25 links from the pillar pages and from the map on the home page, choices, chips, the steps line, the tree, search, the drawer, the phone bar, motion switched off, the error state, and the saved ticks. Its last line must read "all 70 click-through checks passed".
+- `check_explorer.mjs` is the click-through (71 checks): stepping, the address, the 25 links from the pillar pages and from the map on the home page, choices, chips, the steps line, the tree, search, the drawer, the phone bar, motion switched off, the error state, and the saved ticks. Its last line must read "all 70 click-through checks passed".
 - `sweep_focus.mjs` walks every moment of every journey (1,066) at four screen sizes and checks the promises of the focus view. Its last line must read "every promise held at every moment of every journey". To walk other screen sizes too, name them: `node docs/website/sweep_focus.mjs http://127.0.0.1:8765 1366x650,1920x1080`.
 
+- `check_io.py` checks a second way what the page says comes in and goes out. It shares no code with `build_graph.py`. It finds every node, field and wire of every journey again in the build, checks that "Starts from" names the start the walk shows, and that example values say what the demo data says. It also writes down what the two panels must show at every moment.
+- `walk_io.mjs` reads that file and, in a real browser, compares it with "Comes in" and "Goes out" at every moment of every journey (1,066), on a desktop and on a phone. Its last line must read "every panel at every moment shows what the build says".
+- **Example values ("Demo: ...")** are shown on two journeys: "Form enquiry" and "Email enquiry". The build's demo data holds enquiries that arrived by web form and by email, and a journey shows an enquiry only if it arrived on that journey's own channel. For the other journeys the build holds no saved run to read values from. Nothing is typed by hand.
 - `check_map.mjs` looks at the systems map on the home page (22 checks): 5 columns, 25 links, the shared blocks (every kind with its sign, name and blocks, every block on one line with its number, the size of the map), every width from 320px to 1920px, no job name on two lines, the keyboard, and the page with JavaScript switched off. Its last line must read "all 22 map checks passed".
 
 All three need Playwright and Chrome. Their first lines say how to point at them.

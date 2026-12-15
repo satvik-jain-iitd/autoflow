@@ -95,6 +95,7 @@
       window.posthog.init(POSTHOG_KEY, {
         api_host: POSTHOG_HOST,
         ui_host: POSTHOG_UI_HOST,
+        cookieless_mode: "always",
         person_profiles: "identified_only",
         capture_pageview: true,
         autocapture: false,

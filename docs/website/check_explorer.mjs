@@ -79,17 +79,20 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` });
   s = await read(page);
   check('Back returns to moment 1, switches itself off and hands the focus to Next', s.backOff && s.focus === 'xp-next', s);
 
-  // Comes in and Goes out, on real fields of the journey
+  // This step uses and Goes out, on real fields of the journey
   await jump(page, '#/sal1/main-01/' + momentNamed('Classify message'));
   let panes = await page.evaluate(() => ({ in: document.getElementById('xp-in').textContent, fresh: [...document.querySelectorAll('#xp-out li.is-new')].map(row => row.textContent), changed: document.querySelectorAll('#xp-out li.is-changed').length }));
   check('Goes out marks the new field of "Classify message" and shows its demo value', panes.fresh.some(row => row.includes(data.fields.classification) && row.includes('Demo:')), panes.fresh);
-  check('Comes in lists what the record already held', panes.in.includes(data.fields.message), panes.in);
+  check('"This step uses" names the message that "Classify message" reads, and says where it came from', panes.in.includes(data.fields.message) && /from (the form|step \d+: )/.test(panes.in), panes.in);
+  const lines = await page.evaluate(() => ({ title: document.getElementById('xp-in-title').textContent, next: (document.querySelector('#xp-facts p.xp-nextuses') || {}).textContent || '', tip: document.getElementById('xp-next').title }));
+  check('the panel is called "This step uses"', lines.title === 'This step uses', lines.title);
+  check('the middle says what the next step will use, and the Next button says it too', /^Next step( uses)?: \S/.test(lines.next) && lines.tip.includes(lines.next.replace(/^Next step( uses)?: /, '')), lines);
   await jump(page, '#/sal1/main-01/' + momentNamed('Apply decision'));
   panes = await page.evaluate(() => [...document.querySelectorAll('#xp-out li.is-changed')].map(row => row.textContent));
   check('a field that was already there is marked "changed", not "new"', panes.some(row => row.includes(data.fields.outbound) && row.includes('changed')), panes);
   check('no panel needs its own scroll bar', await page.evaluate(() => [...document.querySelectorAll('.xp-pane')].every(pane => pane.scrollHeight <= pane.clientHeight + 1)));
-  const folded = await page.evaluate(() => { const more = document.querySelector('#xp-in .xp-more'); if (!more) return null; const before = document.querySelectorAll('#xp-in li').length; more.focus(); more.click(); return { before, after: document.querySelectorAll('#xp-in li').length, focus: document.activeElement.id, button: !!document.querySelector('#xp-in .xp-more') }; });
-  check('"and N earlier" opens the older rows and keeps the focus in that panel', !!folded && folded.after > folded.before && !folded.button && folded.focus === 'xp-in-title', folded);
+  const folded = await page.evaluate(() => { const more = document.querySelector('#xp-in .xp-more'); if (!more) return null; const before = document.querySelectorAll('#xp-in li').length; more.focus(); more.click(); return { before, after: document.querySelectorAll('#xp-in li').length, used: document.querySelectorAll('#xp-in li.is-used').length, focus: document.activeElement.id, button: !!document.querySelector('#xp-in .xp-more') }; });
+  check('"and N carried along" opens the whole record, marks what this step uses, and keeps the focus in that panel', !!folded && folded.after > folded.before && !folded.button && folded.focus === 'xp-in-title' && folded.used > 0, folded);
   await shot(page, 'desktop-sal1');
 
   // The last moment
@@ -322,6 +325,33 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` });
   await page.reload(); await page.waitForSelector('.xp-node.is-now');
   check('the ticks are still there after a reload', (await read(page)).progress === '3 / 25');
   await page.context().close();
+}
+
+// ---------- 9. What the page tells analytics (no cookie, nothing about the visitor) ----------
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  // a stand-in for the analytics library: it sends nothing, it only writes down what the page asks it to send
+  await page.addInitScript(() => { window.__sent = []; window.posthog = new Proxy({ __SV: 1, capture: (name, props) => { window.__sent.push([name, props || {}]); } }, { get: (target, key) => (key in target ? target[key] : () => {}) }); });
+  await page.route(/cal\.com/, route => route.fulfill({ status: 200, contentType: 'text/html', body: '<p>stand-in for the booking page</p>' }));
+  await page.goto(base + '/how-it-works/#/sal1/main-01/1', { waitUntil: 'domcontentloaded', timeout: 45000 });
+  await page.waitForSelector('.xp-node.is-now');
+  const names = async () => (await page.evaluate(() => window.__sent)).map(([name, props]) => name + ':' + (props.job || props.source_page || ''));
+  check('opening a job tells analytics once which job was opened', (await names()).filter(name => name === 'explorer_job_opened:sal1-main-01').length === 1, await names());
+  await page.evaluate(count => { for (let i = 1; i < count; i += 1) document.getElementById('xp-next').click(); }, salMoments.length);
+  await page.waitForTimeout(80);
+  await page.evaluate(() => { document.getElementById('xp-back').click(); document.getElementById('xp-next').click(); });
+  check('reaching the last moment of a job tells analytics once', (await names()).filter(name => name === 'explorer_job_finished:sal1-main-01').length === 1, await names());
+  await page.evaluate(() => { window.location.hash = '#/sal1/main-02/1'; });
+  await page.waitForTimeout(80);
+  check('a second job is told as a second opening', (await names()).filter(name => name.startsWith('explorer_job_opened:')).length === 2, await names());
+  await page.evaluate(() => { const link = document.querySelector('.cta-band .button, .desktop-nav .nav-cta'); link.addEventListener('click', event => event.preventDefault()); link.click(); });
+  check('"Book a call" on this page tells analytics that it was pressed here', (await names()).includes('cta_clicked:/how-it-works/'), await names());
+  const kept = await page.evaluate(() => ({ cookie: document.cookie, keys: Object.keys(window.localStorage).concat(Object.keys(window.sessionStorage)) }));
+  check('telling analytics leaves no cookie, and the browser keeps only the page\'s own list of jobs already opened', kept.cookie === '' && (await context.cookies()).length === 0 && kept.keys.every(key => key === 'af-explored'), kept);
+  const sent = await page.evaluate(() => window.__sent.filter(([name]) => name.startsWith('explorer_')).map(([, props]) => Object.keys(props).sort().join(',')));
+  check('the explorer events carry only the job and counts, nothing about the visitor', sent.length === 3 && sent.every(keys => /^(job|job_name|moments|order)(,(job|job_name|moments|order))*$/.test(keys)), sent);
+  await context.close();
 }
 
 await browser.close();

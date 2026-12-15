@@ -17,7 +17,12 @@ The marks (fixed on 15 Dec 2026):
   V10  example values are shown only on a journey whose own channel has an enquiry in the build's demo data,
        on every such journey, for an enquiry that arrived on that channel, and they say what the demo data says
 
-The second argument is a file this script writes: what the two panels must show at every moment.
+  V11 the boxes of a form shown at the first moment are exactly the boxes of that form in the build, and
+      every field in "This step uses" is named in the build at a place where that step can read it
+  V12 a plain second reading of the code: a field the code names, that the record holds at that moment,
+      is in "This step uses" (bookkeeping names are left out; they never take a row)
+
+The second argument is a file this script writes: what the panels must show at every moment.
 walk_io.mjs reads it and compares it with the page in a real browser.
 """
 import collections
@@ -26,6 +31,9 @@ import os
 import re
 import sys
 import tempfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_flow import BOOKKEEPING  # noqa: E402  (only the list of bookkeeping names; none of its logic)
 
 repo = sys.argv[1] if len(sys.argv) > 1 else "."
 out_path = sys.argv[2] if len(sys.argv) > 2 else os.path.join(tempfile.gettempdir(), "af_panels.json")
@@ -38,6 +46,17 @@ for item in registry:
     workflows[item["key"]] = json.load(open(os.path.join(build, item["file"]), encoding="utf-8"))
 
 fails = collections.defaultdict(list)
+
+
+# The plain sentences and words of "This step uses". They are typed here a second time on purpose:
+# walk_io.mjs compares what the page shows with these. The list is in website/DESIGN.md.
+PLAIN = {"loads": "It reads nothing. It loads your settings.", "settings": "It reads only your settings.",
+         "notes": "It reads only the workflow's own notes.", "none": "It reads nothing from the record."}
+SHORT = {"ask": "asks your records.", "loads": "loads your settings.", "settings": "reads only your settings.",
+         "notes": "reads only the workflow's own notes.", "none": "reads nothing from the record."}
+SEND_WORDS = {"ai": "the AI model", "person": "the person it is for", "team": "your team", "approver": "the person who approves",
+              "pay": "the payment service", "public": "the page it is posted on", "speech": "the speech-to-text service"}
+some = lambda labels: ", ".join(labels[:3]) + (" and %d more" % (len(labels) - 3) if len(labels) > 3 else "")
 
 
 def short_name(item):
@@ -137,6 +156,14 @@ for job in graph["jobs"]:
                 else:
                     texts.append(code_text(hit))
             for field in node["adds"]:
+                if field.startswith("in:"):
+                    # V11a: a box of the form that starts the job. It must be a box of that form in the build.
+                    stats["boxes of forms given by a first node"] += 1
+                    boxes = [(box.get("fieldLabel") or "").strip() for hit in hits for box in (hit.get("parameters", {}).get("formFields", {}) or {}).get("values", [])
+                             if box.get("fieldType") != "hiddenField"]
+                    if graph["fields"].get(field) not in boxes or number != job["path"][0]:
+                        fails["V11 a form box on the page is not a box of the form in the build"].append("%s: %s" % (fid, field))
+                    continue
                 stats["fields given (node by node)"] += 1
                 grade = max((sets_field(text, field) for text in texts), default="")
                 if grade == "A":
@@ -196,8 +223,42 @@ for job in graph["jobs"]:
         fails["V7 the 'Starts from' word is not the start of the walk"].append(
             "%s: the page says %r, the walk starts at %r (%s)" % (fid, job["start"], job["nodes"][path[0]]["n"], kind))
 
+    # V11a: every box a visitor fills in on the form is given at the first moment
+    first = job["nodes"][job["path"][0]]
+    form_boxes = list(dict.fromkeys((box.get("fieldLabel") or "").strip() for hit in found[job["path"][0]] for box in (hit.get("parameters", {}).get("formFields", {}) or {}).get("values", [])
+                                    if box.get("fieldType") != "hiddenField" and (box.get("fieldLabel") or "").strip()))
+    given_boxes = [graph["fields"].get(f) for f in first.get("adds", []) if f.startswith("in:")]
+    if sorted(form_boxes) != sorted(given_boxes):
+        fails["V11 the first moment does not give exactly the boxes of the form"].append("%s: build %s, page %s" % (fid, form_boxes, given_boxes))
+
+    # V11b: every field in "uses" is named in the build at a place the step can read: its own code or settings,
+    # the code of the shared step it calls, or the code of a step of this job that prepares a request it hands over
+    job_code = [code_text(n) for key in sorted(set(k for k in lane_key if k)) for n in workflows[key]["nodes"] if n["type"].endswith(".code")]
+    for number, node in enumerate(job["nodes"]):
+        if node["a"] == "pass" or not node.get("uses"):
+            continue
+        texts = []
+        for hit in found[number]:
+            texts.append(code_text(hit))
+            for target in re.findall(r"@@WF:(CORE[A-Z0-9_]+)@@", json.dumps(hit.get("parameters", {}))):
+                texts += [code_text(n) for n in workflows[target]["nodes"] if n["type"].endswith(".code")]
+        for _round in range(3):          # a request can be prepared from another prepared request
+            names = set(re.findall(r"\b(\w+_req(?:uest)?)\b", "\n".join(texts)))
+            more = [text for text in job_code if text not in texts and any(re.search(r"\b%s\b\s*[:=](?!=)" % re.escape(name), text) for name in names)]
+            if not more:
+                break
+            texts += more
+        own = "\n".join(texts)
+        for field in node["uses"]:
+            stats["fields in 'uses' (node by node)"] += 1
+            words = [graph["fields"].get(field, "\0"), field[3:]] if field.startswith("in:") else [field]
+            if any(re.search(r"(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])" % re.escape(word), own) for word in words):
+                stats["fields in 'uses' found named in the build"] += 1
+            else:
+                fails["V11 a field in 'uses' is not named where the step could read it"].append("%s: %r uses %s" % (fid, node["n"], field))
+
     # what the page must show at every moment (worked out here, not by the page's code)
-    rows, record = [], []
+    rows, record, origin = [], [], {}
     for at, number in enumerate(path):
         node = job["nodes"][number]
         gives = node.get("adds", [])
@@ -208,11 +269,38 @@ for job in graph["jobs"]:
             rows.append({"n": node["n"], "in": [graph["fields"].get(f, f) for f in record],
                          "out": [[graph["fields"].get(f, f), "changed" if f in record else "new"] for f in gives],
                          "rest": len([f for f in record if f not in gives])})
+            # "This step uses": the fields it reads that the record holds, oldest first, each with where it came from
+            uses = [f for f in record if f in node.get("uses", [])]
+            say = "ask" if node.get("ask") else node.get("say", "none")
+            rows[-1].update({"uses": [[graph["fields"].get(f, f), origin[f]] for f in uses], "short": SHORT[say],
+                             "plain": "" if uses else "It asks your records: the %s table." % node["ask"][0].replace("_", " ") if node.get("ask") else PLAIN[say]})
+            sent = node.get("sends")
+            if sent:
+                what = [graph["fields"].get(f, f) for f in record if f in sent[1]]
+                rows[-1]["sends"] = ("Can send: " if sent[0].endswith("?") else "Sends: ") + (some(what) + ", to " if what else "to ") + SEND_WORDS[sent[0].rstrip("?")] + "."
+                stats["moments that hand information outside"] += 1
+                stats["moments that hand information outside and name what is sent"] += bool(what)
+            stats["moments that name a field they read" if uses else "moments with one plain sentence in 'This step uses'"] += 1 if len(rows) > 1 else 0
+            stats["rows in 'This step uses', all moments"] += len(uses)
+            # V12: a plain second reading. A field the code names as ctx.<field>, that the record holds now, must be in "uses".
+            code = "".join(hit.get("parameters", {}).get("jsCode", "") for hit in found[number])
+            if code and not node.get("sub"):
+                for field in sorted(set(re.findall(r"\b(?:ctx|j)\.([A-Za-z_]\w*)\b(?!\s*=(?!=))", re.sub(r"(^|\s)//[^\n]*|\bdelete\s+(?:ctx|j)\.\w+", " ", code)))):          # "delete ctx.x" removes a field, it does not read it
+                    if field in record and field not in BOOKKEEPING:
+                        stats["fields the code reads by name (second reading)"] += 1
+                        if field in node.get("uses", []):
+                            stats["fields the code reads by name, found in 'uses'"] += 1
+                        else:
+                            fails["V12 the code reads a field of the record that 'uses' does not list"].append("%s: %r reads %s" % (fid, node["n"], field))
         elif gives:
             fails["V8 a hidden pass-through node changes the record"].append("%s: %r" % (fid, node["n"]))
         for field in gives:
+            origin[field] = "from the form" if field.startswith("in:") else "from step %d: %s" % (node["l"] + 1, node["n"])
             if field not in record:
                 record.append(field)
+    for here, then in zip(rows, rows[1:]):       # the line that says what the next step will use
+        here["next"] = "Next step uses: " + some([label for label, _from in then["uses"]]) if then["uses"] else "Next step: " + then["short"]
+        stats["moments that name what the next step uses" if then["uses"] else "moments that say the next step in one plain sentence"] += 1
     stats["journeys"] += 1
     if not record:
         fails["V8 journey ends with an empty record"].append(fid)
@@ -222,7 +310,8 @@ for job in graph["jobs"]:
         demo_jobs.append(job)
 
 # V9
-bad_labels = [k for k, v in graph["fields"].items() if "_" in v or len(v) < 3 or not v[0].isupper()]
+# (the name of a form box is the form's own word, checked against the build in V11; it may be short, like "CV")
+bad_labels = [k for k, v in graph["fields"].items() if "_" in v or not v[0].isupper() or (len(v) < 3 and not k.startswith("in:"))]
 if bad_labels:
     fails["V9 a plain name looks raw"].append(str(bad_labels[:5]))
 

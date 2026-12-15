@@ -80,4 +80,5 @@ between 09:15 and 09:45 IST. A stopped run goes on where it stopped.
 
 ## Change log
 
-- 15 Dec 2026: version 1.0. Exam locked, examples written, script built, dry run on a pretend Ollama. No real run yet.
+- 15 Dec 2026: version 1.0. Exam locked, examples written, script built, dry run on a pretend Ollama.
+- 15 Dec 2026, 22:15 to 22:54 IST: first run on the box (`results_box/2026-12-15_pilot1/`). NOT PASSED: when sure, the examples step was right 44 of 44 (0 worst mistakes) in 0.08 s, but it was sure on only 21.5% (mark 80%). The workflow today: 87.3% right, 1 worst mistake, 9.3 s. Report rebuilt from the raw numbers in the workspace: same.

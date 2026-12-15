@@ -29,13 +29,22 @@
 
 ---
 
-## Folder Structure (post-reorg 2026-05-19)
+## Folder Structure (top level checked against `main` on 2026-12-15; the lines under `autoflow_core/` and `clients/` are from the reorg of 2026-05-19)
 
 ```
-Miraya/
+Miraya/                                   (the repo `autoflow`)
+├── README.md                             (front page: what each folder is, where to start)
 ├── AGENTS.md, CLAUDE.md, Gemini.md      (root operating docs)
+├── website/                              (the live website; start with website/README.md)
+├── autoflow_blueprint/                   (the product: 25 systems + Core, builder, demo data, installer; start with its README.md)
+├── sandbox/                              (tests and experiments: llm_bench/)
+├── tests/                                (two browser tests of the website)
 ├── docs/
-│   └── autoflow_plan.md                  (BAOS blueprint SSOT)
+│   ├── README.md                         (what each thing in docs/ is)
+│   ├── autoflow_plan.md                  (BAOS blueprint SSOT)
+│   ├── diagrams/
+│   ├── website/                          (design rules, the tools that build and check the site, research/)
+│   └── archive/legacy_2026/              (old files kept for history: the README of 3 Dec 2026, plan.md, slack.md, plugins/)
 ├── autoflow_core/
 │   ├── ARCHITECTURE.md
 │   ├── engine/                           (libs — reusable, imported by scripts)

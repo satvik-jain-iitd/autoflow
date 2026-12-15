@@ -2,6 +2,8 @@
 
 **14 Dec 2026: model quality test.** Built `sandbox/llm_bench/model_fitness/` (44 jobs, 249 cases, ten skills; pass marks fixed before the first run). It is the first test of answer quality for the models on the box; until its first run there, every model pick is a best guess. Run it with `RUN_PROMPT.md` (Claude Code on the Mac). Model guide section 5a has the rules.
 
+**15 Dec 2026, later: merged into `main`, and the examples pilot is ready to run.** Pull request #14 put this branch into `main`; the team guide now says `main`. `sandbox/examples_pilot/` measures example messages + `snowflake-arctic-embed2` for enquiry intent on 205 unseen messages, against the chat model and against CORE SUB 53 as it is today. Pass mark fixed before the run: 97% right on answered, 80% answered, 0 worst mistakes. Nothing in the blueprint changed; the step is wired into CORE SUB 53 only after the box result.
+
 **15 Dec 2026: first full run on the box done.** 18 of 44 jobs pass on a local model that is allowed for client work; 26 need rules and a person, or an API model. The default stays `qwen3.5:2b`. Which model for which kind of step, with the numbers: model guide section 3 (the playbook). Raw answers: `sandbox/llm_bench/model_fitness/results_box/2026-12-14_full/`.
 
 **14 Dec 2026: model guide.** Satvik sent the box's `ollama list`. `qwen2.5:1.5b` is not on the box, and `qwen2.5:3b`

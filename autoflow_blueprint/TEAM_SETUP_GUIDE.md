@@ -53,7 +53,7 @@ Two Docker notes:
 ```
 git clone https://github.com/satvik-jain-iitd/autoflow.git
 cd autoflow
-git checkout feat/autoflow-blueprint-v1
+git checkout main
 cd autoflow_blueprint
 ```
 

@@ -105,6 +105,10 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` });
   // Old and odd addresses
   await jump(page, '#/sal1/main-01/3');
   check('an old link with a step number still opens the right job', (await read(page)).count === 'Moment 3 of ' + salMoments.length);
+  await jump(page, '#/sal1/main-02');
+  s = await read(page);
+  check('the email journey shows an enquiry that arrived by email, marked as demo', /Demo enquiry E-0015/.test(s.meta), s.meta);
+
   await jump(page, '#/no-such-job');
   check('an address that names no job falls back to SAL-1', (await read(page)).title.includes(sal.job));
   await jump(page, '#/fin1');

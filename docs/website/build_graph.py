@@ -39,8 +39,16 @@ GAP = 250             # room between two workflows of one journey
 DEFAULT_BOX_WIDTH = 400
 NO_SINGLE_OUTPUT = 9  # the output number written when a wire has no single output to name
 
-# The demo values shown on one journey. They are read from the build's demo data, never typed.
-DEMO = {"journey": "sal1-main-01", "folder": "sal1/dental_clinic", "enquiry": "E-0004"}
+# The demo values shown on the enquiry journeys. They are read from the build's demo data, never typed.
+# A journey shows an enquiry only if that enquiry arrived on the journey's own channel. The demo data
+# holds enquiries that came by web form and by email, so two journeys carry example values.
+DEMO_FOLDER = "sal1/dental_clinic"
+DEMOS = {"sal1-main-01": "E-0004",     # arrived by the web form
+         "sal1-main-02": "E-0015"}     # arrived by email
+DEMO_CHANNEL = {"form": "form", "mailbox": "email"}   # how a journey starts -> the channel word in the demo data
+
+# The kind of start a node is, in the words build_story.py uses for "starts".
+START_KIND = {"formTrigger": "form", "scheduleTrigger": "clock", "webhook": "message", "emailReadImap": "mailbox"}
 
 # ---------- 1. which action is a node? ----------
 
@@ -296,6 +304,7 @@ def build_journey(fid, story, workflows, shared_step_gives):
     flow_id_of = {flow_id.upper().replace("-", "_"): flow_id for flow_id in flows}
     main = flows[fid]
     nodes, wires, steps = [], [], []
+    starts_at = {}             # the number of a start node -> the kind of start it is
     offset = 0
     leaving_last = []
 
@@ -337,6 +346,8 @@ def build_journey(fid, story, workflows, shared_step_gives):
                 if table:
                     entry["ask"] = [table, table_action or ""]
                 index_of[node["name"]] = len(nodes)
+                if node_type(node) in START_KIND:
+                    starts_at[len(nodes)] = START_KIND[node_type(node)]
                 nodes.append(entry)
                 break
 
@@ -380,7 +391,7 @@ def build_journey(fid, story, workflows, shared_step_gives):
             leaving_last = []
         offset = max(step["x1"] for step in steps) + GAP
 
-    return {"nodes": nodes, "edges": wires, "lanes": steps, "path": default_path(nodes, wires)}
+    return {"nodes": nodes, "edges": wires, "lanes": steps, "path": default_path(nodes, wires), "starts_at": starts_at}
 
 
 def default_path(nodes, wires):
@@ -416,20 +427,21 @@ def words(value):
     return text[0].upper() + text[1:] if text else text
 
 
-def demo_values(build_dir):
-    """Example values for one journey, read from the build's demo data. All senders there are made up."""
-    folder = os.path.join(build_dir, "demo_data", DEMO["folder"])
+def demo_values(build_dir, enquiry_id):
+    """Example values for one enquiry, read from the build's demo data. All senders there are made up."""
+    folder = os.path.join(build_dir, "demo_data", DEMO_FOLDER)
 
     def row(name):
         with open(os.path.join(folder, name), encoding="utf-8") as handle:
-            return next(item for item in json.load(handle) if item["enquiry_id"] == DEMO["enquiry"])
+            return next(item for item in json.load(handle) if item["enquiry_id"] == enquiry_id)
 
     enquiry, expected = row("enquiries.json"), row("expected.json")
     with open(os.path.join(folder, "settings.json"), encoding="utf-8") as handle:
         business = json.load(handle)["business_name"]
     missing = ", ".join(words(field).lower() for field in expected["missing_fields"]) or "nothing"
     return {
-        "label": "Demo enquiry " + DEMO["enquiry"] + ", " + business,
+        "label": "Demo enquiry " + enquiry_id + ", " + business,
+        "channel": enquiry["channel"],
         "fields": {
             "message": enquiry["name"] + ': "' + " ".join(enquiry["message"].split()) + '"',
             "sender": enquiry["name"],
@@ -461,7 +473,6 @@ def build(build_dir, story_path, website_dir=None):
                         gives.append(field)
             shared_step_gives[key] = gives
 
-    demo = demo_values(build_dir)
     jobs, used_fields = [], []
     for group in story["groups"]:
         if group["id"] == "core":          # the shared steps are not jobs
@@ -475,8 +486,15 @@ def build(build_dir, story_path, website_dir=None):
                        "start": (flow.get("starts") or [""])[0]}
                 if SHOW_CODES:
                     job["code"] = flow["code"]
-                job.update(build_journey(fid, story, workflows, shared_step_gives))
-                if fid == DEMO["journey"]:
+                journey = build_journey(fid, story, workflows, shared_step_gives)
+                starts_at = journey.pop("starts_at")
+                job.update(journey)
+                # "Starts from" names the start the walk begins at. A workflow can have a second real start.
+                job["start"] = starts_at.get(job["path"][0], job["start"])
+                if fid in DEMOS:
+                    demo = demo_values(build_dir, DEMOS[fid])
+                    if DEMO_CHANNEL.get(job["start"]) != demo["channel"]:
+                        raise SystemExit("the demo enquiry of %s did not arrive on that journey's channel" % fid)
                     in_journey = {field for node in job["nodes"] for field in node.get("adds", [])}
                     job["demo"] = {"label": demo["label"],
                                    "fields": {field: text for field, text in demo["fields"].items() if field in in_journey}}

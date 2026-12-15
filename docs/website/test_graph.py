@@ -21,6 +21,7 @@ STEPS = 338            # step boxes passed through, over all journeys
 NODES = 1486
 WIRES = 1486
 MOMENTS = 1066         # nodes on the default paths that are not plumbing
+DEMO_JOURNEYS = 2      # the enquiry journeys whose own channel has an enquiry in the demo data: form and email
 MAX_UNSORTED = 5       # nodes with no action that add nothing we can see
 
 KINDS = {"arrive", "send", "safety", "understand", "decide", "write", "time", "many", "files",
@@ -129,8 +130,8 @@ def main(path):
     check(all(len(label) >= 3 and "_" not in label and label[0].isupper() for label in fields.values()),
           "every plain name reads as words %s" % [label for label in fields.values() if len(label) < 3][:5])
     demos = [job for job in jobs if job.get("demo")]
-    check(len(demos) == 1 and demos[0]["demo"]["label"].startswith("Demo ") and len(demos[0]["demo"]["fields"]) >= 3,
-          "one journey carries demo values, and they are marked as demo")
+    check(len(demos) == DEMO_JOURNEYS and all(job["demo"]["label"].startswith("Demo ") and len(job["demo"]["fields"]) >= 3 for job in demos),
+          "journeys that carry demo values: %d (pass mark %d), and each is marked as demo" % (len(demos), DEMO_JOURNEYS))
     in_demo_job = {field for job in demos for node in job["nodes"] for field in node.get("adds", [])}
     check(all(field in in_demo_job for job in demos for field in job["demo"]["fields"]), "every demo value belongs to a field of that journey")
 

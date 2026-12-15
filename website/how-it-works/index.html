@@ -123,7 +123,7 @@
   </nav>
 </div>
 <main id="main">
-  <section class="xp" id="explorer" data-src="/assets/data/story.json" aria-label="Job explorer">
+  <section class="xp" id="explorer" data-src="/assets/data/graph.json" aria-label="Job explorer">
     <aside class="xp-side" id="xp-side" aria-label="Jobs">
       <div class="xp-side__head">
         <h1>How each job runs</h1>
@@ -147,73 +147,58 @@
           <button class="xp-chip-btn" type="button" id="xp-menu" aria-controls="xp-side" aria-expanded="false"><span class="ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-menu.svg)"></span><span>All jobs</span></button>
           <button class="xp-chip-btn" type="button" data-search-open><span class="ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-search.svg)"></span><span>Search</span></button>
         </div>
-        <div class="xp-head__row">
-          <h2 id="xp-title" tabindex="-1">Loading the jobs</h2>
-          <ul class="xp-meta" id="xp-meta"></ul>
+        <div class="xp-head__text">
+          <div class="xp-head__row">
+            <h2 id="xp-title" tabindex="-1">Loading the jobs</h2>
+            <ul class="xp-meta" id="xp-meta"></ul>
+          </div>
+          <p class="xp-does" id="xp-does"></p>
         </div>
-        <p class="xp-does" id="xp-does"></p>
         <p class="xp-status" id="xp-status" role="status">One moment. The list of jobs is loading.</p>
       </div>
 
-      <div class="xp-stage" id="xp-stage" hidden>
-        <ul class="xp-tiles" id="xp-tiles" aria-label="This run so far"></ul>
-        <div class="xp-stage__ctl">
-          <button class="xp-chip-btn" type="button" id="xp-replay"><span class="ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-replay.svg)"></span><span>Replay</span></button>
-          <button class="xp-chip-btn" type="button" id="xp-pause" aria-pressed="false"><span class="ic" id="xp-pause-ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-pause.svg)"></span><span>Pause</span></button>
-        </div>
-        <div class="xp-view" id="xp-view" aria-hidden="true">
+      <div class="xp-show" id="xp-show" hidden>
+        <nav class="xp-rail" id="xp-rail" aria-label="Steps of this job">
+          <div class="xp-rail__track" id="xp-track"></div>
+        </nav>
+        <div class="xp-stage" id="xp-stage" role="group" aria-label="The job, node by node" hidden>
           <div class="xp-world" id="xp-world"></div>
+          <div id="xp-heads" aria-hidden="true"></div>
+          <div id="xp-peeks"></div>
         </div>
-        <ul class="xp-legend">
-          <li class="xp-legend__dot">Work moving through</li>
-          <li class="xp-legend__ok"><span class="ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-shield-check.svg)"></span>A person approves here</li>
-        </ul>
       </div>
 
-      <nav class="xp-stepper" id="xp-stepper" aria-label="Steps of this job" hidden>
-        <div class="xp-stepper__head">
-          <h3>In this job</h3>
-          <p class="num" id="xp-count"></p>
-        </div>
-        <ol class="xp-steps" id="xp-steps"></ol>
-        <p class="xp-steps__now" id="xp-steps-now" aria-hidden="true"></p>
-      </nav>
-    </div>
-
-    <div class="xp-aside" id="xp-aside" hidden>
-      <article class="xp-card" id="xp-card" aria-label="The step you are on">
-        <div class="xp-step-body" id="xp-step-body-el">
-          <div class="xp-step-top">
-            <p class="num" id="xp-n"></p>
-            <p class="xp-kind" id="xp-kind"></p>
+      <div class="xp-now" id="xp-now" hidden>
+        <article class="xp-pane" id="xp-pane-in" aria-labelledby="xp-in-title">
+          <div class="xp-pane__head">
+            <h3 id="xp-in-title" tabindex="-1">Comes in</h3>
+            <p>The record before this moment</p>
           </div>
-          <div class="xp-step-live" id="xp-live" aria-live="polite">
-            <h3 id="xp-step-title"></h3>
-            <p id="xp-step-text"></p>
-          </div>
-          <div class="xp-callout" id="xp-callout" hidden>
-            <span class="ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-sparkles.svg)"></span>
-            <div>
-              <h4 id="xp-callout-title"></h4>
-              <p id="xp-callout-text"></p>
+          <ul class="xp-fields" id="xp-in"></ul>
+        </article>
+        <article class="xp-pane xp-pane--mid" id="xp-mid" aria-label="This moment">
+          <div class="xp-mid__top">
+            <span class="xp-mid__part" id="xp-part"></span>
+            <div aria-live="polite">
+              <p class="xp-mid__meta"><span class="xp-kind" id="xp-kind"></span><span class="num" id="xp-count"></span></p>
+              <h3 id="xp-name" tabindex="-1"></h3>
             </div>
           </div>
-          <div class="xp-inside">
-            <h4>Inside this step</h4>
-            <ol id="xp-parts"></ol>
-            <p id="xp-flow"></p>
+          <p class="xp-mid__step" id="xp-step-text"></p>
+          <div class="xp-facts" id="xp-facts"></div>
+          <div class="xp-nav" id="xp-nav">
+            <button class="button-secondary" type="button" id="xp-back"><span class="ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-arrow-left.svg)"></span><span>Back</span></button>
+            <button class="button" type="button" id="xp-next"><span id="xp-next-label">Next</span><span class="ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-arrow-right.svg)"></span></button>
           </div>
-        </div>
-        <div class="xp-nav" id="xp-nav">
-          <button class="button-secondary" type="button" id="xp-back"><span class="ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-arrow-left.svg)"></span><span>Back</span></button>
-          <button class="button" type="button" id="xp-next"><span id="xp-next-label">Next</span><span class="ic" aria-hidden="true" style="--ic:url(/assets/icons/ui-arrow-right.svg)"></span></button>
-        </div>
-        <p class="xp-keys" id="xp-keys"><kbd>&larr;</kbd><kbd>&rarr;</kbd><span>step</span><span class="xp-keys__motion"><kbd>R</kbd><span>replay</span><kbd>Space</kbd><span>pause</span></span></p>
-      </article>
-      <section class="xp-ways" aria-labelledby="xp-ways-title">
-        <h3 id="xp-ways-title">Ways this job runs</h3>
-        <ul id="xp-ways"></ul>
-      </section>
+        </article>
+        <article class="xp-pane" id="xp-pane-out" aria-labelledby="xp-out-title">
+          <div class="xp-pane__head">
+            <h3 id="xp-out-title" tabindex="-1">Goes out</h3>
+            <p>The record after this moment</p>
+          </div>
+          <ul class="xp-fields" id="xp-out"></ul>
+        </article>
+      </div>
     </div>
     <noscript>
       <p class="xp-status">This page needs JavaScript to step through a job. You can still read what we automate in <a href="/social-media-automation/">Marketing</a>, <a href="/sales-automation/">Sales</a>, <a href="/customer-support-automation/">Support</a>, <a href="/finance-document-automation/">Finance</a> and <a href="/operations-automation/">Operations</a>.</p>

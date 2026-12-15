@@ -2,12 +2,14 @@
 """
 build_map.py - writes the systems map into the home page.
 
-The map shows the five pillars with their 25 jobs, and under them the shared Core blocks:
-one band for the blocks that all five pillars use, and two small tables that show, with a dot,
-which pillars use each of the other blocks.
-Nothing in it is typed by hand:
-  - the pillars and the job names come from the five pillar pages (site_names.py),
-  - the Core blocks, every number and every dot come from the workflow build (autoflow_blueprint/).
+The map shows the five pillars with their 25 jobs, and under them the shared Core blocks,
+sorted by the kind of work they do (Understand, Write, Your records ...).
+Where its facts come from:
+  - the pillars and the job names: the five pillar pages (site_names.py),
+  - the Core blocks and every number: the workflow build (autoflow_blueprint/),
+  - the kind of work of a block: the action the job explorer already gives that block
+    (SHARED_STEP_ACTION in build_graph.py), and the explorer's own names and signs (assets/explore.js).
+    So the map and /how-it-works/ use the same words for the same work.
 
 The map is plain HTML between two markers in website/index.html. It needs no JavaScript and no
 data file. Run this script again whenever the build or a job name changes, then run test_site.py.
@@ -21,10 +23,11 @@ import glob
 import html
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from build_graph import called_workflow, load_workflows    # noqa: E402
+from build_graph import SHARED_STEP_ACTION, called_workflow, load_workflows    # noqa: E402
 from build_story import sentence_case_name                 # noqa: E402
 from site_names import read_pillars                        # noqa: E402
 
@@ -32,6 +35,23 @@ MAP_START = "<!-- map:start (made by docs/website/build_map.py from the build. D
 MAP_END = "<!-- map:end -->"
 
 INDENT = "      "
+
+# The kinds of work the shared blocks do: (name on the map, the explorer's actions it holds, the sign it shows).
+# This is the explorer's kit (docs/website/DESIGN.md, "The kit"). An action of the home "AutoFlow" is a kind of
+# its own, under the explorer's name for it. The actions of the homes "Outside", "Your records" and "Your team"
+# stand together. Satvik asked for this on 15 Dec 2026: sort the 22 blocks by what they do, not by pillar.
+KINDS_OF_WORK = [
+    ("Take in and send out", ("arrive", "send"), "send"),
+    ("Understand", ("understand",), "understand"),
+    ("Write", ("write",), "write"),
+    ("Check the time", ("time",), "time"),
+    ("Files and links", ("files",), "files"),
+    ("Your records", ("memory", "log"), "memory"),
+    ("Your team", ("person", "team"), "person"),
+]
+# CORE MAIN 01 is no step of a job, so the explorer gives it no action. It runs when a workflow fails and
+# hands over to "Alert team". That is telling the team.
+NO_STEP_ACTION = "team"
 
 
 def core_use(build_dir):
@@ -76,34 +96,37 @@ def core_use(build_dir):
     return blocks
 
 
-def by_pillar(build_dir, pillars):
-    """One entry per Core block: its name, and how many jobs of each pillar use it.
+def explorer_signs(website_dir):
+    """{action: the path of its sign}, read from the explorer's own script, so the two pages show one drawing."""
+    with open(os.path.join(website_dir, "assets", "explore.js"), encoding="utf-8") as handle:
+        script = handle.read()
+    part = script[script.find("var SIGNS"):script.find("var TABLE_WORDS")]
+    return dict(re.findall(r'(\w+): "(M[^"]+)"', part))
 
-    Returns three lists, each sorted the way the map shows it:
-      in_all   blocks that all pillars use (most used first),
-      in_some  blocks that two or more pillars use, but not all,
-      the_rest blocks that one pillar uses, then blocks that no job uses yet.
+
+def by_kind(build_dir, jobs_on_site):
+    """[(name of the kind, action of its sign, its blocks), ...] in the order of KINDS_OF_WORK.
+
+    A block is (plain name, number of jobs that use it). Inside a kind the most used block comes first.
     """
-    jobs_of = [[job_id for job_id, _name in job_list] for _id, _name, _folder, job_list in pillars]
-    blocks = []
+    kinds = [(name, sign, []) for name, _actions, sign in KINDS_OF_WORK]
+    place = {action: index for index, (_name, actions, _sign) in enumerate(KINDS_OF_WORK) for action in actions}
     for name, key, used in core_use(build_dir):
-        counts = [sum(1 for job_id in job_ids if job_id in used) for job_ids in jobs_of]
-        where = [index for index, count in enumerate(counts) if count]
-        blocks.append({"name": name, "key": key, "counts": counts, "jobs": sum(counts), "where": where})
-    order = lambda block: (-len(block["where"]), block["where"], block["key"])
-    in_all = sorted((block for block in blocks if len(block["where"]) == len(pillars)), key=lambda block: (-block["jobs"], block["key"]))
-    in_some = sorted((block for block in blocks if 2 <= len(block["where"]) < len(pillars)), key=order)
-    the_rest = sorted((block for block in blocks if len(block["where"]) <= 1), key=order)
-    return in_all, in_some, the_rest
+        action = SHARED_STEP_ACTION.get(key.split("_")[-1]) if key.split("_")[1] == "SUB" else NO_STEP_ACTION
+        if action not in place:
+            sys.exit("the Core block %s has the action %r, which is in no kind of work. Add it to KINDS_OF_WORK." % (key, action))
+        kinds[place[action]][2].append((name, len(used & jobs_on_site), key))
+    return [(name, sign, [(block, jobs) for block, jobs, _key in sorted(blocks, key=lambda block: (-block[1], block[2]))])
+            for name, sign, blocks in kinds]
 
 
 def make(build_dir, website_dir):
     """The map as HTML, from the first marker to the last."""
     pillars = read_pillars(website_dir)
     jobs = sum(len(job_list) for _id, _name, _folder, job_list in pillars)
-    in_all, in_some, the_rest = by_pillar(build_dir, pillars)
-    blocks = len(in_all) + len(in_some) + len(the_rest)
-    in_one = [block for block in the_rest if block["where"]]
+    kinds = by_kind(build_dir, {job_id for _id, _name, _folder, job_list in pillars for job_id, _job_name in job_list})
+    signs = explorer_signs(website_dir)
+    blocks = sum(len(kind_blocks) for _name, _sign, kind_blocks in kinds)
     workflows = len(glob.glob(os.path.join(build_dir, "workflows", "**", "*.json"), recursive=True))
     text = html.escape
 
@@ -127,48 +150,20 @@ def make(build_dir, website_dir):
     add(0, '<div class="sysmap-core">')
     add(1, "<h3>Under the jobs: %d shared blocks</h3>" % blocks)
     add(1, "<p>The %d jobs run on %d workflows. %d of them are shared blocks, built once and used by any job that needs "
-           "them. %d are used in every pillar. The tables show which pillars use the other %d.</p>"
-           % (jobs, workflows, blocks, len(in_all), blocks - len(in_all)))
-    add(1, '<h4>In all five pillars <span class="sysmap-core__count">%d</span></h4>' % len(in_all))
-    add(1, '<ul class="sysmap-core__all">')
-    for block in in_all:
-        add(2, '<li class="sysmap-core__block">%s <span class="sysmap-core__n">%d of %d</span></li>' % (text(block["name"]), block["jobs"], jobs))
+           "them. They do %d kinds of work. The number beside a block says how many of the %d jobs use it.</p>"
+           % (jobs, workflows, blocks, len(kinds), jobs))
+    add(1, '<ul class="sysmap-kinds">')
+    for name, sign, kind_blocks in kinds:
+        add(2, '<li class="sysmap-kind">')
+        add(3, '<h4><svg class="sysmap-kind__sign" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="%s"/></svg>'
+               '%s <span class="sysmap-core__count">%d</span></h4>' % (signs[sign], text(name), len(kind_blocks)))
+        add(3, "<ul>")
+        for block, used in kind_blocks:
+            number = '<span class="sysmap-core__n">%d of %d</span>' % (used, jobs) if used else '<span class="sysmap-core__n sysmap-core__n--none">no job yet</span>'
+            add(4, '<li class="sysmap-core__block"><span class="sysmap-core__name">%s</span> %s</li>' % (text(block), number))
+        add(3, "</ul>")
+        add(2, "</li>")
     add(1, "</ul>")
-    # On a narrow screen the column heads are the pillar numbers. This line says which number is which pillar.
-    add(1, '<p class="sysmap-use__key" aria-hidden="true">%s</p>'
-           % "".join("<span><b>%d</b> %s</span>" % (number, text(name)) for number, (_id, name, _folder, _jobs) in enumerate(pillars, 1)))
-    add(1, '<div class="sysmap-use-pair">')
-    no_job = len(the_rest) - len(in_one)
-    also = '<span class="sysmap-use__also">, and %d with no job yet</span>' % no_job if no_job else ""
-    tables = [("In two to four pillars", len(in_some), "", in_some), ("In one pillar", len(in_one), also, the_rest)]
-    for caption, count, more, rows in tables:
-        add(2, '<table class="sysmap-use">')
-        add(3, '<caption>%s <span class="sysmap-core__count">%d</span>%s</caption>' % (caption, count, more))
-        add(3, "<thead>")
-        add(4, "<tr>")
-        add(5, '<th scope="col" class="sysmap-use__block"><span class="visually-hidden">Shared block</span></th>')
-        for number, (_id, name, _folder, _jobs) in enumerate(pillars, 1):
-            add(5, '<th scope="col" class="sysmap-use__pillar"><span class="sysmap-use__num" aria-hidden="true">%d</span>'
-                   '<span class="sysmap-use__name">%s</span></th>' % (number, text(name)))
-        add(4, "</tr>")
-        add(3, "</thead>")
-        add(3, "<tbody>")
-        for block in rows:
-            add(4, '<tr class="sysmap-use__row">')
-            add(5, '<th scope="row">%s</th>' % text(block["name"]))
-            if not block["where"]:
-                add(5, '<td colspan="%d" class="sysmap-use__none">no job uses it yet</td>' % len(pillars))
-            else:
-                for index, count in enumerate(block["counts"]):
-                    if count:
-                        add(5, '<td><span class="sysmap-use__dot" aria-hidden="true"></span><span class="visually-hidden">%d of %d %s jobs</span></td>'
-                               % (count, len(pillars[index][3]), text(pillars[index][1])))
-                    else:
-                        add(5, '<td><span class="sysmap-use__gap" aria-hidden="true"></span><span class="visually-hidden">not used</span></td>')
-            add(4, "</tr>")
-        add(3, "</tbody>")
-        add(2, "</table>")
-    add(1, "</div>")
     add(0, "</div>")
     lines.append(INDENT + MAP_END)
     return "\n".join(lines)

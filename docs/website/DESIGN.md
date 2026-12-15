@@ -73,6 +73,7 @@ The accent is a signal, not a fill. It stays under about 5% of any screen. The l
 - At most three parts in any picture.
 - Real tool icons from `website/assets/icons/`. One line-icon set for interface marks.
 - No dense workflow diagrams. Nothing that must animate to be understood.
+  - **Authorized exception (`/experience/`):** The `/experience/` interactive workflow explorer is permitted to render progressive step-by-step workflow flows, conditional branch switchers and expandable technical specs for all 5 pillars and 25 systems, using only the existing palette, Archivo typography and hairline/well surfaces.
 
 ## Motion
 

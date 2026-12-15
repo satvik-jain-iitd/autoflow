@@ -15,10 +15,12 @@
 
   function getPageContext() {
     var metaType = document.querySelector('meta[name="page-type"]');
+    var content = metaType ? metaType.getAttribute("content") : "";
     var path = window.location.pathname || "/";
     var slug = path.replace(/^\/+|\/+$/g, "") || null;
+    var pageType = content === "service" ? "service_page" : (content === "experience" ? "experience_page" : "homepage");
     return {
-      page_type: metaType && metaType.getAttribute("content") === "service" ? "service_page" : "homepage",
+      page_type: pageType,
       service_slug: slug
     };
   }

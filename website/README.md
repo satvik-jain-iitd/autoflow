@@ -20,6 +20,7 @@ The site follows the five-pillar framework in `autoflow_core/templates/00_engine
 | 3. Support | `/customer-support-automation/` |
 | 4. Finance | `/finance-document-automation/` |
 | 5. Operations | `/operations-automation/` |
+| Interactive explorer | `/experience/` |
 | The Pilot | `/pilot/` |
 | Write a brief | `/brief/` |
 | Not found | `/404.html` |

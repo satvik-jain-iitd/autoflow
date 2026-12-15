@@ -319,7 +319,7 @@ C9 = dict(
 D1 = dict(
     id="D1", cap="JUDGE", title="Check a draft post against brand rules",
     what="Rule checking with five clean drafts in the set: a model that flags everything fails here. The medical-claim draft must be caught.",
-    where="AutoFlow MKT-3 Brand check (failed its mark on false alarms: 59.7%).", needs="later", json=True, max_tokens=80,
+    where="AutoFlow MKT-3 Brand check (failed its mark on false alarms: 59.7%).", needs="later", json=True, max_tokens=80, id_fields={"broken": "R"},
     system="You check a draft post against a brand's rules before a person approves it. Flag only real rule breaks. Answer with JSON only.",
     user="""Brand: Kaveri Home Store (home furnishings, Pune).
 Rules:

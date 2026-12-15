@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import cases_a, cases_b, cases_c  # noqa: E402
 
-VERSION = "1.0 (14 Dec 2026)"
+VERSION = "1.1 (15 Dec 2026)"
 CAPS = [
     ("DECIDE", "Decide", "Pick a label or say yes or no (classification, routing, risk gates)."),
     ("EXTRACT", "Extract", "Pull facts out of messy text into fields, and leave a field empty when the fact is not there."),

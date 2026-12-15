@@ -1,6 +1,6 @@
 # Model quality test: every prompt, by use case
 
-Version 1.0 (14 Dec 2026). 44 use cases, 249 test cases. Made by `build_tests.py` from `cases_a.py`, `cases_b.py` and `cases_c.py`: change those files, never this one.
+Version 1.1 (15 Dec 2026). 44 use cases, 249 test cases. Made by `build_tests.py` from `cases_a.py`, `cases_b.py` and `cases_c.py`: change those files, never this one.
 
 **How to read this.** Each use case below is one real job from your n8n workflows. It shows what the test checks, where you use it, how fast the answer must come, the exact prompt, and every test input with what a right answer must have. A line marked TRAP is there to catch a model that guesses. A **worst mistake** is one that would hurt in real life (a price sent to a customer, a refund given against the policy, a message sent with no approval): one is enough to fail the use case.
 

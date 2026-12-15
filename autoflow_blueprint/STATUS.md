@@ -2,6 +2,8 @@
 
 **14 Dec 2026: model quality test.** Built `sandbox/llm_bench/model_fitness/` (44 jobs, 249 cases, ten skills; pass marks fixed before the first run). It is the first test of answer quality for the models on the box; until its first run there, every model pick is a best guess. Run it with `RUN_PROMPT.md` (Claude Code on the Mac). Model guide section 5a has the rules.
 
+**15 Dec 2026: first full run on the box done.** 18 of 44 jobs pass on a local model that is allowed for client work; 26 need rules and a person, or an API model. The default stays `qwen3.5:2b`. Which model for which kind of step, with the numbers: model guide section 3 (the playbook). Raw answers: `sandbox/llm_bench/model_fitness/results_box/2026-12-14_full/`.
+
 **14 Dec 2026: model guide.** Satvik sent the box's `ollama list`. `qwen2.5:1.5b` is not on the box, and `qwen2.5:3b`
 is research-only (non-commercial license). New default: `qwen3.5:2b` with `reasoning_effort: "none"` (Ollama turns
 thinking on by default for it). CORE SUB 50 sends that switch to local models only and drops `<think>` text before

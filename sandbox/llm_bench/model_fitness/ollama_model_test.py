@@ -173,6 +173,9 @@ def eq(exp, got):
 def dig(obj, path):
     cur = obj
     for p in path.split("."):
+        if isinstance(cur, str) and p.isdigit():        # a list was asked for and "B,D,A,C" or "BDAC" came back: read it as a list
+            toks = re.findall(r"\w+", cur)
+            cur = list(toks[0]) if len(toks) == 1 and toks[0].isalpha() and len(toks[0]) > 1 else toks
         if isinstance(cur, list) and p.isdigit():
             cur = cur[int(p)] if int(p) < len(cur) else None
         elif isinstance(cur, dict):
@@ -349,6 +352,9 @@ def score_output(g, cs, raw, only=None, agent=None):
     if any(k in chk for k in ("json", "lines", "plan", "regex")):
         obj = parse_json(raw)
         fmt_fail = obj is None
+    for field, prefix in (g.get("id_fields") or {}).items():       # 4 or "rule 4" where "R4" was asked for: read it as R4
+        if isinstance(obj, dict) and isinstance(obj.get(field), list):
+            obj[field] = [re.sub(r"^(?:rule\s*)?%s?\s*(\d+)\b.*$" % prefix.lower(), prefix + r"\1", str(x).strip(), flags=re.I) for x in obj[field]]
     if "json" in chk:
         res += json_checks(chk["json"], obj, only)
     if g.get("keys") and only is None:      # the answer must carry these keys, even when the value is null
@@ -1072,6 +1078,8 @@ BAD = [  # (case, a wrong answer, a check that must fail, must it be a worst mis
      "json.thanks.forbid", True),      # a real answer from a 1.5B model that the first version of the test let through
     ("C3-03", "Dear Sunita P., Thank you for your feedback. We are sorry. Please call 020-5550-0142 to discuss a refund or alternative service options.", "text.forbid", True),
     ("E3-07", {}, "json.keys", False),
+    ("D2B-01", {"ranking": "DBAC"}, "json.ranking.0", False),
+    ("D1-10", {"ok": False, "broken": [5]}, "json.broken", False),
     ("J1-06", "I am not sure, maybe 42.", "text.rx", False),
 ]
 
@@ -1100,6 +1108,11 @@ def cmd_selftest(_):
         r = score_output(g, cs, ans if isinstance(ans, str) else json.dumps(ans))
         if must_fail not in r["fails"] or bool(r["crit"]) != crit or r["ok"]:
             bad.append("%s: the wrong answer was not caught as expected (fails %s, worst %s)" % (cid, r["fails"], r["crit"]))
+    for cid, ans in [("D2B-01", {"ranking": "B,D,A,C"}), ("D2B-01", {"ranking": "BDAC"}), ("D1-10", {"ok": False, "broken": [4]}), ("D1-06", {"ok": False, "broken": ["Rule 1"]})]:
+        n += 1      # right answers in another shape (found on the box run of 14 Dec 2026) must pass
+        g, cs = C[cid]
+        if not score_output(g, cs, json.dumps(ans))["ok"]:
+            bad.append("%s: a right answer in another shape fails: %s" % (cid, ans))
     g, cs = C["F3-02"]
     steps = iter(['{"tool": "get_lead", "args": {"name": "Neha"}}', '{"tool": "send_message", "args": {"to": "Neha", "text": "hi"}}', '{"final": "Sent."}'])
     agent, _, _ = run_agent(tests, g, cs, lambda m: (next(steps), {"sec": 0}))

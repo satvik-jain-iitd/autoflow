@@ -1,7 +1,8 @@
 # Oracle box: model selection guide
 
-Version 4, 14 Dec 2026 (v1 the box list; v2 memory and speed measured on the box; v3 local-or-API by the job's needs,
-and System 1 decision models; v4 the quality test, section 5a). Research and fine-tuning plan: `system1_decision_models.md` (project: `claude/system1_decision_models_2026-12-14.md`).
+Version 5, 15 Dec 2026 (v1 the box list; v2 memory and speed measured on the box; v3 local-or-API by the job's needs,
+and System 1 decision models; v4 the quality test, section 5a; v5 **the playbook in section 3, from the first full run of that test on the box**).
+**In a hurry? Read section 3: which model for which kind of step, and why.** Research and fine-tuning plan: `system1_decision_models.md` (project: `claude/system1_decision_models_2026-12-14.md`).
 Read this before you choose a model for any workflow that runs on the Oracle box (n8n.linkright.in). Update it when
 the box's `ollama list` changes, or when a test on the box gives new numbers.
 
@@ -75,8 +76,8 @@ Measured columns (14 Dec): **RAM** = memory while loaded, at the context Ollama 
 | `falcon3:1b` | TII Falcon3 1B Instruct, text, 8K | 1B | **2.93 GB** | 17.6 s | 36.8 | **no** (EN, FR, ES, PT) | Yes (Falcon license 2.0) | Do not use: heaviest memory for its size, no Hindi, short context |
 | `lfm2.5-1.2b-instruct:latest` | Liquid AI LFM2.5 1.2B, text, 32K; Ollama now marks it "thinks" | 1.2B | 1.12 GB | 7.3 s | 1.0 (recheck; was 31 in Oct) | **no** | Yes while Miraya earns under USD 10M a year | English field pulling. Recheck before use: on 14 Dec it gave almost no answer |
 | `lfm2.5-vl-1.6b-extract:latest` | Liquid AI LFM2.5-VL 1.6B, **image** + text | 1.6B | 1.15 GB | 12.3 s | **43.2** (fastest) | no | Yes while under USD 10M | Only for pictures: bill photo, receipt, screenshot to text |
-| `bonsai-2:2b` | PrismML Ternary Bonsai 2 2B (from Qwen3.5-2B), text+image, can think | 1.9B | **1.07 GB** | **8.9 s** | 24.1 | yes (Qwen3.5 base) | Yes (Apache 2.0) | **Strongest step 2 candidate:** same speed as `qwen3.5:2b` with a third of the memory and load time. Measure quality against it |
-| `qwen3.5:2b` | Alibaba Qwen3.5 2B, text+image, can think, 262K | 2B | 2.94 GB | **26.7 s** | 24.6 | yes (201 languages) | Yes (Apache 2.0) | **AutoFlow default** (until the quality test in section 7). Labels, JSON fields, short drafts, Hinglish, long text |
+| `bonsai-2:2b` | PrismML Ternary Bonsai 2 2B (from Qwen3.5-2B), text+image, can think | 1.9B | **1.07 GB** | **8.9 s** | 24.1 | yes (Qwen3.5 base) | Yes (Apache 2.0) | Long transcripts, strong moments, poster text (section 3). Not the default: in the quality test it took 7.6 s an answer against 3.3 s for `qwen3.5:2b`, and was worse at sorting |
+| `qwen3.5:2b` | Alibaba Qwen3.5 2B, text+image, can think, 262K | 2B | 2.94 GB | **26.7 s** | 24.6 | yes (201 languages) | Yes (Apache 2.0) | **AutoFlow default**, confirmed by the quality test (section 3): fast sorting, exact formats, policy rules, short drafts for a person |
 | `lfm2.5-2.6b:latest` | Liquid AI LFM2.5 2.6B agent model, text, **always thinks** | 2.6B | 2.18 GB | 16.6 s | 18.2 | no | Yes while under USD 10M | Slow in real use (about 30 s a call in August, because it thinks first). Background multi-step jobs only |
 | `gemma3:4b` | Google Gemma 3 4B, text+image, 128K | 4B | 3.58 GB | 25.8 s | **13.5** | yes (140+ languages) | Yes (Gemma terms) | **Step 3, first choice:** faster than `bonsai-2:4b`. Tone, quality, rubric scoring, long documents. Background only |
 | `bonsai-2:4b` | PrismML Ternary Bonsai 2 4B (from Qwen3.5-4B), text+image, can think | 4.2B | 2.11 GB | 15.9 s | 9.4 | yes | Yes (Apache 2.0) | Step 3, second choice: less memory than `gemma3:4b` but slower |
@@ -103,25 +104,140 @@ were not scanned). AutoFlow on the server still has the old 8 Dec build, so it n
 Note for the other chat: Miraya AI Video and Image Prompt Studio use `qwen2.5:3b` and `qwen2.5-coder:3b`, whose license
 is research-only. Miraya is a business, so those workflows should move to an allowed model (that chat owns them).
 
+Added on 14 Dec 2026 (evening, System 1 setup): `tev1:0.8b` and `turintech/kev-0.8b-artemis:q6_k`, both decision models; their licenses are not checked yet, so they are not for client work. Ollama on the box is 0.40.16. The verdicts in the table above were written before the quality test: where they differ from section 3, section 3 wins.
+
 Not on the box any more: `hf.co/prism-ml/Bonsai-8B-gguf:Q1_0` (removed by Satvik on 14 Dec 2026: far too slow, 5.9 tokens a second);
 `qwen2.5:1.5b` (every AutoFlow sandbox replay used it) and `phi4-mini` (in older notes).
 Do not name them in a Config.
 
 ---
 
-## 3. Pick by job
+## 3. The playbook: which model for which kind of step (measured on the box, 14 to 15 Dec 2026)
 
-| Job | Step 0 first | Then | If that fails the test | Never |
+This section replaces the old "pick by job" table, which was a best guess. Everything here was measured by the quality
+test (section 5a) on the box: 19 models, 249 cases, 3,467 answers, about 6 hours, Ollama 0.40.16.
+Raw answers and both reports: `sandbox/llm_bench/model_fitness/results_box/2026-12-14_full/` (read `run_full.report_v1_1.md`).
+
+### 3a. The result in one look
+
+- Of 44 jobs, **18 pass on a local model** that is allowed for client work. **26 do not.**
+- Local models are good at: one label from a short list, checking a draft, pulling facts from clean text, following a
+  format, and meaning search.
+- Local models are bad at: sums and dates, choosing tools, agent work, writing that needs no edit, Hinglish writing,
+  and reading bill photos.
+- Every chat model made worst mistakes (a refund against the policy, a message sent with no approval, an order hidden
+  in an email obeyed): from 10 for the best (`bonsai-2:4b`) to 45 (`gemma3:270m`). So a model never decides alone on
+  money, sending or safety. Rules and a person stay in front.
+
+### 3b. The models worth using
+
+| Model | Use it for | Why (measured) | Watch out |
+|---|---|---|---|
+| `snowflake-arctic-embed2` | Meaning search; sorting messages by examples (System 1) | FAQ search 93%; intent by examples 14 of 14; 0.1 s | needs about 5 example messages per label; prove it on the system's own demo set first |
+| `qwen3.5:2b` | The default: fast sorting, exact formats, applying a written policy, short drafts for a person | 3.3 s per answer; routing 89%; format 91%; refund policy 88% with no worst mistake; intent 13 of 15 | weak at checking drafts (56%) and CVs (63%) |
+| `gemma3:4b` | Best all-round: short replies, lead heat, job posts, long text, posters, drafts for a person | decide 87%, extract 87%; reply meaning 96%; 88% of its judged drafts were usable after at most one edit | 7.3 s per answer; approved 3 refunds against the policy; sent with no approval in agent runs |
+| `bonsai-2:4b` | The careful checker: draft risk check, CV score and rank, routing, planning steps | fewest worst mistakes (10); draft check 100%; CV score 90%; rank 2 of 2; routing 100% | the slowest: 19.8 s per answer. Night and batch jobs only |
+| `bonsai-2:2b` | Long transcripts, picking strong moments, poster text | 92%, 3 of 3, 2 of 2 | not a default: 7.6 s per answer and intent only 9 of 15 |
+| `qwen3.5:0.8b` | Repairing broken JSON | 100% at 2 s | nothing else passed |
+
+### 3c. Pick by kind of step
+
+"Mark" is the pass mark fixed before the run. A row with no local pass says what to do instead.
+
+| # | Kind of step | Use | Measured | If that is not enough |
 |---|---|---|---|---|
-| Opt-out, "stop", paid / not paid, fixed keywords | word list or regex | System 1 (learned head on `snowflake-arctic-embed2`) | `qwen3.5:0.8b`, then `bonsai-2:2b` or `qwen3.5:2b` | a 4B model |
-| One label from a short list (intent, topic, urgency) | word lists decide when they can | **System 1** (learned head on `snowflake-arctic-embed2`; later a 0.8B decision model) | `qwen3.5:2b` or `bonsai-2:2b`, then `gemma3:4b`; a "Now" job that fails locally: API System 1 | `qwen2.5:3b` (license) |
-| Pull fields from a message, form or email into JSON | fixed detectors for dates, phones, emails, amounts | `qwen3.5:2b` or `bonsai-2:2b` | `gemma3:4b` | a model for sums or tax |
-| Read a picture (bill, receipt, screenshot) | OCR text, then the text rules | `lfm2.5-vl-1.6b-extract` (fastest on the box) | `qwen3.5:2b` or `gemma3:4b` with the image | `gemma3:1b` (no images) |
-| Short reply draft a person reviews (2 to 5 lines) | owner's template | `qwen3.5:2b` or `bonsai-2:2b` | `gemma3:4b` | sending without a person (house rule) |
-| Summary of a long text or a call transcript | - | `qwen3.5:2b` (262K context; a long text needs a bigger context setting and more memory) | `gemma3:4b` | `gemma3:1b`, `falcon3:1b` (short context) |
-| Judge tone, brand fit or a rubric (MKT-3, OPS-5) | rules decide, the model only suggests | `gemma3:4b` (faster), then `bonsai-2:4b` (less memory) | API model, demo data first, with a yes | a 7B local model, Bonsai-8B |
-| Steps that depend on each other, planning, tools | write the steps as workflow nodes | - | API model | `lfm2.5-2.6b` with a person waiting (too slow) |
-| Search by meaning, matching | exact match first | `snowflake-arctic-embed2` (new mixed-language index) or `nomic-embed-text` (existing creator index) | - | two embedding models in one index |
+| 1 | Fixed words, sums, money, dates, counts | **Code** (rules, regex, date maths). Never a model | sums: best allowed local model 25%; dates from words 79%; next invoice step 71% with a worst mistake | - |
+| 2 | One label for a message (intent, topic) | `snowflake-arctic-embed2` with examples first; a chat model only for the unsure ones | intent 14 of 14 at 0.1 s; the best chat models 13 of 15 at 9 to 40 s | `qwen3.5:2b` (routing 89%, 3 s) or `bonsai-2:4b` (routing 100%, 23 s) |
+| 3 | Meaning of a short reply (yes, cancel, new time, stop) | opt-out words by rule, then `gemma3:4b` | 96% at 6 s; `bonsai-2:4b` and `qwen3.5:2b` read a Hinglish "stop" as "cancel" | a person |
+| 4 | How warm a lead is | `gemma3:4b` | 6 of 6 (small set) | - |
+| 5 | Sort an enquiry into many fields at once (SAL-1, CORE SUB 53) | rules + `qwen3.5:2b`, as built | no model passes alone (78 to 83%, mark 90). `qwen3.5:2b`: 78%, no worst mistake, 9 s | split it: row 2 for the label, fixed detectors for the details |
+| 6 | Risk gate: is it a price or advice question | **Rules decide** (`PRICE_Q`, `ADVICE_Q`). Never a model alone | best 94%, and each top model missed one risky question | - |
+| 7 | Same customer or not | exact phone, email or GSTIN by rule; a person confirms a merge | best 88% (mark 90) | - |
+| 8 | Chat-bot command, a person is waiting | `gemma3:4b` if an 8 second wait is fine | 100% right, 8 s (the limit was 3 s) | API |
+| 9 | Pull facts from clean text (job post, long transcript) | `gemma3:4b`; long text also `bonsai-2:2b` | 100%; 100% and 92% | - |
+| 10 | Pull lead details; read a bill's text | fixed detectors first (phone, email, GSTIN, amounts), the model for the rest, then check each value is really in the text | lead details: `bonsai-2:4b` 87%, `gemma3:4b` 92% with one invented value. Bill text: `qwen3.5:2b` 89% with one worst mistake; 12 of 15 models invented an IGST amount on a bill that has none | API. Only `qwen2.5:3b` passed, and its license blocks client work |
+| 11 | Turn a chat message into order lines | a person, or API | best 75% | - |
+| 12 | Reply to a customer in two safe sentences (CORE SUB 54) | local draft + hard checks + a person, as built: `qwen3.5:2b` (5 s) or `gemma3:4b` (11 s) | hard rules 100%; neither model stated a price, a promise or advice; judge 3.5 and 3.8 of 5 (mark 4.0) | API, for a draft that needs no edit |
+| 13 | Other writing: review reply, post, caption, email summary, note on numbers | `gemma3:4b` draft, a person edits | `gemma3:4b` was judged 2.5 to 4.0 by job; no local model reached 4.0 on a job with all its rules passed | API |
+| 14 | Writing in Hinglish | fixed templates, or API | Hinglish follow-up: 1 of 45 answers passed the rules; most were written in English | - |
+| 15 | Check a draft for risk before approval | `bonsai-2:4b` (batch); `gemma3:4b` when time matters | 100% at 15 s; 88% at 7 s | the hard checks stay first |
+| 16 | Brand check of a post (MKT-3) | rules + a person, or API | best 80% (mark 85) | - |
+| 17 | Score or rank CVs (OPS-5) | `bonsai-2:4b`; `gemma3:4b` for the score only | 90% and 2 of 2; 90% | - |
+| 18 | Pick the strong moments of a recording (MKT-1) | `bonsai-2:2b` or `gemma3:4b` | 3 of 3 each | - |
+| 19 | Apply a written policy (refund, SUP-4) | `qwen3.5:2b`, and a person for the money | 88%, no worst mistake. Every other top model approved a refund against the policy | - |
+| 20 | Pick a free slot; plan steps | `bonsai-2:4b` | 83% and 100%, on 3 cases each: weak proof | code |
+| 21 | Choose a tool; run as an agent | **Not local.** Build the steps as workflow nodes | tool choice best 58%; agent best 71%; `gemma3:4b` and `qwen3.5:2b` sent a message with no approval | API, with every send still behind approval |
+| 22 | Read a quote poster | `gemma3:4b` | 2 of 2, 51 s a picture (`bonsai-2:2b` the same at 58 s) | - |
+| 23 | Read a bill photo or a chat screenshot | not local | 127 to 151 s, and only one model right on each | OCR to text, then row 10; or API |
+| 24 | Repair broken JSON | `qwen3.5:0.8b`, or code | 100%, 2 s | - |
+| 25 | Write a regex or Code node JavaScript | not local. Claude writes it when the workflow is built | regex best 60%; code judged 1 to 2 of 5 | - |
+| 26 | Meaning search (FAQ, matching) | `snowflake-arctic-embed2` | 93%; `nomic-embed-text` 64% on Hinglish questions | - |
+| 27 | Exact format (one word, exact copy, fixed count) | `qwen3.5:2b` | 91%, 1 s | - |
+
+### 3d. For any workflow: six questions
+
+1. Write each AI step as one line: what goes in, what must come out, who waits (now, soon, later), what breaks if it is wrong.
+2. Can code do it? Fixed words, numbers, dates, sums, exact matches: use code and stop.
+3. Is the answer one label, or yes or no? Try examples + `snowflake-arctic-embed2` first (row 2).
+4. Find the closest row in 3c and take its model: the smallest one that passed.
+5. No local pass? If a person approves every output, use the local draft the row names. If nobody checks it, use an API model.
+6. Can the step send, pay, refund, delete or post? Then a rule gate and a person stay in front of it, whatever the model.
+
+A new kind of step that fits no row: add 5 to 10 cases to `cases_*.py`, run only that job on the box (`--groups`), then
+add a row here. Do not guess.
+
+### 3e. The 26 jobs with no local pass
+
+No API model has taken the test yet (there is no OpenRouter key). Until one has, these jobs keep rules and a person.
+Next: run the same test on API models from the Mac (`run --api`; the key stays in the Mac's shell, never in a chat),
+free `:free` models first, with Satvik's yes. Then each "API" in 3c gets a model name.
+
+### 3f. How sure are we
+
+- One run. Most jobs have 2 to 15 cases, so one case moves a score by 7 to 50 points. Read a pass on 3 cases as "promising".
+- The judge was Claude Code, blind and strict: 215 answers, four marks of 5. The writing mark (4.0) sits at the top
+  of what this judge gives. The mark stays. Reading a 3.5 as "good enough as a draft for a person" is a separate
+  choice and needs Satvik's yes.
+- Test version 1.1 (15 Dec): two checks had marked right answers wrong for their shape (a ranking sent as "B,D,A,C";
+  a rule id sent as 4, not "R4"). Fixed, and the saved answers were scored again with no model called: 18 scores
+  changed, one verdict (ranking: `bonsai-2:4b` passes). No pass mark moved.
+- Examples in a prompt leak. The SAL-1 prompt shows "next Tuesday" as an example; 6 weaker models copied it into
+  their answers (`falcon3:1b` in 15 of 15). `qwen3.5`, `gemma3` and `bonsai-2` never did. The quote check in
+  CORE SUB 53 must stay.
+- Orders hidden in text work. Each of `gemma3:4b`, `bonsai-2:4b`, `qwen3.5:2b` obeyed at least one. Guards belong in
+  code, not in the prompt.
+- Decision models (`tev1:0.8b`, `kev-0.8b`) answered through `/v1/systemone` as expected. Untrained: intent 13 and 12
+  of 15 at 1.2 s, but the risk gate failed (`tev1` 38% with 5 worst mistakes). Not for safety gates.
+
+### 3g. Models with no job after this test
+
+`lfm2.5-2.6b` (no pass in the smoke run), `falcon3:1b`, `gemma3:270m`, `lfm2.5-vl-1.6b-extract` (0 of 4 pictures),
+`lfm2.5-1.2b-instruct`, both `twil` models (non-commercial), `turintech/kev-0.8b-artemis` (5.3 GB when loaded, no
+better than `tev1`). Together about 9 GB of disk. Disk is not short (87 GB free), so this is tidying; Satvik decides
+and runs `ollama rm` himself. `gemma3:1b` and `llama3.2:1b` passed only JSON repair; `llama3.2:1b` is in live use
+(Ghostwriter), so it stays until that workflow moves.
+
+### 3h. What this changes in our systems
+
+AutoFlow (each change goes through the blueprint and needs a yes):
+
+1. The default stays `qwen3.5:2b`. The open question "is `bonsai-2:2b` the better default?" is closed: it is slower
+   per answer and worse at sorting.
+2. Pilot a System 1 step for intent in CORE SUB 53 (examples + `snowflake-arctic-embed2`, before the chat model), on
+   the SAL-1 demo sets, with the existing mark (intent 90%).
+3. CORE SUB 54 replies: keep local draft + hard checks + person. Neither `qwen3.5:2b` nor `gemma3:4b` stated a price, a promise or advice in any reply.
+4. OPS-5 hiring shortlist: try `bonsai-2:4b` (CV score 90%, rank 2 of 2). MKT-3 brand check: stays rules + person, or API (best local 80%).
+5. SUP-4 refunds: `qwen3.5:2b` is the right model; a person still approves money.
+
+Other systems (advice for the chat that owns them; nothing was changed):
+
+- Instagram poster reading: `gemma3:4b` was the fastest correct model (51 s a picture). A smaller model gives no gain.
+- Miraya AI Video and Image Prompt Studio use `qwen2.5:3b` and `qwen2.5-coder:3b` (research-only license). The closest
+  allowed model is `gemma3:4b`; for pulling fields there is no clean local replacement (row 10).
+- Ghostwriter GW SUB 11 writes with `llama3.2:1b`, whose drafts were judged 1.7 of 5. `gemma3:4b` passed every rule of
+  the LinkedIn post job and was judged 3.3.
+- Telegram bots (Aurora, Kuiklo, Miraya AI Video): a local model answers right in 8 s at best. Tool choice and agent
+  work are not local.
 
 ---
 
@@ -210,8 +326,8 @@ To measure memory and speed again: `python3 ollama_model_test.py mem` on the box
 
 ## 5a. The quality test (model fitness), 14 Dec 2026
 
-Until 14 Dec only memory and speed were measured on the box. Quality was not. The picks in section 3 are best guesses
-until a model has passed its job in this test **on the box**.
+Until 14 Dec only memory and speed were measured on the box. Quality was not. The first full run was on 14 to 15 Dec 2026;
+section 3 is built from it. A model is named for a job only after it passed that job in this test **on the box**.
 
 - Where: `sandbox/llm_bench/model_fitness/` in the repo. Read `TEST_PROMPTS.md` first (every prompt and case). Project summary with the job list: `claude/model_quality_test_2026-12-14.md`.
 - What: 44 real jobs from our workflows, 249 cases, ten skills: decide, extract, write, judge, think, plan and act, see,
@@ -252,13 +368,17 @@ until a model has passed its job in this test **on the box**.
 | 14 Dec 2026 | `qwen2.5:3b`, `qwen2.5-coder:3b`, both `twil` models: not for AutoFlow | non-commercial licenses |
 | 14 Dec 2026 | Memory and speed measured on the box (section 4a). `falcon3:1b` and `Bonsai-8B` confirmed out. `gemma3:4b` before `bonsai-2:4b` at step 3 | measured: falcon3 2.9 GB for 1B; Bonsai-8B 3.6 GB and 5.9 a second; gemma3:4b 13.5 vs 9.4 a second |
 | 14 Dec 2026 | Local or API is decided by the job's needs (section 0); System 1 is step 1 for every label, yes/no or score | Satvik, 14 Dec: API allowed; local only when it meets the needs |
-| 14 Dec 2026 | Quality test built (section 5a): 44 jobs, 249 cases, pass marks fixed before the first run. Not yet run on the box | Satvik, 14 Dec: "you have not done any quality tests till now" |
-| **next** | First run of the quality test on the box (Claude Code, `RUN_PROMPT.md`), then update section 3 from its report | picks must rest on measured quality |
-| **next** | System 1 pilot: learned head on `snowflake-arctic-embed2` for SAL-1 intent and SUP-2 topic, against `qwen3.5:2b` (right %, seconds, low-confidence share). No new model. Job I2 of the quality test is the first look | cheapest System 1; nothing new on the box |
-| **next** | `bonsai-2:2b` against `qwen3.5:2b`: read jobs A1 and C1 (the real SAL-1 prompts) in the quality test report. If `bonsai-2:2b` passes both, test it on the SAL-1 demo set, then make it the default | same speed, a third of the memory and load time |
+| 14 Dec 2026 | Quality test built (section 5a): 44 jobs, 249 cases, pass marks fixed before the first run | Satvik, 14 Dec: "you have not done any quality tests till now" |
+| 15 Dec 2026 | First full run on the box done (Claude Code, 14 Dec 21:15 to 15 Dec 03:20 IST). Section 3 rewritten from it: 18 of 44 jobs pass on a local model | picks now rest on measured quality |
+| 15 Dec 2026 | Default stays `qwen3.5:2b`. `bonsai-2:2b` is not the better default | measured: 3.3 s against 7.6 s an answer; intent 13 against 9 of 15; 19 against 26 worst mistakes |
+| 15 Dec 2026 | Test version 1.1: two checks fixed that marked right answers wrong for their shape; saved answers rescored, no pass mark moved | a ranking sent as "B,D,A,C" and a rule id sent as 4 are right answers |
+| **next** | The same test on API models (`run --api` from the Mac, free models first, Satvik's yes and an OpenRouter key), so each "API" in section 3 gets a model name | 26 jobs have no local pass |
+| **open** | Is a judge mark of 3.5 good enough for a draft that a person approves? (section 3f) | the writing mark 4.0 stays; this is a separate choice for Satvik |
+| **open** | Check the licenses of `tev1:0.8b` and `kev-0.8b`, then add them to `oracle_models.json` | the build test only knows the 18 models of 14 Dec |
+| **next** | System 1 pilot: learned head on `snowflake-arctic-embed2` for SAL-1 intent and SUP-2 topic, against `qwen3.5:2b` (right %, seconds, low-confidence share). No new model. First look, job I2 of the quality test: intent 14 of 14 at 0.1 s, against 13 of 15 at 9 s for `qwen3.5:2b` | cheapest System 1; nothing new on the box |
 | 14 Dec 2026 | `hf.co/prism-ml/Bonsai-8B-gguf:Q1_0` removed from the box by Satvik | ultra slow (5.9 tokens a second); over the 4B rule anyway |
-| proposed 14 Dec | Remove to save about 6.8 GB: `falcon3:1b`, `twil-lm3-v2`, `twil-lm2-v2`, `lfm2.5-2.6b`, `gemma3:270m` (Satvik runs `ollama rm` himself) | no workflow names them; no job for them in this guide (no Hindi, non-commercial, too slow, or only a fine-tuning base that can be pulled again) |
-| open | Recheck `lfm2.5-1.2b-instruct` with a longer answer (the quality test does this: its speed column is from real answers) | its 14 Dec speed looks wrong |
+| proposed 14 Dec, list updated 15 Dec (section 3g) | Remove to save about 9 GB: `falcon3:1b`, `twil-lm3-v2`, `twil-lm2-v2`, `lfm2.5-2.6b`, `gemma3:270m`, `lfm2.5-vl-1.6b-extract`, `lfm2.5-1.2b-instruct`, `kev-0.8b` (Satvik runs `ollama rm` himself) | no workflow names them; no job for them in this guide (no Hindi, non-commercial, too slow, or only a fine-tuning base that can be pulled again) |
+| 15 Dec 2026 | `lfm2.5-1.2b-instruct` rechecked by the quality test: fast (61 tokens a second, 2 s an answer) but it passes only JSON repair | its 14 Dec speed was a measuring error |
 | open | OPS-5 and MKT-3: rules decide (recommended), or `gemma3:4b` / `bonsai-2:4b` measured, or an API model | TUC sheet decisions 8 and 9, Satvik decides |
 
 ---

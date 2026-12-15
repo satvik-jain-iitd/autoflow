@@ -1,0 +1,302 @@
+{
+  "name": "SAL1 MAIN 05 Webhook Enquiry",
+  "nodes": [
+    {
+      "id": "11702390-645f-f9d9-dabc-5a8bd83bd537",
+      "name": "Note 1: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n**Does:** ALT intake. Any system that can POST JSON (website, CRM, ad lead forms) feeds the same steps.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** POST a dataset row to the test webhook sal1-main05-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 360,
+        "height": 540,
+        "color": 5
+      }
+    },
+    {
+      "id": "b6cd4c8c-35fb-da2e-2d55-52e6ca00710a",
+      "name": "Note 2: ALT INTAKE: WEBHOOK ENQUIRY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        60
+      ],
+      "parameters": {
+        "content": "## ALT INTAKE: WEBHOOK ENQUIRY\n**What:** ALT. Any system that can POST JSON: website forms, CRMs, ad lead forms, Zapier.\n**Needs:** Header Auth 'AutoFlow Intake Key'",
+        "width": 440,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "92795642-05d5-4004-3b79-6dbd39cdfbcd",
+      "name": "Note 3: SETTINGS AND SAFETY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        60
+      ],
+      "parameters": {
+        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
+        "width": 620,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "96134843-393b-2ba0-a537-7810807a01ef",
+      "name": "Note 4: HAND OVER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        60
+      ],
+      "parameters": {
+        "content": "## HAND OVER\n**What:** Builds the context and runs SAL1 SUB 10. The test webhook gets the result back.\n**Needs:** SAL1 SUB 10 id (install.py fills it)",
+        "width": 440,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sal1-enquiry-in",
+        "responseMode": "onReceived",
+        "options": {},
+        "authentication": "headerAuth"
+      },
+      "id": "37b7f976-3f2c-986a-bb3d-b34c7dc75620",
+      "name": "Enquiry webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        700,
+        229
+      ],
+      "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal1-enquiry-in",
+      "notesInFlow": false,
+      "webhookId": "8ec46372-b867-a86b-5ec6-485b46e29f6d"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sal1-main05-test",
+        "responseMode": "lastNode",
+        "options": {},
+        "responseData": "firstEntryJson",
+        "authentication": "headerAuth"
+      },
+      "id": "1661b62c-2564-1113-7722-942cc2f21225",
+      "name": "Test webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        880,
+        413
+      ],
+      "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal1-main05-test",
+      "notesInFlow": false,
+      "webhookId": "a5ff07ee-b37e-bae5-3f8c-46d80bf65c63"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-1\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"ollama\",\n      \"base_url\": \"http://host.docker.internal:11434/v1\",\n      \"model\": \"qwen3.5:2b\",\n      \"reasoning_effort\": \"none\",\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"leads\": \"@@TABLE:sal_leads@@\",\n        \"enquiries\": \"@@TABLE:sal1_enquiries@@\",\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"classify\": {\n      \"intents\": [\n        \"new_enquiry\",\n        \"pricing_question\",\n        \"advice_question\",\n        \"existing_customer\",\n        \"spam\",\n        \"other\"\n      ],\n      \"extra_spam_patterns\": []\n    },\n    \"templates\": {\n      \"default\": \"Hi {name},\\n\\nThank you for contacting {business}. We have your message and will reply within one working day.{ask}\\n\\n{signature}\",\n      \"subject\": \"We have your enquiry\"\n    }\n  }\n}",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "3100c4cd-4b52-dd8e-1cc2-70b6232a4e14",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1340,
+        208
+      ],
+      "notes": "All settings for this workflow. Change values here, nowhere else.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ee7505eb-1a83-f672-9721-760eecaf6a2c",
+              "leftValue": "={{ $json.settings.kill_switch }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "af26abe9-b264-b751-306e-afbee930286c",
+      "name": "Kill switch on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "0186980a-4245-e24c-6a52-b1ae7ee5a078",
+      "name": "Stopped by kill switch",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds the context every SAL-1 run carries. raw = what the trigger received.\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let fromTest = false; try { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\n  const raw = fromTest ? (j.body || j) : (j.body && j.headers ? j.body : j);\n  out.push({ json: { system: 'SAL-1', channel: fromTest ? 'webhook' : 'webhook', raw, settings,\n    test_mode: fromTest && settings.test_mode_on_test_webhook !== false, started_at: Date.now() } });\n}\nreturn out;\n"
+      },
+      "id": "6ed4e642-7330-473a-3be1-daa39a5811e4",
+      "name": "Build context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SAL1_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "SAL1_SUB_10"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "ff6191b4-54ff-0543-8335-7c02fc5eede9",
+      "name": "Run SAL1 SUB 10",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2340,
+        229
+      ],
+      "notes": "Calls SAL1_SUB_10. The installer fills in its id.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Enquiry webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Kill switch on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kill switch on?": {
+      "main": [
+        [
+          {
+            "node": "Stopped by kill switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build context": {
+      "main": [
+        [
+          {
+            "node": "Run SAL1 SUB 10",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL1_MAIN_05",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "description": "ALT intake. Any system that can POST JSON (website, CRM, ad lead forms) feeds the same steps.",
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook",
+        "Header Auth 'AutoFlow Intake Key'"
+      ],
+      "tables": [],
+      "calls": [
+        "SAL1_SUB_10"
+      ]
+    }
+  }
+}

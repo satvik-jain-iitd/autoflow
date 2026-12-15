@@ -1,0 +1,211 @@
+{
+  "name": "SAL5 SUB 13 Opt Out",
+  "nodes": [
+    {
+      "id": "1d09b4e5-1ae5-da2f-4ddf-c1af242f6b54",
+      "name": "Note 1: STOP MEANS STOP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## STOP MEANS STOP\n**What:** The opt-out is saved and every matching prospect is marked; nobody there is written to again.\n**Needs:** Tables sal_optouts, sal_prospects",
+        "width": 1160,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "faa8b7b3-5a85-4470-de19-14edeed79885",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "fe267170-4f9a-c6ff-5dba-2fdf291ba965",
+      "name": "Ask for prospects",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "679f131d-c680-51ed-fbb0-78c9635fb050",
+      "name": "Prospects",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const r = ctx.raw || {};\nconst email = String(r.email || r.Email || '').trim().toLowerCase(); const d = email.includes('@') ? email.split('@')[1] : String(r.domain || '').toLowerCase();\nconst domain = (O.free_mail || []).includes(d) ? '' : d;\nconst hits = (((ctx.store_result || {}).rows) || []).filter(p => (email && String(p.email || '').toLowerCase() === email) || (domain && p.record_key === domain));\nconst writes = (email || domain ? [{ action: 'insert', table: 'optouts', data: { record_key: email || domain, email, domain, reason: String(r.reason || 'replied stop'), at: ctx.now } }] : [])\n  .concat(hits.map(p => ({ action: 'update', table: 'prospects', data: { record_key: p.record_key, status: 'opted_out', next_touch_at: '', updated_at: ctx.now } })));\nctx.result = { status: email || domain ? 'opted out' : 'no email given', email, domain, prospects: hits.map(p => p.record_key) };\ndelete ctx.store_result;\nconst list = writes.length ? writes : [{ action: 'find', table: 'optouts', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map(s => ({ json: Object.assign({}, ctx, { store_request: s }) }));\n"
+      },
+      "id": "53c20f46-485f-a9be-1a7c-4c1f5f46ce6e",
+      "name": "Plan the writes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1189600a-a6eb-9980-3ae5-cd13fb46c48f",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: Object.assign({}, $('Plan the writes').first().json, { store_request: undefined }) }];\n"
+      },
+      "id": "eb327b1e-a324-4df1-db6c-9c1e7f3f5d41",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Ask for prospects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for prospects": {
+      "main": [
+        [
+          {
+            "node": "Prospects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prospects": {
+      "main": [
+        [
+          {
+            "node": "Plan the writes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the writes": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL5_SUB_13",
+      "kind": "SUB",
+      "system": "SAL-5",
+      "description": "Records a 'stop' for an email (and its company domain unless it is free mail) and marks every matching prospect opted out, so nobody there is written to again.",
+      "credentials": [],
+      "tables": [
+        "sal_optouts",
+        "sal_prospects"
+      ],
+      "calls": [
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

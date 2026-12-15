@@ -1,0 +1,235 @@
+{
+  "name": "CORE SUB 65 Payment Link",
+  "nodes": [
+    {
+      "id": "380932ef-fd32-d479-865a-36b632b10591",
+      "name": "Note 1: MAKE LINK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## MAKE LINK\n**What:** The record's own link, or a UPI pay link from settings.payments. Never moves money.\n**Needs:** ctx.payment_request, settings.payments",
+        "width": 920,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "a1f21f30-fc29-36e4-821f-be24741a97b6",
+      "name": "Note 2: ALT: RAZORPAY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        60
+      ],
+      "parameters": {
+        "content": "## ALT: RAZORPAY\n**What:** Creates a Razorpay payment link and reads its short URL.\n**Needs:** Basic Auth 'AutoFlow Razorpay'",
+        "width": 440,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "08bf3d41-94ba-a9aa-2224-a215c0ed51a7",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.payment_request = { amount, currency, ref, description, customer: { name, email, phone }, existing_link }\n// settings.payments = { provider: 'upi' | 'razorpay', upi_id, payee_name }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const p = Object.assign({ provider: 'upi', upi_id: '', payee_name: (s.business || {}).name || '' }, s.payments || {});\n  const r = ctx.payment_request || {}; const amount = Number(String(r.amount ?? '').replace(/[^0-9.]/g, ''));\n  const out = { provider: p.provider, link: '', ok: false, reason: '', amount };\n  if (r.existing_link) { out.link = String(r.existing_link); out.ok = true; out.provider = 'record'; }\n  else if (!(amount > 0)) out.reason = 'no amount';\n  else if (p.provider === 'razorpay') { out.route = 'razorpay';\n    ctx._rzp = { amount: Math.round(amount * 100), currency: r.currency || 'INR', reference_id: String(r.ref || '').slice(0, 40), description: String(r.description || r.ref || '').slice(0, 2048),\n      customer: { name: (r.customer || {}).name || '', email: (r.customer || {}).email || '', contact: (r.customer || {}).phone || '' }, notify: { sms: false, email: false }, reminder_enable: false }; }\n  else if (!p.upi_id) out.reason = 'settings.payments.upi_id is empty';\n  else { out.link = `upi://pay?pa=${encodeURIComponent(p.upi_id)}&pn=${encodeURIComponent(p.payee_name)}&am=${amount.toFixed(2)}&cu=${r.currency || 'INR'}&tn=${encodeURIComponent(String(r.ref || '').slice(0, 50))}`; out.ok = true; }\n  out.route = out.route || 'main';\n  ctx.payment = out;\n  return { json: ctx };\n});\n"
+      },
+      "id": "3d52e165-807f-8155-a59e-96375e5f2584",
+      "name": "Make link",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d964180a-4d70-2e3a-2e17-4efd3d1fdefd",
+              "leftValue": "={{ $json.payment.route === 'razorpay' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "39598322-e160-9dbd-523c-df6362933f17",
+      "name": "Razorpay?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.razorpay.com/v1/payment_links",
+        "options": {
+          "timeout": "={{ $json.timeout || 60000 }}"
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json._rzp) }}"
+      },
+      "id": "0fb35976-0753-f3e2-9920-9c51a47e5704",
+      "name": "ALT: Razorpay link",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1260,
+        229
+      ],
+      "notes": "ALT. Razorpay Payment Links API. Credential: Basic Auth 'AutoFlow Razorpay' (key id and secret). No n8n node exists for Razorpay.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const starts = $('Make link').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const j = item.json || {};\n  ctx.payment = Object.assign({}, ctx.payment, { link: j.short_url || '', ok: !!j.short_url, reason: j.short_url ? '' : ((j.error || {}).description || 'Razorpay gave no link'), id: j.id || '' });\n  delete ctx._rzp; return { json: ctx }; });\n"
+      },
+      "id": "81700a13-4c48-19cf-bdca-c071d925c535",
+      "name": "Read Razorpay answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx._rzp; return { json: ctx }; });\n"
+      },
+      "id": "68816b46-60c5-4756-ab9c-c71fbe06823f",
+      "name": "Return link",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        392
+      ],
+      "notes": "Ending for the MAIN path.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Make link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make link": {
+      "main": [
+        [
+          {
+            "node": "Razorpay?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Razorpay?": {
+      "main": [
+        [
+          {
+            "node": "ALT: Razorpay link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Razorpay link": {
+      "main": [
+        [
+          {
+            "node": "Read Razorpay answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_65",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Gives an invoice or a quote a pay link. MAIN: the link already on the record, or a UPI pay link built from settings.payments (no account needed). ALT: a Razorpay payment link. Never moves money.",
+      "credentials": [
+        "ALT Razorpay: Basic Auth 'AutoFlow Razorpay' (key id : key secret)"
+      ],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

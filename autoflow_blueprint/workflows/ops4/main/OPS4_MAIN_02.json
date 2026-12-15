@@ -1,0 +1,319 @@
+{
+  "name": "OPS4 MAIN 02 Job Done",
+  "nodes": [
+    {
+      "id": "a1cef32e-ac2d-71d3-9671-b94c1f1a8825",
+      "name": "Note 1: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n**Does:** Staff mark a job done, or not done with the reason.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops4-main02-test. Body: {job, done, note, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 360,
+        "height": 540,
+        "color": 5
+      }
+    },
+    {
+      "id": "b6994609-63a5-66e6-ad2e-09944cf84aa6",
+      "name": "Note 2: TRIGGERS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        60
+      ],
+      "parameters": {
+        "content": "## TRIGGERS\n**What:** Staff mark a job. The test webhook replays a dataset row.\n**Needs:** Nothing",
+        "width": 440,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "7a081f36-9b44-7e1d-9558-661191c1c500",
+      "name": "Note 3: SETTINGS AND SAFETY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        60
+      ],
+      "parameters": {
+        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
+        "width": 620,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "7e7decb0-5e09-a9a2-4516-4ebbcf32adac",
+      "name": "Note 4: HAND OVER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        60
+      ],
+      "parameters": {
+        "content": "## HAND OVER\n**What:** Builds the context and runs OPS4 SUB 11 Job Done. The test webhook gets the result back.\n**Needs:** OPS4 SUB 11 Job Done id (install.py fills it)",
+        "width": 440,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "Job done",
+        "formDescription": "Mark a job done, or say why it could not be done.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Job",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Done",
+              "placeholder": "yes or no",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Note"
+            }
+          ]
+        },
+        "responseMode": "onReceived",
+        "options": {
+          "appendAttribution": false,
+          "path": "ops4-done"
+        }
+      },
+      "id": "c9b59daa-41ef-03cf-8d1f-049a5a7dceb3",
+      "name": "Job done form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        700,
+        229
+      ],
+      "notes": "Public form. Path: ops4-done",
+      "notesInFlow": false,
+      "webhookId": "a407029e-6fd4-4943-5ed6-e04eed1e7d30"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ops4-main02-test",
+        "responseMode": "lastNode",
+        "options": {},
+        "responseData": "firstEntryJson",
+        "authentication": "headerAuth"
+      },
+      "id": "2f54e801-29f3-afb5-d109-4364bce26370",
+      "name": "Test webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        880,
+        413
+      ],
+      "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops4-main02-test",
+      "notesInFlow": false,
+      "webhookId": "86893803-3fe7-6ae8-3c72-79eca2f260b8"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"OPS-4\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"CoolFix Home Services\",\n      \"industry\": \"Home services\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team CoolFix\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"ollama\",\n      \"base_url\": \"http://host.docker.internal:11434/v1\",\n      \"model\": \"qwen3.5:2b\",\n      \"reasoning_effort\": \"none\",\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"jobs\": \"@@TABLE:ops_jobs@@\",\n        \"staff\": \"@@TABLE:ops_staff@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"ops4_day_sheet\": \"Hi {name},\\n\\nYour jobs for {date}:\\n\\n{lines}\\n\\n{signature}\",\n      \"ops4_day_sheet_subject\": \"Your jobs for {date}\",\n      \"ops4_window\": \"Hi {name},\\n\\nYour {skill} visit is planned for {date}, between {from} and {to}. Our technician will call before coming.\\n\\n{signature}\",\n      \"ops4_window_subject\": \"Your visit on {date}\"\n    },\n    \"dispatch\": {\n      \"travel_minutes\": {\n        \"same_pin\": 10,\n        \"same_area\": 20,\n        \"same_city\": 35,\n        \"other\": 60\n      },\n      \"buffer_minutes\": 10,\n      \"max_jobs\": 6,\n      \"urgent_room_minutes\": 45,\n      \"late_allowed_minutes\": 0,\n      \"dispatcher\": \"Meera\",\n      \"_doc\": \"travel_minutes by PIN: same PIN, the same first 4 digits (area), the same first 3 (city), else other. urgent_room_minutes: kept free in each person's day for urgent jobs. late_allowed_minutes: how far past a window a job may start (0: never; the job is listed instead).\"\n    }\n  }\n}",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "c76789eb-f950-570a-e80b-fec5990b1ea2",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1340,
+        208
+      ],
+      "notes": "All settings for this workflow. Change values here, nowhere else.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1f24c438-a5a1-5842-313b-9168e4fc925c",
+              "leftValue": "={{ $json.settings.kill_switch }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0ead6c1b-0200-2146-5adf-10af40aa4413",
+      "name": "Kill switch on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "91a3878c-7155-cbe4-e50f-5b3e8ed10c98",
+      "name": "Stopped by kill switch",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Job done form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+      },
+      "id": "4a65f180-a472-5692-aa2d-496da710789d",
+      "name": "Build context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:OPS4_SUB_11@@",
+          "mode": "id",
+          "cachedResultName": "OPS4 SUB 11 Job Done"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a7c251d2-f0ab-7fe3-2e75-6e6333260fe2",
+      "name": "Run OPS4 SUB 11 Job Done",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2340,
+        229
+      ],
+      "notes": "Calls OPS4 SUB 11 Job Done. The installer fills in its id.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Job done form": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Kill switch on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kill switch on?": {
+      "main": [
+        [
+          {
+            "node": "Stopped by kill switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build context": {
+      "main": [
+        [
+          {
+            "node": "Run OPS4 SUB 11 Job Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS4_MAIN_02",
+      "kind": "MAIN",
+      "system": "OPS-4",
+      "description": "Staff mark a job done, or not done with the reason.",
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "calls": [
+        "OPS4_SUB_11"
+      ]
+    }
+  }
+}

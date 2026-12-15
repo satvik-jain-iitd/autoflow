@@ -1,0 +1,654 @@
+{
+  "name": "OPS2 SUB 13 Remind Missing",
+  "nodes": [
+    {
+      "id": "7dd27360-8f5a-6306-30b3-d864a68f8289",
+      "name": "Note 1: CHECK THE DAY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK THE DAY\n**What:** Only on a working day, in business hours. Otherwise the bottom row ends the run.\n**Needs:** settings.business",
+        "width": 1360,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "7ec1a807-797d-5a62-f7c3-07bfda16c7a0",
+      "name": "Note 2: WHO IS DUE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        60
+      ],
+      "parameters": {
+        "content": "## WHO IS DUE\n**What:** Customers still missing intake items. CORE SUB 57: a reminder on the set days after the welcome.\n**Needs:** Table ops_onboarding, settings.onboarding.reminder_days",
+        "width": 980,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "89f4e8da-19a8-ad57-0fcf-5a876ba39056",
+      "name": "Note 3: REMIND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        60
+      ],
+      "parameters": {
+        "content": "## REMIND\n**What:** OPS2 SUB 14 once per due customer.\n**Needs:** OPS2 SUB 14",
+        "width": 480,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "4258e9dd-f872-531d-7746-da59e6170f64",
+      "name": "Note 4: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3480,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** The owner hears about customers who got every reminder and are still not complete. Result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
+        "width": 800,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "f3e5a6e1-8418-1412-8722-068e53270343",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};\n  const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;\n  ctx.not_now = inBusinessHours(ms, biz) ? '' : ((biz.holidays || []).includes(ctx.today_local) ? 'holiday' : 'outside business hours');\n  ctx.store_request = { action: 'list', table: 'onboarding', where: [{ field: 'status', value: 'waiting_intake' }], limit: 100000 };\n  return { json: ctx }; });\n"
+      },
+      "id": "ffa491e8-070e-785b-7a3a-258cad7906ac",
+      "name": "Check the day",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "90afad5c-794c-a053-eca7-c7771e87702a",
+              "leftValue": "={{ !$json.not_now }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "eb7f89ab-0f85-e2b9-03db-d49d3b584fd9",
+      "name": "Working time?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = Object.assign({}, item.json);\n  ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'remind:not now'; ctx.record_id = ctx.today_local;\n  delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "ceac8561-ceea-ba0e-94b6-c7f3a6c0591e",
+      "name": "Not now: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e2c70094-828d-14b6-2971-79ba93d51e80",
+      "name": "Not now: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1020,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "338cd2ab-617a-5cb9-e73a-6f6dacaceaef",
+      "name": "Not now: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1240,
+        392
+      ],
+      "notes": "Ending outside working time.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f60d8839-d52c-d414-13c1-cbdb1cbe0a85",
+      "name": "List waiting customers",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1700,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Works out what is still missing and the status. Customer part: every required intake item. Owner part: every owner check.\n// ready = both parts complete. project_open = customer part complete, owner part not yet.\nconst statusOf = (row, cfg) => {\n  const svc = ((cfg || {}).services || {})[row.service] || { intake: [] };\n  let got = {}; try { got = JSON.parse(row.received || '{}') || {}; } catch (e) { got = {}; }\n  const ticks = String(row.owner_checks || '').split(',').map(x => x.trim()).filter(Boolean);\n  const missing = svc.intake.filter(x => x.required && !(got[x.key] && String(got[x.key]).trim())).map(x => ({ key: x.key, label: x.label }));\n  const owner_missing = ((cfg || {}).owner_checks || []).filter(c => !ticks.includes(c.key)).map(c => ({ key: c.key, label: c.label }));\n  const customer_done = missing.length === 0;\n  return { missing, owner_missing, customer_done, ready: customer_done && owner_missing.length === 0 };\n};\n\nconst ctx = Object.assign({}, $input.first().json); const O = ctx.settings.onboarding || {};\nconst items = ((ctx.store_result || {}).rows || []).filter(B => B.welcome_sent_at).map(B => Object.assign({}, B, { reminder_count: Number(B.reminder_count || 0),\n  _missing: statusOf(B, O).missing })).filter(B => B._missing.length);\nctx.due_request = { mode: 'calendar_days', items, days: O.reminder_days || [2, 4, 7, 10], anchor_field: 'welcome_sent_at', attempts_field: 'reminder_count',\n  last_field: 'last_reminder_at', inbound_field: '_none', business: ctx.settings.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "e276a64e-f090-9e52-5c83-6b02783f0a27",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1880,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_57@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 57 Due Check"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "16cb6dc3-81cd-fb95-db95-816462aaa3ec",
+      "name": "Who is due?",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2060,
+        208
+      ],
+      "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; const d = ctx.due || {};\nconst keep = ['record_key', 'name', 'email', 'service', 'intake_link', '_missing', '_attempt'];\nctx.due_list = (d.due || []).map(r => Object.fromEntries(keep.map(k => [k, r[k]])));\nctx.summary = { today: d.today, due: ctx.due_list.length, waiting: (d.waiting || []).length, all_used: (d.escalate || []).map(x => x.record_key) };\ndelete ctx.due; delete ctx.due_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "47a4c4d1-526b-d715-7fc1-1f266e28fdc7",
+      "name": "Plan the run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2324b270-7610-ba8f-8c61-94834e2d120c",
+              "leftValue": "={{ ($json.due_list || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c4aa3ff1-04a8-de31-fc3e-891c1e871231",
+      "name": "Anyone due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.due_list.map((B) => ({ json: Object.assign({}, slim, { _each: B }) }));\n"
+      },
+      "id": "cdd00bdc-c399-d68a-997a-fc8475a5b9cd",
+      "name": "One item per customer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:OPS2_SUB_14@@",
+          "mode": "id",
+          "cachedResultName": "OPS2 SUB 14 Send One Reminder"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a83414c8-6adf-51c8-85c9-ceaf095b2ab1",
+      "name": "Remind one customer",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3100,
+        208
+      ],
+      "notes": "Calls OPS2 SUB 14 Send One Reminder. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "70f60079-3714-979e-bc5a-4aeb8082249d",
+      "name": "Nobody due",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        392
+      ],
+      "notes": "Lane node: no reminder due today.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Plan the run').first().json);\nlet sent = []; try { sent = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }\nctx.alert = ctx.summary.all_used.length ? { kind: 'info', title: 'Intake still not complete after every reminder', text: ctx.summary.all_used.join(', ') } : { skip: true };\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent }); ctx.path = 'remind:done'; ctx.record_id = ctx.today_local; delete ctx.due_list;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "372fdf04-c97b-8ee6-3a4c-42eee188f765",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3560,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b9109294-79cb-f925-ddb4-f6f9f2ec7c13",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3740,
+        229
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "743fff52-0f34-53a1-1f4b-2523be5d2278",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3920,
+        229
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "3b190f0c-95a4-5143-2b81-472a722d3cad",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4100,
+        229
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Check the day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the day": {
+      "main": [
+        [
+          {
+            "node": "Working time?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Working time?": {
+      "main": [
+        [
+          {
+            "node": "List waiting customers",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Not now: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not now: Build result": {
+      "main": [
+        [
+          {
+            "node": "Not now: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Not now: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Not now: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List waiting customers": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Who is due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who is due?": {
+      "main": [
+        [
+          {
+            "node": "Plan the run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the run": {
+      "main": [
+        [
+          {
+            "node": "Anyone due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone due?": {
+      "main": [
+        [
+          {
+            "node": "One item per customer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nobody due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per customer": {
+      "main": [
+        [
+          {
+            "node": "Remind one customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remind one customer": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nobody due": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS2_SUB_13",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "description": "Each working morning: customers whose intake is not complete get a reminder when one is due (CORE SUB 57, days from the welcome), listing only what is missing.",
+      "credentials": [],
+      "tables": [
+        "ops_onboarding",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "OPS2_SUB_14"
+      ]
+    }
+  }
+}

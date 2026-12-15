@@ -1,0 +1,415 @@
+{
+  "name": "CORE SUB 66 File Intake",
+  "nodes": [
+    {
+      "id": "aa7b0070-6b6c-3f0f-ae90-6e0717a93993",
+      "name": "Note 1: READ REQUEST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ REQUEST\n**What:** make_link: the upload link for a request. save: files from the form.\n**Needs:** ctx.intake_request, settings.intake",
+        "width": 620,
+        "height": 920,
+        "color": 1
+      }
+    },
+    {
+      "id": "92983dc4-f7b6-2bbf-a07b-65b7e1fa866f",
+      "name": "Note 2: SAVE FILES",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE FILES\n**What:** MAIN: one file per item, written to files_root/folder. ALT: Google Drive.\n**Needs:** settings.intake.files_root; ALT Google Drive credential",
+        "width": 480,
+        "height": 920,
+        "color": 3
+      }
+    },
+    {
+      "id": "84c7b79c-06b4-0564-56d4-f573dff827fd",
+      "name": "Note 3: LIST FILES",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1560,
+        60
+      ],
+      "parameters": {
+        "content": "## LIST FILES\n**What:** Returns ctx.intake.files: name, size, type and where it was saved.\n**Needs:** Nothing",
+        "width": 260,
+        "height": 920,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "aff20d55-eaef-5b93-390c-d32d8924cdd7",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.intake_request = { action: 'make_link', form_path, token }  or  { action: 'save', folder, files: [{ name, size, mime }] (test mode) }\n// settings.intake = { base_url, files_root, store: 'disk' | 'drive', drive_folder_id }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const cfg = Object.assign({ base_url: '', files_root: '/home/node/.n8n-files/autoflow', store: 'disk' }, s.intake || {});\n  const r = ctx.intake_request || {};\n  if (r.action === 'make_link') {\n    if (!r.form_path || !r.token) throw new Error('CORE SUB 66: make_link needs form_path and token');\n    const base = String(cfg.base_url || '').replace(/\\/$/, '');\n    ctx.intake = { link: `${base}/form/${r.form_path}?token=${encodeURIComponent(r.token)}`, ok: !!base, reason: base ? '' : 'settings.intake.base_url is empty' };\n    ctx._intake_route = 'done';\n  } else if (r.action === 'save') {\n    const safe = (x) => String(x || '').replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);\n    const folder = String(r.folder || 'misc').split('/').map(safe).join('/');\n    ctx._intake = { store: cfg.store, folder, root: String(cfg.files_root).replace(/\\/$/, ''), drive_folder_id: cfg.drive_folder_id || '' };\n    ctx._intake_route = (item.binary && Object.keys(item.binary).length) ? cfg.store : 'no_binary';\n    ctx._test_files = (r.files || []).map(f => ({ name: safe(f.name), size: Number(f.size || 0), mime: f.mime || '', path: 'test://' + folder + '/' + safe(f.name), text: f.text || '' }));\n  } else throw new Error('CORE SUB 66: unknown action ' + r.action);\n  return { json: ctx, binary: item.binary };\n});\n"
+      },
+      "id": "c2766053-881a-9f91-2614-e2709cee6246",
+      "name": "Read request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8d096a6b-6703-6ad0-e017-e2a8b64acc60",
+                    "leftValue": "={{ $json._intake_route }}",
+                    "rightValue": "disk",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "disk"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "fac2d7dd-c7bb-198e-1438-0290c600a0e8",
+                    "leftValue": "={{ $json._intake_route }}",
+                    "rightValue": "drive",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "drive"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5940000b-5d9b-1c40-5648-04bcea87ad35",
+                    "leftValue": "={{ $json._intake_route }}",
+                    "rightValue": "no_binary",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "no_binary"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f81d5403-916f-0fb1-7e38-92a0cbd7b35d",
+                    "leftValue": "={{ $json._intake_route }}",
+                    "rightValue": "done",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "done"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9a59fca4-c031-c07d-2525-1ac413e108aa",
+      "name": "What to do?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A form with a file field gives one binary key per file. Write each one on its own.\nconst out = [];\nfor (const item of $input.all()) { const ctx = item.json; const i = ctx._intake;\n  for (const [k, b] of Object.entries(item.binary || {})) {\n    const name = String(b.fileName || k).replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);\n    out.push({ json: { path: `${i.root}/${i.folder}/${name}`, name, size: Number(b.fileSize ? String(b.fileSize).replace(/[^0-9.]/g, '') : 0), mime: b.mimeType || '' }, binary: { data: b } });\n  } }\nreturn out;\n"
+      },
+      "id": "aa940602-923c-3e30-8ed2-c27cb472329e",
+      "name": "MAIN: One item per file",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.path }}",
+        "dataPropertyName": "data",
+        "options": {}
+      },
+      "id": "7a0b4ff0-da93-2610-c5a9-944521db8163",
+      "name": "MAIN: Write file",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        1180,
+        229
+      ],
+      "notes": "Writes the file on the n8n machine. The folder must be inside N8N_RESTRICT_FILE_ACCESS_TO (default ~/.n8n-files).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "operation": "upload",
+        "name": "={{ Object.values($binary)[0].fileName }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "={{ $json._intake.drive_folder_id }}",
+          "mode": "id"
+        },
+        "inputDataFieldName": "={{ Object.keys($binary)[0] }}",
+        "options": {}
+      },
+      "id": "2b7f433d-bacb-8608-b9e4-674ade8b1e12",
+      "name": "ALT: Upload to Drive",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        960,
+        413
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Drive OAuth2. One file per run of this node.",
+      "notesInFlow": false,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const starts = $('Read request').all(); const ctx = Object.assign({}, starts[0].json);\nconst files = $input.all().map((it) => { const j = it.json || {}; return { name: j.name || j.fileName || '', size: j.size || 0, mime: j.mime || j.mimeType || '', path: j.path || j.webViewLink || j.id || '' }; });\nctx.intake = { files, ok: files.length > 0, store: ctx._intake.store };\ndelete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return [{ json: ctx }];\n"
+      },
+      "id": "1f54f949-1da6-42cb-726d-2d60f460d3b1",
+      "name": "List saved files",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1640,
+        250
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const files = ctx._test_files || [];\n  ctx.intake = { files, ok: files.length > 0, store: 'test', reason: files.length ? 'file list given (test mode or no binary)' : 'no files' };\n  delete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return { json: ctx }; });\n"
+      },
+      "id": "e637be53-61e2-c4e4-2543-05038aaded65",
+      "name": "No files: use the list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        597
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx._intake_route; return { json: ctx }; });\n"
+      },
+      "id": "339e8285-2dff-d344-0f8d-425dc78e1c6b",
+      "name": "Return link",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        781
+      ],
+      "notes": "Ending for make_link.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read request": {
+      "main": [
+        [
+          {
+            "node": "What to do?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What to do?": {
+      "main": [
+        [
+          {
+            "node": "MAIN: One item per file",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Upload to Drive",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No files: use the list",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: One item per file": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Write file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Write file": {
+      "main": [
+        [
+          {
+            "node": "List saved files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Upload to Drive": {
+      "main": [
+        [
+          {
+            "node": "List saved files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_66",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Makes the upload link for a request, and saves the files a person uploaded through it. MAIN: files are written to a folder per request on the n8n machine. ALT: Google Drive. The upload form itself lives in each system's MAIN.",
+      "credentials": [
+        "ALT Google Drive OAuth2"
+      ],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

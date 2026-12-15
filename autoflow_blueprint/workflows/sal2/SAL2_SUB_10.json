@@ -1,0 +1,772 @@
+{
+  "name": "SAL2 SUB 10 Offer Slots",
+  "nodes": [
+    {
+      "id": "d99c49aa-8621-07df-66bb-9c7e84648105",
+      "name": "Note 1: READ LEAD AND FIND SLOTS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ LEAD AND FIND SLOTS\n**What:** Reads the lead and finds free slots (CORE SUB 58: hours, time zone, buffer, daily cap). No slot or no email: the team is told to arrange it by hand.\n**Needs:** ctx.raw, settings.booking, settings.business, settings.alert",
+        "width": 2020,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "f550da5b-a551-b21a-d004-75e299404663",
+      "name": "Note 2: SAVE THE OFFER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2280,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE THE OFFER\n**What:** One row per slot, status offered, each with its own random link token.\n**Needs:** Table sal_bookings (CORE SUB 63)",
+        "width": 800,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "eb775fd2-41aa-9c11-7f9f-f55c20ee41a2",
+      "name": "Note 3: WRITE THE OFFER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3280,
+        60
+      ],
+      "parameters": {
+        "content": "## WRITE THE OFFER\n**What:** The owner's offer template, filled with the slot links.\n**Needs:** settings.templates.sal2_offer",
+        "width": 620,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "aec4041a-fabe-f9a5-1af9-651e4185d5fd",
+      "name": "Note 4: APPROVE AND SEND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4100,
+        60
+      ],
+      "parameters": {
+        "content": "## APPROVE AND SEND\n**What:** A person approves (CORE SUB 55), then CORE SUB 56 sends.\n**Needs:** settings.approval, settings.send",
+        "width": 620,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "fee6941f-6fea-04fb-1c1e-b80e6d8c12c4",
+      "name": "Note 5: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4920,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** Result for the caller and one run-log row.\n**Needs:** Table core_run_log",
+        "width": 620,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e7f7d7f1-7939-a9ec-1974-c154203caf04",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.raw = { name, email, phone, service, lead_key, replaces_booking }  (owner form, SAL-1, or SUP-3 for a change)\nreturn $input.all().map((item) => {\n  const ctx = item.json; const r = ctx.raw || {}; const b = (ctx.settings || {}).booking || {};\n  const lead = { name: String(r.name || r.Name || '').trim(), email: String(r.email || r.Email || '').trim().toLowerCase(),\n    phone: String(r.phone || r.Phone || '').trim(), service: String(r.service || r.Service || '').trim(), lead_key: r.lead_key || r.person_key || '',\n    replaces_booking: r.replaces_booking || '' };\n  lead.lead_key = lead.lead_key || ('L-' + (lead.email || lead.phone || 'unknown'));\n  const dur = (b.durations || {})[lead.service] || b.default_duration_min || 30;\n  ctx.lead = lead; ctx.record_id = lead.lead_key;\n  ctx.booking_request = { action: 'find_slots', duration_min: dur, buffer_min: b.buffer_min || 0, max_per_day: b.max_per_day || 0,\n    days_ahead: b.days_ahead || 5, min_notice_hours: b.min_notice_hours ?? 3, max_slots: b.slots_to_offer || 3, now: ctx.now };\n  ctx.invalid = !lead.email ? 'no email' : '';\n  return { json: ctx };\n});\n"
+      },
+      "id": "be293447-397e-03ad-a714-bfb22c882cf9",
+      "name": "Read lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_58@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 58 Slots and Booking"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "100a0a2c-2b6c-588e-8ac2-c4d5f2404823",
+      "name": "Find free slots",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        580,
+        208
+      ],
+      "notes": "Calls CORE SUB 58 Slots and Booking. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2424b3b9-5cd8-e23d-3bbd-90574620da42",
+              "leftValue": "={{ ($json.slots || []).length > 0 && !$json.invalid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "945c668a-ded1-07a5-2346-4621c4d2ee44",
+      "name": "Slots and an email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; const b = ctx.settings.booking || {};\nconst offer_key = 'O-' + Date.parse(ctx.now).toString(36) + Math.random().toString(36).slice(2, 6);\nconst expires = new Date(Date.parse(ctx.now) + (b.hold_hours || 48) * 3600e3).toISOString();\nreturn ctx.slots.map((sl, i) => ({ json: { offer_key, slot: sl, i, expires_at: expires } }));\n"
+      },
+      "id": "7d15722c-9971-f66f-0156-47df1df80cbe",
+      "name": "One item per slot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "token",
+        "encodingType": "hex",
+        "stringLength": 32
+      },
+      "id": "3b84d1ef-b213-116d-2136-7d8d9f578f59",
+      "name": "Make link tokens",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        2540,
+        208
+      ],
+      "notes": "Makes a random token for a one-time link.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $('Read lead').first().json; const L = ctx.lead;\nreturn $input.all().map((it) => { const j = it.json;\n  const row = { record_key: j.offer_key + '-' + j.i, offer_key: j.offer_key, person_key: L.lead_key, name: L.name, email: L.email, phone: L.phone,\n    service: L.service, title: L.service + ' meeting', start: j.slot.start, end: j.slot.end, status: 'offered', token: j.token,\n    expires_at: j.expires_at, replaces_booking: L.replaces_booking, updated_at: ctx.now };\n  return { json: Object.assign({}, ctx, { slots: $('Find free slots').first().json.slots, offer_row: row, store_request: { action: 'insert', table: 'bookings', data: row } }) }; });\n"
+      },
+      "id": "26cb228b-3a6b-4281-357d-9e0193acf5a8",
+      "name": "Offer rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0cad0321-edf7-826e-e092-2cadc867723c",
+      "name": "Save offered slot",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2900,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst items = $('Offer rows').all().map(x => x.json.offer_row);\nconst ctx = Object.assign({}, $('Read lead').first().json); const s = ctx.settings; const b = s.booking || {};\nconst base = String((s.intake || {}).base_url || '').replace(/\\/$/, '');\nconst tz = (s.business || {}).timezone;\nconst lines = items.map(r => `- ${fmtTime(r.start, tz)}: ${base}/webhook/${b.pick_path || 'sal2-pick'}?t=${r.token}`).join('\\n');\nctx.offer = { offer_key: items[0].offer_key, rows: items.map(r => ({ record_key: r.record_key, start: r.start, end: r.end, token: r.token })), expires_at: items[0].expires_at };\nctx.draft_request = { template_key: 'sal2_offer', to_name: ctx.lead.name,\n  fields: { service: ctx.lead.service || 'your', slot_lines: lines, hold_hours: String(b.hold_hours || 48) } };\nreturn [{ json: ctx }];\n"
+      },
+      "id": "b169c37a-66d7-2dc5-aef1-b0ed3160a4cc",
+      "name": "Build offer message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8e4b6b45-9373-f9b0-6b40-cbcece56f160",
+      "name": "Write offer",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3540,
+        208
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.lead.email, subject: ctx.draft.subject, text: ctx.draft.text }; ctx.draft.needs_approval = true; return { json: ctx }; });\n"
+      },
+      "id": "edcf9376-0cbc-5601-0f01-55edae908e55",
+      "name": "Offer to send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3720,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "dfcfeb49-fd81-4f83-cfc5-85e233bd2f19",
+      "name": "Approve offer",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4180,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "21ff3510-60fb-2871-3833-da62366080c8",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "2457dfef-a763-976e-31b0-e00f4229f87f",
+      "name": "Send offer",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4540,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.alert = { kind: 'info', title: 'No meeting offered', text: `${ctx.lead.name || ctx.lead.email || 'A lead'} (${ctx.lead.service || 'no service'}): ${ctx.invalid || 'no free slot in the next ' + ((ctx.settings.booking || {}).days_ahead || 5) + ' days'}. Please arrange it by hand.` };\n  return { json: ctx }; });\n"
+      },
+      "id": "5a901f70-69bb-872e-f0db-36c70aa8713c",
+      "name": "No slots or no email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d04ab860-f5af-badf-9268-70b2625fc93a",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1240,
+        392
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  const status = ctx.offer ? (ctx.sent && ctx.sent.status !== 'cancelled' ? 'offered' : 'not sent') : (ctx.invalid ? 'invalid' : 'no slots');\n  ctx.result = { status, lead_key: ctx.lead.lead_key, offer_key: (ctx.offer || {}).offer_key || '', slots: ((ctx.offer || {}).rows || []).map(r => ({ start: r.start, end: r.end, token: ctx.test_mode ? r.token : undefined })),\n    send_status: (ctx.sent || {}).status || '', text: (ctx.draft || {}).text || '' };\n  ctx.path = 'offer:' + status;\n  return { json: ctx }; });\n"
+      },
+      "id": "c82b56ec-1bcd-3211-a6e7-17811a3fea80",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5000,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e911175a-6e35-e649-1c85-362ee926e557",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5180,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "bdbdc71a-0de1-064d-2f11-23f392a4944c",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5360,
+        208
+      ],
+      "notes": "Ending. ctx.result for the caller.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  const status = ctx.offer ? (ctx.sent && ctx.sent.status !== 'cancelled' ? 'offered' : 'not sent') : (ctx.invalid ? 'invalid' : 'no slots');\n  ctx.result = { status, lead_key: ctx.lead.lead_key, offer_key: (ctx.offer || {}).offer_key || '', slots: ((ctx.offer || {}).rows || []).map(r => ({ start: r.start, end: r.end, token: ctx.test_mode ? r.token : undefined })),\n    send_status: (ctx.sent || {}).status || '', text: (ctx.draft || {}).text || '' };\n  ctx.path = 'offer:' + status;\n  return { json: ctx }; });\n"
+      },
+      "id": "281b13e2-a3a7-5b34-7a71-62bffbc6e57f",
+      "name": "No slot: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "217c5c9b-31a2-263f-534f-8f3cd2dacac6",
+      "name": "No slot: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "1cee161f-fc75-5507-e539-440ac202ee2d",
+      "name": "No slot: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        392
+      ],
+      "notes": "Ending. ctx.result for the caller.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read lead": {
+      "main": [
+        [
+          {
+            "node": "Find free slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find free slots": {
+      "main": [
+        [
+          {
+            "node": "Slots and an email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slots and an email?": {
+      "main": [
+        [
+          {
+            "node": "One item per slot",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No slots or no email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No slots or no email": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
+      "main": [
+        [
+          {
+            "node": "No slot: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No slot: Build result": {
+      "main": [
+        [
+          {
+            "node": "No slot: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No slot: Write run log": {
+      "main": [
+        [
+          {
+            "node": "No slot: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per slot": {
+      "main": [
+        [
+          {
+            "node": "Make link tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make link tokens": {
+      "main": [
+        [
+          {
+            "node": "Offer rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer rows": {
+      "main": [
+        [
+          {
+            "node": "Save offered slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save offered slot": {
+      "main": [
+        [
+          {
+            "node": "Build offer message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build offer message": {
+      "main": [
+        [
+          {
+            "node": "Write offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write offer": {
+      "main": [
+        [
+          {
+            "node": "Offer to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer to send": {
+      "main": [
+        [
+          {
+            "node": "Approve offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve offer": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send offer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send offer": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL2_SUB_10",
+      "kind": "SUB",
+      "system": "SAL-2",
+      "description": "Finds free slots for a lead, saves each one as an offer with its own link, and sends the offer after approval. Returns ctx.result (offered, no slots, or not sent).",
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_58",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

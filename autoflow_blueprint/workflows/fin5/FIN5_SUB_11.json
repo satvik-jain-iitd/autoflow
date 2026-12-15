@@ -1,0 +1,415 @@
+{
+  "name": "FIN5 SUB 11 Reminder Run",
+  "nodes": [
+    {
+      "id": "90cc82d2-b63a-71ba-5da2-0496bd4c149d",
+      "name": "Note 1: WHO TO REMIND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## WHO TO REMIND\n**What:** Open deadlines: a reminder 10, 5, 2 and 0 days before (CORE SUB 57); overdue ones every day.\n**Needs:** Table fin_deadlines, settings.compliance.reminder_days_before",
+        "width": 980,
+        "height": 340,
+        "color": 1
+      }
+    },
+    {
+      "id": "bffb2a15-05cb-850a-0ed1-f3ad104ae004",
+      "name": "Note 2: ALERT AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "content": "## ALERT AND FINISH\n**What:** One alert listing them; each row marked; result and a run-log row.\n**Needs:** settings.alert, Table fin_deadlines",
+        "width": 1340,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "fc53131e-3217-c288-38bc-34e0fc0d1368",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'deadlines', where: [{ field: 'status', value: 'open' }], limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "5d74e541-b1d8-9b16-3bea-da71333b0c5b",
+      "name": "Ask for open deadlines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0e705cf2-acad-460f-851e-29d7c38d0f0e",
+      "name": "Open deadlines",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Reminders count down to the due date every day of the week (deadlines do not wait for working days).\nconst ctx = Object.assign({}, $input.first().json); const C = ctx.settings.compliance || {};\nconst rows = ((ctx.store_result || {}).rows || []).map(r => Object.assign({}, r, { reminders_sent: Number(r.reminders_sent || 0) }));\nctx.today_local = localOf(Date.parse(ctx.now), (ctx.settings.business || {}).timezone).ymd;\nctx.overdue = rows.filter(r => r.due_date < ctx.today_local && r.last_alert_day !== ctx.today_local);\nctx.due_request = { mode: 'calendar_days', items: rows.filter(r => r.due_date >= ctx.today_local), days: (C.reminder_days_before || [10, 5, 2, 0]).map(x => -x),\n  anchor_field: 'due_date', attempts_field: 'reminders_sent', last_field: 'last_reminder_at', inbound_field: '_none', catch_up: 'latest',\n  business: Object.assign({}, ctx.settings.business, { hours: { open: 0, close: 24, days: [0, 1, 2, 3, 4, 5, 6] }, holidays: [] }), now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "fc8b490d-c760-15d2-60ea-9224fa72068d",
+      "name": "Prepare",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_57@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 57 Due Check"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "61a9480b-ccd1-dae7-eb76-1daac8a15ae2",
+      "name": "Which reminders?",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One alert per run listing every reminder and every overdue deadline; each row is marked so it is not repeated today.\nconst ctx = Object.assign({}, $input.first().json); const d = ctx.due || {};\nconst due = d.due || []; const over = ctx.overdue || [];\nconst days = (r) => Math.round((Date.parse(r.due_date) - Date.parse(ctx.today_local)) / 864e5);\nconst lines = over.map(r => `OVERDUE since ${r.due_date}: ${r.entity_name} - ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''}`)\n  .concat(due.map(r => `${days(r) === 0 ? 'DUE TODAY' : 'in ' + days(r) + ' days (' + r.due_date + ')'}: ${r.entity_name} - ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''}`));\nctx.alert = lines.length ? { kind: 'info', urgent: over.length > 0, title: `${over.length} overdue, ${due.length} coming up`, text: lines.join('\\n') } : { skip: true };\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst ups = writes ? due.map(r => ({ action: 'update', table: 'deadlines', data: { record_key: r.record_key, reminders_sent: String(r._attempt), last_reminder_at: ctx.now } }))\n  .concat(over.map(r => ({ action: 'update', table: 'deadlines', data: { record_key: r.record_key, last_alert_day: ctx.today_local } }))) : [];\nctx.sent_now = { reminders: due.map(r => ({ key: r.record_key, step: r._attempt, due: r.due_date })), overdue: over.map(r => ({ key: r.record_key, due: r.due_date })) };\nconst list = ups.length ? ups : [{ action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.due; delete ctx.due_request; delete ctx.overdue;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "b7323901-d919-2633-c87f-97a96cf91b63",
+      "name": "Plan alerts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c1c39844-a695-7b1c-5f10-f357241ff1b1",
+      "name": "Save marks",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $('Plan alerts').first().json }];\n"
+      },
+      "id": "39200ee7-5ff9-0170-f939-25d99439a70c",
+      "name": "One alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        208
+      ],
+      "notes": "Back to one item after the per-row saves.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fa5889df-5411-360c-4a86-ab7284c7c165",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1860,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = Object.assign({ status: 'done', today: ctx.today_local }, ctx.sent_now); ctx.path = 'deadlines:' + ctx.sent_now.overdue.length; ctx.record_id = ctx.today_local; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "4ec1caf6-b267-faef-5399-70402dfa81fa",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fa93446a-c4b1-8ded-8480-7b48ee856dfb",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2220,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "5f24cd8b-a3e8-324e-7c30-1002012c4367",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Ask for open deadlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for open deadlines": {
+      "main": [
+        [
+          {
+            "node": "Open deadlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open deadlines": {
+      "main": [
+        [
+          {
+            "node": "Prepare",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare": {
+      "main": [
+        [
+          {
+            "node": "Which reminders?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which reminders?": {
+      "main": [
+        [
+          {
+            "node": "Plan alerts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan alerts": {
+      "main": [
+        [
+          {
+            "node": "Save marks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save marks": {
+      "main": [
+        [
+          {
+            "node": "One alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One alert": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN5_SUB_11",
+      "kind": "SUB",
+      "system": "FIN-5",
+      "description": "Each morning: open deadlines get a reminder 10, 5, 2 and 0 days before (CORE SUB 57, catching up to today's step), and an alert every day once overdue. Done ones get nothing.",
+      "credentials": [],
+      "tables": [
+        "fin_deadlines",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

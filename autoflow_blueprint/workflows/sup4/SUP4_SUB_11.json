@@ -1,0 +1,385 @@
+{
+  "name": "SUP4 SUB 11 Photo Received",
+  "nodes": [
+    {
+      "id": "29ad24d9-9a92-7de6-c5d7-251d938b9c42",
+      "name": "Note 1: FIND THE CASE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## FIND THE CASE\n**What:** The one-time token finds the case; it must be waiting for a photo.\n**Needs:** Table sup_returns",
+        "width": 980,
+        "height": 520,
+        "color": 4
+      }
+    },
+    {
+      "id": "7eedf457-72b4-2f61-d213-0fa08c2e0adc",
+      "name": "Note 2: CHECK AGAIN",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK AGAIN\n**What:** Saves the photos (CORE SUB 66) and runs the policy again with the photo (SUP4 SUB 10).\n**Needs:** CORE SUB 66, SUP4 SUB 10",
+        "width": 920,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "6f735ff0-002f-c776-067f-6905808a2dd0",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.upload_token = String(r.token || '').trim();\n  ctx.store_request = { action: 'find', table: 'returns', where: [{ field: 'token', value: ctx.upload_token || '__none__' }] };\n  return { json: ctx, binary: item.binary }; });\n"
+      },
+      "id": "80fcb254-3610-3322-1800-ca42ed56d33f",
+      "name": "Read upload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4601ef1a-a1ba-3aad-9405-8783a33ca4c5",
+      "name": "Find the case",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const up = $('Read upload').first();\nreturn $input.all().map((item) => { const ctx = item.json; const C = ((ctx.store_result || {}).rows || [])[0] || null; const raw = ctx.raw || {};\n  ctx.case = C; ctx.stop = !C ? 'invalid link' : C.status !== 'waiting_proof' ? 'this case is not waiting for a photo' : '';\n  ctx.intake_request = { action: 'save', folder: `SUP-4/${(C || {}).record_key || 'unknown'}`, files: (raw.photos || raw.files || []).map(f => ({ name: f.name, size: f.size, mime: f.mime })) };\n  delete ctx.store_result; return { json: ctx, binary: up.binary }; });\n"
+      },
+      "id": "05645223-2444-d9a7-bef3-9c3266099d6c",
+      "name": "Case waiting?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1ab1c6cb-1edd-18bd-cb94-6a6a4c7fc055",
+              "leftValue": "={{ !$json.stop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "1ed1e1ad-affe-d5c3-5879-e15453ca52a3",
+      "name": "Link valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_66@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 66 File Intake"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "61f5c627-3fbf-7617-7a1e-8d4eec9d221b",
+      "name": "Save the photos",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        208
+      ],
+      "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The same request, now with the photo, goes through the policy again; the case keeps its key.\nreturn $input.all().map((item) => { const ctx = item.json; const C = ctx.case; const files = (ctx.intake || {}).files || [];\n  ctx.raw = { name: C.customer_name, email: C.customer_email, text: C.message, order: C.order_key, ticket_key: C.ticket_key, return_key: C.record_key,\n    has_photo: files.length > 0, photos: files.map(f => ({ name: f.name })) };\n  delete ctx.intake; delete ctx.intake_request; delete ctx.case; return { json: ctx }; });\n"
+      },
+      "id": "ff731ecf-45ae-feca-7026-5f59247dfd8f",
+      "name": "Check again",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SUP4_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "SUP4 SUB 10 Check Return"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c847772e-0a58-597e-6a8c-f7be0c418e8f",
+      "name": "Check the case",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        208
+      ],
+      "notes": "Calls SUP4 SUB 10 Check Return. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });\n"
+      },
+      "id": "5d843651-c35f-fb21-f3a4-8c5a2b111d89",
+      "name": "Refused",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "f6b20dea-d32c-f0da-4bce-df2ec8048485",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "aafef50b-7c5c-d268-6232-f9f1397479db",
+      "name": "Refused: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        392
+      ],
+      "notes": "Ending for a bad link. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read upload": {
+      "main": [
+        [
+          {
+            "node": "Find the case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the case": {
+      "main": [
+        [
+          {
+            "node": "Case waiting?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Case waiting?": {
+      "main": [
+        [
+          {
+            "node": "Link valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link valid?": {
+      "main": [
+        [
+          {
+            "node": "Save the photos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the photos": {
+      "main": [
+        [
+          {
+            "node": "Check again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check again": {
+      "main": [
+        [
+          {
+            "node": "Check the case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the case": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refused": {
+      "main": [
+        [
+          {
+            "node": "Refused: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP4_SUB_11",
+      "kind": "SUB",
+      "system": "SUP-4",
+      "description": "Takes the photo a customer added through the one-time link: finds the case by its token, saves the files (CORE SUB 66) and checks the case again with the photo (SUP4 SUB 10).",
+      "credentials": [],
+      "tables": [
+        "sup_returns"
+      ],
+      "calls": [
+        "CORE_SUB_63",
+        "CORE_SUB_66",
+        "SUP4_SUB_10"
+      ]
+    }
+  }
+}

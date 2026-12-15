@@ -1,0 +1,419 @@
+{
+  "name": "CORE SUB 68 Transcribe Audio",
+  "nodes": [
+    {
+      "id": "a31a94b7-ea94-9624-6ba2-d838b86a4d01",
+      "name": "Note 1: ROUTE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## ROUTE\n**What:** Given segments (test), the local Whisper service, the ALT API, or none.\n**Needs:** settings.transcribe",
+        "width": 620,
+        "height": 920,
+        "color": 1
+      }
+    },
+    {
+      "id": "e774f9a1-e40f-0d83-0ce8-7a9d361364d3",
+      "name": "Note 2: TRANSCRIBE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## TRANSCRIBE\n**What:** One call per file; the answer becomes segments with time stamps.\n**Needs:** settings.transcribe.url; ALT key",
+        "width": 480,
+        "height": 920,
+        "color": 6
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "6f029098-a8b3-06d1-f044-852813745a5d",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const T = (ctx.settings || {}).transcribe || {}; const r = ctx.transcribe_request || {};\n  ctx._tr_route = Array.isArray(r.segments) ? 'given' : T.provider === 'api' && T.api_url ? 'api' : T.url ? 'service' : 'none';\n  return { json: ctx, binary: item.binary }; });\n"
+      },
+      "id": "d3875b98-20af-d22c-7de6-0b3b7976a84a",
+      "name": "Which way?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "46aa8461-e4cf-17e1-7047-849ad17123be",
+                    "leftValue": "={{ $json._tr_route }}",
+                    "rightValue": "given",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "given"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8bf1c551-d515-0897-301b-6e1e4d21ea8d",
+                    "leftValue": "={{ $json._tr_route }}",
+                    "rightValue": "service",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "service"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "917982bb-2803-2b67-3507-80b44f94f442",
+                    "leftValue": "={{ $json._tr_route }}",
+                    "rightValue": "api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a802ef50-0ca5-4622-e901-018b4e3cec7f",
+                    "leftValue": "={{ $json._tr_route }}",
+                    "rightValue": "none",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "none"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "648263be-d595-afbe-4ff3-7e8456cfc8eb",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        500,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4d68f883-7363-787a-4d3b-79bce1210d00",
+      "name": "Segments given",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        229
+      ],
+      "notes": "Lane node: test mode or another tool sent the segments.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.settings.transcribe.url }}",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "response_format",
+              "value": "verbose_json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "id": "d0730a4f-4196-1b25-15b9-c787fb1db071",
+      "name": "Whisper service",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        413
+      ],
+      "notes": "A local Whisper server (whisper.cpp or faster-whisper) with an OpenAI-style /inference or /v1/audio/transcriptions. Needs a yes before install.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.settings.transcribe.api_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "model",
+              "value": "={{ $json.settings.transcribe.api_model || 'whisper-large-v3' }}"
+            },
+            {
+              "name": "response_format",
+              "value": "verbose_json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 600000
+        }
+      },
+      "id": "0cada67c-bf58-350a-259c-b6008b6235af",
+      "name": "ALT: Whisper API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        597
+      ],
+      "notes": "ALT. Groq or OpenAI Whisper. Credential: Header Auth 'AutoFlow Whisper Key'.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._tr_error = 'no transcription service: set settings.transcribe.url (a local Whisper, needs a yes) or the ALT API'; return { json: ctx }; });\n"
+      },
+      "id": "8b6bd87a-4217-7925-4b06-506696c587d2",
+      "name": "No service",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        781
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One shape for every route: segments with start and end in seconds, the full text and the length in minutes.\nconst starts = $('Which way?').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {}; const r = ctx.transcribe_request || {};\n  let segs = Array.isArray(r.segments) ? r.segments : Array.isArray(o.segments) ? o.segments : [];\n  segs = segs.map(s => ({ start: Number(s.start || 0), end: Number(s.end || s.start || 0), text: String(s.text || '').trim() })).filter(s => s.text);\n  const err = o._tr_error || item.json._tr_error || (o.error ? String(o.error.message || o.error) : '') || (!segs.length && !o._tr_error ? 'no speech found' : '');\n  ctx.transcript = { ok: segs.length > 0, error: segs.length ? '' : err, segments: segs, text: segs.map(s => s.text).join(' '),\n    minutes: segs.length ? Math.round((segs[segs.length - 1].end - segs[0].start) / 6) / 10 : 0 };\n  delete ctx._tr_route; delete ctx.transcribe_request; return { json: ctx }; });\n"
+      },
+      "id": "4ded3ae8-f763-6378-08fc-3597619e68be",
+      "name": "Segments",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        229
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Which way?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which way?": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Segments given",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Whisper service",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Whisper API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No service",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Segments given": {
+      "main": [
+        [
+          {
+            "node": "Segments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Whisper service": {
+      "main": [
+        [
+          {
+            "node": "Segments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Whisper API": {
+      "main": [
+        [
+          {
+            "node": "Segments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No service": {
+      "main": [
+        [
+          {
+            "node": "Segments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_68",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Audio or video to text with time stamps. MAIN: a small Whisper service at settings.transcribe.url (it needs a yes before it is installed anywhere). ALT: Groq or OpenAI Whisper with a key. Test mode: the request carries the segments. Returns ctx.transcript = { segments: [{ start, end, text }], text, minutes }.",
+      "credentials": [
+        "ALT Groq or OpenAI: Header Auth 'AutoFlow Whisper Key'"
+      ],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

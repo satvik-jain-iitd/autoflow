@@ -1,0 +1,735 @@
+{
+  "name": "OPS3 SUB 10 Check Order",
+  "nodes": [
+    {
+      "id": "58e72e77-42f0-541b-5e2a-248cee3ec09d",
+      "name": "Note 1: READ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ\n**What:** The order, earlier orders (for duplicates and returns to origin), stock and open purchase orders.\n**Needs:** Tables ops_orders, ops_stock, ops_purchase_orders",
+        "width": 1340,
+        "height": 520,
+        "color": 4
+      }
+    },
+    {
+      "id": "b8ece2e1-01b4-9379-ebf5-f10c8b849ac8",
+      "name": "Note 2: CHECK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK\n**What:** Payment or the cash-on-delivery rules; stock for every line, reserved whole or held whole; reorder points.\n**Needs:** settings.fulfil",
+        "width": 440,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "8d8fee5f-a2bb-e0a3-8638-4f3f9b9e72ab",
+      "name": "Note 3: PURCHASE ORDER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        60
+      ],
+      "parameters": {
+        "content": "## PURCHASE ORDER\n**What:** A draft per SKU at its reorder point (CORE SUB 64); the owner approves (CORE SUB 55).\n**Needs:** settings.documents, settings.fulfil.owner",
+        "width": 920,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "21d17afb-1e64-70e1-848d-fa69ac25adaf",
+      "name": "Note 4: SAVE AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3360,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE AND FINISH\n**What:** Order, stock, packing task and purchase orders saved; a held order goes to a person; result and a run-log row.\n**Needs:** Tables ops_orders, ops_stock, ops_tasks, ops_purchase_orders",
+        "width": 1340,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "33ce1d4c-05c4-090b-9dd6-881730c1244e",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// raw = { order_no, name, email, phone, address, pin, payment: prepaid|cod, payment_status, items: [{ sku, qty, price }], channel }\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const items = (Array.isArray(r.items) ? r.items : []).map(i => ({ sku: String(i.sku || '').trim(), qty: Math.max(1, Math.round(Number(i.qty || 1))), price: Number(i.price || 0), name: i.name || '' }));\n  ctx.order = { order_no: String(r.order_no || r['Order number'] || '').trim().toUpperCase(), name: String(r.name || r.Name || ''), email: String(r.email || r.Email || '').toLowerCase().trim(),\n    phone: String(r.phone || r.Phone || ''), address: String(r.address || r.Address || ''), pin: String(r.pin || r.PIN || ''), payment: String(r.payment || r.Payment || '').toLowerCase(),\n    payment_status: String(r.payment_status || '').toLowerCase(), channel: String(r.channel || ctx.channel || ''), items,\n    total: r.total != null ? Number(r.total) : items.reduce((a, i) => a + i.qty * i.price, 0) };\n  ctx.record_id = ctx.order.order_no;\n  ctx.store_request = { action: 'list', table: 'orders', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "2d0b0d11-3bf4-20ef-a307-412d08288293",
+      "name": "Read the order",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "50174f72-c57b-3541-1ead-7b8b193bc338",
+      "name": "Orders",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._orders = (ctx.store_result || {}).rows || [];\n  ctx.store_request = { action: 'list', table: 'stock', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "5a3cbbe9-e3fc-667f-d22e-c35c92f5a0a1",
+      "name": "Ask for stock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "51ad88d5-b960-df9c-8465-8f07d0a86d95",
+      "name": "Stock",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._stock = (ctx.store_result || {}).rows || [];\n  ctx.store_request = { action: 'list', table: 'pos', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "9e2adcf8-8017-6a3c-6fc6-b12e860b6176",
+      "name": "Ask for purchase orders",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6c9e179d-7c7e-8ef6-c6f0-969e6414a9d6",
+      "name": "Purchase orders",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One order: payment or cash-on-delivery risk, stock for every line (all or nothing), then the reorder points.\nconst num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? n : 0; };\nconst avail = (s) => num(s.on_hand) - num(s.reserved);\nconst reorderPoint = (s) => Math.ceil(num(s.daily_sales) * (num(s.lead_days) + num(s.safety_days)));\nconst checkOrder = (o, pastOrders, stock, F) => {\n  const checks = [], hold = [];\n  if (o.payment === 'prepaid') { checks.push('payment'); if (o.payment_status !== 'paid') hold.push('payment not confirmed'); }\n  else if (o.payment === 'cod') { checks.push('cod');\n    const rto = pastOrders.filter(p => p.status === 'returned_to_origin').length;\n    if (num(o.total) > num(F.cod_max_value)) hold.push(`cash on delivery above Rs ${F.cod_max_value}`);\n    if (rto >= num(F.cod_max_rto)) hold.push(`${rto} earlier order(s) returned to origin`);\n    if (!/\\b\\d{6}\\b/.test(String(o.pin || '') + ' ' + String(o.address || '')) || !/\\d/.test(String(o.address || '').replace(/\\b\\d{6}\\b/, '')) || String(o.address || '').split(',').filter(x => x.trim()).length < 3)\n      hold.push('address not complete (house number, area, city and PIN)');\n    const ph = String(o.phone || '').replace(/\\D/g, '').replace(/^(91|0)(?=\\d{10}$)/, '');\n    if (!/^[6-9]\\d{9}$/.test(ph)) hold.push('mobile number not valid'); }\n  else hold.push('payment type unknown');\n  const S = Object.fromEntries(stock.map(s => [s.record_key, s]));\n  const short = o.items.filter(i => !S[i.sku] || avail(S[i.sku]) < num(i.qty)).map(i => `${i.sku}: need ${i.qty}, have ${S[i.sku] ? avail(S[i.sku]) : 'no such SKU'}`);\n  checks.push('stock'); if (short.length) hold.push('not enough stock: ' + short.join('; '));\n  return { ok: hold.length === 0, checks, hold };\n};\nconst reorders = (stock, openPos) => stock.filter(s => avail(s) <= reorderPoint(s) && !openPos.some(p => p.sku === s.record_key && ['draft', 'approved'].includes(p.status)))\n  .map(s => { const qty = Math.max(num(s.min_order) || 1, Math.ceil(num(s.daily_sales) * (num(s.lead_days) + num(s.cover_days || 30))) - avail(s));\n    return { sku: s.record_key, name: s.name, supplier: s.supplier, supplier_email: s.supplier_email, qty, unit_cost: num(s.unit_cost), total: Math.round(qty * num(s.unit_cost) * 100) / 100,\n      reason: `${s.name}: ${avail(s)} left, reorder point ${reorderPoint(s)} (${s.daily_sales} a day x (${s.lead_days} lead + ${s.safety_days} safety days))` }; });\n\nconst ctx = Object.assign({}, $input.first().json); const F = ctx.settings.fulfil || {}; const o = ctx.order; const pos = (ctx.store_result || {}).rows || [];\nconst dup = ctx._orders.find(x => String(x.record_key).toUpperCase() === o.order_no);\nconst low = (x) => String(x || '').toLowerCase(); const digits = (x) => String(x || '').replace(/\\D/g, '').slice(-10);\nconst past = ctx._orders.filter(x => (o.email && low(x.customer_email) === o.email) || (digits(o.phone) && digits(x.customer_phone) === digits(o.phone)));\nconst c = dup ? { ok: false, checks: [], hold: ['this order number was received before'], duplicate: true } : !o.order_no || !o.items.length ? { ok: false, checks: [], hold: ['no order number or no items'] } : checkOrder(o, past, ctx._stock, F);\nctx.check = c;\n// Reserve the whole order, then see which SKUs reached their reorder point (one draft purchase order per SKU, never two open).\nconst stock = ctx._stock.map(s => Object.assign({}, s)); const S = Object.fromEntries(stock.map(s => [s.record_key, s]));\nconst writes = [];\nif (!c.duplicate) {\n  if (c.ok) for (const i of o.items) { S[i.sku].reserved = String(num(S[i.sku].reserved) + i.qty); writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, reserved: S[i.sku].reserved, updated_at: ctx.now } }); }\n  const status = c.ok ? 'placed' : 'on_hold';\n  writes.unshift({ action: 'insert', table: 'orders', data: { record_key: o.order_no, customer_email: o.email, customer_name: o.name, customer_phone: o.phone, address: o.address, pin: o.pin,\n    payment: o.payment, payment_status: o.payment_status, cod_risk: o.payment === 'cod' ? (c.hold.filter(h => !/stock/.test(h)).join('; ') || 'checked: ok') : '', status, hold_reason: c.hold.join('; '),\n    checks: c.checks.join(','), channel: o.channel, placed_at: ctx.now, items: JSON.stringify(o.items), total: String(o.total), updated_at: ctx.now } });\n  if (c.ok) writes.push({ action: 'insert', table: 'tasks', data: { record_key: 'PACK-' + o.order_no, project_key: '', title: `Pack order ${o.order_no}: ` + o.items.map(i => `${i.qty} x ${i.sku}`).join(', '),\n    role: 'warehouse', owner: F.warehouse || '', due_date: new Date(Date.parse(ctx.now) + Number(F.pack_hours || 24) * 3600e3).toISOString(), status: 'open', order: '' } }); }\nconst touched = new Set(o.items.map(i => i.sku));\nctx.reorder = c.ok ? reorders(stock.filter(s => touched.has(s.record_key)), pos) : [];\nconst seq = new Set(pos.map(p => p.po_no)).size;\nctx.reorder.forEach((r, i) => { r.po_no = `PO-${String(ctx.now).slice(2, 4)}${String(ctx.now).slice(5, 7)}-${String(seq + i + 1).padStart(4, '0')}`; });\nctx._writes = writes; ctx._stock_after = stock.map(s => ({ sku: s.record_key, on_hand: num(s.on_hand), reserved: num(s.reserved) }));\ndelete ctx._orders; delete ctx._stock; delete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "291f1162-fc99-ee62-3ada-ce04a165f889",
+      "name": "Check the order",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "24018b6a-8e3a-4df2-3428-c096ebfedb55",
+              "leftValue": "={{ ($json.reorder || []).length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "59682f05-a935-0f58-396e-b5de5ddd9e2b",
+      "name": "Any purchase order?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1860,
+        229
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4b75c2bd-8664-f675-a70e-169c8a2214c7",
+      "name": "No reorder",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2980,
+        392
+      ],
+      "notes": "Lane node: no SKU of this order is at its reorder point (or it already has an open purchase order).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.reorder;\n  ctx.document_request = { template_key: 'ops3_po', file_name: r.map(x => x.po_no).join('_'), folder: 'OPS-3',\n    fields: { po_no: r.map(x => x.po_no).join(', '), date: String(ctx.now).slice(0, 10), supplier: [...new Set(r.map(x => x.supplier))].join(', '),\n      total: r.reduce((a, x) => a + x.total, 0).toFixed(2), reason: r.map(x => x.reason).join(' | ') },\n    lines: r.map(x => ({ sku: x.sku, name: x.name, qty: String(x.qty), rate: x.unit_cost.toFixed(2), amount: x.total.toFixed(2) })),\n    columns: [['SKU', 'sku'], ['Item', 'name'], ['Qty', 'qty'], ['Rate', 'rate'], ['Amount', 'amount']] };\n  return { json: ctx }; });\n"
+      },
+      "id": "ee05e51d-765f-f1aa-5fb7-4400cec66dd6",
+      "name": "Ask for the document",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_64@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 64 Make Document"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9dfff02b-00e7-8cc7-1904-513dabac75e5",
+      "name": "Draft the purchase order",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2540,
+        208
+      ],
+      "notes": "Calls CORE SUB 64 Make Document. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const F = ctx.settings.fulfil || {};\n  ctx.draft = { text: ctx.reorder.map(r => `${r.po_no}: ${r.qty} x ${r.name} from ${r.supplier}, Rs ${r.total.toFixed(2)}. ${r.reason}`).join('\\n'), needs_approval: true,\n    risk_flags: ['purchase order', `Decides: ${F.owner || 'the owner'}`] };\n  ctx.outbound = { channel: 'none', to: F.owner || '' }; return { json: ctx }; });\n"
+      },
+      "id": "e161d53d-a1cf-0e4d-14c2-cebd2823d019",
+      "name": "Purchase order to approve",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "47a1b728-b37a-9151-6fc0-a895987005c5",
+      "name": "Owner approves",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2980,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The order, its stock and its packing task; each purchase order as draft, or approved with who approved it.\nconst ctx = Object.assign({}, $input.first().json); const a = ctx.approval || null;\nconst writes = (ctx._writes || []).concat((ctx.reorder || []).map(r => ({ action: 'insert', table: 'pos', data: { record_key: r.po_no, po_no: r.po_no, supplier: r.supplier,\n  supplier_email: r.supplier_email || '', sku: r.sku, qty: String(r.qty), unit_cost: String(r.unit_cost), total: String(r.total), status: a && a.decision === 'approved' ? 'approved' : 'draft',\n  reason: r.reason, pdf_ref: (ctx.document || {}).path || '', approved_by: a && a.decision === 'approved' ? (a.by || 'owner') : '', created_at: ctx.now } })));\nconst doWrite = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = doWrite && writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx._writes; delete ctx.document_request; delete ctx.draft; delete ctx.outbound;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "0eb4536e-1a1f-f4a8-e5ec-241042796802",
+      "name": "Plan the writes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3440,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a09bda28-ff60-2053-6dfb-ee74bc30b30d",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3620,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Plan the writes').first().json); const o = ctx.order; const c = ctx.check;\nctx.alert = c.ok ? { skip: true } : { kind: 'info', title: `Order ${o.order_no} on hold`, text: `${c.hold.join('; ')}\\n${o.name} ${o.phone} ${o.address}\\nItems: ${o.items.map(i => `${i.qty} x ${i.sku}`).join(', ')}, Rs ${o.total}. Use the Hold Decision form.` };\ndelete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];\n"
+      },
+      "id": "e34eb037-4ef8-5245-7c50-6bd5aa08ece6",
+      "name": "Held? Tell a person",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "35afc957-7e0e-061b-c471-df3ee10a814d",
+      "name": "Alert",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3980,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const c = ctx.check;\n  ctx.result = { status: c.duplicate ? 'duplicate' : c.ok ? 'placed' : 'on_hold', order: ctx.order.order_no, checks: c.checks, hold: c.hold, stock_after: ctx._stock_after,\n    purchase_orders: (ctx.reorder || []).map(r => ({ po_no: r.po_no, sku: r.sku, qty: r.qty })), po_decision: (ctx.approval || {}).decision || '' };\n  ctx.path = 'order:' + ctx.result.status; delete ctx._stock_after; delete ctx.alert; delete ctx.approval; return { json: ctx }; });\n"
+      },
+      "id": "28095cf9-299e-fee2-8844-89e2ca7cd5df",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4160,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f8bf4aca-88c7-4db6-7d02-c90c54fc7492",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4340,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "613c564a-79b6-9558-3e4b-87a71a77cb48",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4520,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the order": {
+      "main": [
+        [
+          {
+            "node": "Orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Orders": {
+      "main": [
+        [
+          {
+            "node": "Ask for stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for stock": {
+      "main": [
+        [
+          {
+            "node": "Stock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stock": {
+      "main": [
+        [
+          {
+            "node": "Ask for purchase orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for purchase orders": {
+      "main": [
+        [
+          {
+            "node": "Purchase orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Purchase orders": {
+      "main": [
+        [
+          {
+            "node": "Check the order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the order": {
+      "main": [
+        [
+          {
+            "node": "Any purchase order?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any purchase order?": {
+      "main": [
+        [
+          {
+            "node": "Ask for the document",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No reorder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for the document": {
+      "main": [
+        [
+          {
+            "node": "Draft the purchase order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft the purchase order": {
+      "main": [
+        [
+          {
+            "node": "Purchase order to approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Purchase order to approve": {
+      "main": [
+        [
+          {
+            "node": "Owner approves",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner approves": {
+      "main": [
+        [
+          {
+            "node": "Plan the writes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No reorder": {
+      "main": [
+        [
+          {
+            "node": "Plan the writes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the writes": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Held? Tell a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Held? Tell a person": {
+      "main": [
+        [
+          {
+            "node": "Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS3_SUB_10",
+      "kind": "SUB",
+      "system": "OPS-3",
+      "description": "Checks one new order: payment, or the cash-on-delivery risk rules; stock for every line, reserved whole or held whole (never below zero). A good order is placed and gets a packing task; a held one goes to a person with the reason. SKUs at their reorder point get a draft purchase order (CORE SUB 64) that the owner approves (CORE SUB 55).",
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "ops_stock",
+        "ops_purchase_orders",
+        "ops_tasks",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_64"
+      ]
+    }
+  }
+}

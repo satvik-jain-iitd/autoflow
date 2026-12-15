@@ -1,0 +1,475 @@
+{
+  "name": "SAL4 SUB 11 Accept Quote",
+  "nodes": [
+    {
+      "id": "2a153750-8aec-d961-da73-41a327220517",
+      "name": "Note 1: CHECK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK\n**What:** Only the latest version, sent and not expired.\n**Needs:** Table sal_quotes",
+        "width": 980,
+        "height": 520,
+        "color": 4
+      }
+    },
+    {
+      "id": "69311601-ef77-1a5c-f234-72bfd0d4d051",
+      "name": "Note 2: ACCEPT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "content": "## ACCEPT\n**What:** Quote accepted, invoice row to issue for Finance, lead becomes a customer, OPS-2 onboarding starts; the owner is told.\n**Needs:** Tables sal_quotes, fin_invoices, sal_leads; OPS2 SUB 10",
+        "width": 1580,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "4beb2005-67ed-aa12-d89a-ee6a4289ba09",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.accept_token = String(r.token || r.t || '').trim();\n  ctx.store_request = { action: 'find', table: 'quotes', where: [{ field: 'token', value: ctx.accept_token || '__none__' }] }; return { json: ctx }; });\n"
+      },
+      "id": "221b6265-aaf3-1d48-17c9-b0e15b9e6b5a",
+      "name": "Read the token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "32a2e67b-8dd1-4816-41d3-0699c4459a56",
+      "name": "Find the quote",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const q = ((ctx.store_result || {}).rows || [])[0] || null; ctx.q = q;\n  const today = String(ctx.now || '').slice(0, 10);\n  ctx.stop = !q ? 'link not valid' : q.status === 'superseded' ? `a newer version (${q.superseded_by}) replaced this quote` : q.status === 'accepted' ? 'already accepted'\n    : q.status !== 'sent' ? `this quote was not sent (${q.status})` : q.valid_until < today ? `this quote expired on ${q.valid_until}` : '';\n  delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "6419909b-27df-baea-2fe7-a6fd8ec30d6b",
+      "name": "Can it be accepted?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9913aefb-70c0-2fb9-7c6a-3da169c07a23",
+              "leftValue": "={{ !$json.stop }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b3f56a32-eac6-a5f0-cbb9-9588ec92ebe2",
+      "name": "Accepted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $input.first().json); const q = ctx.q;\nconst writes = [{ action: 'update', table: 'quotes', data: { record_key: q.record_key, status: 'accepted', accepted_at: ctx.now } },\n  { action: 'insert', table: 'invoices', data: { record_key: 'INV-' + q.record_key, invoice_no: '', customer_key: q.lead_key || ('CU-' + q.lead_email), customer_name: q.lead_name,\n    customer_email: q.lead_email, customer_type: 'business', amount: q.total, taxable: q.taxable, currency: 'INR', issue_date: '', due_date: '', status: 'to_issue', paid_amount: '0', updated_at: ctx.now } }];\nif (q.lead_key) writes.push({ action: 'update', table: 'leads', data: { record_key: q.lead_key, status: 'customer' } });\nreturn writes.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "9d37c9b9-a525-b6be-5030-f68263c8edb0",
+      "name": "Plan the writes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8652504d-76dc-403f-6113-573f4f2591c3",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1540,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// OPS-2 starts with the same customer and service; its welcome pack waits for its own approval.\nconst ctx = Object.assign({}, $('Plan the writes').first().json); const q = ctx.q;\nctx.raw = { name: q.lead_name, email: q.lead_email, service: q.service, customer_key: q.lead_key || '', source: 'SAL-4 quote ' + q.record_key };\ndelete ctx.store_request; return [{ json: ctx }];\n"
+      },
+      "id": "52d380c3-0fb9-6a60-9676-e4b8ba390e76",
+      "name": "Ask for onboarding",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:OPS2_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "OPS2 SUB 10 Start Onboarding"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1de6bb0b-d5e2-0ad7-3be2-61df11e5391d",
+      "name": "Start onboarding",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        208
+      ],
+      "notes": "Calls OPS2 SUB 10 Start Onboarding. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const q = ctx.q;\n  ctx.alert = { kind: 'info', title: `Quote ${q.record_key} accepted`, text: `${q.lead_name} (${q.lead_email}) accepted ${q.service}: Rs ${q.total}. Invoice row INV-${q.record_key} is ready to issue. Onboarding: ${((ctx.result || {}).status) || 'started'}.` };\n  ctx.result = { status: 'accepted', quote: q.record_key, invoice: 'INV-' + q.record_key, onboarding: ctx.result || null }; return { json: ctx }; });\n"
+      },
+      "id": "743dcb30-c67e-a151-af98-0a536e0480db",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2200,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0daa92be-53ae-9846-a903-d8399d7f74bf",
+      "name": "Alert",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2420,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { q: undefined }) }));\n"
+      },
+      "id": "be55fcad-1b70-00f3-2874-def8f33fe98f",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2640,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });\n"
+      },
+      "id": "aad8a192-3e0c-9a8d-6f0b-93fa9e5faa2a",
+      "name": "Refused",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { q: undefined }) }));\n"
+      },
+      "id": "79b9febf-38f6-5480-8d3d-9dd5dde2a813",
+      "name": "Refused: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        392
+      ],
+      "notes": "Ending for a refused link. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the token": {
+      "main": [
+        [
+          {
+            "node": "Find the quote",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the quote": {
+      "main": [
+        [
+          {
+            "node": "Can it be accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Can it be accepted?": {
+      "main": [
+        [
+          {
+            "node": "Accepted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Accepted?": {
+      "main": [
+        [
+          {
+            "node": "Plan the writes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the writes": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Ask for onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for onboarding": {
+      "main": [
+        [
+          {
+            "node": "Start onboarding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start onboarding": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Refused": {
+      "main": [
+        [
+          {
+            "node": "Refused: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL4_SUB_11",
+      "kind": "SUB",
+      "system": "SAL-4",
+      "description": "The customer accepts through the one-time link: only the latest version, sent and still valid. The quote is marked accepted, the lead becomes a customer, an invoice row is made for Finance to issue, and OPS-2 onboarding starts (OPS2 SUB 10). The owner is told.",
+      "credentials": [],
+      "tables": [
+        "sal_quotes",
+        "sal_leads",
+        "fin_invoices",
+        "ops_onboarding"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63",
+        "OPS2_SUB_10"
+      ]
+    }
+  }
+}

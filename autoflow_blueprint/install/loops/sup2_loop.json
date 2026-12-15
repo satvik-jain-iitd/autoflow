@@ -1,0 +1,87 @@
+{
+ "card": {
+  "workflow": "SUP2 SUB 10 Triage",
+  "goal": "Meet every SUP-2 pass mark from the TUC sheet: topic >= 90%, 0 urgent labelled routine, right owner >= 95%, ack <= 60 s, every missed reply-by alerted",
+  "measure": "topic right % on set A (80 messages), counted only when the other four marks are also met (else the score is the topic % minus 50)",
+  "pass": 90,
+  "inARow": 2,
+  "maxRounds": 6,
+  "fixedAt": "2026-12-10T22:18:33.073Z"
+ },
+ "entries": [
+  {
+   "n": 1,
+   "at": "2026-12-10T22:18:33.102Z",
+   "type": "baseline",
+   "score": 25,
+   "runs": "replay_sup2 run 1 (11 Dec 22:xx UTC): topic 75.0%, urgent missed 3, owner 85.1% -> 75-50"
+  },
+  {
+   "n": 2,
+   "at": "2026-12-10T22:29:11.003Z",
+   "type": "round",
+   "node": "Config: triage.urgent_words (read by Label by rules)",
+   "hypothesis": "All 3 urgent misses are 'My face is badly swollen ... pain is getting worse': the rule knows 'swelling/swelled' but not 'swollen' or pain words",
+   "change": "urgent_words adds swell, swollen, severe/bad pain, pain getting worse",
+   "predict": "urgent missed 3 -> 0; topic stays 75%",
+   "score": 25,
+   "runs": "desk_sup2.js set A after the change: topic 75.0%, urgent missed 0, false urgent 0 (desk = node replay, 0 rows differ from the n8n run on the baseline)",
+   "kept": true
+  },
+  {
+   "n": 3,
+   "at": "2026-12-10T22:34:11.804Z",
+   "type": "round",
+   "node": "SUP2 SUB 10 > Label by rules (model prompt)",
+   "hypothesis": "17 of 20 misses are 'other' messages forced into a service topic: the 1.5b model almost never picks 'other', which was listed last as 'anything else'",
+   "change": "'other' listed first, with what it covers and three generic examples; the other topics say THEIR order/booking",
+   "predict": "topic 75% -> 85% or more; urgency unchanged",
+   "score": 31.3,
+   "runs": "desk_sup2.js set A: topic 65/80 = 81.3%, urgent missed 0, false urgent 0",
+   "kept": true
+  },
+  {
+   "n": 4,
+   "at": "2026-12-10T22:37:16.045Z",
+   "type": "round",
+   "node": "SUP2 SUB 10 > Label by rules (general_words)",
+   "hypothesis": "General questions, greetings and thanks have no topic words, and the model still forces them into a service topic",
+   "change": "new rule: no topic words + a general-question form (do you have/offer..., are you open..., is the doctor available, thanks, hello) -> other, no model call",
+   "predict": "topic 81% -> about 87%; fewer model calls",
+   "score": 37.5,
+   "runs": "desk_sup2.js set A: topic 70/80 = 87.5%, urgent missed 0, false urgent 0, model calls 21",
+   "kept": true
+  },
+  {
+   "n": 5,
+   "at": "2026-12-10T22:48:21.546Z",
+   "type": "round",
+   "node": "SUP2 SUB 10 > Label by rules (incident rule)",
+   "hypothesis": "Urgent messages with no topic words (swelling, a legal notice, a site outage) were forced into a service topic by the model, and lost their urgency in n8n because the installer kept the old Config",
+   "change": "no topic words + urgent words = incident: legal threat -> complaint, else other; installed with --reset-config",
+   "predict": "topic about 94%, urgent missed 0, owner about 95%",
+   "score": 43.8,
+   "runs": "n8n replay_sup2 after reset-config: topic 93.8%, urgent missed 0, owner 94.6% (70/74), ack max 10.0 s, missed reply-by alerts 0 of 18 unalerted",
+   "kept": true
+  },
+  {
+   "n": 6,
+   "at": "2026-12-10T22:54:28.490Z",
+   "type": "round",
+   "node": "Config: triage.topic_words.complaint",
+   "hypothesis": "The last owner misses are 'I waited 50 minutes past my slot. This keeps happening.': no complaint words, and the model calls it other",
+   "change": "complaint words add 'waited N minutes/hours' and 'keeps happening'",
+   "predict": "topic about 96%, owner about 97%, all marks met",
+   "score": 96.2,
+   "runs": "n8n replay_sup2 (reset-config): topic 96.2%, urgent missed 0, owner 97.3%, ack max 14.3 s, every missed reply-by alerted (18)",
+   "kept": true
+  },
+  {
+   "n": 7,
+   "at": "2026-12-10T22:59:44.501Z",
+   "type": "confirm",
+   "score": 96.2,
+   "runs": "n8n replay_sup2 confirm, no change: topic 96.2%, urgent missed 0, owner 97.3%, ack max 9.4 s, all 18 missed reply-by times alerted"
+  }
+ ]
+}

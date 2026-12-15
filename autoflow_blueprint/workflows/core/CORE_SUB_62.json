@@ -1,0 +1,318 @@
+{
+  "name": "CORE SUB 62 Write Run Log",
+  "nodes": [
+    {
+      "id": "80d844ec-6735-dcff-e3f0-436cbfd5d8f2",
+      "name": "Note 1: RUN LOG",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## RUN LOG\n**What:** One row per run: system, path, model, time, fallback, error.\n**Needs:** Table run_log",
+        "width": 800,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "5835b06b-3ddf-ab47-13e9-78dc841302a6",
+      "name": "Note 2: DECISION LOG",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        60
+      ],
+      "parameters": {
+        "content": "## DECISION LOG\n**What:** One row per classifier decision, with a column for a person's correction.\n**Needs:** Table decision_log",
+        "width": 620,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "c3a41a63-635d-a272-32e9-2c168b7936eb",
+      "name": "Note 3: RETURN",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1880,
+        60
+      ],
+      "parameters": {
+        "content": "## RETURN\n**What:** Gives back the context unchanged.\n**Needs:** Nothing",
+        "width": 260,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "12be9e89-2c93-28df-9376-700442545f64",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {};\n  ctx._keep = Object.assign({}, ctx);\n  ctx.store_request = { action: 'insert', table: 'run_log', data: { record_key: 'R-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),\n    system: s.system || '', record_id: ctx.record_id || '', path: ctx.path || '', status: (ctx.result || {}).status || '',\n    settings_version: s.version || '', model_used: (ctx.llm || {}).model_used || (ctx.classification || {}).model_used || '',\n    ms: ctx.started_at ? Date.now() - ctx.started_at : '', used_fallback: !!((ctx.draft || {}).used_fallback || (ctx.classification || {}).source === 'fallback'),\n    dry_run: !!s.dry_run, error: (ctx.llm || {}).error || '', at: new Date().toISOString() } };\n  return { json: ctx };\n});\n"
+      },
+      "id": "7630032d-b854-8feb-f79b-007b071a2d61",
+      "name": "Build log row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a2579ada-83a2-7824-6845-0fff96dc011b",
+      "name": "Save run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9570c0b6-e7e7-2e86-3391-f09cf2c23ec6",
+              "leftValue": "={{ !!($json._keep.classification && $json._keep.classification.source) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "4bc74d27-ea5a-7b22-3de7-2326f31f8422",
+      "name": "Decision to log?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const c = ctx._keep.classification;\n  ctx.store_request = { action: 'insert', table: 'decision_log', data: { record_key: 'D-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),\n    system: (ctx.settings || {}).system || '', record_id: ctx.record_id || '', source: c.source, intent: c.intent, urgency: c.urgency || '',\n    service: c.service || '', confidence: c.confidence ?? '', reason: c.reason || '', corrected_intent: '', at: new Date().toISOString() } };\n  return { json: ctx }; });\n"
+      },
+      "id": "5a815230-9837-442c-241c-9f30fbd25036",
+      "name": "Build decision row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1140,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "cc233f85-d74a-6bea-f760-5ade69cebbfd",
+      "name": "Save decision",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: item.json._keep || item.json }));\n"
+      },
+      "id": "1d97eb6f-d5e9-2819-f7f1-2619286496f7",
+      "name": "Return result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1960,
+        229
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "34ea533f-87b2-82ed-80a9-933fcbf9afa9",
+      "name": "Skip: no decision",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        392
+      ],
+      "notes": "Lane node: runs without a classifier decision skip the decision log.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Build log row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build log row": {
+      "main": [
+        [
+          {
+            "node": "Save run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save run log": {
+      "main": [
+        [
+          {
+            "node": "Decision to log?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision to log?": {
+      "main": [
+        [
+          {
+            "node": "Build decision row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: no decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: no decision": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build decision row": {
+      "main": [
+        [
+          {
+            "node": "Save decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save decision": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_62",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Writes one row per run to run_log, and one row to decision_log when a classifier decided something. This is what the daily scorecard and model reviews read.",
+      "credentials": [],
+      "tables": [
+        "run_log",
+        "decision_log"
+      ],
+      "calls": [
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

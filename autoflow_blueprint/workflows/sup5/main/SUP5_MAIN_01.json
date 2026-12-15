@@ -1,0 +1,303 @@
+{
+  "name": "SUP5 MAIN 01 Ask Run",
+  "nodes": [
+    {
+      "id": "ba502d0d-dc2a-1780-28dd-b743d9ca077e",
+      "name": "Note 1: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n**Does:** Each working morning asks customers whose visit, order or project finished a day ago how it went, with the same public review link for everyone; never the same customer twice inside the gap.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup5-main01-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 360,
+        "height": 540,
+        "color": 5
+      }
+    },
+    {
+      "id": "dc0d2797-6196-8c78-1b1d-8f2c84083f20",
+      "name": "Note 2: TRIGGERS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        60
+      ],
+      "parameters": {
+        "content": "## TRIGGERS\n**What:** A schedule each working morning. The test webhook replays a dataset row.\n**Needs:** Nothing",
+        "width": 440,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "afbf7e16-7d3f-03a2-2069-4576252156f3",
+      "name": "Note 3: SETTINGS AND SAFETY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1260,
+        60
+      ],
+      "parameters": {
+        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
+        "width": 620,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "54e31595-a95d-703c-907b-8f1f4f8a2042",
+      "name": "Note 4: HAND OVER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        60
+      ],
+      "parameters": {
+        "content": "## HAND OVER\n**What:** Builds the context and runs SUP5 SUB 10 Ask Run. The test webhook gets the result back.\n**Needs:** SUP5 SUB 10 Ask Run id (install.py fills it)",
+        "width": 440,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "25 11 * * 1-6"
+            }
+          ]
+        }
+      },
+      "id": "af0cb5db-6b9b-e415-2a94-a527a6f925a0",
+      "name": "Each working morning",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        229
+      ],
+      "notes": "11:25 Monday to Saturday (instance time zone).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "sup5-main01-test",
+        "responseMode": "lastNode",
+        "options": {},
+        "responseData": "firstEntryJson",
+        "authentication": "headerAuth"
+      },
+      "id": "2e782554-c783-3efd-6d0e-9d2b27c9e9d5",
+      "name": "Test webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        880,
+        413
+      ],
+      "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup5-main01-test",
+      "notesInFlow": false,
+      "webhookId": "0c3fde98-6bab-1f45-eb22-0398fd8674a8"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SUP-5\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"ollama\",\n      \"base_url\": \"http://host.docker.internal:11434/v1\",\n      \"model\": \"qwen3.5:2b\",\n      \"reasoning_effort\": \"none\",\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"feedback\": \"@@TABLE:sup_feedback@@\",\n        \"reviews\": \"@@TABLE:sup_reviews@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\",\n        \"orders\": \"@@TABLE:ops_orders@@\",\n        \"projects\": \"@@TABLE:ops_projects@@\",\n        \"tickets\": \"@@TABLE:sup_tickets@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sup5_ask\": \"Hi {name},\\n\\nThank you for {what}. How did we do? One question, ten seconds: {rating_link}\\n\\nIf you have a minute, you can also review us publicly here: {review_link}\\n\\n{signature}\",\n      \"sup5_ask_subject\": \"How did we do?\",\n      \"sup5_review_thanks\": \"Thank you, {reviewer}, for your kind words. We are glad you had a good experience and look forward to seeing you again. - {business}\",\n      \"sup5_review_sorry\": \"{reviewer}, we are sorry to hear this. We would like to make it right: please call or write to us at {contact} so we can talk it through. - {business}\"\n    },\n    \"feedback\": {\n      \"delay_days\": 1,\n      \"min_days_between_asks\": 60,\n      \"low_score_line\": 3,\n      \"max_per_run\": 100,\n      \"review_link\": \"https://review.example.com/brightsmile\",\n      \"form_path\": \"sup5-rating\",\n      \"themes\": {\n        \"waiting time\": \"\\\\bwait(ed|ing)?\\\\b|\\\\blate\\\\b|\\\\bdelay|\\\\bslow\\\\b|\\\\btook (too )?long\",\n        \"staff\": \"\\\\brude\\\\b|\\\\bstaff\\\\b|\\\\breceptionist\\\\b|\\\\bpolite\\\\b|\\\\bfriendly\\\\b|\\\\bbehaviou?r\",\n        \"price\": \"\\\\bprice|\\\\bexpensive|\\\\bcost|\\\\bcharges?\\\\b|\\\\bbill\\\\b|\\\\bvalue for money\",\n        \"quality\": \"\\\\bquality\\\\b|\\\\bbroke|\\\\bdamaged|\\\\bpoor\\\\b|\\\\bdefect|\\\\bworks? (well|great)\",\n        \"delivery\": \"\\\\bdeliver|\\\\bcourier|\\\\bpackag|\\\\barriv\",\n        \"cleanliness\": \"\\\\bclean|\\\\bdirty|\\\\bhygien\",\n        \"communication\": \"\\\\bcall(ed)? back\\\\b|\\\\breply|\\\\brespon|\\\\bupdate|\\\\binformed\\\\b|\\\\bcommunicat\"\n      },\n      \"complaint_owner\": \"\",\n      \"_doc\": \"delay_days: when to ask after the visit or delivery. min_days_between_asks: never ask the same customer again inside this gap. review_link: your public review link (Google: Business Profile, Ask for reviews); the SAME link goes to everyone. low_score_line: this score or lower opens a ticket. complaint_owner: who gets those tickets (empty: SUP-2's routing for complaints).\",\n      \"gbp_location\": \"\",\n      \"contact\": \"\"\n    },\n    \"triage\": {\n      \"routing\": {\n        \"status\": [\n          \"Asha\",\n          \"Ravi\"\n        ],\n        \"complaint\": [\n          \"Meera\"\n        ],\n        \"refund_or_return\": [\n          \"Ravi\",\n          \"Asha\"\n        ],\n        \"booking_change\": [\n          \"Asha\"\n        ],\n        \"how_to\": [\n          \"Asha\",\n          \"Ravi\"\n        ],\n        \"billing\": [\n          \"Kiran\"\n        ],\n        \"other\": [\n          \"Asha\",\n          \"Ravi\"\n        ]\n      }\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"_doc\": \"The public address of this n8n, for the rating link.\"\n    }\n  }\n}",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "3cb5daef-6a19-d976-4ef5-1d121ab020f4",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1340,
+        208
+      ],
+      "notes": "All settings for this workflow. Change values here, nowhere else.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fd65074e-d741-dff5-c093-cf13cbbb38b3",
+              "leftValue": "={{ $json.settings.kill_switch }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "8ae6f84b-1ac6-7a18-c22d-a46faf13c023",
+      "name": "Kill switch on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1520,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "2ee6aeb9-d398-9efc-f8e0-96a2adcb4d91",
+      "name": "Stopped by kill switch",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Each working morning\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+      },
+      "id": "d9b24b1a-2a4f-3823-5fe7-dae930addc14",
+      "name": "Build context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SUP5_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "SUP5 SUB 10 Ask Run"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1fb19d5d-1766-8440-aaa7-425e0bbf2cae",
+      "name": "Run SUP5 SUB 10 Ask Run",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2340,
+        229
+      ],
+      "notes": "Calls SUP5 SUB 10 Ask Run. The installer fills in its id.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Each working morning": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Test webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Kill switch on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kill switch on?": {
+      "main": [
+        [
+          {
+            "node": "Stopped by kill switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build context": {
+      "main": [
+        [
+          {
+            "node": "Run SUP5 SUB 10 Ask Run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP5_MAIN_01",
+      "kind": "MAIN",
+      "system": "SUP-5",
+      "description": "Each working morning asks customers whose visit, order or project finished a day ago how it went, with the same public review link for everyone; never the same customer twice inside the gap.",
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "calls": [
+        "SUP5_SUB_10"
+      ]
+    }
+  }
+}

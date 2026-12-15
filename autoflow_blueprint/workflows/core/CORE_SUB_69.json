@@ -1,0 +1,581 @@
+{
+  "name": "CORE SUB 69 Publish Post",
+  "nodes": [
+    {
+      "id": "85957d3e-748c-263d-73f1-5f087bc98413",
+      "name": "Note 1: FORMAT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## FORMAT\n**What:** Each platform's limits: length, media for Instagram, no links in captions.\n**Needs:** ctx.publish_request",
+        "width": 620,
+        "height": 1280,
+        "color": 1
+      }
+    },
+    {
+      "id": "c4ccde05-2e42-4aaa-9ce5-a76fa6eacf1c",
+      "name": "Note 2: POST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## POST\n**What:** Dry run returns a pretend id. Live calls are switched off until their credentials exist; one retry each.\n**Needs:** settings.social, the platform credentials",
+        "width": 700,
+        "height": 1280,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "8b0e02bf-94d8-4909-feb7-a7c700a56c21",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Format first: each platform's limits. Then a dry run (test or dry_run) or the live call; the live answer is read back.\nconst LIMITS = { instagram: { max: 2200, media: true, links: false }, facebook: { max: 63206 }, linkedin: { max: 3000 }, gbp: { max: 1500 } };\nconst checkFormat = (p) => { const L = LIMITS[p.channel]; const text = String(p.text || ''); const errs = [];\n  if (!L) errs.push('unknown channel ' + p.channel); else { if (text.length > L.max) errs.push(`${text.length} characters, limit ${L.max}`);\n    if (L.media && !p.media_url) errs.push('Instagram needs an image or a video'); if (L.links === false && /https?:\\/\\//.test(text)) errs.push('links do not work in Instagram captions'); }\n  if (!text.trim()) errs.push('no text'); return errs; };\n\n// ctx.publish_request = { post_key, channel, text, media_url, test_fail }\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request || {}; const errs = checkFormat(p);\n  const dry = ctx.test_mode === true || !!(ctx.settings || {}).dry_run;\n  ctx._pub_route = errs.length ? 'refused' : dry ? 'dry' : ['facebook', 'instagram', 'linkedin', 'gbp'].includes(p.channel) ? p.channel : 'refused';\n  ctx.published = { ok: false, errors: errs }; return { json: ctx }; });\n"
+      },
+      "id": "5585610f-30b4-1a02-b0df-863c2c6f825a",
+      "name": "Check the format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a8b21829-7f60-7dc3-e880-5e05a92babb4",
+                    "leftValue": "={{ $json._pub_route }}",
+                    "rightValue": "dry",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "dry"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ad024c6f-12a3-bd80-8097-df10d7fa87d1",
+                    "leftValue": "={{ $json._pub_route }}",
+                    "rightValue": "facebook",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "facebook"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5fb67a66-cef8-e416-c9e8-7f3a86ef4ab7",
+                    "leftValue": "={{ $json._pub_route }}",
+                    "rightValue": "instagram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "instagram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0695f674-7557-dde7-df07-a9229bd476f0",
+                    "leftValue": "={{ $json._pub_route }}",
+                    "rightValue": "linkedin",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "linkedin"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0db6f863-6335-c9c1-a8f5-01568c4f4d8b",
+                    "leftValue": "={{ $json._pub_route }}",
+                    "rightValue": "gbp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "gbp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f53e6561-34da-5f3c-f89d-1cad5568091c",
+                    "leftValue": "={{ $json._pub_route }}",
+                    "rightValue": "refused",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "refused"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4fd448b8-42fb-5251-81d1-d0747f7104b9",
+      "name": "Where?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A pretend post. In test mode a post marked test_fail fails, so the callers' failure path can be tested.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request || {};\n  ctx.published = p.test_fail ? { ok: false, errors: ['the platform refused the post (planted failure)'], dry_run: true }\n    : { ok: true, dry_run: true, id: `dry-${p.channel}-${p.post_key}`, url: `https://example.com/${p.channel}/${p.post_key}`, read_back: true };\n  return { json: ctx }; });\n"
+      },
+      "id": "68667bcc-1817-7db3-ec05-80881cb8ba8b",
+      "name": "Dry run: not posted",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.facebook_page_id + '/feed' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "message",
+              "value": "={{ $json.publish_request.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6be787ad-9d61-2093-8560-8150f390c77a",
+      "name": "LIVE: Facebook page post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        413
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Facebook page post. Switched off until the Facebook Graph API credential (page token) is added.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.instagram_user_id + '/media' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "image_url",
+              "value": "={{ $json.publish_request.media_url }}"
+            },
+            {
+              "name": "caption",
+              "value": "={{ $json.publish_request.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "49b42123-9121-1269-c5e7-ff5d8b695e85",
+      "name": "LIVE: Instagram post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        597
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Instagram business account: makes the media container (publishing it is the next call). Switched off until the credential exists.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.linkedin.com/rest/posts",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linkedInOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ author: $json.settings.social.linkedin_author, commentary: $json.publish_request.text, visibility: 'PUBLIC', distribution: { feedDistribution: 'MAIN_FEED' }, lifecycleState: 'PUBLISHED' }) }}",
+        "options": {}
+      },
+      "id": "5338b097-6a7d-e0d5-f450-79258c163350",
+      "name": "LIVE: LinkedIn post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        781
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. A company page post. Switched off until the LinkedIn credential exists. Never the owner's personal account.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://mybusiness.googleapis.com/v4/' + $json.settings.social.gbp_location + '/localPosts' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleBusinessProfileOAuth2Api",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ languageCode: 'en', summary: $json.publish_request.text, topicType: 'STANDARD' }) }}",
+        "options": {}
+      },
+      "id": "0eb08017-999a-ce45-c9dd-1ca54206bb9c",
+      "name": "LIVE: Google Business post",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        965
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Google Business Profile update. Switched off until the credential exists.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The live answer: an id means posted; anything else is an error for the caller to alert. (A read-back GET by id is the next step once live.)\nconst starts = $('Check the format').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {};\n  const id = o.id || o.post_id || o.name || (o.headers || {})['x-restli-id'] || '';\n  ctx.published = id ? { ok: true, id: String(id), url: o.permalink_url || o.searchUrl || '', read_back: false } : { ok: false, errors: [o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };\n  return { json: ctx }; });\n"
+      },
+      "id": "d8653599-ffc8-74d4-e50b-d096ea57207c",
+      "name": "Read the answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        413
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "2fef807b-2f77-a7dd-f2e1-d58b7331b0da",
+      "name": "Format refused",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        1149
+      ],
+      "notes": "Lane node: the format check failed; ctx.published.errors says why.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx._pub_route; return { json: ctx }; });\n"
+      },
+      "id": "57dcf94f-4c25-c8dd-3e6b-c722caaa2b21",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        413
+      ],
+      "notes": "Ending. ctx.published: ok, id, url, errors.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Check the format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the format": {
+      "main": [
+        [
+          {
+            "node": "Where?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Where?": {
+      "main": [
+        [
+          {
+            "node": "Dry run: not posted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LIVE: Facebook page post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LIVE: Instagram post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LIVE: LinkedIn post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LIVE: Google Business post",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LIVE: Facebook page post": {
+      "main": [
+        [
+          {
+            "node": "Read the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LIVE: Instagram post": {
+      "main": [
+        [
+          {
+            "node": "Read the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LIVE: LinkedIn post": {
+      "main": [
+        [
+          {
+            "node": "Read the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LIVE: Google Business post": {
+      "main": [
+        [
+          {
+            "node": "Read the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the answer": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dry run: not posted": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format refused": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_69",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Posts one approved item to one channel and reads it back. Checks each platform's format first. Dry run and test mode never post: they return a pretend id. MAIN live calls (Facebook page, Instagram business, LinkedIn, Google Business Profile) are built and switched off until their credentials exist.",
+      "credentials": [
+        "Facebook Graph API (page token)",
+        "LinkedIn OAuth2",
+        "Google Business Profile OAuth2"
+      ],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

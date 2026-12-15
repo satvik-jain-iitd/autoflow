@@ -1,0 +1,211 @@
+{
+  "name": "OPS5 SUB 11 Ranked List",
+  "nodes": [
+    {
+      "id": "57a27251-0dd2-f5a0-c968-473c7247784d",
+      "name": "Note 1: RANK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## RANK\n**What:** Must-haves met, by score, with the quotes; then those to check; then the count not a fit.\n**Needs:** Table ops_candidates, settings.hiring",
+        "width": 1160,
+        "height": 340,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "bc7c3f94-1dff-7702-22fb-56415df20dd7",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.role = String(r.role || r.Role || '').trim();\n  ctx.store_request = { action: 'list', table: 'candidates', where: [{ field: 'role', value: ctx.role || '__none__' }], limit: 10000 }; return { json: ctx }; });\n"
+      },
+      "id": "6669d859-17e9-ce6d-ef05-b3fbfed913cc",
+      "name": "Ask for candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "2f7646fe-6921-eea5-2c62-b123982aaf75",
+      "name": "Candidates",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const H = ctx.settings.hiring || {}; const rows = (ctx.store_result || {}).rows || [];\n  const ranked = rows.filter(r => r.status === 'ranked').sort((a, b) => Number(b.score) - Number(a.score) || String(a.created_at).localeCompare(String(b.created_at)));\n  const top = ranked.slice(0, Number(H.shortlist_size || 6)); const check = rows.filter(r => r.status === 'to_check'); const nofit = rows.filter(r => r.status === 'not_a_fit');\n  const ev = (r) => { let e = []; try { e = JSON.parse(r.evidence || '[]'); } catch (x) { e = []; } return e.map(p => `   ${p.label}: \"${p.quote}\"`).join('\\n'); };\n  ctx.alert = { kind: 'info', title: `${ctx.role}: ${top.length} to look at, ${check.length} to check, ${nofit.length} not a fit`,\n    text: top.map((r, i) => `${i + 1}. ${r.record_key} - ${r.reason}\\n${ev(r)}`).join('\\n') + (check.length ? '\\n\\nTo check by hand:\\n' + check.map(r => `- ${r.record_key}: ${r.reason}`).join('\\n') : '') + '\\n\\nUse the Decision form to name the shortlist.' };\n  ctx.result = { status: 'listed', role: ctx.role, shortlist: top.map(r => r.record_key), scores: top.map(r => Number(r.score)), to_check: check.map(r => r.record_key), not_a_fit: nofit.length };\n  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "b5265921-04e6-7a72-0a76-f77fe9bf148d",
+      "name": "Rank",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "14bccacf-18e8-2a23-1dee-d07155ec9c12",
+      "name": "Tell the manager",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { alert: undefined }) }));\n"
+      },
+      "id": "f3d26ff0-29c7-3fb9-4dbb-a11c77212f56",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Ask for candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for candidates": {
+      "main": [
+        [
+          {
+            "node": "Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidates": {
+      "main": [
+        [
+          {
+            "node": "Rank",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rank": {
+      "main": [
+        [
+          {
+            "node": "Tell the manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the manager": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS5_SUB_11",
+      "kind": "SUB",
+      "system": "OPS-5",
+      "description": "Sends the hiring manager one role's ranked list: candidates who meet every must-have, by score, each with the quotes that earned the points; then those to check by hand; then how many were not a fit. The manager decides.",
+      "credentials": [],
+      "tables": [
+        "ops_candidates"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

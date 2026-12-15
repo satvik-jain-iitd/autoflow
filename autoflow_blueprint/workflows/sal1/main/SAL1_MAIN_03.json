@@ -1,0 +1,331 @@
+{
+  "name": "SAL1 MAIN 03 Daily Scorecard",
+  "nodes": [
+    {
+      "id": "700a215f-c9e2-4252-74e3-1a79757b85d2",
+      "name": "Note 1: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n**Does:** Posts yesterday's SAL-1 numbers to the team at 9:00.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** Run it by hand once from the editor.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 360,
+        "height": 520,
+        "color": 5
+      }
+    },
+    {
+      "id": "c14ec37f-1a96-30f8-d957-e46eb424fe0a",
+      "name": "Note 2: EVERY MORNING",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        60
+      ],
+      "parameters": {
+        "content": "## EVERY MORNING\n**What:** Runs at 9:00 instance time.\n**Needs:** Instance time zone",
+        "width": 260,
+        "height": 520,
+        "color": 4
+      }
+    },
+    {
+      "id": "ee361928-077d-4e4b-6c55-73f12df20c70",
+      "name": "Note 3: SETTINGS AND SAFETY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        60
+      ],
+      "parameters": {
+        "content": "## SETTINGS AND SAFETY\n**What:** Loads settings. Stops if the kill switch is on.\n**Needs:** Config node",
+        "width": 620,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "42a559e1-cdcf-ca29-441d-8c746f53a005",
+      "name": "Note 4: COUNT AND POST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1900,
+        60
+      ],
+      "parameters": {
+        "content": "## COUNT AND POST\n**What:** Reads enquiries, counts the last 24 hours, posts to the team.\n**Needs:** CORE SUB 63, CORE SUB 61",
+        "width": 800,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "5b00488f-b3f5-f463-417b-55c65fb7926f",
+      "name": "Every day at 9:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        700,
+        229
+      ],
+      "notes": "Runs on cron 0 9 * * * (instance time zone).",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-1\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"ollama\",\n      \"base_url\": \"http://host.docker.internal:11434/v1\",\n      \"model\": \"qwen3.5:2b\",\n      \"reasoning_effort\": \"none\",\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"leads\": \"@@TABLE:sal_leads@@\",\n        \"enquiries\": \"@@TABLE:sal1_enquiries@@\",\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"classify\": {\n      \"intents\": [\n        \"new_enquiry\",\n        \"pricing_question\",\n        \"advice_question\",\n        \"existing_customer\",\n        \"spam\",\n        \"other\"\n      ],\n      \"extra_spam_patterns\": []\n    },\n    \"templates\": {\n      \"default\": \"Hi {name},\\n\\nThank you for contacting {business}. We have your message and will reply within one working day.{ask}\\n\\n{signature}\",\n      \"subject\": \"We have your enquiry\"\n    }\n  }\n}",
+        "includeOtherFields": true,
+        "include": "all",
+        "options": {}
+      },
+      "id": "8062070a-792e-46e8-f160-1cc4b465c387",
+      "name": "Config",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1160,
+        208
+      ],
+      "notes": "All settings for this workflow. Change values here, nowhere else.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0e20b727-7a6a-5a8c-def0-7d1462660e89",
+              "leftValue": "={{ $json.settings.kill_switch }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c98cd789-3869-6354-f565-71f78813fef3",
+      "name": "Kill switch on?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1340,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "9b2f1f8f-f45c-62ed-3c43-e32fd8726a6e",
+      "name": "Stopped by kill switch",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const j = $input.first().json; return [{ json: { system: 'SAL-1', settings: j.settings, store_request: { action: 'list', table: 'enquiries', limit: 5000 } } }];\n"
+      },
+      "id": "dde926fa-4de7-4128-6e3a-eab59b62b7c2",
+      "name": "Ask for enquiries",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e46ba94e-ee09-73bb-cf16-e788e754b4aa",
+      "name": "Read enquiries",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2160,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json; const rows = (ctx.store_result || {}).rows || [];\nconst since = Date.now() - 864e5; const day = rows.filter(r => new Date(r.received_at || r.createdAt || 0).getTime() >= since);\nconst by = (k) => day.reduce((a, r) => { a[r[k] || 'none'] = (a[r[k] || 'none'] || 0) + 1; return a; }, {});\nconst secs = day.map(r => Number(r.seconds_to_first_reply)).filter(n => n > 0);\nconst avg = secs.length ? Math.round(secs.reduce((a, b) => a + b, 0) / secs.length) : null;\nctx.alert = { kind: 'scorecard', title: 'Daily scorecard', text: `Enquiries in the last 24 hours: ${day.length}\\n` +\n  `By status: ${JSON.stringify(by('status'))}\\nBy intent: ${JSON.stringify(by('intent'))}\\n` +\n  // A row keeps the status 'received' until its run finishes: it is waiting for an approval, or its run stopped.\n  `Not finished yet (waiting for approval, or stopped): ${day.filter(r => !r.status || r.status === 'received').length}\\nAverage seconds to first reply: ${avg ?? 'no replies sent'}` };\ndelete ctx.store_result; return [{ json: ctx }];\n"
+      },
+      "id": "4060de7a-83da-577e-9099-29fac8419f21",
+      "name": "Count the day",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2340,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a7ac5fce-b9e1-6c7d-2975-14e770e71931",
+      "name": "Post scorecard",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2520,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Every day at 9:00": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Kill switch on?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kill switch on?": {
+      "main": [
+        [
+          {
+            "node": "Stopped by kill switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask for enquiries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for enquiries": {
+      "main": [
+        [
+          {
+            "node": "Read enquiries",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read enquiries": {
+      "main": [
+        [
+          {
+            "node": "Count the day",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count the day": {
+      "main": [
+        [
+          {
+            "node": "Post scorecard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL1_MAIN_03",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "description": "Once a day: counts enquiries by status and intent, the ones not finished yet (waiting for approval, or stopped) and the average time to first reply, and posts the numbers to the team.",
+      "credentials": [],
+      "tables": [],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

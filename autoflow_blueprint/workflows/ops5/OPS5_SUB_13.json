@@ -1,0 +1,366 @@
+{
+  "name": "OPS5 SUB 13 Retention",
+  "nodes": [
+    {
+      "id": "0933ff8d-f343-c456-b143-e86501f6a585",
+      "name": "Note 1: ERASE AFTER A YES",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## ERASE AFTER A YES\n**What:** Past the delete date: a person approves; then personal data is blanked.\n**Needs:** Table ops_candidates, settings.hiring.retention_days",
+        "width": 2020,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "7c83a0be-54aa-1dfa-bb70-e1d4f80dae34",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'candidates', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "b608f457-330f-ff08-2073-69bbd7129218",
+      "name": "Ask for candidates",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8155ab5d-69b4-48a7-afb1-e499a28db53c",
+      "name": "Candidates",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        580,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const today = String(ctx.now).slice(0, 10);\n  ctx.due = ((ctx.store_result || {}).rows || []).filter(r => r.delete_after && r.delete_after < today && r.status !== 'erased').map(r => r.record_key);\n  ctx.draft = { needs_approval: true, text: `${ctx.due.length} candidates are past their delete date. Approve to erase their personal data (name, contact, CV, evidence):\\n` + ctx.due.join('\\n'), risk_flags: ['erase personal data'] };\n  ctx.outbound = { channel: 'none', to: '' }; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "73d907e1-cc17-1d1a-d373-d715841f891d",
+      "name": "Past the date",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a1436fc3-ba9c-ad98-47ed-13c9f7c00fba",
+              "leftValue": "={{ $json.due.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "61733d51-7279-a434-3d49-b5ec8255bf19",
+      "name": "Anyone due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "5a8dfb2a-103d-a37a-fe49-873db71f2691",
+      "name": "Nobody due",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        392
+      ],
+      "notes": "Lane node: nobody is past the delete date.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "44d37b85-91e7-1518-7113-6c442517d0ee",
+      "name": "Person approves",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1240,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $input.first().json); const yes = (ctx.approval || {}).decision === 'approved';\nconst list = yes && ctx.due.length ? ctx.due.map(k => ({ action: 'update', table: 'candidates', data: { record_key: k, name: '', email: '', phone: '', cv_text: '', evidence: '', fields: '', status: 'erased', erased_at: ctx.now } }))\n  : [{ action: 'find', table: 'candidates', where: [{ field: 'record_key', value: '__none__' }] }];\nctx.result = { status: yes ? 'erased' : 'not approved', count: yes ? ctx.due.length : 0 };\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "d3b4e178-4dbc-8d31-efc8-543f6c2a270e",
+      "name": "Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "50eaa47b-dd13-698c-ccf6-ae7c9656e493",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: Object.assign({}, $('Plan').first().json, { store_request: undefined, draft: undefined }) }];\n"
+      },
+      "id": "e796cd2f-e2a5-7ec6-fff4-e46d05426e75",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1900,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'nobody due', count: 0 }; return { json: ctx }; });\n"
+      },
+      "id": "27bcfa75-0854-e9cb-9e34-6cfcae50d272",
+      "name": "Nobody: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1460,
+        392
+      ],
+      "notes": "Ending when nobody is due.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Ask for candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for candidates": {
+      "main": [
+        [
+          {
+            "node": "Candidates",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Candidates": {
+      "main": [
+        [
+          {
+            "node": "Past the date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Past the date": {
+      "main": [
+        [
+          {
+            "node": "Anyone due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone due?": {
+      "main": [
+        [
+          {
+            "node": "Person approves",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nobody due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Person approves": {
+      "main": [
+        [
+          {
+            "node": "Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nobody due": {
+      "main": [
+        [
+          {
+            "node": "Nobody: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS5_SUB_13",
+      "kind": "SUB",
+      "system": "OPS-5",
+      "description": "Finds candidates past their delete date and asks a person to approve erasing them (CORE SUB 55). Only after a yes are their name, contact, CV text and evidence blanked; the row keeps the role, the decision and the dates.",
+      "credentials": [],
+      "tables": [
+        "ops_candidates"
+      ],
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

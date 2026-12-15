@@ -1,0 +1,351 @@
+{
+  "name": "FIN5 SUB 10 Make Calendar",
+  "nodes": [
+    {
+      "id": "e6e3f437-141b-f04a-cc61-20ede7df27cf",
+      "name": "Note 1: RULES",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## RULES\n**What:** The window (today to the end of the third month), the rule engine per entity profile, only new rows saved.\n**Needs:** settings.compliance, Table fin_deadlines",
+        "width": 980,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "id": "13a8698d-fd0b-98fe-8c83-d2985248ca47",
+      "name": "Note 2: DIGEST AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "content": "## DIGEST AND FINISH\n**What:** One list to the owner to check; result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
+        "width": 980,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "cf55ba01-c256-154f-8839-2ec88ef8ba5b",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const C = ctx.settings.compliance || {}; const tz = (ctx.settings.business || {}).timezone;\n  const l = localOf(Date.parse(ctx.now), tz); const r = ctx.raw || {};\n  const months = Number(r.months || C.horizon_months || 3); const end = new Date(Date.UTC(l.y, l.m + months, 0)).toISOString().slice(0, 10);\n  ctx.window = { from: String(r.from || l.ymd), to: String(r.to || end) };\n  ctx.store_request = { action: 'list', table: 'deadlines', limit: 100000 };\n  return { json: ctx }; });\n"
+      },
+      "id": "ba845005-3ca4-6767-0d44-e2d728df36be",
+      "name": "Read the window",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7d01b193-1fe7-dd1d-fb06-17fe0a85b1ad",
+      "name": "List deadlines",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The rule engine. From a profile and a window of months it lists every deadline: {obligation, period, due_date, group}.\n// Dates are the dates in law; a weekend does not move them (an extension by notice is entered by hand and overrides).\nconst pad = (n) => String(n).padStart(2, '0');\nconst ymd = (y, m, d) => { const t = new Date(Date.UTC(y, m - 1, d)); return `${t.getUTCFullYear()}-${pad(t.getUTCMonth() + 1)}-${pad(t.getUTCDate())}`; };\nconst lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();\nconst addDays = (s, n) => { const t = new Date(s + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };\nconst MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst monthName = (y, m) => `${MN[m - 1]} ${y}`;\nconst fyOf = (y, m) => m >= 4 ? y : y - 1;   // the tax year that month belongs to (April to March)\nconst qOf = (m) => m >= 4 && m <= 6 ? 1 : m >= 7 && m <= 9 ? 2 : m >= 10 && m <= 12 ? 3 : 4;\nconst deadlinesFor = (E, fromYmd, toYmd, C) => {\n  const out = []; const add = (obligation, period, due, group) => { if (due >= fromYmd && due <= toYmd) out.push({ obligation, period, due_date: due, group }); };\n  const [fy0, fm0] = fromYmd.split('-').map(Number); const [ty, tm] = toYmd.split('-').map(Number);\n  // walk every month that a period could end in, from 13 months before the window to its end\n  let y = fy0, m = fm0 - 13; while (m < 1) { m += 12; y--; }\n  while (y < ty || (y === ty && m <= tm)) {\n    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;            // the month after period month (y, m)\n    const P = monthName(y, m);\n    if (E.gst === 'monthly') { add('GSTR-1', P, ymd(ny, nm, 11), 'gst'); add('GSTR-3B', P, ymd(ny, nm, 20), 'gst'); }\n    if (E.gst === 'qrmp') {\n      const q = qOf(m); const qEnd = [6, 9, 12, 3][q - 1] === m;\n      const fy = fyOf(y, m); const QP = `Q${q} ${fy}-${String((fy + 1) % 100).padStart(2, '0')}`;\n      if (qEnd) { add('GSTR-1 (quarterly)', QP, ymd(ny, nm, 13), 'gst');\n        add('GSTR-3B (quarterly)', QP, ymd(ny, nm, (C.qrmp_22_states || []).includes(E.state) ? 22 : 24), 'gst'); }\n      else add('PMT-06 GST payment', P, ymd(ny, nm, 25), 'gst');\n    }\n    if (E.tds) { add('TDS deposit', P, m === 3 ? ymd(y, 4, 30) : ymd(ny, nm, 7), 'tds');\n      if ([6, 9, 12, 3].includes(m)) { const fy = fyOf(y, m); add('TDS return', `Q${qOf(m)} ${fy}-${String((fy + 1) % 100).padStart(2, '0')}`, m === 3 ? ymd(y, 5, 31) : ymd(ny, nm, lastDay(ny, nm)), 'tds_return'); } }\n    if (E.pf) add('PF (EPF) payment and return', P, ymd(ny, nm, 15), 'payroll');\n    if (E.esi) add('ESI payment', P, ymd(ny, nm, 15), 'payroll');\n    if (m === 3) {   // a tax year ends: its yearly deadlines\n      const fy = y - 1; const TY = `Tax year ${fy}-${String(y % 100).padStart(2, '0')}`;\n      if (E.itr === 'individual') add('Income-tax return (ITR-1/ITR-2)', TY, ymd(y, 7, 31), 'itr');\n      if (E.itr === 'non_audit') add('Income-tax return (non-audit business)', TY, ymd(y, 8, 31), 'itr');\n      if (E.itr === 'audit') { add('Tax audit report', TY, ymd(y, 9, 30), 'itr'); add('Income-tax return (audit)', TY, ymd(y, 10, 31), 'itr'); }\n      if (E.kind === 'llp') { add('LLP Form 11 (annual return)', TY, ymd(y, 5, 30), 'company'); add('LLP Form 8 (accounts)', TY, ymd(y, 10, 30), 'company'); }\n      if (E.kind === 'company') { const agm = E.agm_date && E.agm_date.startsWith(String(y)) ? E.agm_date : ymd(y, 9, 30);\n        add('AOC-4 (financial statements)', TY, addDays(agm, 30), 'company'); add('MGT-7 (annual return)', TY, addDays(agm, 60), 'company'); }\n    }\n    if (E.advance_tax) { const at = { 6: 15, 9: 15, 12: 15, 3: 15 }; if (at[m]) { const fy = fyOf(y, m); const share = { 6: '15%', 9: '45%', 12: '75%', 3: '100%' }[m];\n      add(`Advance tax (${share})`, `Tax year ${fy}-${String((fy + 1) % 100).padStart(2, '0')}`, ymd(y, m, 15), 'tax'); } }\n    m++; if (m > 12) { m = 1; y++; }\n  }\n  for (const r of E.renewals || []) add(`Renewal: ${r.name}`, r.date.slice(0, 4), r.date, 'renewal');\n  return out.sort((a, b) => a.due_date.localeCompare(b.due_date) || a.obligation.localeCompare(b.obligation));\n};\n\n// New rows only. A row already there (same entity, obligation and period) is left alone: it may be done, or moved by a notice.\nconst ctx = Object.assign({}, $input.first().json); const C = ctx.settings.compliance || {}; const have = new Set(((ctx.store_result || {}).rows || []).map(r => r.record_key));\nconst keyOf = (E, d) => `${E.key}|${d.obligation}|${d.period}`;\n// In test mode the replay may pass its own entities (raw.entities); otherwise they come from Config.\nconst ents = (ctx.test_mode === true && Array.isArray((ctx.raw || {}).entities)) ? ctx.raw.entities : (C.entities || []);\nconst all = []; for (const E of ents) for (const d of deadlinesFor(E, ctx.window.from, ctx.window.to, C)) {\n  const prep = (C.prep_days || {})[d.group] ?? (C.prep_days || {}).default ?? 5;\n  all.push({ record_key: keyOf(E, d), entity: E.key, entity_name: E.name, obligation: d.obligation, period: d.period, due_date: d.due_date,\n    prep_start: addDays(d.due_date, -prep), owner: E.owner || '', status: 'open', ack_no: '', overridden: '', reminders_sent: '0', last_alert_day: '', created_at: ctx.now }); }\nctx.calendar = all; ctx.new_rows = all.filter(r => !have.has(r.record_key));\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = writes && ctx.new_rows.length ? ctx.new_rows.map(r => ({ action: 'insert', table: 'deadlines', data: r })) : [{ action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.store_result;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "197e195d-143e-7a0c-1fe4-79d68ef61889",
+      "name": "Run the rules",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c30efa0d-8049-38fc-5790-603f3b2f8fdc",
+      "name": "Save new deadlines",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Run the rules').first().json);\nconst lines = ctx.calendar.slice(0, 60).map(r => `${r.due_date}  ${r.entity_name}: ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''}`);\nctx.alert = ctx.calendar.length ? { kind: 'info', title: `Deadlines ${ctx.window.from} to ${ctx.window.to}: please check`,\n  text: lines.join('\\n') + (ctx.calendar.length > 60 ? `\\n...and ${ctx.calendar.length - 60} more` : '') + '\\nA date moved by a notice: use the Done or Moved form.' } : { skip: true };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "57acdd4e-ae88-40b4-afcd-1073108d4641",
+      "name": "Digest for the owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d66fe800-0ba5-bd0c-49a8-7867b57c59e5",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1500,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'done', window: ctx.window, deadlines: ctx.calendar.map(r => ({ key: r.record_key, due: r.due_date })),\n  new_rows: ctx.new_rows.length }; ctx.path = 'calendar:' + ctx.new_rows.length; ctx.record_id = ctx.window.from; delete ctx.calendar; delete ctx.new_rows; return { json: ctx }; });\n"
+      },
+      "id": "0be7cd7c-a2af-a9aa-b421-6915b59279fe",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "21257bcc-f65f-de22-9496-3347d2c0f5e2",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1860,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "516d205c-b01c-35ef-59d8-3103a8d47fa2",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the window": {
+      "main": [
+        [
+          {
+            "node": "List deadlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List deadlines": {
+      "main": [
+        [
+          {
+            "node": "Run the rules",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run the rules": {
+      "main": [
+        [
+          {
+            "node": "Save new deadlines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save new deadlines": {
+      "main": [
+        [
+          {
+            "node": "Digest for the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest for the owner": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN5_SUB_10",
+      "kind": "SUB",
+      "system": "FIN-5",
+      "description": "Builds the next months' deadlines for every entity from the rules and its profile, adds the new ones (never touching a row that is done or moved by hand), and sends the owner one list to check.",
+      "credentials": [],
+      "tables": [
+        "fin_deadlines",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

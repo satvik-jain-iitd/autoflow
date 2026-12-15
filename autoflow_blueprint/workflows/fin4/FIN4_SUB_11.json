@@ -1,0 +1,272 @@
+{
+  "name": "FIN4 SUB 11 Person Decides",
+  "nodes": [
+    {
+      "id": "6290290e-24e8-35a7-de63-6df2236ae0fb",
+      "name": "Note 1: DECIDE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## DECIDE\n**What:** Confirm against invoices (paid or part paid) or mark not a customer payment.\n**Needs:** Tables fin_payments, fin_invoices",
+        "width": 1520,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e5908ef8-99ba-dc11-95a2-10f40482ba14",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.decision = { line: String(r.line || r['Bank line'] || '').trim(), invoices: String(r.invoices || r['Invoice numbers (comma)'] || '').split(',').map(x => x.trim()).filter(Boolean),\n    not_ours: /^(y|yes|true|1)$/i.test(String(r.not_ours || r['Not a customer payment'] || '')), by: String(r.by || r['Your name'] || 'person') };\n  ctx.store_request = { action: 'find', table: 'payments', where: [{ field: 'record_key', value: ctx.decision.line || '__none__' }] }; return { json: ctx }; });\n"
+      },
+      "id": "097d727f-4b95-403e-0b30-18feece03b59",
+      "name": "Read the form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b7d6c7ba-5cb0-23c8-2507-a101a7f33c31",
+      "name": "The line",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._line = ((ctx.store_result || {}).rows || [])[0] || null;\n  ctx.store_request = { action: 'list', table: 'invoices', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "8a4fcb71-4b76-22a7-814c-8ae03e513273",
+      "name": "Ask for invoices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "aafb2215-8d19-da91-c457-c77343c86d98",
+      "name": "Invoices",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The person's invoices get the line's amount in order of their balance; the last one takes what is left.\nconst ctx = Object.assign({}, $input.first().json); const L = ctx._line; const d = ctx.decision; const inv = (ctx.store_result || {}).rows || [];\nconst num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? n : 0; }; const r2 = (x) => Math.round(x * 100) / 100;\nconst writes = []; let status = '';\nif (!L) status = 'no such line';\nelse if (d.not_ours) { status = 'not a customer payment'; writes.push({ action: 'update', table: 'payments', data: { record_key: L.record_key, match_status: 'not_customer', person_status: 'done by ' + d.by } }); }\nelse { const pick = d.invoices.map(no => inv.find(I => String(I.invoice_no).toUpperCase() === no.toUpperCase() || I.record_key === no)).filter(Boolean);\n  if (!pick.length || pick.length !== d.invoices.length) status = 'invoice not found';\n  else { let rest = num(L.amount) + num(L.tds) + num(L.fee);\n    pick.forEach((I, i) => { const bal = r2(num(I.amount) - num(I.paid_amount)); const take = i === pick.length - 1 ? rest : Math.min(bal, rest); rest = r2(rest - take);\n      const paid = r2(num(I.paid_amount) + take); writes.push({ action: 'update', table: 'invoices', data: { record_key: I.record_key, paid_amount: String(paid),\n        status: num(I.amount) - paid <= 1 ? 'paid' : 'part_paid', paid_at: ctx.now, payment_refs: [I.payment_refs, L.record_key].filter(Boolean).join(','), updated_at: ctx.now } }); });\n    writes.push({ action: 'update', table: 'payments', data: { record_key: L.record_key, match_status: 'confirmed', invoice_keys: pick.map(I => I.record_key).join(','), person_status: 'done by ' + d.by } });\n    status = 'confirmed'; } }\nctx.result = { status, line: d.line, invoices: d.invoices };\nconst list = writes.length ? writes : [{ action: 'find', table: 'payments', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.store_result; delete ctx._line;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "a36a0155-a485-4981-4853-ee1dccdd02d1",
+      "name": "Plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "adc8743b-5277-00c1-04cf-d4e1121c7a6b",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: Object.assign({}, $('Plan').first().json, { store_request: undefined }) }];\n"
+      },
+      "id": "776924df-2d70-44b1-d888-cfd2e90b60ac",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the form",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the form": {
+      "main": [
+        [
+          {
+            "node": "The line",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "The line": {
+      "main": [
+        [
+          {
+            "node": "Ask for invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for invoices": {
+      "main": [
+        [
+          {
+            "node": "Invoices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Invoices": {
+      "main": [
+        [
+          {
+            "node": "Plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN4_SUB_11",
+      "kind": "SUB",
+      "system": "FIN-4",
+      "description": "A person settles one bank line: confirms it against one or more invoices (the invoice is marked paid or part paid) or marks it as not a customer payment. The line keeps who decided.",
+      "credentials": [],
+      "tables": [
+        "fin_payments",
+        "fin_invoices"
+      ],
+      "calls": [
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

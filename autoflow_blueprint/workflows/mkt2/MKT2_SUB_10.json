@@ -1,0 +1,628 @@
+{
+  "name": "MKT2 SUB 10 Posting Run",
+  "nodes": [
+    {
+      "id": "5b57ba83-a74e-5ac6-7018-42176a39df85",
+      "name": "Note 1: WHAT GOES NOW",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## WHAT GOES NOW\n**What:** Approved posts only; window, today's minute, gap, daily cap, no near copy.\n**Needs:** Table mkt_posts, settings.posting",
+        "width": 980,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "9ebc3787-9ade-db84-0088-58e827577c02",
+      "name": "Note 2: POST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "content": "## POST\n**What:** CORE SUB 69 posts and reads back (dry run in tests); saved with serial and link, or failed and alerted.\n**Needs:** CORE SUB 69, settings.social",
+        "width": 920,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "169ddd9d-e79a-38ea-d1ec-d4ff27de3064",
+      "name": "Note 3: HELD AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2360,
+        60
+      ],
+      "parameters": {
+        "content": "## HELD AND FINISH\n**What:** Near copies held and the owner told; result and a run-log row.\n**Needs:** Table mkt_posts, core_run_log",
+        "width": 1340,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "24a41be1-8dc4-9a07-5907-820d9fd092b5",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'posts', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "e5df1464-64fa-4df6-fbcb-86bd2a3e116f",
+      "name": "Ask for posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a64e4bd5-87ec-d08c-07b9-d08ff7e85160",
+      "name": "Posts",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Which post goes now, per channel. Only status 'approved' with a name in approved_by. Inside a window, at or after that\n// window's minute for today (a fixed spread inside the window), gap and daily cap kept, never a near copy of a recent post.\nconst hm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };\nconst words = (t) => new Set(String(t || '').toLowerCase().replace(/https?:\\/\\/\\S+/g, '').split(/[^a-z0-9#]+/).filter(w => w.length > 2));\nconst jacc = (a, b) => { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let n = 0; for (const x of A) if (B.has(x)) n++; return n / (A.size + B.size - n); };\nconst hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h; };\nconst planRun = (posts, P, nowMs, tz) => {\n  const L = localOf(nowMs, tz); const mins = Math.round(L.hr * 60); const today = L.ymd; const out = [], held = [];\n  for (const [ch, wins] of Object.entries(P.windows || {})) {\n    const win = wins.find(w => mins >= hm(w[0]) && mins < hm(w[1])); if (!win) continue;\n    const slot = hm(win[0]) + (hash(today + ch + win[0]) % Math.max(1, hm(win[1]) - hm(win[0]) - 15));\n    if (mins < slot) continue;\n    const mine = posts.filter(p => p.channel === ch);\n    const posted = mine.filter(p => p.status === 'posted').sort((a, b) => String(b.posted_at).localeCompare(String(a.posted_at)));\n    if (posted.filter(p => localOf(Date.parse(p.posted_at), tz).ymd === today).length >= Number(P.daily_cap || 1)) continue;\n    if (posted[0] && nowMs - Date.parse(posted[0].posted_at) < Number(P.min_gap_hours || 0) * 3600e3) continue;\n    const due = mine.filter(p => p.status === 'approved' && String(p.approved_by || '').trim() && String(p.plan_date || '') <= today)\n      .sort((a, b) => String(a.plan_date).localeCompare(String(b.plan_date)) || String(a.record_key).localeCompare(String(b.record_key)));\n    const recent = posted.filter(p => nowMs - Date.parse(p.posted_at) < Number(P.similar_days || 14) * 864e5);\n    for (const p of due) { const twin = recent.find(r => jacc(r.text, p.text) >= Number(P.similar_limit || 0.6));\n      if (twin) { held.push({ key: p.record_key, why: `too close to ${twin.record_key} (${Math.round(jacc(twin.text, p.text) * 100)}% the same words)` }); continue; }\n      out.push({ key: p.record_key, channel: ch, text: p.text, media_url: p.media_url || '', test_fail: p.test_fail === 'yes', window: win.join('-'), slot });\n      break; } }\n  return { go: out, held, local: `${today} ${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}` };\n};\n\nconst ctx = Object.assign({}, $input.first().json); const rows = (ctx.store_result || {}).rows || [];\nconst plan = planRun(rows, ctx.settings.posting || {}, Date.parse(ctx.now), (ctx.settings.business || {}).timezone);\nctx.run_plan = { local: plan.local, go: plan.go.map(g => g.key), held: plan.held };\nctx._serials = Object.fromEntries(Object.keys((ctx.settings.posting || {}).windows || {}).map(ch => [ch, rows.filter(r => r.channel === ch && r.status === 'posted').length]));\ndelete ctx.store_result; delete ctx.store_request;\nif (!plan.go.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nreturn plan.go.map(g => ({ json: Object.assign({}, ctx, { publish_request: { post_key: g.key, channel: g.channel, text: g.text, media_url: g.media_url, test_fail: g.test_fail } }) }));\n"
+      },
+      "id": "6fc6cae5-c102-09f9-39fc-c66fe1914243",
+      "name": "What goes now?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "460379fa-1dfe-88e2-c818-a8d3b8739160",
+              "leftValue": "={{ !$json._none }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "55c847a4-ce4c-fdfe-661f-99fc34c43dda",
+      "name": "Anything to post?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        860,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_69@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 69 Publish Post"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "491ae18d-c21a-126f-f24f-1f6ad87eb3cb",
+      "name": "Publish",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1320,
+        208
+      ],
+      "notes": "Calls CORE SUB 69 Publish Post. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Posted: serial, link, time. Failed: status failed, the error, and an alert to the owner.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request; const r = ctx.published || {};\n  const serial = (ctx._serials[p.channel] || 0) + 1;\n  ctx.store_request = r.ok ? { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'posted', posted_at: ctx.now, channel_post_id: r.id || '', url: r.url || '', serial: String(serial), error: '' } }\n    : { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'failed', error: (r.errors || []).join('; ').slice(0, 500), failed_at: ctx.now } };\n  ctx.alert = r.ok ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\\nFix it and set it back to approved.' };\n  ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, error: (r.errors || []).join('; ') };\n  return { json: ctx }; });\n"
+      },
+      "id": "a44141df-ac53-c017-1084-5f196112ace1",
+      "name": "Save or alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "98406544-4203-bc74-6703-6aeaf0991ac4",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1760,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "49cdbd57-d8ea-9edd-4a02-45dfd796e3cc",
+      "name": "Alert",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "40e2334f-ea1d-2f4c-cb60-e27a1bd52557",
+      "name": "Nothing due",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        392
+      ],
+      "notes": "Lane node: no channel is in its window, or nothing approved is due, or the gap or cap holds.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "4292d875-4ce8-d897-5c54-ff004f84334e",
+      "name": "Nothing due: on",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1980,
+        392
+      ],
+      "notes": "Lane node: carries the empty run past the posting steps.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Held near copies are marked once and the owner is told; posted and failed results are gathered.\nconst outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});\nctx.results = outs.map(o => o.post_result).filter(Boolean);\nconst held = ((ctx.run_plan || {}).held) || [];\nctx.alert = held.length ? { kind: 'info', title: `${held.length} post(s) held: too close to a recent post`, text: held.map(h => `${h.key}: ${h.why}`).join('\\n') } : { skip: true };\nconst list = held.length ? held.map(h => ({ action: 'update', table: 'posts', data: { record_key: h.key, status: 'held_similar', error: h.why } })) : [{ action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.post_result; delete ctx.published; delete ctx.publish_request;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "a6976e07-d425-9440-0271-bafde7de5c81",
+      "name": "Held? Tell the owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2440,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4fc57172-ded0-cc72-711a-9ef9a6a48dc4",
+      "name": "Mark held",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2620,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $('Held? Tell the owner').first().json }];\n"
+      },
+      "id": "6c7594e4-a878-78f4-acbb-be8f1a4457d5",
+      "name": "One item",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        208
+      ],
+      "notes": "Back to one item after the per-row saves.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b6fb5bea-0126-717d-5193-bdae13f6d9cc",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2980,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'done', local: (ctx.run_plan || {}).local, posted: (ctx.results || []).filter(r => r.ok).map(r => r.key),\n  failed: (ctx.results || []).filter(r => !r.ok), held: ((ctx.run_plan || {}).held || []) };\n  ctx.path = `post:${ctx.result.posted.length}:${ctx.result.failed.length}`; ctx.record_id = ctx.result.local; delete ctx.alert; delete ctx.store_request; delete ctx.store_result; delete ctx._serials; return { json: ctx }; });\n"
+      },
+      "id": "4b8e04d3-8c0d-7c28-9860-6a2d0632d3ba",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3160,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "50fb0627-a54c-1063-0c44-8c75dba39e1f",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3340,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "cbeb0550-189d-2b3e-bca3-08c21c94b8a2",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Ask for posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for posts": {
+      "main": [
+        [
+          {
+            "node": "Posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Posts": {
+      "main": [
+        [
+          {
+            "node": "What goes now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What goes now?": {
+      "main": [
+        [
+          {
+            "node": "Anything to post?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to post?": {
+      "main": [
+        [
+          {
+            "node": "Publish",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publish": {
+      "main": [
+        [
+          {
+            "node": "Save or alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save or alert": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Alert": {
+      "main": [
+        [
+          {
+            "node": "Held? Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nothing due": {
+      "main": [
+        [
+          {
+            "node": "Nothing due: on",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nothing due: on": {
+      "main": [
+        [
+          {
+            "node": "Held? Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Held? Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Mark held",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark held": {
+      "main": [
+        [
+          {
+            "node": "One item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "MKT2_SUB_10",
+      "kind": "SUB",
+      "system": "MKT-2",
+      "description": "Posts the next approved post per channel when it is inside the channel's window and past today's minute, with the gap and daily cap kept and no near copy of a recent post (held for a person). CORE SUB 69 posts and reads back (dry run in tests); the post gets its serial, link and time, or a failure alert.",
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_69"
+      ]
+    }
+  }
+}

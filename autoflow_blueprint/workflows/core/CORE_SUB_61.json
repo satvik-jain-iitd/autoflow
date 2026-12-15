@@ -1,0 +1,512 @@
+{
+  "name": "CORE SUB 61 Alert Team",
+  "nodes": [
+    {
+      "id": "f5e704b7-7ef3-8255-0a64-f39671692616",
+      "name": "Note 1: FORMAT ALERT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## FORMAT ALERT\n**What:** Builds the text. Adds DRY RUN and URGENT tags. Skips if the kill switch is on, or in a dry run with no destination set.\n**Needs:** ctx.alert, settings.alert",
+        "width": 800,
+        "height": 1080,
+        "color": 1
+      }
+    },
+    {
+      "id": "f97fa1eb-fd05-1d70-f876-2e020461d60d",
+      "name": "Note 2: SEND TO THE TEAM",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        60
+      ],
+      "parameters": {
+        "content": "## SEND TO THE TEAM\n**What:** MAIN: Telegram. ALT: Slack, email, webhook.\n**Needs:** settings.alert.channel and its credential",
+        "width": 980,
+        "height": 1080,
+        "color": 3
+      }
+    },
+    {
+      "id": "3a362f8d-b37f-a8ac-0474-035092565a1a",
+      "name": "Note 3: RETURN",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2240,
+        60
+      ],
+      "parameters": {
+        "content": "## RETURN\n**What:** Marks the alert as sent or skipped.\n**Needs:** Nothing",
+        "width": 260,
+        "height": 1080,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "6119488d-9bbb-7f07-3f50-aa11f03b5747",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        229
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.alert = { text, urgent, kind, skip, to_chat_id (optional, overrides settings) }\nconst esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const a = Object.assign({ text: '', urgent: false, kind: 'info' }, ctx.alert || {});\n  const cfg = Object.assign({ channel: 'telegram' }, s.alert || {});\n  const tag = (s.dry_run ? '[DRY RUN] ' : '') + (a.urgent ? 'URGENT ' : '');\n  const chat_id = a.to_chat_id || cfg.telegram_chat_id || '';\n  const dest = { telegram: chat_id, slack: cfg.slack_channel, email: cfg.email_to, webhook: cfg.webhook_url }[cfg.channel] || '';\n  let skip = !!a.skip || !!s.kill_switch || cfg.channel === 'off';\n  let skip_reason = a.skip ? 'not needed' : s.kill_switch ? 'kill switch' : cfg.channel === 'off' ? 'alerts are off' : '';\n  if (!skip && !dest) {\n    // No destination yet (fresh install). In a dry run or test this is fine: skip and say so. A live run, or an approval card, must not go quiet.\n    const safe = a.kind === 'error' || ((!!s.dry_run || ctx.test_mode === true || s.test_mode === true) && a.kind !== 'approval');\n    if (!safe) throw new Error(`Alert has nowhere to go: channel \"${cfg.channel}\" has no destination. Fill settings.alert in the Config node (for Telegram: telegram_chat_id)` + (a.kind === 'approval' ? ', or settings.approval.telegram_chat_id for approval cards.' : '.'));\n    skip = true; skip_reason = 'alert destination not set in Config (settings.alert)';\n  }\n  ctx._alert = { channel: cfg.channel, skip, skip_reason,\n    chat_id, slack_channel: cfg.slack_channel || '', email_to: cfg.email_to || '',\n    email_from: (s.send || {}).from_email || '', webhook_url: cfg.webhook_url || '',\n    html: `<b>${esc(tag + (s.system || ''))}</b> ${esc(a.title || '')}\\n${esc(a.text)}${a.link ? '\\n' + a.link : ''}`,\n    plain: `${tag}${s.system || ''} ${a.title || ''}\\n${a.text}${a.link ? '\\n' + a.link : ''}`, subject: `${tag}${s.system || ''}: ${a.title || a.kind}` };\n  return { json: ctx };\n});\n"
+      },
+      "id": "55b47b27-7bfe-e508-b78e-41c3a293bef2",
+      "name": "Format alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "847000f3-be72-75b8-2431-bdeb5aab9a93",
+              "leftValue": "={{ $json._alert.skip }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "90351121-aa1d-6df1-9e5b-91b16c44612e",
+      "name": "Skip this alert?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "1271539b-e9ed-cfe0-abb5-4c61c49943a4",
+                    "leftValue": "={{ $json._alert.channel }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "ad98efbe-efca-21a7-2acd-d2098a9fe44b",
+                    "leftValue": "={{ $json._alert.channel }}",
+                    "rightValue": "slack",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "slack"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "994b8ed4-592c-9f00-0b1d-175270f7128d",
+                    "leftValue": "={{ $json._alert.channel }}",
+                    "rightValue": "email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e50a4759-a0c8-c90f-0fb4-33ec67eb8d21",
+                    "leftValue": "={{ $json._alert.channel }}",
+                    "rightValue": "webhook",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "webhook"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c2c2f7d3-f153-17fd-5967-717ae90f9b80",
+      "name": "Which alert channel?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        680,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "sendMessage",
+        "chatId": "={{ $json._alert.chat_id }}",
+        "text": "={{ $json._alert.html }}",
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true,
+          "appendAttribution": false
+        }
+      },
+      "id": "8ad4baa6-6be5-c515-ec89-d674303c2e53",
+      "name": "MAIN: Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        208
+      ],
+      "notes": "Credential: Telegram bot for this client (never Aurora's bot).",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "={{ $json._alert.slack_channel }}",
+          "mode": "id"
+        },
+        "text": "={{ $json._alert.plain }}",
+        "otherOptions": {}
+      },
+      "id": "1913e1b2-5c0d-cd3f-519e-0d0b06e4c4ff",
+      "name": "ALT: Slack",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1140,
+        392
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Slack app with chat:write.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $json._alert.email_from }}",
+        "toEmail": "={{ $json._alert.email_to }}",
+        "subject": "={{ $json._alert.subject }}",
+        "emailFormat": "text",
+        "text": "={{ $json._alert.plain }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "678edb70-52ef-c008-0298-87dbaccdab52",
+      "name": "ALT: Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1140,
+        576
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: SMTP for the sending mailbox.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json._alert.webhook_url }}",
+        "options": {
+          "timeout": "={{ $json.timeout || 60000 }}"
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json._alert.plain, system: $json.settings.system }) }}"
+      },
+      "id": "3864fe7d-96f2-573f-dd62-5a9131da291d",
+      "name": "ALT: Webhook",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1140,
+        760
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const starts = $('Format alert').all();\nreturn starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, reason: ctx._alert.skip_reason || '', at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });\n"
+      },
+      "id": "f369c440-9c10-eb28-179c-cb89b9b0ead9",
+      "name": "Return result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2320,
+        229
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "ad2c6766-4468-bdbe-f357-1cff8850646e",
+      "name": "Skip: no alert",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        944
+      ],
+      "notes": "Lane node: skipped alerts go straight to the return step.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Format alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format alert": {
+      "main": [
+        [
+          {
+            "node": "Skip this alert?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip this alert?": {
+      "main": [
+        [
+          {
+            "node": "Skip: no alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Which alert channel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: no alert": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which alert channel?": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Slack",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Telegram": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Slack": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Email": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Webhook": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_61",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Posts a short alert to the team. MAIN: Telegram. ALT: Slack, email, any webhook. Alerts still go out in dry run, marked DRY RUN. With no destination set, a dry run skips the alert and says so; a live run stops.",
+      "credentials": [
+        "MAIN Telegram bot",
+        "ALT Slack",
+        "ALT SMTP",
+        "ALT Header Auth 'AutoFlow Alert Webhook'"
+      ],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

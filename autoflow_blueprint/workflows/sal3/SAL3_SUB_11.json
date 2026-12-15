@@ -1,0 +1,515 @@
+{
+  "name": "SAL3 SUB 11 Send One Follow-up",
+  "nodes": [
+    {
+      "id": "36e8c38e-8d22-aaca-ef77-84836800763f",
+      "name": "Note 1: WRITE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## WRITE\n**What:** The owner's template for this step (CORE SUB 54), with the lead's own service or request. Facts come from the record.\n**Needs:** settings.templates.sal3_*",
+        "width": 800,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "id": "35439c49-545f-a9e7-bf7f-7ebf0b8a37ce",
+      "name": "Note 2: APPROVE AND SEND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1060,
+        60
+      ],
+      "parameters": {
+        "content": "## APPROVE AND SEND\n**What:** A person approves (CORE SUB 55), then CORE SUB 56 sends.\n**Needs:** settings.approval, settings.send",
+        "width": 620,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "d9c9c8dd-7b86-9708-3da1-9edf3fa2844e",
+      "name": "Note 3: SAVE THE STEP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1880,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE THE STEP\n**What:** Sent: step and dates saved. Said no: paused. No answer: nothing changes, due again next run.\n**Needs:** Table sal_leads (CORE SUB 63)",
+        "width": 620,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "6dbb7a9b-3cbc-502c-370d-f168e7e4ec46",
+      "name": "Note 4: FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2700,
+        60
+      ],
+      "parameters": {
+        "content": "## FINISH\n**What:** After the closing note the owner gets one line. Returns ctx.result.\n**Needs:** settings.alert",
+        "width": 700,
+        "height": 520,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "0acdba15-048e-ecde-122c-0a508a1c17e6",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        229
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx._each = one due lead from SAL3 SUB 10: { record_key, name, email, _topic, _named, _anchor, _attempt, _final, _due_day }\nreturn $input.all().map((item) => { const ctx = item.json; const L = ctx._each || {};\n  const key = L._final ? 'sal3_close' : 'sal3_step' + L._attempt;\n  ctx.lead = L; ctx.record_id = L.record_key;\n  ctx.draft_request = { template_key: key, to_name: L.name, fields: { topic: L._topic } };\n  return { json: ctx }; });\n"
+      },
+      "id": "71628764-aae0-188e-18d3-00102c2b01e6",
+      "name": "Write follow-up",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "97824630-b1da-d6e1-fa0c-fc11171dab41",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        229
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.lead.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.draft.needs_approval = true; return { json: ctx }; });\n"
+      },
+      "id": "f9b84510-9670-9420-f7bf-ddcf57078513",
+      "name": "Follow-up to send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e6ac2d31-25f1-10fc-7122-15be965a97e3",
+      "name": "Approve follow-up",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "d8f711be-f58f-132e-cb22-cc7d754a949e",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b261d150-9f5e-4d04-8bf5-2ee151e80b82",
+      "name": "Send follow-up",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1500,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Sent (or a dry run in test mode): the step moves on. A person said no: the lead is paused. No answer yet: nothing\n// changes, so it is due again on the next run. A blocked address: paused, with the reason.\nconst addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nreturn $input.all().map((item) => { const ctx = item.json; const L = ctx.lead; const s = ctx.settings; const f = s.followup || {};\n  const sent = (ctx.sent || {}).status || ''; const decision = (ctx.approval || {}).decision || '';\n  const moved = sent === 'sent' || (ctx.test_mode === true && sent === 'dry_run');\n  let data = null, outcome = 'waiting';\n  if (moved) {\n    const plan = (f.days || []).slice(0, f.max_touches || undefined);\n    const tz = (s.business || {}).timezone; const anchorDay = localOf(Date.parse(L._anchor), tz).ymd;\n    const next = L._final ? '' : addDays(anchorDay, plan[L._attempt]);\n    data = { record_key: L.record_key, followup_step: String(L._attempt), followup_started_at: L._anchor, last_outbound_at: ctx.now,\n      next_followup_at: next, status: L._final ? 'closed_no_reply' : 'following_up', stop_reason: L._final ? 'no reply' : '' };\n    outcome = L._final ? 'closed' : 'sent';\n  } else if (decision === 'rejected') {\n    data = { record_key: L.record_key, status: 'paused', stop_reason: 'not approved' }; outcome = 'paused';\n  } else if (sent === 'blocked') {\n    data = { record_key: L.record_key, status: 'paused', stop_reason: 'send blocked: ' + ((ctx.sent || {}).reason || '') }; outcome = 'paused';\n  }\n  ctx.store_request = data ? { action: 'update', table: 'leads', data } : { action: 'find', table: 'leads', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { lead_key: L.record_key, name: L.name, step: L._attempt, final: !!L._final, template: (ctx.draft || {}).template_key || '',\n    due_day: L._due_day, topic: L._topic, named_topic: !!L._named, approval: decision, send_status: sent, outcome,\n    text: ctx.test_mode ? (ctx.draft || {}).text : undefined };\n  return { json: ctx }; });\n"
+      },
+      "id": "33baca0b-8a32-4961-7203-f6b838504bca",
+      "name": "Save the step",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1960,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "25ebd596-df9a-2fcd-8d04-e9240db1b4d5",
+      "name": "Save lead",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2140,
+        229
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e48de8c5-ad70-44f3-e24b-12e66b1851ad",
+              "leftValue": "={{ $json.result.outcome === 'closed' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "35a8019d-b0c1-81c7-74cd-55a30fe9ac4e",
+      "name": "Closed now?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2320,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const L = ctx.lead;\n  ctx.alert = { kind: 'info', title: 'Lead closed', text: `${L.name || L.email}: no reply after ${ctx.result.step} follow-ups about ${L._topic}. Closed.` };\n  return { json: ctx }; });\n"
+      },
+      "id": "b1b4e3ef-b365-a2dc-991b-6799ac4727f7",
+      "name": "Note for the owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2780,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c2bb69b0-0f9a-fcc2-5472-c7fb8a686d52",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3000,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: { result: item.json.result } }));\n"
+      },
+      "id": "d55109f4-bc3a-acef-8140-fd0afc06079b",
+      "name": "Closed: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3220,
+        208
+      ],
+      "notes": "Ending. Only ctx.result goes back, so the caller does not carry every lead's settings.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: { result: item.json.result } }));\n"
+      },
+      "id": "8a5a35cf-f76b-74eb-1434-bf38afddbd19",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3220,
+        392
+      ],
+      "notes": "Ending. Only ctx.result goes back.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Write follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write follow-up": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Follow-up to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Follow-up to send": {
+      "main": [
+        [
+          {
+            "node": "Approve follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve follow-up": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send follow-up": {
+      "main": [
+        [
+          {
+            "node": "Save the step",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the step": {
+      "main": [
+        [
+          {
+            "node": "Save lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save lead": {
+      "main": [
+        [
+          {
+            "node": "Closed now?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Closed now?": {
+      "main": [
+        [
+          {
+            "node": "Note for the owner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note for the owner": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Closed: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL3_SUB_11",
+      "kind": "SUB",
+      "system": "SAL-3",
+      "description": "Sends one lead the follow-up step that is due: the owner's template with the lead's own service, approval by a person, then the send. Saves the step. After the closing note the lead is closed and the owner gets one line.",
+      "credentials": [],
+      "tables": [
+        "sal_leads"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

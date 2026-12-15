@@ -1,0 +1,399 @@
+{
+  "name": "CORE SUB 51 Normalize Message",
+  "nodes": [
+    {
+      "id": "a0974e3f-652c-2e8b-0483-5d48c8568509",
+      "name": "Note 1: PICK THE READER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## PICK THE READER\n**What:** Looks at ctx.channel and sends the message to its reader.\n**Needs:** ctx.channel, ctx.raw",
+        "width": 440,
+        "height": 1080,
+        "color": 4
+      }
+    },
+    {
+      "id": "3983b3ce-64ff-95f8-4e05-f2caab58bc06",
+      "name": "Note 2: READ THE MESSAGE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        700,
+        60
+      ],
+      "parameters": {
+        "content": "## READ THE MESSAGE\n**What:** MAIN: form. ALT: email, WhatsApp, Telegram, any webhook. Each makes ctx.message.\n**Needs:** Nothing",
+        "width": 980,
+        "height": 1080,
+        "color": 4
+      }
+    },
+    {
+      "id": "0f101838-64ba-4995-eb85-a7282cd3d41c",
+      "name": "Note 3: CHECK AND RETURN",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1880,
+        60
+      ],
+      "parameters": {
+        "content": "## CHECK AND RETURN\n**What:** Cleans text, email and phone. Lists problems. Adds record_id.\n**Needs:** settings.limits (optional)",
+        "width": 260,
+        "height": 1080,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "6f88162b-67e7-196e-81af-9c015f6692ba",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        229
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f1e0324f-8bc9-bb15-ab2c-93f042ef99c4",
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "form",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "form"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2d07c8d8-cc94-d19a-ccd3-fc6055db7dd8",
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "email"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c962b129-2af1-ca29-9153-84acfbbb96fc",
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "whatsapp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "whatsapp"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "81de42d1-c98f-26ef-a43a-79a138b13f61",
+                    "leftValue": "={{ $json.channel }}",
+                    "rightValue": "telegram",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "telegram"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Other"
+        }
+      },
+      "id": "ebe9da63-c731-914a-2fbe-503e07a18c4b",
+      "name": "Which channel?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        320,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: 'form', received_at: raw.submittedAt || new Date().toISOString(),\n    sender: { name: String(pick(raw, ['name', 'fullname', 'yourname'])), email: String(pick(raw, ['email', 'emailaddress', 'youremail'])), phone: String(pick(raw, ['phone', 'phonenumber', 'mobile', 'whatsapp'])), handle: '' },\n    subject: '', text: String(pick(raw, ['message', 'enquiry', 'yourmessage', 'details', 'howcanwehelp'])),\n    service_selected: String(pick(raw, ['service', 'serviceinterestedin', 'whatdoyouneed'])), attachments: [], is_auto_reply: false, external_id: '' } }) });\n}\nreturn out;\n"
+      },
+      "id": "8ca30e8b-9480-1fe5-6aa9-a126394d120d",
+      "name": "MAIN: Read form",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  let fromName = '', fromEmail = '';\n  if (raw.from && raw.from.value && raw.from.value[0]) { fromName = raw.from.value[0].name || ''; fromEmail = raw.from.value[0].address || ''; }\n  else if (typeof raw.from === 'string') { const m = raw.from.match(/^(.*?)\\s*<([^>]+)>/); if (m) { fromName = m[1].replace(/\"/g, ''); fromEmail = m[2]; } else fromEmail = raw.from; }\n  const h = raw.headers || {}; const hs = JSON.stringify(h).toLowerCase();\n  const auto = /auto-submitted\":\"auto|x-autoreply|precedence\":\"(bulk|auto_reply|junk)|x-auto-response-suppress/.test(hs) || /^(auto(matic)?[ -]?reply|out of office)/i.test(raw.subject || '');\n  const text = String(raw.text || raw.textPlain || (raw.html || '').replace(/<[^>]+>/g, ' ') || '');\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: 'email', received_at: raw.date || new Date().toISOString(),\n    sender: { name: fromName, email: fromEmail, phone: '', handle: '' }, subject: String(raw.subject || ''),\n    text: text.split(/\\n(?:On .{5,80} wrote:|-----Original Message-----)/)[0], service_selected: '',\n    attachments: Object.keys(item.binary || {}), is_auto_reply: auto, external_id: String(raw.messageId || '') } }) });\n}\nreturn out;\n"
+      },
+      "id": "3e6d110f-54fb-9ab3-e30b-64958ae73b8c",
+      "name": "ALT: Read email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  const v = (((raw.entry || [])[0] || {}).changes || [])[0]?.value || raw;\n  const m = (v.messages || [])[0] || {}; const c = (v.contacts || [])[0] || {};\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: 'whatsapp', received_at: m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : new Date().toISOString(),\n    sender: { name: (c.profile || {}).name || '', email: '', phone: m.from || '', handle: m.from || '' }, subject: '',\n    text: (m.text || {}).body || (m.button || {}).text || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: m.id || '' } }) });\n}\nreturn out;\n"
+      },
+      "id": "7ef56005-f7e8-6587-402f-e127c889b23c",
+      "name": "ALT: Read WhatsApp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  const m = raw.message || raw; const f = m.from || {};\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: 'telegram', received_at: m.date ? new Date(m.date * 1000).toISOString() : new Date().toISOString(),\n    sender: { name: [f.first_name, f.last_name].filter(Boolean).join(' '), email: '', phone: '', handle: String((m.chat || {}).id || f.id || '') },\n    subject: '', text: m.text || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: String(m.message_id || '') } }) });\n}\nreturn out;\n"
+      },
+      "id": "1a351489-91a1-ef8e-1017-56104f6856ec",
+      "name": "ALT: Read Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        760
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  // Generic JSON: website forms, CRMs, ad lead forms, the demo replay script.\n  const b = raw.body && typeof raw.body === 'object' ? raw.body : raw;\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: b.channel || 'webhook', received_at: b.received_at || new Date().toISOString(),\n    sender: { name: String(b.name || pick(b, ['fullname']) || ''), email: String(b.email || ''), phone: String(b.phone || ''), handle: String(b.handle || '') },\n    subject: String(b.subject || ''), text: String(b.message || b.text || ''), service_selected: String(b.service_selected || b.service || ''),\n    attachments: [], is_auto_reply: false, external_id: String(b.enquiry_id || b.id || '') } }) });\n}\nreturn out;\n"
+      },
+      "id": "df3d5131-dac6-767a-9bba-839e98d62a9e",
+      "name": "ALT: Read any webhook",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Same checks for every channel. Adds record_id and a list of problems.\nreturn $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message;\n  const problems = [];\n  m.text = String(m.text || '').replace(/\\s+\\n/g, '\\n').trim().slice(0, (ctx.settings?.limits?.max_message_chars) || 8000);\n  m.sender.email = String(m.sender.email || '').trim().toLowerCase();\n  m.sender.phone_digits = String(m.sender.phone || '').replace(/\\D/g, '').slice(-10);\n  if (!m.text) problems.push('empty message');\n  if (m.sender.email && !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(m.sender.email)) problems.push('email looks wrong');\n  if (!m.sender.email && !m.sender.phone_digits && !m.sender.handle) problems.push('no way to reply');\n  m.problems = problems;\n  const sys = String(ctx.system || 'SYS').replace('-', '');\n  ctx.record_id = ctx.record_id || `${sys}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;\n  return { json: ctx };\n});\n"
+      },
+      "id": "7bbcbb04-7301-0b27-5f45-5a871aa7dd26",
+      "name": "Check and return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1960,
+        271
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Which channel?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which channel?": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Read form",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Read email",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Read WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Read Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Read any webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Read form": {
+      "main": [
+        [
+          {
+            "node": "Check and return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Read email": {
+      "main": [
+        [
+          {
+            "node": "Check and return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Read WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Check and return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Read Telegram": {
+      "main": [
+        [
+          {
+            "node": "Check and return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Read any webhook": {
+      "main": [
+        [
+          {
+            "node": "Check and return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_51",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Turns a message from any channel into one common shape, ctx.message. MAIN: web form. ALT: email, WhatsApp, Telegram, any other webhook. A new channel = one new reader here.",
+      "credentials": [],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

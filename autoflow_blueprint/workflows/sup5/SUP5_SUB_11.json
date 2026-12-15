@@ -1,0 +1,481 @@
+{
+  "name": "SUP5 SUB 11 Ask One",
+  "nodes": [
+    {
+      "id": "6ba9d4b1-69d1-ac9e-6a92-2784c8bfaeb7",
+      "name": "Note 1: ASK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## ASK\n**What:** The rating link (its own token) and the same review link for everyone; approved unless switched off; sent.\n**Needs:** settings.feedback, settings.templates.sup5_ask",
+        "width": 2020,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "id": "dcd229ad-478d-a7bb-9c0b-b655172b86c3",
+      "name": "Note 2: SAVE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2280,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE\n**What:** One feedback row per ask.\n**Needs:** Table sup_feedback",
+        "width": 620,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "3d9da4d9-ab1b-ebe9-fa3e-cb1699ab919f",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "token",
+        "encodingType": "hex",
+        "stringLength": 32
+      },
+      "id": "21a6d3cd-2a1b-9172-bdb7-9746978c6970",
+      "name": "Make rating token",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ],
+      "notes": "Makes a random token for a one-time link.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const X = ctx._each; const F = ctx.settings.feedback || {};\n  const base = String((ctx.settings.intake || {}).base_url || '').replace(/\\/$/, '');\n  ctx.ask = X; ctx.record_id = X.feedback_key;\n  ctx.draft_request = { template_key: 'sup5_ask', to_name: X.name, fields: { what: { booking: 'visiting us', order: 'your order', project: 'working with us' }[X.kind] || 'choosing us',\n    rating_link: `${base}/form/${F.form_path || 'sup5-rating'}?token=${ctx.token}`, review_link: F.review_link || '' } };\n  return { json: ctx }; });\n"
+      },
+      "id": "e80f1581-1cdd-c56b-6da8-5acd48c94263",
+      "name": "Write the ask",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c17c4763-31c2-f08d-37c3-0a6babaaea79",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        208
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.ask.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !(((ctx.settings.feedback || {}).auto_send === true)) || (ctx.draft.risk_flags || []).length > 0; return { json: ctx }; });\n"
+      },
+      "id": "43904b90-2781-bd40-1797-c99cea1c1951",
+      "name": "Message to send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fa94c336-2401-979c-efe7-2d9d9817ae96",
+              "leftValue": "={{ $json.ask_person === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b24526da-7f32-78d0-e251-61a93f67d2c1",
+      "name": "Ask a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1240,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "ba14d956-c478-0a7a-f310-b434d84428ed",
+      "name": "Approve",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1460,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "6dc98a1c-094e-ceb5-2ea0-21c97bb52cdb",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "d62821ce-fbb7-8732-9961-9e65903d4228",
+      "name": "Sends by itself",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1460,
+        392
+      ],
+      "notes": "Lane node: the owner switched this message to send without approval.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "69037b1f-14f8-2682-87ac-73289c12b9a3",
+      "name": "Skip approval",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1680,
+        392
+      ],
+      "notes": "Lane node: carries the no-approval path along the empty row.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f9a12ef1-9dd5-00d4-564b-9032e30e6fea",
+      "name": "Send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1900,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A row per ask, saved whatever happened, so the gap rule sees it. asked_at only when it went out.\nreturn $input.all().map((item) => { const ctx = item.json; const X = ctx.ask; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = { action: 'insert', table: 'feedback', data: { record_key: X.feedback_key, customer_key: X.customer_key, email: X.email, name: X.name, work_item: X.item_key,\n    kind: X.kind, completed_at: X.completed_at, asked_at: ok ? ctx.now : '', ask_status: st, token: ctx.token, review_link_sent: ok && (ctx.settings.feedback || {}).review_link ? 'yes' : '' } };\n  ctx.result = { feedback_key: X.feedback_key, email: X.email, item: X.item_key, asked: ok, review_link_in_text: !!((ctx.settings.feedback || {}).review_link) && String(ctx.draft.text).includes((ctx.settings.feedback || {}).review_link),\n    token: ctx.test_mode ? ctx.token : undefined, send_status: st };\n  return { json: ctx }; });\n"
+      },
+      "id": "61b4d759-2e89-a0b5-b0e8-222acec2800b",
+      "name": "Save the ask",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a293a39a-dbd0-71a6-9003-50102e01ac01",
+      "name": "Save it",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2540,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: { result: item.json.result } }));\n"
+      },
+      "id": "52198dc0-7967-5657-520e-3cacbcbd9078",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Write the ask": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Message to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message to send": {
+      "main": [
+        [
+          {
+            "node": "Ask a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask a person?": {
+      "main": [
+        [
+          {
+            "node": "Approve",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Sends by itself",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sends by itself": {
+      "main": [
+        [
+          {
+            "node": "Skip approval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip approval": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Make rating token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make rating token": {
+      "main": [
+        [
+          {
+            "node": "Write the ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send": {
+      "main": [
+        [
+          {
+            "node": "Save the ask",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the ask": {
+      "main": [
+        [
+          {
+            "node": "Save it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save it": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP5_SUB_11",
+      "kind": "SUB",
+      "system": "SUP-5",
+      "description": "Asks one customer how it went: the rating link (one per customer) and the same public review link everyone gets.",
+      "credentials": [],
+      "tables": [
+        "sup_feedback"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

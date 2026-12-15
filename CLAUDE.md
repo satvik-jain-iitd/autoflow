@@ -22,7 +22,7 @@
 | PostgreSQL | Docker container `postiz_postiz-db_1` — structured CRM, financials, lead scores |
 | MongoDB | Native v8.0.20 on VM, port `27017` — raw JSON, AI drafts, n8n node library, vectors |
 | Telegram bot | **Aurora** — control plane for founders + consultants |
-| Local LLMs | Ollama on VM: `gemma3:1b`, `llama3.2:1b`, `qwen2.5:1.5b` (bulk/cheap tasks) |
+| Local LLMs | Ollama on VM: `gemma3:1b`, `llama3.2:1b`, `qwen2.5:1.5b` (May 2026 list; the Oct 2026 bench saw `qwen2.5:3b` and others, so check `ollama list` before naming a model). **Model size rule** (Satvik, 13 Dec 2026): a 7B model does not run properly on the VM, never use it. 4B (Gemma 3 4B, Bonsai 4B) runs slowly but works; 1B to 2B is best. 4B is the biggest local model ever. A job that needs 7B-class goes through an API with a key (OpenRouter). **No new model on the VM** (11 Dec 2026: not enough memory). **Before choosing a model, read `autoflow_core/playbooks/oracle_model_guide.md`** (box list of 14 Dec 2026, license per model, which model for which job: smallest that passes). AutoFlow default: `qwen3.5:2b` with thinking off; the build fails on a model above 4B, not on the box, or not allowed for client work |
 | Social scheduler | Postiz (Docker on VM) |
 
 **Secrets**: always in `~/Desktop/Secrets/autoflow/.env`. NEVER commit. Already gitignored.
@@ -111,7 +111,7 @@ Client email sign-off on TUC + data schema = mandatory gate before Build phase.
 6. **Rate-limit resilience** — every workflow must handle HTTP 429 with retry/wait logic.
 7. **Guided setup** — never ask for a technical ID without providing step-by-step extraction guide.
 8. **Stop-and-log mandate** — any error (400, timeout, UI mismatch) → stop, log root cause + fix in session notes BEFORE proceeding.
-9. **Model selection** — never assume. Show Pros/Cons from `autoflow_core/secrets/openrouter_models.txt`. Free-tier `:free` models for benchmarks.
+9. **Model selection** — never assume. Local (Oracle) models: follow `autoflow_core/playbooks/oracle_model_guide.md`, needle before sword. A model is named for a job only after it passed that job in the quality test (`sandbox/llm_bench/model_fitness/`, guide section 5a). Show Pros/Cons from `autoflow_core/secrets/openrouter_models.txt`. Free-tier `:free` models for benchmarks.
 10. **Secrets** — `~/Desktop/Secrets/autoflow/.env` only. NEVER in code, commits, or logs.
 
 ---
@@ -172,7 +172,7 @@ Credential IDs are stored in n8n's native credential store — reference by ID o
 Before any coding session:
 1. `bd ready` — check unblocked issues
 2. Check which `deploy_benchmark_vX.py` is latest (currently v9)
-3. Confirm Oracle VM is reachable: `ssh oracle-vm` or `ping 80.225.198.184`
+3. Confirm Oracle VM is reachable: `ssh -i ~/.ssh/oracle_new opc@80.225.198.184` (Satvik's Mac has no `oracle-vm` alias; checked 14 Dec 2026) or `ping 80.225.198.184`
 
 Before ending session:
 1. `bd close <ids>` for completed work

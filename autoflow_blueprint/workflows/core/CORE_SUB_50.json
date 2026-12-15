@@ -1,0 +1,391 @@
+{
+  "name": "CORE SUB 50 LLM Call",
+  "nodes": [
+    {
+      "id": "9c55da22-e023-bba2-4950-47fb48820017",
+      "name": "Note 1: BUILD REQUEST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## BUILD REQUEST\n**What:** Reads settings.ai and the prompt. Picks the route.\n**Needs:** settings.ai, llm_request",
+        "width": 620,
+        "height": 700,
+        "color": 1
+      }
+    },
+    {
+      "id": "eae70c75-fc07-7b0a-4663-bc706ad01685",
+      "name": "Note 2: CALL THE MODEL",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## CALL THE MODEL\n**What:** MAIN: local model, no key. ALT: keyed model or Anthropic. Retries 3 times.\n**Needs:** ALT only: Header Auth credential",
+        "width": 620,
+        "height": 700,
+        "color": 6
+      }
+    },
+    {
+      "id": "fc8613e9-65f7-be6c-6ea3-3e31434ef632",
+      "name": "Note 3: READ THE ANSWER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        60
+      ],
+      "parameters": {
+        "content": "## READ THE ANSWER\n**What:** One answer shape for every provider. Parses JSON if asked.\n**Needs:** Nothing",
+        "width": 260,
+        "height": 700,
+        "color": 1
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "d153bb28-6242-4e24-b317-5efc0ff007ff",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Builds one AI request per item. Reads settings.ai and llm_request from the context.\nconst KEYLESS = ['ollama', 'lmstudio', 'vllm', 'local'];\nreturn $input.all().map((item) => {\n  const ctx = item.json;\n  // Model choice: autoflow_core/playbooks/oracle_model_guide.md (smallest model that passes the test; 4B at most).\n  const ai = Object.assign({ provider: 'ollama', base_url: 'http://localhost:11434/v1', model: 'qwen3.5:2b', reasoning_effort: 'none',\n    temperature: 0.2, max_tokens: 800, timeout_ms: 60000, json_mode: true }, (ctx.settings || {}).ai || {});\n  const req = ctx.llm_request || {};\n  if (!req.user) throw new Error('CORE SUB 50: llm_request.user is empty');\n  const system = (req.system || 'You are a careful assistant for a small business.') +\n    (req.json ? '\\nReply with one JSON object only. No text before or after it.' : '');\n  const maxTokens = req.max_tokens || ai.max_tokens;\n  const temperature = req.temperature ?? ai.temperature;\n  let route, url, body;\n  if (ai.provider === 'anthropic') {\n    route = 'alt_anthropic';\n    url = (ai.base_url || 'https://api.anthropic.com/v1').replace(/\\/$/, '') + '/messages';\n    body = { model: ai.model, max_tokens: maxTokens, temperature, system, messages: [{ role: 'user', content: req.user }] };\n  } else {\n    route = KEYLESS.includes(ai.provider) ? 'main_no_key' : 'alt_with_key';\n    url = String(ai.base_url).replace(/\\/$/, '') + '/chat/completions';\n    body = { model: ai.model, temperature, max_tokens: maxTokens,\n      messages: [{ role: 'system', content: system }, { role: 'user', content: req.user }] };\n    if (req.json && ai.json_mode !== false) body.response_format = { type: 'json_object' };\n    // Ollama turns thinking on by default for models that can think; \"none\" turns it off. Local models only.\n    if (ai.reasoning_effort && route === 'main_no_key') body.reasoning_effort = ai.reasoning_effort;\n  }\n  return { json: { route, url, body, timeout: ai.timeout_ms, provider: ai.provider, model: ai.model, want_json: !!req.json, started: Date.now() } };\n});\n"
+      },
+      "id": "170d798e-ed51-a1ed-ee58-442d3560c7ae",
+      "name": "Build request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5fcf2517-216d-68e4-359a-d68d9c8df905",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "main_no_key",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "main_no_key"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e1142311-2224-ab4c-1e5b-82f8c467531f",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "alt_with_key",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "alt_with_key"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c7eea72e-751f-7d3d-df6c-4bf5b8283038",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "alt_anthropic",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "alt_anthropic"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "Other"
+        }
+      },
+      "id": "b3d9e984-d89c-21e6-f2f4-9980f27f99f3",
+      "name": "Which AI route?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": "={{ $json.timeout || 60000 }}"
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "id": "b1477530-af52-ed96-481b-02d35654fb38",
+      "name": "MAIN: Call local model",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        208
+      ],
+      "notes": "MAIN. OpenAI-compatible endpoint with no key, for example Ollama at http://<host>:11434/v1.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": "={{ $json.timeout || 60000 }}"
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "id": "e0bf2a0e-bae1-8e0b-c4fd-f64ea1f5d669",
+      "name": "ALT: Call model with key",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        392
+      ],
+      "notes": "ALT. Credential: Header Auth 'AutoFlow AI Key' = Authorization: Bearer <key>. OpenRouter, OpenAI, Groq.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "options": {
+          "timeout": "={{ $json.timeout || 60000 }}"
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "id": "92597ab2-9d1a-f5da-6faf-0935c515cd85",
+      "name": "ALT: Call Anthropic",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        576
+      ],
+      "notes": "ALT. Credential: Header Auth 'AutoFlow Anthropic Key' = x-api-key: <key>.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Turns any provider's answer into one shape: ctx.llm = { ok, text, data, error, provider, model_used, usage, ms }.\nconst reqs = $('Build request').all();\nconst starts = $('Start').all();\nreturn $input.all().map((item, i) => {\n  const r = item.json || {};\n  const q = (reqs[i] || reqs[0]).json;\n  const ctx = (starts[i] || starts[0]).json;\n  let text = '', err = null;\n  if (r.error) err = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));\n  else if (Array.isArray(r.choices)) text = (r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '';\n  else if (Array.isArray(r.content)) text = r.content.filter(c => c.type === 'text').map(c => c.text).join('');\n  else if (r.message && r.message.content) text = r.message.content;\n  else if (typeof r.response === 'string') text = r.response;\n  // Some models put their thinking inside the answer: <think> ... </think>. Only the part after it is the answer.\n  text = String(text || '').replace(/<think>[\\s\\S]*?<\\/think>/gi, '').replace(/^[\\s\\S]*<\\/think>/i, '').trim();\n  let data = null;\n  if (q.want_json && text) {\n    const clean = text.replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n    try { data = JSON.parse(clean); } catch (e) {\n      const m = clean.match(/\\{[\\s\\S]*\\}/);\n      if (m) { try { data = JSON.parse(m[0]); } catch (e2) { /* stays null */ } }\n    }\n    if (data === null && !err) err = 'answer was not valid JSON';\n  }\n  if (!text && !err) err = 'empty answer';\n  const usage = r.usage || {};\n  return { json: Object.assign({}, ctx, { llm: { ok: !err, text, data, error: err, provider: q.provider,\n    model_used: r.model || q.model, usage, cost: usage.cost ?? null, ms: Date.now() - q.started } }) };\n});\n"
+      },
+      "id": "2c32c4ac-61d7-71c3-025d-74b922369d48",
+      "name": "Read answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        229
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Build request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build request": {
+      "main": [
+        [
+          {
+            "node": "Which AI route?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which AI route?": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Call local model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Call model with key",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Call Anthropic",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "MAIN: Call local model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Call local model": {
+      "main": [
+        [
+          {
+            "node": "Read answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Call model with key": {
+      "main": [
+        [
+          {
+            "node": "Read answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Call Anthropic": {
+      "main": [
+        [
+          {
+            "node": "Read answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_50",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Sends one prompt to the AI model named in settings.ai and returns the answer as text and, if asked, as JSON. MAIN: OpenAI-compatible without a key (Ollama on the laptop). ALT: OpenAI-compatible with a key (OpenRouter, OpenAI, Groq) and Anthropic.",
+      "credentials": [
+        "httpHeaderAuth: 'AutoFlow AI Key' (Authorization: Bearer <key>) for ALT keyed",
+        "httpHeaderAuth: 'AutoFlow Anthropic Key' (x-api-key: <key>) for ALT Anthropic"
+      ],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

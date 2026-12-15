@@ -1,0 +1,376 @@
+{
+  "name": "FIN2 SUB 10 Receive Bills",
+  "nodes": [
+    {
+      "id": "68542426-1d9b-86b4-dc43-c70199636c99",
+      "name": "Note 1: SAVE AND READ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE AND READ\n**What:** Saves the files (CORE SUB 66), reads each one back and takes the PDF text.\n**Needs:** settings.intake, CORE SUB 66",
+        "width": 1160,
+        "height": 340,
+        "color": 4
+      }
+    },
+    {
+      "id": "c9e22c81-bba3-6684-8301-9fae10c6625c",
+      "name": "Note 2: ENTER AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        60
+      ],
+      "parameters": {
+        "content": "## ENTER AND FINISH\n**What:** One bill at a time through FIN2 SUB 11; one result line per bill and a run-log row.\n**Needs:** FIN2 SUB 11, Table core_run_log",
+        "width": 980,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "2ff03596-7bc8-8cc1-19be-2cf6de994821",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Test mode: raw.files = [{ name, text }]. Live: the files are binary on this item.\nreturn $input.all().map((item) => { const ctx = item.json; const raw = ctx.raw || {};\n  ctx.intake_request = { action: 'save', folder: `FIN-2/${String(ctx.now || new Date().toISOString()).slice(0, 7)}`,\n    files: (raw.files || []).map(f => ({ name: f.name, size: f.size, mime: f.mime, text: f.text || '' })) };\n  return { json: ctx, binary: item.binary }; });\n"
+      },
+      "id": "f4d063e9-da9c-dc57-c14e-a07f2469ba82",
+      "name": "Read upload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_66@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 66 File Intake"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "19c7847a-f459-f52b-473b-97c34b02654f",
+      "name": "Save the files",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Files written to disk are read back to get their text; test files carry their text in the request.\nconst ctx = $input.first().json; const files = (ctx.intake || {}).files || [];\nif (!files.length) return [{ json: { _none: true, path: '', name: '' } }];\nreturn files.map((f) => ({ json: { path: f.path, name: f.name, mime: f.mime || '', size: f.size || 0, text: f.text || '' } }));\n"
+      },
+      "id": "47347352-1390-bd60-0a90-2ec36c416871",
+      "name": "One item per file",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "fileSelector": "={{ $json.path }}",
+        "options": {
+          "dataPropertyName": "data"
+        }
+      },
+      "id": "028e2afa-9842-f21d-4aed-01fd3f5ac449",
+      "name": "Read file back",
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Reads each saved file back so its text can be taken. A test file (test://) gives an error item, which is fine.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "binaryPropertyName": "data",
+        "options": {}
+      },
+      "id": "e8ecd8eb-fdb2-9122-9e56-2a8c30a001e9",
+      "name": "Take the text",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        208
+      ],
+      "notes": "PDF text. A photo or a scan gives no text: that bill goes to a person.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Every node on the way keeps one item per file in the same order, so item i is file i. A test file keeps its own text.\nconst ctx = $('Save the files').first().json; let base = []; try { base = $('One item per file').all().map(x => x.json); } catch (e) { base = []; }\nconst outs = $input.all().map(x => x.json);\nconst files = base.map((b, i) => [b, outs[i] || {}]).filter(([b]) => !b._none).map(([b, o]) =>\n  String(b.path || '').startsWith('test://') ? b : Object.assign({}, b, { text: typeof o.text === 'string' ? o.text : '' }));\n// Always one item, so the next step runs; a run with no file returns 'no files'.\nif (!files.length) return [{ json: Object.assign({}, ctx, { bill_file: null }) }];\nreturn files.map((f, i) => ({ json: Object.assign({}, ctx, { bill_file: { name: f.name, path: f.path, text: f.text, index: i } }) }));\n"
+      },
+      "id": "5db9697d-ade4-9588-d5b8-19020db12984",
+      "name": "One bill each",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1500,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:FIN2_SUB_11@@",
+          "mode": "id",
+          "cachedResultName": "FIN2 SUB 11 Enter One Bill"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "dd1f60c1-8f85-5301-aa44-4639be657c60",
+      "name": "Enter each bill",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1680,
+        208
+      ],
+      "notes": "Calls FIN2 SUB 11 Enter One Bill. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});\nconst bills = outs.map(o => o.result || {}).filter(r => r.bill_key || r.status);\nconst count = (s) => bills.filter(b => b.status === s).length;\nctx.result = { status: bills.length ? 'done' : 'no files', bills, counts: { draft: count('draft'), approved: count('approved'),\n  needs_review: count('needs_review'), duplicate: count('duplicate'), not_a_bill: count('not_a_bill'), rejected: count('rejected') } };\nctx.path = 'bills:' + bills.length; ctx.record_id = bills.map(b => b.bill_key).join(',').slice(0, 200);\ndelete ctx.bill_file; delete ctx.bill; delete ctx.check;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "8dd40eff-0ead-e3ce-f648-c0cf76cbef1d",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1860,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "ace9594d-37ed-9789-23ef-47a1236f46b1",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2040,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "54a86fde-c154-1456-e68d-bd845e881903",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2220,
+        208
+      ],
+      "notes": "Ending. ctx.result.bills.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read upload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read upload": {
+      "main": [
+        [
+          {
+            "node": "Save the files",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the files": {
+      "main": [
+        [
+          {
+            "node": "One item per file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One item per file": {
+      "main": [
+        [
+          {
+            "node": "Read file back",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read file back": {
+      "main": [
+        [
+          {
+            "node": "Take the text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take the text": {
+      "main": [
+        [
+          {
+            "node": "One bill each",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One bill each": {
+      "main": [
+        [
+          {
+            "node": "Enter each bill",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enter each bill": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "FIN2_SUB_10",
+      "kind": "SUB",
+      "system": "FIN-2",
+      "description": "Takes the bill files from the upload form or the inbox: saves them (CORE SUB 66), takes the text of each PDF, and enters each bill on its own (FIN2 SUB 11). Returns one line per bill.",
+      "credentials": [],
+      "tables": [
+        "fin_bills",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_66",
+        "FIN2_SUB_11"
+      ]
+    }
+  }
+}

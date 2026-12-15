@@ -1,0 +1,982 @@
+{
+  "name": "SUP1 SUB 10 Answer Status",
+  "nodes": [
+    {
+      "id": "e8e83e6a-ef03-ea44-9fe9-a66e1c3dd67c",
+      "name": "Note 1: READ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ\n**What:** The question, and every order, booking, project and task (CORE SUB 63).\n**Needs:** Tables ops_orders, sal_bookings, ops_projects, ops_tasks",
+        "width": 1700,
+        "height": 540,
+        "color": 4
+      }
+    },
+    {
+      "id": "d0e5ed8f-9852-8d13-1816-40e790040866",
+      "name": "Note 2: FIND AND DECIDE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1960,
+        60
+      ],
+      "parameters": {
+        "content": "## FIND AND DECIDE\n**What:** Only the customer's own items. A number picks one; one open item is the one; several: ask; none, stale, or late with no new date: the owner.\n**Needs:** settings.status",
+        "width": 920,
+        "height": 540,
+        "color": 1
+      }
+    },
+    {
+      "id": "350a11ca-64af-7420-187d-2f4eb59d4bd2",
+      "name": "Note 3: ANSWER OR HAND OVER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        60
+      ],
+      "parameters": {
+        "content": "## ANSWER OR HAND OVER\n**What:** Top row: the template filled from the record only (CORE SUB 54), approved (CORE SUB 55), sent (CORE SUB 56); the ticket gets its first reply time. Bottom row: the ticket's owner gets a note with the reason.\n**Needs:** settings.templates.sup1_*, settings.alert, Table sup_tickets",
+        "width": 2240,
+        "height": 540,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "852c1efd-821d-42e0-8d1c-db0c4119bf41",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// From SUP-2: ctx.message, ctx.person and ctx.ticket. From the test webhook: raw = { name, email, text, ticket_key }.\nreturn $input.all().map((item) => { const ctx = item.json; const m = ctx.message || {}; const r = ctx.raw || {};\n  ctx.q = { name: (m.sender || {}).name || r.name || '', email: String((m.sender || {}).email || r.email || '').toLowerCase(), text: m.text || r.text || '',\n    ticket_key: (ctx.ticket || {}).ticket_key || r.ticket_key || '', owner: (ctx.ticket || {}).owner || r.owner || '' };\n  ctx.record_id = ctx.q.ticket_key || ctx.q.email;\n  ctx.store_request = { action: 'list', table: 'orders', limit: 100000 };\n  return { json: ctx }; });\n"
+      },
+      "id": "4adf8675-280d-7626-39c4-fcb7ad6fc3f9",
+      "name": "Read the question",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "6d66ff83-4092-31d2-17b2-8838e39f92a8",
+      "name": "List orders",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "e1962ccc-91b1-11af-2ddc-cf03d1bdcfb7",
+      "name": "Ask for bookings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4898ba5d-31f2-f70d-7325-4bf347ff09fa",
+      "name": "List bookings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'projects', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "39ec7775-e80f-44bb-2e40-2d7e7412ebe6",
+      "name": "Ask for projects",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7c2a1084-2fd7-d1a8-15e7-75c266c5b5c6",
+      "name": "List projects",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'tasks', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "ff039080-74f3-8644-1ce7-07c707dd8666",
+      "name": "Ask for tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1400,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "865a683a-77bd-0b11-bb4b-815dd4e5f8e6",
+      "name": "List tasks",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1580,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// The customer's items from every work-item table. Only their own items: a number that belongs to someone else is\n// treated as not found (never another customer's status).\nconst low = (x) => String(x || '').trim().toLowerCase();\nconst ctx = Object.assign({}, $('Read the question').first().json); const C = ctx.settings.status || {}; const em = low(ctx.q.email);\nconst orders = ($('List orders').first().json.store_result || {}).rows || [];\nconst bookings = ($('List bookings').first().json.store_result || {}).rows || [];\nconst projects = ($('List projects').first().json.store_result || {}).rows || [];\nconst tasks = ($input.first().json.store_result || {}).rows || [];\nconst now = Date.parse(ctx.now); const tz = (ctx.settings.business || {}).timezone;\nconst mine = [];\nfor (const o of orders) if (low(o.customer_email) === em) mine.push({ kind: 'order', key: o.record_key, label: `order ${o.record_key} (placed ${fmtDate(o.placed_at, tz)})`, open: (C.open_order_statuses || []).includes(o.status), row: o });\nfor (const b of bookings) if (low(b.email) === em && b.status === 'booked' && Date.parse(b.start) > now) mine.push({ kind: 'booking', key: b.record_key, label: `${b.service || 'visit'} on ${fmtTime(b.start, tz)}`, open: true, row: b });\nfor (const p of projects) if (low(String(p.customer_key || '').replace(/^CU-/, '')) === em && p.status !== 'closed') {\n  const next = tasks.filter(t => t.project_key === p.record_key && t.status !== 'done').sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0];\n  mine.push({ kind: 'project', key: p.record_key, label: `project ${p.name}`, open: true, row: p, next }); }\nlet pick = null, reason = '';\nconst nums = Object.values(C.number_patterns || {}).flatMap(re => Array.from(String(ctx.q.text || '').toUpperCase().matchAll(new RegExp(re, 'g'))).map(m => m[1]));\nif (nums.length) {\n  pick = mine.find(x => nums.includes(String(x.key).toUpperCase())) || null;\n  reason = pick ? 'number given' : 'number not found for this customer';\n} else {\n  const open = mine.filter(x => x.open);\n  if (open.length === 1) { pick = open[0]; reason = 'their only open item'; }\n  else if (open.length > 1) reason = 'more than one open item';\n  else reason = mine.length ? 'nothing open' : 'no record';\n}\nctx.items = mine.map(x => ({ kind: x.kind, key: x.key, label: x.label, open: x.open })); ctx.pick = pick; ctx.find_reason = reason; ctx.numbers = nums;\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "7c8d727a-c0a4-a4d0-cb98-dc413ea0ea85",
+      "name": "Find the item",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// answer: one item with a usable status. ask: several open items and no number. owner: no record, a number that is not\n// theirs, a stale record, or a late order with no new date in the record (the system has no answer).\nconst ctx = $input.first().json; const C = ctx.settings.status || {}; const now = Date.parse(ctx.now); const tz = (ctx.settings.business || {}).timezone;\nconst P = ctx.pick; let next = 'owner', note = '';\nif (!P) { next = ctx.find_reason === 'more than one open item' ? 'ask' : 'owner'; note = ctx.find_reason; }\nelse if (P.kind === 'order') {\n  const o = P.row; const stale = o.status !== 'delivered' && o.status !== 'cancelled' && o.updated_at && now - Date.parse(o.updated_at) > (C.stale_hours || 72) * 3600e3;\n  const late = !['delivered', 'cancelled'].includes(o.status) && o.expected_at && Date.parse(o.expected_at) < now;\n  if (!(C.order_words || {})[o.status]) note = 'unknown status: ' + o.status;\n  else if (stale) note = `record not updated since ${o.updated_at}`;\n  else if (late && !(o.new_expected_at && Date.parse(o.new_expected_at) >= now)) note = `late (expected ${o.expected_at}) and no new date in the record`;\n  else {\n    next = 'answer';\n    const dateLine = o.status === 'delivered' && o.delivered_at ? ` on ${fmtDate(o.delivered_at, tz)}` :\n      (o.status === 'cancelled' ? '' : (o.new_expected_at || o.expected_at) ? `\\n\\nExpected delivery: ${fmtDate(o.new_expected_at || o.expected_at, tz)}.` : '');\n    ctx.draft_request = { template_key: 'sup1_order', to_name: ctx.q.name, optional_fields: ['date_line', 'late_line', 'tracking_line'], fields: {\n      order_no: o.record_key, status_words: C.order_words[o.status] + (o.status === 'shipped' && o.courier ? ` with ${o.courier}` : ''),\n      date_line: o.status === 'delivered' ? dateLine.trim() ? ` ${dateLine.trim()}` : '' : dateLine,\n      late_line: late ? `\\n\\nIt is running later than we first said${o.delay_reason ? ' (' + o.delay_reason + ')' : ''}. Sorry for the wait.` : '',\n      tracking_line: o.tracking_link && !['delivered', 'cancelled'].includes(o.status) ? `\\n\\nTrack it here: ${o.tracking_link}` : '' } };\n    ctx.answer_facts = { status: o.status, dates: [o.delivered_at, o.new_expected_at || o.expected_at].filter(Boolean), link: o.tracking_link || '' };\n  }\n} else if (P.kind === 'booking') {\n  const b = P.row; next = 'answer';\n  ctx.draft_request = { template_key: 'sup1_booking', to_name: ctx.q.name, optional_fields: ['confirm_line'], fields: { service: b.service || 'your', when: fmtTime(b.start, tz),\n    confirm_line: b.confirmed_at ? ' You confirmed it already, thank you.' : '' } };\n  ctx.answer_facts = { status: 'booked', dates: [b.start], link: '' };\n} else if (P.kind === 'project') {\n  if (!P.next) note = 'project has no open task';\n  else { next = 'answer'; ctx.draft_request = { template_key: 'sup1_project', to_name: ctx.q.name, fields: { project: P.row.name, next_task: P.next.title, next_date: fmtDate(P.next.due_date, tz) } };\n    ctx.answer_facts = { status: 'open', dates: [P.next.due_date], link: '' }; }\n}\nif (next === 'ask') ctx.draft_request = { template_key: 'sup1_which', to_name: ctx.q.name, fields: { item_lines: ctx.items.filter(x => x.open).map(x => '- ' + x.label).join('\\n') } };\nctx.next = next; ctx.owner_note = note;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "52b8d056-e658-39e9-1a0d-6249a21ed7c9",
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2260,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "43f236ed-9529-67e2-be93-36fca251bf81",
+                    "leftValue": "={{ $json.next }}",
+                    "rightValue": "answer",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "answer"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "b83c022e-8018-51a2-27c8-bc680da0a6b3",
+                    "leftValue": "={{ $json.next }}",
+                    "rightValue": "ask",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ask"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2b806e4a-0676-6b69-4795-efbafb30caf9",
+                    "leftValue": "={{ $json.next }}",
+                    "rightValue": "owner",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "owner"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3021860c-21e6-36cc-0cb8-fd8e2ae56626",
+      "name": "Answer, ask or owner?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2480,
+        229
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "3a4f8deb-6fad-b318-3d22-dc6bde664439",
+      "name": "Ask which one",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2700,
+        413
+      ],
+      "notes": "Lane node: several open items and no number. The fixed question goes the same way as an answer.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1c737872-d888-3af8-c217-4f5f623130bb",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3160,
+        208
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.q.email, subject: ctx.draft.subject, text: ctx.draft.text }; ctx.draft.needs_approval = true; return { json: ctx }; });\n"
+      },
+      "id": "a19158c4-3b74-92cc-d5ee-5d9aaea148d5",
+      "name": "Message to send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3380,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c6ae5883-3adc-784e-cf38-e2a6fb0d1cae",
+      "name": "Approve",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3600,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "d0608dfe-327b-bc1a-e859-14570ad37616",
+      "name": "Approved?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3820,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "14eee8b6-38e5-9877-71dc-8bc62e907ef4",
+      "name": "Send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4040,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Answered: first reply time on the ticket; a delivered or cancelled order closes it. Asked: the ticket stays open.\nreturn $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || ''; const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  const closes = ctx.next === 'answer' && ctx.pick && ctx.pick.kind === 'order' && ['delivered', 'cancelled'].includes(ctx.pick.row.status);\n  ctx.store_request = ok && ctx.q.ticket_key ? { action: 'update', table: 'tickets', data: Object.assign({ record_key: ctx.q.ticket_key, first_reply_at: ctx.now, updated_at: ctx.now }, closes ? { status: 'closed' } : {}) }\n    : { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { action: ctx.next, item: ctx.pick ? ctx.pick.key : '', kind: ctx.pick ? ctx.pick.kind : '', why: ctx.find_reason, items: ctx.items.map(x => x.key),\n    send_status: st, facts: ctx.answer_facts || null, text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
+      },
+      "id": "7fe9b68a-18c5-5fb1-d220-db868a17705e",
+      "name": "Save on the ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4260,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c8ba78be-f5d1-8c08-6e4c-89e19cdbdd86",
+      "name": "Save it",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4480,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.alert = { kind: 'info', title: `Status question for ${ctx.q.owner || 'the team'}`, text: `${ctx.q.name || ctx.q.email} (ticket ${ctx.q.ticket_key || 'none'}): ${ctx.owner_note}. They asked: \"${String(ctx.q.text).slice(0, 300)}\"` };\n  ctx.result = { action: 'owner', item: ctx.pick ? ctx.pick.key : '', kind: ctx.pick ? ctx.pick.kind : '', why: ctx.owner_note, items: ctx.items.map(x => x.key), send_status: '', facts: null };\n  return { json: ctx }; });\n"
+      },
+      "id": "6cfb22e1-ec8b-f26d-e0ea-250b7d5ae256",
+      "name": "Note for the owner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3160,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "23ede8df-0dff-b2ab-c00c-30fe21db6624",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3380,
+        392
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'status:' + ctx.result.action; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "bacf799b-054e-fab4-9665-2f41eef14796",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4700,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8c0e6e98-b25e-e670-cc55-2e0a5a6ef620",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4920,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "0882e335-0f79-fa90-a768-a234c0c0c408",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5140,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'status:' + ctx.result.action; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "e2b293a8-cf29-ec27-7c23-74611e662f7f",
+      "name": "Owner: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4700,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "cd5affa2-953b-d7d4-643a-a9939d0cc3e0",
+      "name": "Owner: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4920,
+        392
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "ed7f1960-c5d4-76f2-0d97-22ab57080096",
+      "name": "Owner: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5140,
+        392
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the question": {
+      "main": [
+        [
+          {
+            "node": "List orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List orders": {
+      "main": [
+        [
+          {
+            "node": "Ask for bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for bookings": {
+      "main": [
+        [
+          {
+            "node": "List bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List bookings": {
+      "main": [
+        [
+          {
+            "node": "Ask for projects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for projects": {
+      "main": [
+        [
+          {
+            "node": "List projects",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List projects": {
+      "main": [
+        [
+          {
+            "node": "Ask for tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for tasks": {
+      "main": [
+        [
+          {
+            "node": "List tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List tasks": {
+      "main": [
+        [
+          {
+            "node": "Find the item",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the item": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "Answer, ask or owner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer, ask or owner?": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask which one",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Note for the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask which one": {
+      "main": [
+        [
+          {
+            "node": "Write the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the message": {
+      "main": [
+        [
+          {
+            "node": "Message to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message to send": {
+      "main": [
+        [
+          {
+            "node": "Approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve": {
+      "main": [
+        [
+          {
+            "node": "Approved?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved?": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send": {
+      "main": [
+        [
+          {
+            "node": "Save on the ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save on the ticket": {
+      "main": [
+        [
+          {
+            "node": "Save it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save it": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note for the owner": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Owner: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner: Build result": {
+      "main": [
+        [
+          {
+            "node": "Owner: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Owner: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP1_SUB_10",
+      "kind": "SUB",
+      "system": "SUP-1",
+      "description": "Answers a 'where is my ...' question from the record: finds the customer's order, booking or project (a number picks one; several and no number: asks which), writes the answer from the record only, approval, send. No record, a stale record or a late order with no new date goes to the ticket's owner.",
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "sal_bookings",
+        "ops_projects",
+        "ops_tasks",
+        "sup_tickets",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

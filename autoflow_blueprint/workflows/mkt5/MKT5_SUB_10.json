@@ -1,0 +1,605 @@
+{
+  "name": "MKT5 SUB 10 Make Report",
+  "nodes": [
+    {
+      "id": "639bbd2e-44f5-abf8-4874-3f801dc47b52",
+      "name": "Note 1: NUMBERS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## NUMBERS\n**What:** The period and the one before; metrics and leads; totals, rate, followers at period end, leads by source, posts.\n**Needs:** Tables mkt_metrics, sal_leads",
+        "width": 1340,
+        "height": 520,
+        "color": 4
+      }
+    },
+    {
+      "id": "3cd21745-3e39-6148-5fc7-95a8c7fb8c2c",
+      "name": "Note 2: OBSERVATIONS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        60
+      ],
+      "parameters": {
+        "content": "## OBSERVATIONS\n**What:** Three observations, each naming a number in the report (CORE SUB 50, checked), else fixed ones.\n**Needs:** settings.reporting.use_model",
+        "width": 920,
+        "height": 520,
+        "color": 6
+      }
+    },
+    {
+      "id": "0366c499-6b75-3056-4d5a-0d2586667dde",
+      "name": "Note 3: SEND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        60
+      ],
+      "parameters": {
+        "content": "## SEND\n**What:** The report to the owner by email and chat; result and a run-log row.\n**Needs:** settings.reporting.owner_email, settings.alert",
+        "width": 980,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "340343d1-9726-805a-4350-6bd0641171e5",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const tz = (ctx.settings.business || {}).timezone;\n  const l = localOf(Date.parse(ctx.now), tz); const first = new Date(Date.UTC(l.y, l.m - 1, 1)).toISOString().slice(0, 10); const last = new Date(Date.UTC(l.y, l.m, 0)).toISOString().slice(0, 10);\n  ctx.period = { from: String(r.from || first), to: String(r.to || last) };\n  ctx.store_request = { action: 'list', table: 'metrics', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "1059a1d3-4946-b92d-35cd-ce428405fb92",
+      "name": "Which period?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1b17295e-27be-34c2-63c3-d00e6c45b318",
+      "name": "Metrics",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._metrics = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'leads', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "1452f4d4-6535-dabb-e45c-9a93e47700df",
+      "name": "Ask for leads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "36e16cf7-a63a-801b-849c-f4d105fb0012",
+      "name": "Leads",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Totals for a period: sums of reach, engagements and clicks; followers at the end of the period (last value per channel);\n// engagement rate = engagements / reach; leads by source from sal_leads. Best and worst post by engagements.\nconst inP = (d, P) => String(d || '').slice(0, 10) >= P.from && String(d || '').slice(0, 10) <= P.to;\nconst totals = (rows, leads, P) => { const R = rows.filter(r => inP(r.date, P)); const sum = (m) => R.filter(r => r.metric === m).reduce((a, r) => a + Number(r.value || 0), 0);\n  const last = {}; for (const r of R.filter(r => r.metric === 'followers').sort((a, b) => String(a.date).localeCompare(String(b.date)))) last[r.channel] = Number(r.value || 0);\n  const reach = sum('reach'), eng = sum('engagements');\n  const L = leads.filter(l => inP(l.first_contact_at, P)); const bySource = {}; for (const l of L) { const k = l.source_channel || 'unknown'; bySource[k] = (bySource[k] || 0) + 1; }\n  const posts = {}; for (const r of R.filter(r => r.metric === 'engagements' && r.post_key)) posts[r.post_key] = (posts[r.post_key] || 0) + Number(r.value || 0);\n  return { reach, engagements: eng, rate: reach ? Math.round(eng / reach * 1000) / 10 : 0, followers: Object.values(last).reduce((a, b) => a + b, 0), clicks: sum('clicks'),\n    leads: L.length, by_source: bySource, posts: Object.entries(posts).map(([k, v]) => ({ name: k, engagements: v })) }; };\n// The period before: the calendar month before when the period is one whole month, else the same number of days before.\nconst prevPeriod = (P) => { const f = new Date(P.from + 'T00:00:00Z'), t = new Date(P.to + 'T00:00:00Z'); const iso = (d) => d.toISOString().slice(0, 10);\n  const pt = new Date(f.getTime() - 864e5);\n  if (f.getUTCDate() === 1 && f.getUTCMonth() === t.getUTCMonth() && new Date(t.getTime() + 864e5).getUTCDate() === 1) return { from: iso(new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth() - 1, 1))), to: iso(pt) };\n  const days = Math.round((t - f) / 864e5) + 1; return { from: iso(new Date(f.getTime() - days * 864e5)), to: iso(pt) }; };\n\nreturn $input.all().map((item) => { const ctx = item.json; const leads = (ctx.store_result || {}).rows || []; const P = ctx.period; const Q = prevPeriod(P);\n  const a = totals(ctx._metrics, leads, P), b = totals(ctx._metrics, leads, Q); ctx.numbers = { now: a, before: b, previous: Q };\n  const M = (key, label, v, p, unit, better) => ({ key, label, value: v, previous: p, unit, better });\n  ctx.report_request = { title: `${(ctx.settings.business || {}).name || ''} marketing report`.trim(), period: { label: `${P.from} to ${P.to}` }, previous_label: `${Q.from} to ${Q.to}`,\n    metrics: [M('reach', 'Reach', a.reach, b.reach), M('engagements', 'Engagements', a.engagements, b.engagements), M('rate', 'Engagement rate', a.rate, b.rate, '%'),\n      M('followers', 'Followers', a.followers, b.followers), M('clicks', 'Clicks', a.clicks, b.clicks), M('leads', 'Leads', a.leads, b.leads)],\n    rows: a.posts, rank_by: 'engagements', rank_label: 'engagements',\n    sections: [{ heading: 'Leads by source', lines: Object.entries(a.by_source).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k}: ${v}`) }] };\n  delete ctx._metrics; delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "eac71472-4c2a-36e7-7517-cf117d6b7eec",
+      "name": "Compute",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_67@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 67 Report Builder"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d1e9700b-3e4d-6269-466c-85faa1da7579",
+      "name": "Build the report",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        208
+      ],
+      "notes": "Calls CORE SUB 67 Report Builder. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.reporting || {};\n  ctx.want_model = !!R.use_model;\n  if (ctx.want_model) ctx.llm_request = { json: true, max_tokens: 250, temperature: 0, system: 'You are a marketing analyst. You only use numbers that are in the report.',\n    user: `Report:\\n${ctx.report.text}\\n\\nWrite exactly 3 short observations for the owner. Each must quote one number exactly as it appears in the report. No advice beyond the numbers.\\nReturn JSON {\"observations\": [\"...\", \"...\", \"...\"]}` };\n  return { json: ctx }; });\n"
+      },
+      "id": "ff4c90e5-ed95-1391-69cb-091f4ef30a6d",
+      "name": "Ask for observations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1c3c706b-bc31-1a93-c767-1dbd38c92a9c",
+              "leftValue": "={{ $json.want_model }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d5e6fa2b-3db3-ad8c-e8ad-8d1f3c9395c5",
+      "name": "Use the model?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1900,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_50@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 50 LLM Call"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "238fdf20-4754-6451-17dd-88ac582bc034",
+      "name": "Ask the model",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2120,
+        208
+      ],
+      "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "cf993a5f-a3fd-3d45-9500-872b7e29656b",
+      "name": "Fixed observations only",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2120,
+        392
+      ],
+      "notes": "Lane node: settings.reporting.use_model is off.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// An observation counts only if it names a number that is in the report. Missing ones are filled with fixed observations.\n// Dates are not numbers from the table: they are taken out on both sides first.\nconst numsOf = (t) => (String(t).replace(/\\d{4}-\\d{2}-\\d{2}/g, ' ').match(/\\d[\\d,]*(?:\\.\\d+)?/g) || []).map(x => x.replace(/,/g, '')).filter(x => x.length >= 2);\nreturn $input.all().map((item) => { const ctx = item.json; const rep = ctx.report; const nums = new Set(numsOf(rep.text));\n  const has = (o) => numsOf(o).some(x => nums.has(x));\n// A number alone is not enough: an observation that says a measure went up when the table says down (or the other way),\n// or compares with a week or a year when the period is a month, is dropped too.\nconst span = Math.round((Date.parse(ctx.period.to) - Date.parse(ctx.period.from)) / 864e5) + 1; const unit = span <= 7 ? 'week' : span <= 31 ? 'month' : span <= 92 ? 'quarter' : 'year';\nconst byLen = rep.metrics.slice().sort((a, b) => b.label.length - a.label.length);\nconst fair = (o) => { const t = String(o).toLowerCase();\n  const m = byLen.find(x => t.includes(x.label.toLowerCase())); const up = /(increas|rose|rise|grew|grow|\\bup\\b|higher|improv|gain|more)/.test(t), down = /(decreas|fell|fall|drop|\\bdown\\b|lower|declin|less|fewer)/.test(t);\n  if (m && m.change != null && ((up && !down && m.change < 0) || (down && !up && m.change > 0))) return false;\n  const per = t.match(/\\b(previous|last|prior) (day|week|month|quarter|year)\\b/); if (per && per[2] !== unit) return false; return true; };\n  const all = (((((ctx.llm || {}).data) || {}).observations) || []).map(String);\n  const got = all.filter(o => has(o) && fair(o)).slice(0, 3); const dropped = all.length - got.length;\n  const m = rep.metrics.filter(x => x.change != null && x.previous).sort((a, b) => Math.abs(b.change_pct || 0) - Math.abs(a.change_pct || 0));\n  const shown = (x) => (rep.text.split('\\n').find(l => l.startsWith(x.label + ': ')) || '').slice(x.label.length + 2).split(' (')[0] || String(x.value);\n  const fixed = m.filter(x => x.change).map(x => `${x.label} ${x.change > 0 ? 'rose' : 'fell'} ${Math.abs(x.change_pct)}% to ${shown(x)}.`)\n    .concat(rep.best ? [`The best post was ${rep.best}.`] : []);\n  while (got.length < 3 && fixed.length) got.push(fixed.shift());\n  ctx.observations = got; ctx.obs_dropped = Math.max(0, dropped);\n  ctx.report.text += '\\n\\nObservations:\\n' + got.map(o => '- ' + o).join('\\n') + '\\n\\nNext: decide three actions for the coming period.';\n  ctx.alert = { kind: 'info', title: 'Marketing report', text: ctx.report.text };\n  ctx.outbound = { channel: 'email', to: (ctx.settings.reporting || {}).owner_email || '', subject: `Marketing report ${ctx.period.from} to ${ctx.period.to}`, text: ctx.report.text };\n  delete ctx.llm; delete ctx.llm_request; return { json: ctx }; });\n"
+      },
+      "id": "853a9a88-b61b-bf8f-9a22-c15172aae5b9",
+      "name": "Check the observations",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2340,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e65fd962-28ca-1e2e-cdbc-bfc5a6bcdde3",
+      "name": "Send to the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2800,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d54250df-1af2-18c1-fba2-bcfbf65f104e",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2980,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.result = { status: 'done', period: ctx.period, numbers: ctx.numbers, metrics: ctx.report.metrics, best: ctx.report.best, worst: ctx.report.worst, observations: ctx.observations,\n    observations_dropped: ctx.obs_dropped, text: ctx.report.text };\n  ctx.path = 'report'; ctx.record_id = ctx.period.from; delete ctx.alert; delete ctx.outbound; delete ctx.report_request; return { json: ctx }; });\n"
+      },
+      "id": "6c6cc65c-cf53-0662-f588-4670bcb779c6",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3160,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4845257b-38cb-c6ba-0be0-48beeca3bff2",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3340,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "a6797668-91ef-47a0-e995-5c8123aef22c",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3520,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Which period?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which period?": {
+      "main": [
+        [
+          {
+            "node": "Metrics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Metrics": {
+      "main": [
+        [
+          {
+            "node": "Ask for leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for leads": {
+      "main": [
+        [
+          {
+            "node": "Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leads": {
+      "main": [
+        [
+          {
+            "node": "Compute",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute": {
+      "main": [
+        [
+          {
+            "node": "Build the report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build the report": {
+      "main": [
+        [
+          {
+            "node": "Ask for observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for observations": {
+      "main": [
+        [
+          {
+            "node": "Use the model?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use the model?": {
+      "main": [
+        [
+          {
+            "node": "Ask the model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fixed observations only",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the model": {
+      "main": [
+        [
+          {
+            "node": "Check the observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fixed observations only": {
+      "main": [
+        [
+          {
+            "node": "Check the observations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the observations": {
+      "main": [
+        [
+          {
+            "node": "Send to the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to the owner": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "MKT5_SUB_10",
+      "kind": "SUB",
+      "system": "MKT-5",
+      "description": "Computes the period's numbers from mkt_metrics and sal_leads against the period before, builds the report (CORE SUB 67), adds three observations that each name a number from the report (CORE SUB 50, checked; fixed ones otherwise), and sends it to the owner.",
+      "credentials": [],
+      "tables": [
+        "mkt_metrics",
+        "sal_leads",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_67"
+      ]
+    }
+  }
+}

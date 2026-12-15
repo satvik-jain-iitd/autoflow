@@ -1,0 +1,536 @@
+{
+  "name": "SAL5 SUB 12 Write One Message",
+  "nodes": [
+    {
+      "id": "02b202cf-78c9-1e40-35dd-0d7a3281377f",
+      "name": "Note 1: WEBSITE FACT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## WEBSITE FACT\n**What:** The home page once; the most specific sentence on it. A follow-up reuses the fact.\n**Needs:** settings.outbound.boilerplate",
+        "width": 1140,
+        "height": 520,
+        "color": 4
+      }
+    },
+    {
+      "id": "253e1067-7a8e-515e-d4ce-0d65d8ee26b8",
+      "name": "Note 2: APPROVE AND SEND",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        60
+      ],
+      "parameters": {
+        "content": "## APPROVE AND SEND\n**What:** A person approves every message (CORE SUB 55); sent only if approved (CORE SUB 56).\n**Needs:** settings.approval, settings.outbound",
+        "width": 1580,
+        "height": 520,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "27dcb174-b3a4-467f-3f84-3808a8a1552c",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A first note needs the website; a follow-up reuses the fact already found. Test mode reads raw.pages[domain].\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.prospect; const follow = p.status === 'sent';\n  ctx.is_follow_up = follow; ctx._fetch = !follow && ctx.test_mode !== true && !!p.website;\n  ctx.page_html = !follow && ctx.test_mode === true ? String((((ctx.raw || {}).pages) || {})[p.record_key] || '') : ''; return { json: ctx }; });\n"
+      },
+      "id": "5d8c87e2-45f0-4092-744e-f3d7d0efdb5e",
+      "name": "Which page?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ce5a58cd-c75c-143c-c2cf-ca91465382a7",
+              "leftValue": "={{ $json._fetch }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "bf271bb7-962a-4c55-5dcc-96134b422653",
+      "name": "Fetch the site?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        580,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.prospect.website }}",
+        "options": {
+          "timeout": 15000,
+          "redirect": {
+            "redirect": {
+              "maxRedirects": 5
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "text",
+              "outputPropertyName": "html",
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "92997a76-4555-10a0-2bc8-fec98c657026",
+      "name": "Open the website",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        208
+      ],
+      "notes": "One GET of the company's home page. No answer or an error page = no fact.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {},
+      "id": "f88f7d48-5641-9734-7571-d190372c5c16",
+      "name": "Page given or follow-up",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        800,
+        392
+      ],
+      "notes": "Lane node: test mode gives the page; a follow-up needs no page.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The website's own words: scripts and menus out, then the most specific sentence (a number, a year, a new branch, a\n// count of patients or years) of 6 to 30 words. Boilerplate never counts. No good sentence = no fact.\nconst textOf = (html) => String(html || '').replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ').replace(/<(nav|footer)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<(br|\\/p|\\/h[1-6]|\\/li|\\/div|\\/section|\\/title|\\/td)[^>]*>/gi, '. ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, \"'\")\n  .replace(/\\s+/g, ' ').trim();\nconst findFact = (html, O) => { const sents = textOf(html).split(/(?<=[.!?])\\s+/).map(s => s.replace(/^[.\\s]+/, '').trim()).filter(Boolean);\n  const bad = (O.boilerplate || []).map(b => b.toLowerCase()); let best = null;\n  for (const s of sents) { const w = s.split(/\\s+/).length; if (w < 6 || w > 30) continue; const l = s.toLowerCase(); if (bad.some(b => l.includes(b))) continue;\n    let sc = 0; if (/\\d/.test(s)) sc += 2;\n    if (/\\b(since|founded|established|opened|launched|new|added|award|branch|branches|patients|clients|years|team of|started|now offer)\\b/i.test(s)) sc += 2;\n    if (/\\b(we|our)\\b/i.test(s)) sc += 1; if (/!$/.test(s)) sc -= 2;\n    if (!best || sc > best.sc) best = { s: s.replace(/[.]+$/, ''), sc }; }\n  return best && best.sc >= 3 ? best.s : ''; };\n\nconst base = $('Which page?').first().json; const got = $input.first().json || {}; const ctx = Object.assign({}, base); const O = ctx.settings.outbound || {}; const p = ctx.prospect;\nconst html = ctx._fetch ? String(got.html || got.data || '') : ctx.page_html;\nconst fact = ctx.is_follow_up ? String(p.fact || '') : findFact(html, O);\nconst hi = p.first_name ? `Hi ${p.first_name},` : `Hi ${p.company} team,`;\nconst reason = (O.reasons || {})[p.industry] || (O.reasons || {}).default || '';\nconst text = !fact ? '' : ctx.is_follow_up\n  ? [hi, '', `A short follow-up on my note about this line on your website: \"${fact}.\" If an enquiry desk that answers within a minute would help ${p.company}, I am happy to show you in 15 minutes.`, '', O.signature || '', '', O.stop_line || ''].join('\\n')\n  : [hi, '', `I was reading your website and saw this: \"${fact}.\"`, '', reason, '', O.offer || '', '', 'Would a 15-minute call next week be useful?', '', O.signature || '', '', O.stop_line || ''].join('\\n');\nctx.fact = fact; ctx.message = text; ctx.has_message = !!fact && !!p.email;\nif (ctx.has_message) { ctx.draft = { text, needs_approval: true, risk_flags: ['outbound email', `${p.company}, ${p.industry}, ${p.city}`, ctx.is_follow_up ? 'follow-up' : 'first note'] };\n  ctx.outbound = { channel: 'email', to: p.email, subject: String(O.subject || 'Hello').replace('{company}', p.company) + (ctx.is_follow_up ? ' (follow-up)' : ''), text }; }\ndelete ctx.page_html; return [{ json: ctx }];\n"
+      },
+      "id": "4af59388-a682-f246-1291-6a43f550e1f3",
+      "name": "Find a fact and write",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1020,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "52ffdff0-d867-f10a-c136-59c33aa1db66",
+              "leftValue": "={{ $json.has_message }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b6b1efa9-7f5e-3fa8-dc3f-db9213097bd6",
+      "name": "Anything to send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1480,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "747281c8-cbca-bf38-90fc-cd972712826e",
+      "name": "Person approves",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1700,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') ctx.outbound = Object.assign({}, ctx.outbound, { cancelled: true, cancel_reason: a.decision || 'not approved' });\n  else ctx.outbound.text = a.final_text || ctx.outbound.text; return { json: ctx }; });\n"
+      },
+      "id": "2f374587-e8ca-e1c9-2b38-66f0fa98e915",
+      "name": "Send if approved",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1920,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4b790620-9cb1-b036-a513-411421ebc096",
+      "name": "Send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2140,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "85d3cd94-d6f9-8a2e-1903-e90950d45b38",
+      "name": "No fact: skip",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1700,
+        392
+      ],
+      "notes": "Lane node: no specific sentence on the website, so no message.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "e8d6fa68-a669-3979-e19c-f25d5e53696f",
+      "name": "No fact: on",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2140,
+        392
+      ],
+      "notes": "Lane node: carries the no-fact path past the sending steps.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// sent: touches + 1, the next follow-up date (or none after the last touch). Rejected or no fact: never picked again.\nconst ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const p = ctx.prospect;\n// CORE SUB 56 says what happened: sent, or dry_run in tests and dry-run mode. Blocked or cancelled is not sent.\nconst a = ctx.approval || {}; const sent = ctx.has_message && a.decision === 'approved' && ['sent', 'dry_run'].includes((ctx.sent || {}).status); const t = Number(p.touches || 0) + (sent ? 1 : 0);\nconst status = !ctx.has_message ? 'no_fact' : sent ? 'sent' : a.decision === 'timed_out' ? p.status : 'rejected';\nctx.store_request = { action: 'update', table: 'prospects', data: { record_key: p.record_key, status, touches: String(t), fact: ctx.fact || p.fact || '',\n  message: sent ? ctx.outbound.text.slice(0, 4000) : (p.message || ''), approved_by: sent ? (a.by || 'approver') : (p.approved_by || ''),\n  last_sent_at: sent ? ctx.now : (p.last_sent_at || ''), next_touch_at: sent && t < Number(O.max_touches || 1) ? new Date(Date.parse(ctx.now) + Number(O.follow_up_days || 4) * 864e5).toISOString() : '',\n  skip_reason: !ctx.has_message ? 'no specific fact on the website' : (p.skip_reason || ''), updated_at: ctx.now } };\nctx.touch = { key: p.record_key, status, follow_up: !!ctx.is_follow_up, fact: ctx.fact || '', to: sent ? ctx.outbound.to : '', text: sent ? ctx.outbound.text : '' };\nreturn [{ json: ctx }];\n"
+      },
+      "id": "66d5ca82-59b1-0d16-8ef3-400a6b4c50db",
+      "name": "Save the prospect",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2360,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d64ee8cf-0bd3-194b-13a7-bf55bc64f470",
+      "name": "Save",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2580,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "89cf2c63-a939-f917-35b8-d2381fb2861a",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        208
+      ],
+      "notes": "Ending. ctx.touch.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Which page?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which page?": {
+      "main": [
+        [
+          {
+            "node": "Fetch the site?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch the site?": {
+      "main": [
+        [
+          {
+            "node": "Open the website",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Page given or follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open the website": {
+      "main": [
+        [
+          {
+            "node": "Find a fact and write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Page given or follow-up": {
+      "main": [
+        [
+          {
+            "node": "Find a fact and write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find a fact and write": {
+      "main": [
+        [
+          {
+            "node": "Anything to send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything to send?": {
+      "main": [
+        [
+          {
+            "node": "Person approves",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No fact: skip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Person approves": {
+      "main": [
+        [
+          {
+            "node": "Send if approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send if approved": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send": {
+      "main": [
+        [
+          {
+            "node": "Save the prospect",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No fact: skip": {
+      "main": [
+        [
+          {
+            "node": "No fact: on",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No fact: on": {
+      "main": [
+        [
+          {
+            "node": "Save the prospect",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the prospect": {
+      "main": [
+        [
+          {
+            "node": "Save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL5_SUB_12",
+      "kind": "SUB",
+      "system": "SAL-5",
+      "description": "For one prospect: reads the company's website and takes one specific sentence from it, writes a short note (or the one follow-up) that quotes it, asks a person to approve (CORE SUB 55), sends only if approved (CORE SUB 56) and saves the outcome. No fact on the site = no message.",
+      "credentials": [],
+      "tables": [
+        "sal_prospects"
+      ],
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

@@ -1,0 +1,290 @@
+{
+  "name": "OPS2 SUB 15 Open Project",
+  "nodes": [
+    {
+      "id": "6aacdacc-a160-e5f7-ca24-ae45fcdc4d07",
+      "name": "Note 1: PROJECT AND TASKS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## PROJECT AND TASKS\n**What:** The service's task template: each task with its owner (from the team list) and a due date.\n**Needs:** settings.onboarding.services[].tasks, Tables ops_projects, ops_tasks",
+        "width": 620,
+        "height": 360,
+        "color": 3
+      }
+    },
+    {
+      "id": "a1b28f03-c30d-d5a8-5e99-06f176e96466",
+      "name": "Note 2: KICKOFF AND OWNER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## KICKOFF AND OWNER\n**What:** Kickoff times offered through SAL2 SUB 10 (approval, then send); the owner is told.\n**Needs:** settings.booking, settings.alert",
+        "width": 980,
+        "height": 360,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "af8710ec-f64d-fd33-12fd-5828d41ff124",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        229
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nconst addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nconst ctx = $input.first().json; const O = ctx.settings.onboarding || {}; const B = ctx.onboarding; const svc = O.services[B.service];\nconst day = localOf(Date.parse(ctx.now), (ctx.settings.business || {}).timezone).ymd; const key = 'PR-' + B.customer_key;\nctx.project = { record_key: key, onboarding_key: B.record_key, customer_key: B.customer_key, name: `${B.name}: ${B.service}`, service: B.service,\n  owner: B.owner || (O.team || {})['Account manager'] || '', status: 'open', created_at: ctx.now };\nctx.tasks = svc.tasks.map((t, i) => ({ record_key: `${key}-T${String(i + 1).padStart(2, '0')}`, project_key: key, title: t.title, role: t.role,\n  owner: (O.team || {})[t.role] || '', due_date: addDays(day, t.days || 0), status: 'todo', order: String(i + 1) }));\nconst list = [{ action: 'insert', table: 'projects', data: ctx.project }].concat(ctx.tasks.map(t => ({ action: 'insert', table: 'tasks', data: t })));\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "db45cf62-a4cd-05a0-7a40-15ada8dcaa86",
+      "name": "Plan the project",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "166d0b52-a24b-9b41-d9ec-369f7704b235",
+      "name": "Save project and tasks",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        229
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $('Plan the project').first().json; const B = ctx.onboarding;\nreturn [{ json: { system: ctx.system, channel: 'kickoff', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at,\n  raw: { name: B.name, email: B.email, service: 'Kickoff call', lead_key: B.customer_key } } }];\n"
+      },
+      "id": "fe206551-177b-1a92-ba0a-e8eb72d78c6f",
+      "name": "Kickoff request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SAL2_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "SAL2 SUB 10 Offer Slots"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "45e54851-bc60-3c1d-24ca-c55d24ef01b6",
+      "name": "Offer kickoff times",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        208
+      ],
+      "notes": "Calls SAL2 SUB 10 Offer Slots. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Plan the project').first().json); const o = $input.first().json.result || {};\nctx.kickoff = { status: o.status || '', offer_key: o.offer_key || '' };\nctx.alert = { kind: 'info', title: 'Project opened', text: `${ctx.project.name}: ${ctx.tasks.length} tasks created (${ctx.tasks.map(t => t.title + ' - ' + (t.owner || 'no owner')).join('; ')}). Kickoff times: ${ctx.kickoff.status}.` };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "dde39f2d-f882-b42a-9ecd-d4147053e863",
+      "name": "Owner note",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e4a42755-27ed-1b0f-7820-74f92b82d7aa",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1500,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  return { json: { project: ctx.project, tasks: ctx.tasks, kickoff: ctx.kickoff } }; });\n"
+      },
+      "id": "6dbc2118-77fc-f45b-c9aa-3aa4f129a3c3",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        208
+      ],
+      "notes": "Ending. The project, its tasks and the kickoff offer.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Plan the project",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the project": {
+      "main": [
+        [
+          {
+            "node": "Save project and tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save project and tasks": {
+      "main": [
+        [
+          {
+            "node": "Kickoff request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kickoff request": {
+      "main": [
+        [
+          {
+            "node": "Offer kickoff times",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer kickoff times": {
+      "main": [
+        [
+          {
+            "node": "Owner note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Owner note": {
+      "main": [
+        [
+          {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS2_SUB_15",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "description": "Opens the project once the customer's part is complete: the project row and every template task with its owner and due date, kickoff times offered (SAL2 SUB 10), and the owner told.",
+      "credentials": [],
+      "tables": [
+        "ops_projects",
+        "ops_tasks"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63",
+        "SAL2_SUB_10"
+      ]
+    }
+  }
+}

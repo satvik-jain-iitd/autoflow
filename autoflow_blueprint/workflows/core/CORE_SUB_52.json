@@ -1,0 +1,302 @@
+{
+  "name": "CORE SUB 52 Match and Save Record",
+  "nodes": [
+    {
+      "id": "c42954db-b05e-5abd-994d-059f201758d4",
+      "name": "Note 1: FIND THE PERSON",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## FIND THE PERSON\n**What:** Looks the sender up by email, then phone, then handle.\n**Needs:** ctx.message, ctx.match_request",
+        "width": 620,
+        "height": 360,
+        "color": 1
+      }
+    },
+    {
+      "id": "857cc205-5b33-56bf-e9be-e5ccdcb0e9f9",
+      "name": "Note 2: SAVE THE PERSON",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE THE PERSON\n**What:** New person: adds them. Known person: updates last contact. Flags follow-up or customer.\n**Needs:** Table named in match_request.people_table",
+        "width": 440,
+        "height": 360,
+        "color": 3
+      }
+    },
+    {
+      "id": "70564184-dc96-5a19-9504-1f8a34394105",
+      "name": "Note 3: SAVE THE MESSAGE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1520,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE THE MESSAGE\n**What:** Adds one row for this message, linked to the person.\n**Needs:** Table named in match_request.messages_table",
+        "width": 620,
+        "height": 360,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "9b9d856b-19ad-07e1-b4e8-8e5ce8956d77",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.match_request = { people_table: 'leads', messages_table: 'enquiries', follow_up_days: 14 }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message || {}; const s = m.sender || {};\n  const mr = Object.assign({ people_table: 'leads', messages_table: 'enquiries', follow_up_days: 14 }, ctx.match_request || {});\n  ctx.match_request = mr;\n  ctx.store_request = { action: 'find', table: mr.people_table, where: [\n    { field: 'email', value: s.email || '' }, { field: 'phone_digits', value: s.phone_digits || '' }, { field: 'handle', value: s.handle || '' }] };\n  return { json: ctx };\n});\n"
+      },
+      "id": "fb4501f0-b686-2ea4-05ff-e066da1a7c20",
+      "name": "Build match keys",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c81f7894-bf26-5bbc-e108-b399d0ad6260",
+      "name": "Find the person",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message; const s = m.sender; const mr = ctx.match_request;\n  const rows = (ctx.store_result || {}).rows || []; const found = rows[0];\n  const now = new Date().toISOString();\n  let person;\n  if (found) {\n    const last = found.last_contact_at ? new Date(found.last_contact_at) : null;\n    const days = last ? (Date.now() - last.getTime()) / 864e5 : 999;\n    person = Object.assign({}, found, { last_contact_at: now, last_inbound_at: now, message_count: Number(found.message_count || 0) + 1,\n      name: found.name || s.name, phone: found.phone || s.phone, phone_digits: found.phone_digits || s.phone_digits, handle: found.handle || s.handle });\n    ctx.person = { record_key: found.record_key, is_new: false, is_customer: found.status === 'customer',\n      is_follow_up: found.status !== 'customer' && days <= mr.follow_up_days, service_interest: found.service_interest || '',\n      status: found.status || 'new', owner: found.owner || '', earlier_messages: Number(found.message_count || 0) };\n  } else {\n    const key = 'P-' + now.slice(2, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();\n    person = { record_key: key, name: s.name, email: s.email, phone: s.phone, phone_digits: s.phone_digits, handle: s.handle,\n      status: 'new', owner: '', service_interest: m.service_selected || '', first_contact_at: now, last_contact_at: now,\n      last_inbound_at: now, last_outbound_at: '', message_count: 1, follow_up_attempts: 0, source_channel: m.channel };\n    ctx.person = { record_key: key, is_new: true, is_customer: false, is_follow_up: false, service_interest: person.service_interest,\n      status: 'new', owner: '', earlier_messages: 0 };\n  }\n  ctx.store_request = { action: found ? 'update' : 'insert', table: mr.people_table, data: person };\n  return { json: ctx };\n});\n"
+      },
+      "id": "a61d2ad0-d4bd-9891-42b8-f4c34f1af704",
+      "name": "New or existing?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a880e782-6821-0321-9197-41321b3a58e6",
+      "name": "Save the person",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1140,
+        229
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message;\n  ctx.store_request = { action: 'insert', table: ctx.match_request.messages_table, data: {\n    record_key: ctx.record_id, person_key: ctx.person.record_key, external_id: m.external_id || '', channel: m.channel,\n    received_at: m.received_at, sender_email: m.sender.email, subject: m.subject, message: m.text,\n    status: 'received', intent: '', urgency: '', service: '', missing_fields: '', reply_text: '', reply_status: '',\n    approved_by: '', replied_at: '', seconds_to_first_reply: '' } };\n  return { json: ctx };\n});\n"
+      },
+      "id": "d6178d3b-4764-3476-b1e1-cdcb90edc14d",
+      "name": "Message row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5743de54-3f9d-8770-c35d-d3b341fb87ea",
+      "name": "Save the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1780,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "e35721a8-fdf5-963b-43a9-ccdd604fe577",
+      "name": "Return result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1960,
+        208
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Build match keys",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build match keys": {
+      "main": [
+        [
+          {
+            "node": "Find the person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the person": {
+      "main": [
+        [
+          {
+            "node": "New or existing?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New or existing?": {
+      "main": [
+        [
+          {
+            "node": "Save the person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the person": {
+      "main": [
+        [
+          {
+            "node": "Message row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message row": {
+      "main": [
+        [
+          {
+            "node": "Save the message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the message": {
+      "main": [
+        [
+          {
+            "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_52",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Finds the person by email, then phone, then handle. Updates them or adds them. Saves the message against them. Tells the caller if this is a new lead, a follow-up or an existing customer.",
+      "credentials": [],
+      "tables": [
+        "leads (any pillar)",
+        "messages table named in match_request"
+      ],
+      "calls": [
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

@@ -1,0 +1,1304 @@
+{
+  "name": "CORE SUB 63 Record Store",
+  "nodes": [
+    {
+      "id": "72a79fdd-79c7-ccf6-c3c4-b4227d28fed9",
+      "name": "Note 1: READ REQUEST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ REQUEST\n**What:** Checks the request and finds the table id in settings.store.tables. Then picks the store.\n**Needs:** ctx.store_request, settings.store",
+        "width": 620,
+        "height": 1260,
+        "color": 1
+      }
+    },
+    {
+      "id": "44ffc5be-28cf-dbf0-7c0b-d19af8cc362c",
+      "name": "Note 2: MAIN: N8N DATA TABLES",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        880,
+        60
+      ],
+      "parameters": {
+        "content": "## MAIN: N8N DATA TABLES\n**What:** Find, insert, update or list rows in an n8n Data Table. Shown in the demo. The top row only carries the ALT path to the next box.\n**Needs:** Data Tables created by install.py",
+        "width": 1140,
+        "height": 1260,
+        "color": 3
+      }
+    },
+    {
+      "id": "ed8fb2db-43a5-ea94-d342-f4808bd734e3",
+      "name": "Note 3: ALT: SUPABASE, SHEETS, ANY API",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2220,
+        60
+      ],
+      "parameters": {
+        "content": "## ALT: SUPABASE, SHEETS, ANY API\n**What:** Same four actions on Supabase (REST), Google Sheets or your own API.\n**Needs:** ALT credentials, settings.store.supabase / google_sheets / http_api",
+        "width": 1140,
+        "height": 1260,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "1e9a6445-0f7b-0613-a6cc-44b4b9a29d2a",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        229
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// ctx.store_request = { action: find|insert|update|list, table, where: [{field, value}], data: {}, limit }\n// 'find' tries each condition in order and returns the first rows found.\nreturn $input.all().map((item) => {\n  const ctx = item.json; const r = ctx.store_request || {};\n  const st = Object.assign({ type: 'datatable', tables: {} }, (ctx.settings || {}).store || {});\n  if (!['find', 'insert', 'update', 'list'].includes(r.action)) throw new Error('CORE SUB 63: unknown action ' + r.action);\n  if (!r.table) throw new Error('CORE SUB 63: store_request.table is empty');\n  const id = st.tables[r.table] || '';\n  if (st.type === 'datatable' && (!id || String(id).startsWith('@@'))) throw new Error(`CORE SUB 63: table \"${r.table}\" has no Data Table id in settings.store.tables. Run install/install.py.`);\n  if ((r.action === 'insert' || r.action === 'update') && !(r.data || {}).record_key) throw new Error('CORE SUB 63: data.record_key is required');\n  ctx._store = { type: st.type, action: r.action, table: r.table, table_id: id, where: r.where || [], data: r.data || {}, limit: r.limit || 500,\n    sheet_doc: (st.google_sheets || {}).document_id || '', supabase_url: (st.supabase || {}).url || '', api_url: (st.http_api || {}).base_url || '' };\n  return { json: ctx };\n});\n"
+      },
+      "id": "3d1c1b58-6c8e-cee9-5129-be171a171157",
+      "name": "Read request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "eda19fd3-cb8b-9c63-9283-d88f05844d70",
+              "leftValue": "={{ $json._store.type !== 'datatable' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b53cfeb7-200c-0dd3-794c-616c026af18c",
+      "name": "Other store?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        500,
+        229
+      ],
+      "notes": "True = an ALT store (Supabase, Google Sheets or your own API). False = n8n Data Tables, the default.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "45c756a5-ce7f-a041-aa6c-b850a16e9ee0",
+      "name": "ALT: Other store",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        960,
+        208
+      ],
+      "notes": "Carries the ALT path past the Data Tables box.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "3de78ded-2815-4381-1f1b-813f67747ae4",
+                    "leftValue": "={{ $json._store.type }}",
+                    "rightValue": "supabase",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "supabase"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "be784a44-9282-1620-5783-e6b8eb791ccf",
+                    "leftValue": "={{ $json._store.type }}",
+                    "rightValue": "http_api",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "http_api"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "abfe555d-0aaa-c782-df06-d74d733df9f7",
+                    "leftValue": "={{ $json._store.type }}",
+                    "rightValue": "google_sheets",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "google_sheets"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "7295ea1e-e42b-fbf9-93b8-c719b5061ba9",
+      "name": "ALT: Which store?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2300,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4842eaf1-7f7d-2936-257c-18959a3bbdf4",
+                    "leftValue": "={{ $json._store.action }}",
+                    "rightValue": "find",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "find"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c56081eb-8177-ef49-93de-0d40665cf02d",
+                    "leftValue": "={{ $json._store.action }}",
+                    "rightValue": "insert",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "insert"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "34bab7b1-9c52-b830-45ea-2e0d3130b8aa",
+                    "leftValue": "={{ $json._store.action }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5017b8f4-c012-9c58-800f-d1bfb0174fc3",
+                    "leftValue": "={{ $json._store.action }}",
+                    "rightValue": "list",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "list"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "40326ded-a1ef-e40a-6da6-c32fb1a9da7d",
+      "name": "MAIN: Which action?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $input.first().json._store;\nreturn s.where.filter(c => c && c.field && c.value !== '' && c.value != null).map(c => ({ json: { field: c.field, value: String(c.value) } }));\n"
+      },
+      "id": "43b2284d-a301-04a6-12c7-da4a9a08dd70",
+      "name": "MAIN: One item per condition",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.table_id }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {},
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "={{ $json.field }}",
+              "condition": "eq",
+              "keyValue": "={{ $json.value }}"
+            }
+          ]
+        }
+      },
+      "id": "9b7d6de1-3dda-378e-9a31-91056cc61ded",
+      "name": "MAIN: Find rows",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        392
+      ],
+      "notes": "n8n Data Table. Table id comes from settings.store.tables.",
+      "notesInFlow": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $input.first().json._store;\nreturn [{ json: Object.assign({}, s.data) }];\n"
+      },
+      "id": "ace14100-be33-2c7c-19e5-bfc2990017be",
+      "name": "MAIN: Row to write",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "insert",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.table_id }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "9a7bbaaf-7252-1a17-8695-fb60fa654df1",
+      "name": "MAIN: Insert row",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        576
+      ],
+      "notes": "n8n Data Table. Every table has a record_key column.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.table_id }}",
+          "mode": "id"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {},
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "record_key",
+              "condition": "eq",
+              "keyValue": "={{ $json.record_key }}"
+            }
+          ]
+        }
+      },
+      "id": "33b2b88d-cde1-db7c-51b8-0c9ba3e6ec40",
+      "name": "MAIN: Update row",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        760
+      ],
+      "notes": "n8n Data Table. Every table has a record_key column.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $input.first().json._store;\nreturn [{ json: { list: true } }];\n"
+      },
+      "id": "7b54f6a0-a89a-08c8-6967-f7b318f16672",
+      "name": "MAIN: Table to list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        944
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.table_id }}",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "0a679c53-70a7-3f0e-5763-643b88f6ff8f",
+      "name": "MAIN: List rows",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        944
+      ],
+      "notes": "n8n Data Table. Table id comes from settings.store.tables.",
+      "notesInFlow": false,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// PostgREST: /rest/v1/<table>. Table names in Supabase = settings.store.tables keys.\nreturn $input.all().map((item) => {\n  const s = item.json._store; const base = s.supabase_url.replace(/\\/$/, '') + '/rest/v1/' + encodeURIComponent(s.table);\n  let method = 'GET', url = base + '?select=*&limit=' + s.limit, body = null;\n  if (s.action === 'find' && s.where[0]) url = base + `?select=*&${encodeURIComponent(s.where[0].field)}=eq.${encodeURIComponent(s.where[0].value)}`;\n  if (s.action === 'insert') { method = 'POST'; url = base; body = s.data; }\n  if (s.action === 'update') { method = 'PATCH'; url = base + '?record_key=eq.' + encodeURIComponent(s.data.record_key); body = s.data; }\n  return { json: { method, url, body: body ? JSON.stringify(body) : '' } };\n});\n"
+      },
+      "id": "156d3bd8-b06b-9113-403f-7dd591c2c2bb",
+      "name": "ALT: Supabase request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2520,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "method": "={{ $json.method }}",
+        "url": "={{ $json.url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "return=representation"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ $json.body }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "0774da03-6767-3295-b32f-d7aec2e291ff",
+      "name": "ALT: Call Supabase",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2740,
+        208
+      ],
+      "notes": "ALT. Credential: Header Auth 'AutoFlow Supabase Key' (apikey). Also set Authorization: Bearer <same key> if RLS needs it.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $input.first().json._store; const c = s.where[0] || {};\nconst base = { _action: s.action, field: c.field || 'record_key', value: String(c.value || '') };\nreturn [{ json: s.action === 'insert' || s.action === 'update' ? Object.assign({ _action: s.action }, s.data) : base }];\n"
+      },
+      "id": "2ab272be-ee42-8148-9c93-ccca3ead897d",
+      "name": "ALT: Sheets request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2520,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a6ad3fe5-2ded-7af0-1144-5ff5d148aefc",
+                    "leftValue": "={{ $json._action }}",
+                    "rightValue": "find",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "find"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "35519306-7cd3-7bd3-8122-7b22a5709861",
+                    "leftValue": "={{ $json._action }}",
+                    "rightValue": "insert",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "insert"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "2f8f3da2-e293-4669-f3c1-39e17ce02898",
+                    "leftValue": "={{ $json._action }}",
+                    "rightValue": "list",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "list"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8fbdb559-4dd9-7c64-a64b-6fa682363121",
+                    "leftValue": "={{ $json._action }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c277da25-d916-f4ac-359e-097cf7a783c5",
+      "name": "ALT: Sheets action?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        2740,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.sheet_doc }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.table }}",
+          "mode": "name"
+        },
+        "options": {},
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "={{ $json.field }}",
+              "lookupValue": "={{ $json.value }}"
+            }
+          ]
+        }
+      },
+      "id": "972f02c6-bf15-362a-e393-f40ec919436d",
+      "name": "ALT: Sheets find",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2960,
+        576
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
+      "notesInFlow": false,
+      "alwaysOutputData": true,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.sheet_doc }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.table }}",
+          "mode": "name"
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        }
+      },
+      "id": "6357e8e9-5cbb-1ad5-2091-3708e46432c2",
+      "name": "ALT: Sheets add",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2960,
+        760
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
+      "notesInFlow": false,
+      "alwaysOutputData": true,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.sheet_doc }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.table }}",
+          "mode": "name"
+        },
+        "options": {
+          "handlingExtraData": "ignoreIt"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [
+            "record_key"
+          ],
+          "schema": []
+        }
+      },
+      "id": "45301e6b-45af-4f8b-6d6f-dcc16b262fb2",
+      "name": "ALT: Sheets update",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2960,
+        1128
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
+      "notesInFlow": false,
+      "alwaysOutputData": true,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.sheet_doc }}",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "={{ $('Read request').first().json._store.table }}",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "dd101f56-a85b-8dc8-dcd1-94c1b70b3691",
+      "name": "ALT: Sheets list",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2960,
+        944
+      ],
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
+      "notesInFlow": false,
+      "alwaysOutputData": true,
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json._store.api_url }}/records",
+        "options": {
+          "timeout": "={{ $json.timeout || 60000 }}"
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ action: $json._store.action, table: $json._store.table, where: $json._store.where, data: $json._store.data, limit: $json._store.limit }) }}"
+      },
+      "id": "9bef4fbe-2269-5dc6-a823-f1e9bab5e81e",
+      "name": "ALT: Call store API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2520,
+        392
+      ],
+      "notes": "ALT. Any API that takes {action, table, where, data} and returns {rows: [...]}. Use for a CRM bridge.",
+      "notesInFlow": false,
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Puts the rows back on the original context: ctx.store_result = { rows, count, action, table }.\nconst ctx = $('Read request').first().json;\nlet rows = [];\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  if (Array.isArray(j.rows)) rows = rows.concat(j.rows);\n  else if (Array.isArray(j)) rows = rows.concat(j);\n  else if (Object.keys(j).length && !j.list && !j.method && !j._action && !(Object.keys(j).length === 2 && 'field' in j && 'value' in j)) rows.push(j);\n}\nconst s = ctx._store;\nif (s.action === 'list' && s.where.length) rows = rows.filter(r => s.where.every(c => String(r[c.field] ?? '') === String(c.value)));\nif (s.action === 'find') { const seen = new Set(); rows = rows.filter(r => { const k = r.record_key || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; }); }\ndelete ctx._store;\nctx.store_result = { rows: rows.slice(0, s.limit), count: rows.length, action: s.action, table: s.table };\nreturn [{ json: ctx }];\n"
+      },
+      "id": "9b195efa-df09-d59f-843a-121e14203bae",
+      "name": "MAIN: Collect rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1840,
+        392
+      ],
+      "notes": "Ending. Puts the rows on ctx.store_result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Puts the rows back on the original context: ctx.store_result = { rows, count, action, table }.\nconst ctx = $('Read request').first().json;\nlet rows = [];\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  if (Array.isArray(j.rows)) rows = rows.concat(j.rows);\n  else if (Array.isArray(j)) rows = rows.concat(j);\n  else if (Object.keys(j).length && !j.list && !j.method && !j._action && !(Object.keys(j).length === 2 && 'field' in j && 'value' in j)) rows.push(j);\n}\nconst s = ctx._store;\nif (s.action === 'list' && s.where.length) rows = rows.filter(r => s.where.every(c => String(r[c.field] ?? '') === String(c.value)));\nif (s.action === 'find') { const seen = new Set(); rows = rows.filter(r => { const k = r.record_key || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; }); }\ndelete ctx._store;\nctx.store_result = { rows: rows.slice(0, s.limit), count: rows.length, action: s.action, table: s.table };\nreturn [{ json: ctx }];\n"
+      },
+      "id": "c37283f2-c39e-8620-3c34-a419c11432fd",
+      "name": "ALT: Collect rows",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3180,
+        208
+      ],
+      "notes": "Ending. Puts the rows on ctx.store_result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "96e5b3a3-402d-efb1-904b-ac8cf0c4897a",
+                    "leftValue": "={{ $('Read request').first().json._store.action }}",
+                    "rightValue": "insert",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "insert"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0ccd3157-0aaf-c250-b511-7ed50a48689c",
+                    "leftValue": "={{ $('Read request').first().json._store.action }}",
+                    "rightValue": "update",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "update"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "baad88b4-7bf4-599b-3b02-e99db5cd8154",
+      "name": "MAIN: Insert or update?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1400,
+        576
+      ]
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read request": {
+      "main": [
+        [
+          {
+            "node": "Other store?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Other store?": {
+      "main": [
+        [
+          {
+            "node": "ALT: Other store",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "MAIN: Which action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Which action?": {
+      "main": [
+        [
+          {
+            "node": "MAIN: One item per condition",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "MAIN: Row to write",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "MAIN: Row to write",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "MAIN: Table to list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: One item per condition": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Find rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Find rows": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Row to write": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Insert or update?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Insert or update?": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Insert row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "MAIN: Update row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Insert row": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Update row": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Table to list": {
+      "main": [
+        [
+          {
+            "node": "MAIN: List rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: List rows": {
+      "main": [
+        [
+          {
+            "node": "MAIN: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Other store": {
+      "main": [
+        [
+          {
+            "node": "ALT: Which store?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Which store?": {
+      "main": [
+        [
+          {
+            "node": "ALT: Supabase request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Call store API",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Sheets request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Supabase request": {
+      "main": [
+        [
+          {
+            "node": "ALT: Call Supabase",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Call Supabase": {
+      "main": [
+        [
+          {
+            "node": "ALT: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Call store API": {
+      "main": [
+        [
+          {
+            "node": "ALT: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Sheets request": {
+      "main": [
+        [
+          {
+            "node": "ALT: Sheets action?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Sheets action?": {
+      "main": [
+        [
+          {
+            "node": "ALT: Sheets find",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Sheets add",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Sheets list",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "ALT: Sheets update",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Sheets find": {
+      "main": [
+        [
+          {
+            "node": "ALT: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Sheets add": {
+      "main": [
+        [
+          {
+            "node": "ALT: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Sheets list": {
+      "main": [
+        [
+          {
+            "node": "ALT: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Sheets update": {
+      "main": [
+        [
+          {
+            "node": "ALT: Collect rows",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "CORE_SUB_63",
+      "kind": "SUB",
+      "system": "CORE",
+      "description": "Finds, adds, updates or lists rows in a named table. MAIN: n8n Data Tables. ALT: Supabase, Google Sheets, or any HTTP API (a CRM bridge). Every table has a record_key column. Callers never talk to a store directly.",
+      "credentials": [
+        "ALT Supabase: Header Auth 'AutoFlow Supabase Key' (apikey: <service key>)",
+        "ALT Google Sheets: Google Sheets OAuth2",
+        "ALT HTTP API: Header Auth 'AutoFlow Store API Key'"
+      ],
+      "tables": [],
+      "calls": []
+    }
+  }
+}

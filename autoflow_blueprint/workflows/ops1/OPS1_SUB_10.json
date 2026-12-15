@@ -1,0 +1,476 @@
+{
+  "name": "OPS1 SUB 10 Sync One Map",
+  "nodes": [
+    {
+      "id": "82e8377a-7e23-b07c-78bf-e40702640f0c",
+      "name": "Note 1: READ AND MATCH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ AND MATCH\n**What:** Both sides of the map; the same record found by key, in the map's order (CORE SUB 70).\n**Needs:** settings.sync.maps, the two tables",
+        "width": 1340,
+        "height": 340,
+        "color": 4
+      }
+    },
+    {
+      "id": "3552f832-ec86-baca-a7b5-7e7cb1f278ef",
+      "name": "Note 2: CHANGE, LOG AND REPORT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1600,
+        60
+      ],
+      "parameters": {
+        "content": "## CHANGE, LOG AND REPORT\n**What:** Each field the way the map says; missing records created in the target; a log row per change; conflicts, duplicates and missing records reported. Never a delete.\n**Needs:** Table ops_sync_log, settings.alert",
+        "width": 1340,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "2e0afe21-78c4-b375-11b5-641501b0f630",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const maps = (ctx.settings.sync || {}).maps || [];\n  const map = maps.find(m => m.name === (ctx.map_name || r.map)) || maps[0];\n  if (!map) throw new Error('OPS1: settings.sync.maps is empty');\n  ctx.map = map; ctx.only_keys = Array.isArray(r.record_keys) ? r.record_keys.map(String) : null;\n  ctx.store_request = { action: 'list', table: map.source, limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "09785088-39c4-3783-65ee-954173e1c394",
+      "name": "Pick the map",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bb5087da-d244-a79b-762b-9c8c3491e689",
+      "name": "Source records",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._src = (ctx.store_result || {}).rows || [];\n  ctx.store_request = { action: 'list', table: ctx.map.target, limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "d2cf0ad2-f250-31da-683d-14a7b3d75a45",
+      "name": "Ask for target",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0b730134-5b65-9bc4-fceb-1640285737e7",
+      "name": "Target records",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._tgt = (ctx.store_result || {}).rows || [];\n  const left = ctx.only_keys ? ctx._src.filter(r => ctx.only_keys.includes(String(r.record_key))) : ctx._src;\n  // Duplicates on the source side are found against the whole source, so a change event cannot hide them.\n  ctx._left_keys = left.map(r => r.record_key);\n  ctx.match_request = { mode: 'keys', keys: ctx.map.keys, left: ctx._src, right: ctx._tgt };\n  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "63e5fa33-0110-2f88-610b-10a695f85f26",
+      "name": "Ask for matches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_70@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 70 Match Records"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f14468fa-a9a3-930a-1dba-adbdf17d3d28",
+      "name": "Match",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1220,
+        208
+      ],
+      "notes": "Calls CORE SUB 70 Match Records. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The changes one map asks for. Pure: rows and matches in, changes and reports out. Never a delete.\nconst sv = (x) => String(x ?? '').trim();\n// The same value written differently is not a change: email in any case, phone by its last 10 digits, IDs (GSTIN, PAN) in any case.\nconst same = (f, a, b) => f === 'email' ? sv(a).toLowerCase() === sv(b).toLowerCase() : f === 'phone' ? sv(a).replace(/\\D/g, '').slice(-10) === sv(b).replace(/\\D/g, '').slice(-10)\n  : /gstin|pan|id$/.test(f) ? sv(a).toUpperCase().replace(/\\s/g, '') === sv(b).toUpperCase().replace(/\\s/g, '') : sv(a) === sv(b);\nconst planSync = (map, src, tgt, matches) => {\n  const S = Object.fromEntries(src.map(r => [r.record_key, r])); const T = Object.fromEntries(tgt.map(r => [r.record_key, r]));\n  const changes = [], conflicts = [], duplicates = [], creates = [];\n  for (const m of matches) { const a = S[m.left_key];\n    if (m.status === 'maybe') { duplicates.push({ source: a.record_key, target: m.right_keys, why: m.reason }); continue; }\n    if (m.status === 'unmatched') {\n      if (map.create_missing) { const data = { record_key: (map.target_key_prefix || '') + a.record_key, source_key: a.record_key, synced_at: '' };\n        for (const f of map.fields) if (f.direction !== 'target_to_source') data[f.field] = sv(a[f.field]);\n        for (const k of map.keys) if (data[k] === undefined) data[k] = sv(a[k]);\n        creates.push(data); }\n      continue; }\n    const b = T[m.right_keys[0]];\n    for (const f of map.fields) { const va = sv(a[f.field]), vb = sv(b[f.field]);\n      if (same(f.field, va, vb)) continue;\n      let to = '';\n      if (f.direction === 'source_to_target') to = va === '' ? '' : 'target';\n      else if (f.direction === 'target_to_source') to = vb === '' ? '' : 'source';\n      else { const w = f.winner || 'person';\n        if (va === '' || vb === '') to = va === '' ? 'source' : 'target';\n        else if (w === 'source') to = 'target'; else if (w === 'target') to = 'source';\n        else if (w === 'newest') { const ta = Date.parse(a.updated_at || 0) || 0, tb = Date.parse(b.updated_at || 0) || 0; to = ta === tb ? 'person' : ta > tb ? 'target' : 'source'; }\n        else to = 'person'; }\n      if (to === 'person') { conflicts.push({ source: a.record_key, target: b.record_key, field: f.field, source_value: va, target_value: vb, why: `both changed; the map says ${f.winner || 'person'} decides` }); continue; }\n      if (!to) continue;\n      const rec = to === 'target' ? b : a; const val = to === 'target' ? va : vb;\n      changes.push({ side: to, record_key: rec.record_key, field: f.field, old: sv(rec[f.field]), new: val,\n        why: f.direction === 'both' ? `both sides differ; ${f.winner} wins` : `${f.direction.replace(/_/g, ' ')}` }); } }\n  // A target record already named in a duplicate report is not also 'missing in the source'.\n  const used = new Set(matches.filter(m => m.status !== 'unmatched').flatMap(m => m.right_keys));\n  const missing_in_source = tgt.filter(r => !used.has(r.record_key) && !creates.some(c => c.record_key === r.record_key)).map(r => r.record_key);\n  return { changes, creates, conflicts, duplicates, missing_in_source };\n};\n\nconst ctx = Object.assign({}, $input.first().json); const keep = new Set(ctx._left_keys);\nconst plan = planSync(ctx.map, ctx._src, ctx._tgt, ctx.matches.filter(m => keep.has(m.left_key)));\nif (ctx.only_keys) plan.missing_in_source = [];\nctx.plan = plan; const run = 'SYNC-' + String(ctx.now || '').replace(/[^0-9]/g, '').slice(0, 14);\n// One update per record (all its fields), one insert per created record, one log row per field change.\nconst by = {}; for (const c of plan.changes) { const k = c.side + '|' + c.record_key; (by[k] = by[k] || { side: c.side, record_key: c.record_key, data: {} }).data[c.field] = c.new; }\nconst writes = Object.values(by).map(u => ({ action: 'update', table: u.side === 'target' ? ctx.map.target : ctx.map.source, data: Object.assign({ record_key: u.record_key, synced_at: ctx.now }, u.data) }))\n  .concat(plan.creates.map(d => ({ action: 'insert', table: ctx.map.target, data: Object.assign({}, d, { synced_at: ctx.now, updated_at: ctx.now }) })))\n  .concat(plan.changes.map((c, i) => ({ action: 'insert', table: 'sync_log', data: { record_key: `${run}-${i}`, run, map: ctx.map.name, side: c.side, target_key: c.record_key, field: c.field, old: c.old, new: c.new, action: 'update', why: c.why, at: ctx.now } })))\n  .concat(plan.creates.map((d, i) => ({ action: 'insert', table: 'sync_log', data: { record_key: `${run}-c${i}`, run, map: ctx.map.name, side: 'target', target_key: d.record_key, field: '*', old: '', new: d.source_key, action: 'create', why: 'no match in the target', at: ctx.now } })));\nconst doWrite = !ctx.settings.dry_run || ctx.test_mode === true; ctx.wrote = doWrite;\ndelete ctx._src; delete ctx._tgt; delete ctx.matches; delete ctx.match_summary;\nconst list = doWrite && writes.length ? writes : [{ action: 'find', table: 'sync_log', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "5fb5b65e-ed97-dfd2-be58-df421fa440a8",
+      "name": "Plan the changes",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "41466a68-f014-495d-edc9-ba96c740e8ba",
+      "name": "Write",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $('Plan the changes').first().json); const p = ctx.plan;\nconst lines = [].concat(p.conflicts.map(c => `- conflict ${c.source} / ${c.target}: ${c.field} is \"${c.source_value}\" here and \"${c.target_value}\" there (${c.why})`),\n  p.duplicates.map(d => `- duplicate: ${d.source} -> ${[].concat(d.target).join(', ')} (${d.why})`), p.missing_in_source.map(k => `- in ${ctx.map.target} but not in ${ctx.map.source}: ${k} (not deleted)`));\nctx.alert = lines.length ? { kind: 'info', title: `Sync ${ctx.map.name}: ${p.conflicts.length} conflicts, ${p.duplicates.length} duplicates, ${p.missing_in_source.length} missing`, text: lines.join('\\n') } : { skip: true };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+      },
+      "id": "5a1b5a09-ef0e-9578-df2f-6978ac89b3cf",
+      "name": "Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "495c3fe3-6fde-557e-e0c6-1d61ea8c256e",
+      "name": "Tell a person",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2220,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const p = ctx.plan;\n  ctx.result = { status: 'done', map: ctx.map.name, wrote: ctx.wrote, changes: p.changes, creates: p.creates.map(c => c.record_key), conflicts: p.conflicts, duplicates: p.duplicates,\n    missing_in_source: p.missing_in_source, deletes: 0 };\n  ctx.path = `sync:${p.changes.length}:${p.creates.length}`; ctx.record_id = ctx.map.name; delete ctx.alert; delete ctx.plan; return { json: ctx }; });\n"
+      },
+      "id": "124d0509-bb1e-b6eb-f443-fceff2d2936c",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c4030dd1-11ec-c5bf-5807-595a96d47be1",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2580,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "3bced114-66ad-e513-7aa3-148999d6d08c",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2760,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Pick the map",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick the map": {
+      "main": [
+        [
+          {
+            "node": "Source records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Source records": {
+      "main": [
+        [
+          {
+            "node": "Ask for target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for target": {
+      "main": [
+        [
+          {
+            "node": "Target records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Target records": {
+      "main": [
+        [
+          {
+            "node": "Ask for matches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for matches": {
+      "main": [
+        [
+          {
+            "node": "Match",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match": {
+      "main": [
+        [
+          {
+            "node": "Plan the changes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Plan the changes": {
+      "main": [
+        [
+          {
+            "node": "Write",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write": {
+      "main": [
+        [
+          {
+            "node": "Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Report": {
+      "main": [
+        [
+          {
+            "node": "Tell a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell a person": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "OPS1_SUB_10",
+      "kind": "SUB",
+      "system": "OPS-1",
+      "description": "Syncs one pair of tools by its field map: finds the same record on both sides by key (CORE SUB 70), copies each field the way the map says, creates a missing record in the target, logs every change, and reports conflicts the map leaves to a person, duplicates and records missing in the source. Never deletes. In dry run it only returns the list of changes.",
+      "credentials": [],
+      "tables": [
+        "ops_contacts_crm",
+        "ops_contacts_books",
+        "ops_sync_log",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_70"
+      ]
+    }
+  }
+}

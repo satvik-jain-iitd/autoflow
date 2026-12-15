@@ -1,0 +1,1061 @@
+{
+  "name": "SUP4 SUB 10 Check Return",
+  "nodes": [
+    {
+      "id": "1d104fd4-e099-e243-31ca-30d4f2877ade",
+      "name": "Note 1: READ",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## READ\n**What:** The request, and this customer's orders and earlier returns (CORE SUB 63).\n**Needs:** Tables ops_orders, sup_returns",
+        "width": 980,
+        "height": 740,
+        "color": 4
+      }
+    },
+    {
+      "id": "80944879-3785-29ee-2f79-9de2f1077160",
+      "name": "Note 2: POLICY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "content": "## POLICY\n**What:** Order (a number, or their one recent delivery), item, reason code, days since delivery, item type, photo. Clear: a recommendation. Photo missing: ask for it. Unclear: a person, with the question.\n**Needs:** settings.returns",
+        "width": 1360,
+        "height": 740,
+        "color": 1
+      }
+    },
+    {
+      "id": "c8c96df4-058a-dbe3-a24f-41ca9b055254",
+      "name": "Note 3: REPLY AND DECIDE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        60
+      ],
+      "parameters": {
+        "content": "## REPLY AND DECIDE\n**What:** The policy's reply (CORE SUB 54); a person approves it and so decides the case (CORE SUB 55); an approved refund is a request row for Finance; then it is sent (CORE SUB 56).\n**Needs:** settings.templates.sup4_*, Table fin_refund_requests",
+        "width": 1360,
+        "height": 740,
+        "color": 3
+      }
+    },
+    {
+      "id": "f36161c0-7ec8-f128-787d-a8e4c0efa66e",
+      "name": "Note 4: SAVE AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4360,
+        60
+      ],
+      "parameters": {
+        "content": "## SAVE AND FINISH\n**What:** One row per case with its reason code; result and a run-log row. (An unclear case is saved in the row below the reply, with the open question.)\n**Needs:** Table sup_returns, core_run_log",
+        "width": 980,
+        "height": 740,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "85883cce-bd58-b5e7-2b89-fb15c733d251",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// From SUP-2: ctx.message, ctx.ticket. From the form or the test webhook: raw = { name, email, text, order, photos, ticket_key }.\n// From SUP4 SUB 11 (photo added): raw also carries return_key and has_photo.\nreturn $input.all().map((item) => { const ctx = item.json; const m = ctx.message || {}; const r = ctx.raw || {};\n  ctx.req = { name: (m.sender || {}).name || r.name || r.Name || '', email: String((m.sender || {}).email || r.email || r.Email || '').toLowerCase().trim(),\n    text: m.text || r.text || r['What is wrong?'] || '', order: String(r.order || r['Order number'] || '').trim(), ticket_key: (ctx.ticket || {}).ticket_key || r.ticket_key || '',\n    return_key: r.return_key || '', has_photo: !!(r.has_photo || (Array.isArray(r.photos) && r.photos.length)) };\n  ctx.record_id = ctx.req.return_key || ctx.req.ticket_key || ctx.req.email;\n  ctx.store_request = { action: 'list', table: 'orders', where: [{ field: 'customer_email', value: ctx.req.email || '__none__' }], limit: 1000 };\n  return { json: ctx }; });\n"
+      },
+      "id": "a1a772ac-087a-9b84-922d-2f269d344518",
+      "name": "Read the request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1bf12af2-6e89-fc40-77ed-27230b7b59d5",
+      "name": "Their orders",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._orders = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'returns', where: [{ field: 'customer_email', value: ctx.req.email || '__none__' }], limit: 1000 }; return { json: ctx }; });\n"
+      },
+      "id": "7bb02d23-b16c-7045-f4df-466e645bae18",
+      "name": "Ask for returns",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7b3f4346-4461-f984-3647-f55fab4813d4",
+      "name": "Their returns",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nconst lowS = (x) => String(x || '').toLowerCase();\nconst policy = (req, orders, returns, R, now, tz) => {\n  const text = ' ' + lowS(req.text).replace(/[\u2019']/g, \"'\") + ' ';\n  const out = { next: 'person', rec: '', reason: '', reason_code: '', question: '', order: null, item: null, days: null, amount: 0, exception: '' };\n  // 1. The order: a number in the message (only theirs), else their one delivered order within the exchange window.\n  const mine = orders.filter(o => lowS(o.customer_email) === lowS(req.email));\n  const nums = Array.from(String(req.text || '').toUpperCase().matchAll(new RegExp(R.order_pattern || '#?\\\\b([A-Z]{1,3}\\\\d{3,7})\\\\b', 'g'))).map(m => m[1]).concat(req.order ? [String(req.order).toUpperCase()] : []);\n  let order = null;\n  if (nums.length) { order = mine.find(o => nums.includes(String(o.record_key).toUpperCase())) || null;\n    if (!order) { out.question = `Order ${nums[0]} is not one of this customer's orders: which order is it?`; out.reason_code = 'which_order'; return out; } }\n  else { const recent = mine.filter(o => o.status === 'delivered' && o.delivered_at && daysBetween(Date.parse(o.delivered_at), now, tz) <= Number(R.exchange_window_days || 15));\n    if (recent.length === 1) order = recent[0];\n    else { out.question = recent.length ? `More than one recent order (${recent.map(o => o.record_key).join(', ')}): which order is it?` : 'No recent delivered order for this customer: which order is it?'; out.reason_code = 'which_order'; return out; } }\n  out.order = order.record_key;\n  const open = returns.find(r => r.order_key === order.record_key && r.record_key !== req.return_key && !['closed', 'decided', 'duplicate'].includes(r.status));\n  if (open) { out.question = `A return for order ${order.record_key} is already open (${open.record_key}): same request?`; out.reason_code = 'already_open'; return out; }\n  if (order.status !== 'delivered') { out.question = `Order ${order.record_key} is not delivered yet (${order.status}): cancel it instead?`; out.reason_code = 'not_delivered'; return out; }\n  // 2. The item: named in the message, or the only one in the order.\n  let items = []; try { items = JSON.parse(order.items || '[]'); } catch (e) { items = []; }\n  const named = items.filter(it => String(it.name || '').toLowerCase().split(/\\s+/).filter(w => w.length > 3).some(w => text.includes(' ' + w)));\n  const item = named.length === 1 ? named[0] : items.length === 1 ? items[0] : null;\n  if (!item) { out.question = `Which item from order ${order.record_key}? (${items.map(i => i.name).join(', ')})`; out.reason_code = 'which_item'; return out; }\n  out.item = item.name; out.amount = Math.round(Number(item.price || 0) * Number(item.qty || 1) * 100) / 100;\n  // 3. The reason, by the policy's words. Our own mistakes first.\n  const codes = Object.entries(R.reason_words || {}).filter(([k, re]) => new RegExp(re, 'i').test(text)).map(([k]) => k);\n  const fault = (R.our_fault_reasons || []).find(k => codes.includes(k));\n  const code = fault || codes[0] || '';\n  if (!code) { out.question = 'What is wrong with the item? (damaged, faulty, wrong item, size, or no longer needed)'; out.reason_code = 'reason'; return out; }\n  out.reason_code = code;\n  const days = daysBetween(Date.parse(order.delivered_at), now, tz); out.days = days;\n  const wantsExchange = new RegExp(R.exchange_words, 'i').test(text);\n  const ours = (R.our_fault_reasons || []).includes(code);\n  const cat = String(item.category || '').toLowerCase();\n  out.next = 'recommend';\n  if (!ours) {\n    if ((R.non_returnable_categories || []).includes(cat)) { out.rec = 'refuse'; out.reason = `${item.name} is a ${cat.replace('_', ' ')} item, which cannot be returned unless it is faulty, damaged or wrong`; }\n    else if (days > Number(R.return_window_days)) {\n      if (wantsExchange && code === 'size_fit' && days <= Number(R.exchange_window_days)) { out.rec = 'exchange'; out.reason = `size exchange within ${R.exchange_window_days} days (day ${days})`; }\n      else { out.rec = 'refuse'; out.reason = `it was delivered ${days} days ago and returns are open for ${R.return_window_days} days`; } }\n    else if (wantsExchange && code === 'size_fit') { out.rec = 'exchange'; out.reason = `size exchange within ${R.return_window_days} days (day ${days})`; }\n    else { out.rec = 'return_refund'; out.reason = `${code.replace('_', ' ')} within ${R.return_window_days} days (day ${days})`; }\n  } else {\n    if (days > Number(R.exchange_window_days)) { out.next = 'person'; out.rec = ''; out.question = `${code.replace('_', ' ')} reported ${days} days after delivery (after ${R.exchange_window_days} days): the manager decides`; out.reason_code = 'late_claim'; return out; }\n    if ((R.proof_needed_for || []).includes(code) && !req.has_photo) { out.next = 'ask_proof'; out.reason = `${code.replace('_', ' ')}: a photo is needed first`; return out; }\n    if (code === 'missing_part') { out.rec = 'partial_refund'; out.reason = `missing part reported on day ${days}`; }\n    else if (wantsExchange) { out.rec = 'exchange'; out.reason = `${code.replace('_', ' ')} with a photo, exchange asked (day ${days})`; }\n    else { out.rec = 'return_refund'; out.reason = `${code.replace('_', ' ')} with a photo (day ${days})`; }\n  }\n  if (out.amount > Number(R.simple_case_limit || 0) && out.rec !== 'refuse') out.exception = `Rs ${out.amount} is above the simple-case limit of Rs ${R.simple_case_limit}: the manager decides`;\n  return out;\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {}; const tz = (ctx.settings.business || {}).timezone;\n  const rets = (ctx.store_result || {}).rows || []; const p = policy(ctx.req, ctx._orders || [], rets, R, Date.parse(ctx.now), tz); ctx.policy = p;\n  const key = ctx.req.return_key || ('RET-' + String(ctx.now || '').replace(/[^0-9]/g, '').slice(0, 14) + '-' + (ctx.req.email.split('@')[0] || 'x').replace(/[^a-z0-9]/g, '').slice(0, 8));\n  ctx.return_row = { record_key: key, ticket_key: ctx.req.ticket_key, order_key: p.order || '', customer_email: ctx.req.email, customer_name: ctx.req.name,\n    message: String(ctx.req.text).slice(0, 1000), item: p.item || '', reason_code: p.reason_code, days_since_delivery: p.days == null ? '' : String(p.days),\n    eligible: p.next === 'recommend' ? (p.rec === 'refuse' ? 'no' : 'yes') : '', recommendation: p.next === 'recommend' ? p.rec : p.next === 'ask_proof' ? 'ask_proof' : 'person',\n    reason: p.reason || '', open_question: p.question || '', amount: String(p.amount || 0), proof: ctx.req.has_photo ? 'yes' : '',\n    // A second request about a case already open is kept as a pointer (status duplicate), so it never blocks the first case.\n    approver: p.exception ? (R.manager || '') : (R.desk_owner || ''), status: p.next === 'ask_proof' ? 'waiting_proof' : p.reason_code === 'already_open' ? 'duplicate' : 'with_person',\n    created_at: ctx.now, updated_at: ctx.now, exists: rets.some(r => r.record_key === key) ? 'yes' : '' };\n  const B = ctx.settings.business || {}; const f = { item: p.item || 'item', order_no: p.order || '', amount: String(p.amount || 0) };\n  if (p.next === 'recommend') ctx.draft_request = { template_key: 'sup4_' + p.rec, to_name: ctx.req.name, fields: p.rec === 'refuse' ? Object.assign(f, { why: p.reason }) : f };\n  delete ctx._orders; delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx }; });\n"
+      },
+      "id": "c51c5e8a-f3d6-db10-7c76-97bf28d48e6a",
+      "name": "Apply the policy",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f3203d79-24c4-b3fb-9867-e850f598c2e9",
+                    "leftValue": "={{ $json.policy.next }}",
+                    "rightValue": "recommend",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "recommend"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "c2f8be3c-4db9-4950-9809-02050fb4965c",
+                    "leftValue": "={{ $json.policy.next }}",
+                    "rightValue": "ask_proof",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ask_proof"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "loose",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "88ecf5fa-4c43-005a-57b6-23e1a9251843",
+                    "leftValue": "={{ $json.policy.next }}",
+                    "rightValue": "person",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "person"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a7db85fb-8710-963d-fc59-d9f702699e4f",
+      "name": "What next?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1540,
+        229
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "ade7d7f8-76dd-0b73-79e3-a52fee8bd53b",
+      "name": "Recommend",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        229
+      ],
+      "notes": "Lane node: the policy gives a clear recommendation; the reply says it, and a person approves.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "action": "generate",
+        "dataPropertyName": "token",
+        "encodingType": "hex",
+        "stringLength": 32
+      },
+      "id": "92a3c849-9254-d852-c89c-356cd210d1e7",
+      "name": "Make a token",
+      "type": "n8n-nodes-base.crypto",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        413
+      ],
+      "notes": "Random token for the one-time photo link.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {};\n  ctx.return_row.token = ctx.token; ctx.intake_request = { action: 'make_link', form_path: R.photo_form_path || 'sup4-photos', token: ctx.token };\n  return { json: ctx }; });\n"
+      },
+      "id": "80fe95bd-a741-0358-5036-c7ccf440696f",
+      "name": "Ask for the link",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        413
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_66@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 66 File Intake"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b846dac8-5181-2927-bc25-d1b6f2d81651",
+      "name": "Photo link",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2200,
+        413
+      ],
+      "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.return_row.upload_link = (ctx.intake || {}).link || '';\n  ctx.draft_request = { template_key: 'sup4_ask_photo', to_name: ctx.req.name, fields: { item: ctx.policy.item || 'item', link: ctx.return_row.upload_link } };\n  return { json: ctx }; });\n"
+      },
+      "id": "e3b66ec4-141a-9908-a66e-dfb2f90ae692",
+      "name": "Photo request",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        413
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c5c90a22-018d-45e4-974b-287d004f911b",
+      "name": "Write the reply",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2880,
+        208
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The card names the recommendation, the reason and who decides. Every reply waits for a person.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.policy;\n  ctx.draft.needs_approval = true;\n  ctx.draft.risk_flags = [p.next === 'ask_proof' ? 'photo request' : `Recommendation: ${p.rec.replace('_', ' ')} (${p.reason})`, `Order ${p.order}, ${p.item}, Rs ${p.amount}`]\n    .concat(p.exception ? [p.exception] : [`Decides: ${ctx.return_row.approver}`]);\n  ctx.outbound = { channel: 'email', to: ctx.req.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  return { json: ctx }; });\n"
+      },
+      "id": "3151a512-bc96-c085-bf82-e0c78d10e261",
+      "name": "Reply to approve",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3100,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "2879f96f-7fcc-e35d-eb23-c56b4d61508c",
+      "name": "Approve",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3320,
+        208
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A person's yes decides the case. Only an approved refund becomes a request for Finance (status requested). Nothing is paid.\nreturn $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const row = ctx.return_row; const p = ctx.policy;\n  const yes = a.decision === 'approved';\n  if (!yes) { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  if (p.next === 'recommend') { row.decision = a.decision || 'no answer'; row.decided_by = a.by || ''; row.decided_at = ctx.now; row.status = yes ? 'decided' : 'with_person'; }\n  const refund = yes && p.next === 'recommend' && ['return_refund', 'partial_refund'].includes(p.rec);\n  ctx.store_request = refund ? { action: 'insert', table: 'refunds', data: { record_key: 'RF-' + row.record_key, return_key: row.record_key, order_key: row.order_key,\n      customer_email: row.customer_email, amount: p.rec === 'partial_refund' ? '' : String(p.amount), method: 'original payment', status: 'requested',\n      approved_by: a.by || '', requested_at: ctx.now, paid_at: '' } }\n    : { action: 'find', table: 'refunds', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.refund_requested = refund;\n  return { json: ctx }; });\n"
+      },
+      "id": "d1a739e9-0348-070a-ca1a-a30a1188bfcb",
+      "name": "Read the decision",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3540,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "651de3b4-7543-7f18-26e7-b7b99572cdfc",
+      "name": "Request for Finance",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3760,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "a658f469-4aa1-60c2-0d0c-1bc663f3c111",
+      "name": "Send",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3980,
+        208
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {}; const r = ctx.return_row;\n  const who = r.reason_code === 'late_claim' ? (R.manager || '') : (R.desk_owner || '');\n  r.approver = who;\n  ctx.alert = { kind: 'info', title: `Return request needs ${who || 'a person'}: ${r.reason_code.replace('_', ' ')}`,\n    text: `Open question: ${r.open_question}\\nCustomer: ${r.customer_name || r.customer_email}${r.order_key ? ', order ' + r.order_key : ''}\\nThey wrote: \"${String(r.message).slice(0, 300)}\"` };\n  return { json: ctx }; });\n"
+      },
+      "id": "1ccb19d7-24ba-ae5e-8a74-e7028e6a7741",
+      "name": "Question for a person",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        597
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "8c00a3a6-faba-1c53-4b99-ce1e88237bfb",
+      "name": "Tell a person",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        597
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One row per case: inserted the first time, updated after a photo arrives.\nreturn $input.all().map((item) => { const ctx = item.json; const row = Object.assign({}, ctx.return_row); const exists = row.exists === 'yes'; delete row.exists;\n  for (const k of Object.keys(row)) row[k] = row[k] == null ? '' : String(row[k]);\n  if (exists) delete row.created_at;\n  ctx.store_request = { action: exists ? 'update' : 'insert', table: 'returns', data: row };\n  return { json: ctx }; });\n"
+      },
+      "id": "b7b72724-5452-48c3-2d4c-d6df1df94876",
+      "name": "Save the case",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4440,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "7b30c560-886b-6c5b-bd8a-ecf687339a27",
+      "name": "Save it",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4620,
+        229
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const p = ctx.policy || {}; const r = ctx.return_row;\n  ctx.result = { return_key: r.record_key, next: p.next, recommendation: r.recommendation, reason: r.reason, reason_code: r.reason_code, question: r.open_question,\n    order: r.order_key, item: r.item, amount: Number(r.amount || 0), exception: p.exception || '', decision: r.decision || '', refund_requested: !!ctx.refund_requested,\n    upload_link: r.upload_link || '', token: r.token || '', send_status: (ctx.sent || {}).status || '', text: ctx.test_mode ? (ctx.draft || {}).text : undefined };\n  ctx.path = 'return:' + (p.next === 'recommend' ? p.rec : p.next); delete ctx.store_request; delete ctx.store_result; delete ctx.alert;\n  return { json: ctx }; });\n"
+      },
+      "id": "63089513-fa6d-aec4-956c-aef1280b9557",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4800,
+        229
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "1736ba55-50f7-b234-1dac-383fb5f3f023",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4980,
+        229
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "21f318de-1a46-e4f5-d99d-0d68c42f1c25",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5160,
+        229
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One row per case: inserted the first time, updated after a photo arrives.\nreturn $input.all().map((item) => { const ctx = item.json; const row = Object.assign({}, ctx.return_row); const exists = row.exists === 'yes'; delete row.exists;\n  for (const k of Object.keys(row)) row[k] = row[k] == null ? '' : String(row[k]);\n  if (exists) delete row.created_at;\n  ctx.store_request = { action: exists ? 'update' : 'insert', table: 'returns', data: row };\n  return { json: ctx }; });\n"
+      },
+      "id": "8afcbc87-227a-ad8c-ee9b-27b0145384c0",
+      "name": "Person: Save the case",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f5d0b344-8aea-3d78-9a5d-f440b4870fcd",
+      "name": "Person: Save it",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3100,
+        576
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const p = ctx.policy || {}; const r = ctx.return_row;\n  ctx.result = { return_key: r.record_key, next: p.next, recommendation: r.recommendation, reason: r.reason, reason_code: r.reason_code, question: r.open_question,\n    order: r.order_key, item: r.item, amount: Number(r.amount || 0), exception: p.exception || '', decision: r.decision || '', refund_requested: !!ctx.refund_requested,\n    upload_link: r.upload_link || '', token: r.token || '', send_status: (ctx.sent || {}).status || '', text: ctx.test_mode ? (ctx.draft || {}).text : undefined };\n  ctx.path = 'return:' + (p.next === 'recommend' ? p.rec : p.next); delete ctx.store_request; delete ctx.store_result; delete ctx.alert;\n  return { json: ctx }; });\n"
+      },
+      "id": "386001a8-d01d-6f9b-dc6f-38713cb8a15a",
+      "name": "Person: Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3320,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fce387b2-7172-9aac-2ca1-27105b843edc",
+      "name": "Person: Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3540,
+        576
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "084a4e76-f1a8-4faf-4ffd-20dcd888e8ec",
+      "name": "Person: Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3760,
+        576
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the request": {
+      "main": [
+        [
+          {
+            "node": "Their orders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Their orders": {
+      "main": [
+        [
+          {
+            "node": "Ask for returns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for returns": {
+      "main": [
+        [
+          {
+            "node": "Their returns",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Their returns": {
+      "main": [
+        [
+          {
+            "node": "Apply the policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply the policy": {
+      "main": [
+        [
+          {
+            "node": "What next?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What next?": {
+      "main": [
+        [
+          {
+            "node": "Recommend",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Make a token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Question for a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recommend": {
+      "main": [
+        [
+          {
+            "node": "Write the reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Make a token": {
+      "main": [
+        [
+          {
+            "node": "Ask for the link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for the link": {
+      "main": [
+        [
+          {
+            "node": "Photo link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Photo link": {
+      "main": [
+        [
+          {
+            "node": "Photo request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Photo request": {
+      "main": [
+        [
+          {
+            "node": "Write the reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the reply": {
+      "main": [
+        [
+          {
+            "node": "Reply to approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to approve": {
+      "main": [
+        [
+          {
+            "node": "Approve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve": {
+      "main": [
+        [
+          {
+            "node": "Read the decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the decision": {
+      "main": [
+        [
+          {
+            "node": "Request for Finance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Request for Finance": {
+      "main": [
+        [
+          {
+            "node": "Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send": {
+      "main": [
+        [
+          {
+            "node": "Save the case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question for a person": {
+      "main": [
+        [
+          {
+            "node": "Tell a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell a person": {
+      "main": [
+        [
+          {
+            "node": "Person: Save the case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Person: Save the case": {
+      "main": [
+        [
+          {
+            "node": "Person: Save it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Person: Save it": {
+      "main": [
+        [
+          {
+            "node": "Person: Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Person: Build result": {
+      "main": [
+        [
+          {
+            "node": "Person: Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Person: Write run log": {
+      "main": [
+        [
+          {
+            "node": "Person: Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the case": {
+      "main": [
+        [
+          {
+            "node": "Save it",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save it": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP4_SUB_10",
+      "kind": "SUB",
+      "system": "SUP-4",
+      "description": "Checks one return or refund request against the written policy: finds the order and the item, the reason, the days since delivery, the item type and the photo. Recommends return and refund, exchange, partial refund or refuse; asks for a photo when one is needed; sends an unclear case to a person with the open question. A person approves every reply; an approved refund becomes a request for Finance. No money moves.",
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "sup_returns",
+        "fin_refund_requests",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_66"
+      ]
+    }
+  }
+}

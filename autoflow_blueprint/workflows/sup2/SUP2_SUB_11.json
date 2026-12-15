@@ -1,0 +1,353 @@
+{
+  "name": "SUP2 SUB 11 Watch the Clock",
+  "nodes": [
+    {
+      "id": "8e2fef12-55e6-6957-6c7a-2508ef42336e",
+      "name": "Note 1: WHO IS LATE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## WHO IS LATE\n**What:** Open tickets with no reply: due soon (warn) or past their reply-by time (missed). Each once.\n**Needs:** Table sup_tickets, settings.triage.warn_minutes_before",
+        "width": 980,
+        "height": 340,
+        "color": 1
+      }
+    },
+    {
+      "id": "b564dcc5-a5f1-3dff-973a-0f19deaf506f",
+      "name": "Note 2: ALERT AND FINISH",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1240,
+        60
+      ],
+      "parameters": {
+        "content": "## ALERT AND FINISH\n**What:** One alert listing them; result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
+        "width": 980,
+        "height": 340,
+        "color": 3
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "8fb4654f-70be-99b5-39d0-fc84832ed042",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        140,
+        208
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'tickets', where: [{ field: 'status', value: 'open' }], limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "b5436a2e-7729-7783-eb15-5fe682f0f5e5",
+      "name": "Ask for open tickets",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        320,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "22a442f9-c1b5-21d6-78d1-fc8678024fd5",
+      "name": "Open tickets",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        500,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// warn: reply-by inside warn_minutes_before and no warning yet. missed: reply-by passed and no 'missed' alert yet.\nconst ctx = Object.assign({}, $input.first().json); const T = ctx.settings.triage || {}; const now = Date.parse(ctx.now);\nconst rows = ((ctx.store_result || {}).rows || []).filter(r => r.record_key === r.ticket_key && !r.first_reply_at && r.reply_by);\nconst warn = [], missed = [];\nfor (const r of rows) { const due = Date.parse(r.reply_by); const flags = String(r.alerted_at || '');\n  if (due < now && !flags.includes('missed')) missed.push(r);\n  else if (due >= now && due - now <= (T.warn_minutes_before || 30) * 60e3 && !flags.includes('warned')) warn.push(r); }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst ups = writes ? warn.map(r => ({ action: 'update', table: 'tickets', data: { record_key: r.record_key, alerted_at: (r.alerted_at ? r.alerted_at + ',' : '') + 'warned ' + ctx.now } }))\n  .concat(missed.map(r => ({ action: 'update', table: 'tickets', data: { record_key: r.record_key, alerted_at: (r.alerted_at ? r.alerted_at + ',' : '') + 'missed ' + ctx.now } }))) : [];\nctx.late = { warn: warn.map(r => ({ ticket_key: r.ticket_key, owner: r.owner, reply_by: r.reply_by })), missed: missed.map(r => ({ ticket_key: r.ticket_key, owner: r.owner, reply_by: r.reply_by })) };\nctx.alert = (warn.length || missed.length) ? { kind: 'info', urgent: missed.length > 0, title: missed.length ? `${missed.length} reply-by time(s) missed` : 'Reply-by time coming up',\n  text: missed.map(r => `MISSED ${r.ticket_key} (${r.owner}, was due ${r.reply_by})`).concat(warn.map(r => `Soon: ${r.ticket_key} (${r.owner}, due ${r.reply_by})`)).join('\\n') } : { skip: true };\nconst list = ups.length ? ups : [{ action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.store_result;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "ebf57d35-e288-f3a6-ef67-d2bdeb5cec7a",
+      "name": "Who is late?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "316fee2c-517b-98de-5c0e-89caa39c3e59",
+      "name": "Save alert marks",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        860,
+        208
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return [{ json: $input.first().json }];\n"
+      },
+      "id": "df88f76d-f87d-1af0-b2a5-090180e7e1b5",
+      "name": "One alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        208
+      ],
+      "notes": "Back to one item after the per-row saves.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "af84400a-c5bc-f10e-a960-395395e73b1b",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1500,
+        208
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = Object.assign({}, $input.first().json); ctx.result = Object.assign({ status: 'done' }, ctx.late); ctx.path = 'clock:' + ctx.late.missed.length; ctx.record_id = ctx.now; delete ctx.store_request; return [{ json: ctx }];\n"
+      },
+      "id": "22fe0d68-8834-baee-2158-223023d4a3ba",
+      "name": "Build result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_62@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 62 Write Run Log"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0bd4c9db-083e-1a48-064f-bc2290ad013d",
+      "name": "Write run log",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1860,
+        208
+      ],
+      "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "ea7360ae-97e6-498d-d116-da4ff7602f85",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2040,
+        208
+      ],
+      "notes": "Ending. ctx.result.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Ask for open tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask for open tickets": {
+      "main": [
+        [
+          {
+            "node": "Open tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Open tickets": {
+      "main": [
+        [
+          {
+            "node": "Who is late?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Who is late?": {
+      "main": [
+        [
+          {
+            "node": "Save alert marks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save alert marks": {
+      "main": [
+        [
+          {
+            "node": "One alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "One alert": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build result": {
+      "main": [
+        [
+          {
+            "node": "Write run log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write run log": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SUP2_SUB_11",
+      "kind": "SUB",
+      "system": "SUP-2",
+      "description": "Every 15 minutes: open tickets with no reply yet. Alerts the owner shortly before the reply-by time, and the team when it is missed. Each alert once per ticket.",
+      "credentials": [],
+      "tables": [
+        "sup_tickets",
+        "core_run_log"
+      ],
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ]
+    }
+  }
+}

@@ -1,0 +1,3240 @@
+{
+  "workflows": [
+    {
+      "key": "CORE_SUB_50",
+      "name": "CORE SUB 50 LLM Call",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends one prompt to the AI model named in settings.ai and returns the answer as text and, if asked, as JSON. MAIN: OpenAI-compatible without a key (Ollama on the laptop). ALT: OpenAI-compatible with a key (OpenRouter, OpenAI, Groq) and Anthropic.",
+      "file": "workflows/core/CORE_SUB_50.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "httpHeaderAuth: 'AutoFlow AI Key' (Authorization: Bearer <key>) for ALT keyed",
+        "httpHeaderAuth: 'AutoFlow Anthropic Key' (x-api-key: <key>) for ALT Anthropic"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 1
+    },
+    {
+      "key": "CORE_SUB_51",
+      "name": "CORE SUB 51 Normalize Message",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Turns a message from any channel into one common shape, ctx.message. MAIN: web form. ALT: email, WhatsApp, Telegram, any other webhook. A new channel = one new reader here.",
+      "file": "workflows/core/CORE_SUB_51.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 2
+    },
+    {
+      "key": "CORE_SUB_56",
+      "name": "CORE SUB 56 Send Message",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends ctx.outbound on its channel. Checks the kill switch, dry run, test mode and blocked domains itself, so no caller can skip them. MAIN: email (SMTP). ALT: WhatsApp Cloud API, SMS API, Telegram, webhook.",
+      "file": "workflows/core/CORE_SUB_56.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "MAIN SMTP",
+        "ALT Header Auth 'AutoFlow WhatsApp Token' (Authorization: Bearer)",
+        "ALT Header Auth 'AutoFlow SMS Key'",
+        "ALT Telegram bot",
+        "ALT Header Auth 'AutoFlow Send Webhook'"
+      ],
+      "tables": [],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 3
+    },
+    {
+      "key": "CORE_SUB_57",
+      "name": "CORE SUB 57 Due Check",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Given a list of records and a schedule, says which are due now, which should stop and which should be escalated. Used for follow-ups, reminders, document chasing and deadlines. No outside tools.",
+      "file": "workflows/core/CORE_SUB_57.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [],
+      "tables": [],
+      "nodes": 2,
+      "layout_check": "PASS",
+      "install_order": 4
+    },
+    {
+      "key": "CORE_SUB_60",
+      "name": "CORE SUB 60 Checklist Status",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Compares what has arrived with what is needed and says what is still missing. Matches files to items by keywords in the file name or label. No outside tools.",
+      "file": "workflows/core/CORE_SUB_60.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [],
+      "tables": [],
+      "nodes": 2,
+      "layout_check": "PASS",
+      "install_order": 5
+    },
+    {
+      "key": "CORE_SUB_61",
+      "name": "CORE SUB 61 Alert Team",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Posts a short alert to the team. MAIN: Telegram. ALT: Slack, email, any webhook. Alerts still go out in dry run, marked DRY RUN. With no destination set, a dry run skips the alert and says so; a live run stops.",
+      "file": "workflows/core/CORE_SUB_61.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "MAIN Telegram bot",
+        "ALT Slack",
+        "ALT SMTP",
+        "ALT Header Auth 'AutoFlow Alert Webhook'"
+      ],
+      "tables": [],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "install_order": 6
+    },
+    {
+      "key": "CORE_SUB_63",
+      "name": "CORE SUB 63 Record Store",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds, adds, updates or lists rows in a named table. MAIN: n8n Data Tables. ALT: Supabase, Google Sheets, or any HTTP API (a CRM bridge). Every table has a record_key column. Callers never talk to a store directly.",
+      "file": "workflows/core/CORE_SUB_63.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "ALT Supabase: Header Auth 'AutoFlow Supabase Key' (apikey: <service key>)",
+        "ALT Google Sheets: Google Sheets OAuth2",
+        "ALT HTTP API: Header Auth 'AutoFlow Store API Key'"
+      ],
+      "tables": [],
+      "nodes": 25,
+      "layout_check": "PASS",
+      "install_order": 7
+    },
+    {
+      "key": "CORE_SUB_64",
+      "name": "CORE SUB 64 Make Document",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Fills a document template (quote, purchase order) with record fields and lines, on the letterhead in settings.documents. MAIN: an HTML file, turned into a PDF by a Gotenberg service when settings.documents.pdf_url is set. ALT: a Google Docs template copied and exported as PDF. Every number comes from the record.",
+      "file": "workflows/core/CORE_SUB_64.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "ALT Google Docs OAuth2"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 8
+    },
+    {
+      "key": "CORE_SUB_65",
+      "name": "CORE SUB 65 Payment Link",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Gives an invoice or a quote a pay link. MAIN: the link already on the record, or a UPI pay link built from settings.payments (no account needed). ALT: a Razorpay payment link. Never moves money.",
+      "file": "workflows/core/CORE_SUB_65.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "ALT Razorpay: Basic Auth 'AutoFlow Razorpay' (key id : key secret)"
+      ],
+      "tables": [],
+      "nodes": 6,
+      "layout_check": "PASS",
+      "install_order": 9
+    },
+    {
+      "key": "CORE_SUB_66",
+      "name": "CORE SUB 66 File Intake",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Makes the upload link for a request, and saves the files a person uploaded through it. MAIN: files are written to a folder per request on the n8n machine. ALT: Google Drive. The upload form itself lives in each system's MAIN.",
+      "file": "workflows/core/CORE_SUB_66.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "ALT Google Drive OAuth2"
+      ],
+      "tables": [],
+      "nodes": 9,
+      "layout_check": "PASS",
+      "install_order": 10
+    },
+    {
+      "key": "CORE_SUB_67",
+      "name": "CORE SUB 67 Report Builder",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Turns rows into one short report: each measure with its change against the last period, the best and the worst item, and any notes. Text for chat, HTML for email. Every number comes from the rows; the caller sends it.",
+      "file": "workflows/core/CORE_SUB_67.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [],
+      "tables": [],
+      "nodes": 2,
+      "layout_check": "PASS",
+      "install_order": 11
+    },
+    {
+      "key": "CORE_SUB_68",
+      "name": "CORE SUB 68 Transcribe Audio",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Audio or video to text with time stamps. MAIN: a small Whisper service at settings.transcribe.url (it needs a yes before it is installed anywhere). ALT: Groq or OpenAI Whisper with a key. Test mode: the request carries the segments. Returns ctx.transcript = { segments: [{ start, end, text }], text, minutes }.",
+      "file": "workflows/core/CORE_SUB_68.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "ALT Groq or OpenAI: Header Auth 'AutoFlow Whisper Key'"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 12
+    },
+    {
+      "key": "CORE_SUB_69",
+      "name": "CORE SUB 69 Publish Post",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Posts one approved item to one channel and reads it back. Checks each platform's format first. Dry run and test mode never post: they return a pretend id. MAIN live calls (Facebook page, Instagram business, LinkedIn, Google Business Profile) are built and switched off until their credentials exist.",
+      "file": "workflows/core/CORE_SUB_69.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [
+        "Facebook Graph API (page token)",
+        "LinkedIn OAuth2",
+        "Google Business Profile OAuth2"
+      ],
+      "tables": [],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 13
+    },
+    {
+      "key": "CORE_SUB_70",
+      "name": "CORE SUB 70 Match Records",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Pairs rows from two lists with a score and a reason, and never forces a pair. Mode 'payments': bank or gateway lines to open invoices (invoice number, exact amount, TDS deducted, gateway fee, name, several invoices in one transfer). Mode 'keys': records in two tools by email, phone or another key. No outside tools.",
+      "file": "workflows/core/CORE_SUB_70.json",
+      "folder": "Blueprint / Core",
+      "calls": [],
+      "credentials": [],
+      "tables": [],
+      "nodes": 2,
+      "layout_check": "PASS",
+      "install_order": 14
+    },
+    {
+      "key": "MKT3_SUB_10",
+      "name": "MKT3 SUB 10 Check Draft",
+      "kind": "SUB",
+      "system": "MKT-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Checks one draft against the brand sheet: banned words, required lines, claims, names, length, links, hashtags, alt text, shouting and exclamation marks; optionally the model on tone and claims (its flags must quote the draft). Returns pass or issues, each with the quoted words and an exact fix. Never publishes.",
+      "file": "workflows/mkt3/MKT3_SUB_10.json",
+      "folder": "Blueprint / MKT-3 Brand Check",
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_brand_rules",
+        "mkt_checks"
+      ],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "install_order": 15
+    },
+    {
+      "key": "OPS4_SUB_11",
+      "name": "OPS4 SUB 11 Job Done",
+      "kind": "SUB",
+      "system": "OPS-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "A staff member marks a job done, or not done with the reason (the dispatcher is told).",
+      "file": "workflows/ops4/OPS4_SUB_11.json",
+      "folder": "Blueprint / OPS-4 Scheduling and Dispatch",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_jobs"
+      ],
+      "nodes": 5,
+      "layout_check": "PASS",
+      "install_order": 16
+    },
+    {
+      "key": "OPS5_SUB_11",
+      "name": "OPS5 SUB 11 Ranked List",
+      "kind": "SUB",
+      "system": "OPS-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends the hiring manager one role's ranked list: candidates who meet every must-have, by score, each with the quotes that earned the points; then those to check by hand; then how many were not a fit. The manager decides.",
+      "file": "workflows/ops5/OPS5_SUB_11.json",
+      "folder": "Blueprint / OPS-5 Hiring Shortlist",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_candidates"
+      ],
+      "nodes": 6,
+      "layout_check": "PASS",
+      "install_order": 17
+    },
+    {
+      "key": "SAL4_SUB_12",
+      "name": "SAL4 SUB 12 Show Quote",
+      "kind": "SUB",
+      "system": "SAL-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Shows a quote as a page from its saved lines, behind the one-time link in the message.",
+      "file": "workflows/sal4/SAL4_SUB_12.json",
+      "folder": "Blueprint / SAL-4 Quotes and Proposals",
+      "calls": [
+        "CORE_SUB_63",
+        "CORE_SUB_64"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_quotes"
+      ],
+      "nodes": 6,
+      "layout_check": "PASS",
+      "install_order": 18
+    },
+    {
+      "key": "FIN4_SUB_11",
+      "name": "FIN4 SUB 11 Person Decides",
+      "kind": "SUB",
+      "system": "FIN-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "A person settles one bank line: confirms it against one or more invoices (the invoice is marked paid or part paid) or marks it as not a customer payment. The line keeps who decided.",
+      "file": "workflows/fin4/FIN4_SUB_11.json",
+      "folder": "Blueprint / FIN-4 Payments Matched",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_payments",
+        "fin_invoices"
+      ],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 19
+    },
+    {
+      "key": "MKT4_SUB_11",
+      "name": "MKT4 SUB 11 Add Update",
+      "kind": "SUB",
+      "system": "MKT-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Saves a win, launch, event or case study for the newsletter.",
+      "file": "workflows/mkt4/MKT4_SUB_11.json",
+      "folder": "Blueprint / MKT-4 Newsletter Drafted",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_updates"
+      ],
+      "nodes": 4,
+      "layout_check": "PASS",
+      "install_order": 20
+    },
+    {
+      "key": "OPS3_SUB_11",
+      "name": "OPS3 SUB 11 Shipped",
+      "kind": "SUB",
+      "system": "OPS-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "The warehouse marks an order shipped with the courier and the tracking link: the order is shipped (SUP-1 can now answer with the tracking), the packing task is done, and the stock goes down (on hand and reserved).",
+      "file": "workflows/ops3/OPS3_SUB_11.json",
+      "folder": "Blueprint / OPS-3 Orders to Fulfilment",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "ops_stock",
+        "ops_tasks"
+      ],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 21
+    },
+    {
+      "key": "OPS3_SUB_12",
+      "name": "OPS3 SUB 12 Hold Decision",
+      "kind": "SUB",
+      "system": "OPS-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "A person settles a held order: release it (stock is reserved if it is there, never below zero) or cancel it.",
+      "file": "workflows/ops3/OPS3_SUB_12.json",
+      "folder": "Blueprint / OPS-3 Orders to Fulfilment",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "ops_stock",
+        "ops_tasks"
+      ],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 22
+    },
+    {
+      "key": "SAL5_SUB_13",
+      "name": "SAL5 SUB 13 Opt Out",
+      "kind": "SUB",
+      "system": "SAL-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Records a 'stop' for an email (and its company domain unless it is free mail) and marks every matching prospect opted out, so nobody there is written to again.",
+      "file": "workflows/sal5/SAL5_SUB_13.json",
+      "folder": "Blueprint / SAL-5 Outbound",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_optouts",
+        "sal_prospects"
+      ],
+      "nodes": 6,
+      "layout_check": "PASS",
+      "install_order": 23
+    },
+    {
+      "key": "CORE_MAIN_01",
+      "name": "CORE MAIN 01 Error Alert",
+      "kind": "MAIN",
+      "system": "CORE",
+      "demo_role": "main",
+      "description": "Runs when any AutoFlow workflow fails. Tells the team which workflow and which step failed, with a link to the run.",
+      "file": "workflows/core/CORE_MAIN_01.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_61"
+      ],
+      "credentials": [
+        "Uses CORE SUB 61 credentials"
+      ],
+      "tables": [],
+      "nodes": 5,
+      "layout_check": "PASS",
+      "install_order": 24
+    },
+    {
+      "key": "FIN4_MAIN_02",
+      "name": "FIN4 MAIN 02 Person Decides",
+      "kind": "MAIN",
+      "system": "FIN-4",
+      "demo_role": "main",
+      "description": "A person confirms a bank line against invoices or marks it as not a customer payment.",
+      "file": "workflows/fin4/main/FIN4_MAIN_02.json",
+      "folder": "Blueprint / FIN-4 Payments Matched",
+      "calls": [
+        "FIN4_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 25
+    },
+    {
+      "key": "MKT3_MAIN_01",
+      "name": "MKT3 MAIN 01 Check",
+      "kind": "MAIN",
+      "system": "MKT-3",
+      "demo_role": "main",
+      "description": "Checks a pasted draft against the brand sheet and returns exact fixes. Never publishes.",
+      "file": "workflows/mkt3/main/MKT3_MAIN_01.json",
+      "folder": "Blueprint / MKT-3 Brand Check",
+      "calls": [
+        "MKT3_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 26
+    },
+    {
+      "key": "MKT4_MAIN_02",
+      "name": "MKT4 MAIN 02 Add an Update",
+      "kind": "MAIN",
+      "system": "MKT-4",
+      "demo_role": "main",
+      "description": "The owner adds a win, launch, event or case study for the newsletter.",
+      "file": "workflows/mkt4/main/MKT4_MAIN_02.json",
+      "folder": "Blueprint / MKT-4 Newsletter Drafted",
+      "calls": [
+        "MKT4_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 27
+    },
+    {
+      "key": "OPS3_MAIN_02",
+      "name": "OPS3 MAIN 02 Shipped",
+      "kind": "MAIN",
+      "system": "OPS-3",
+      "demo_role": "main",
+      "description": "The warehouse marks an order shipped with courier and tracking; stock goes down.",
+      "file": "workflows/ops3/main/OPS3_MAIN_02.json",
+      "folder": "Blueprint / OPS-3 Orders to Fulfilment",
+      "calls": [
+        "OPS3_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 28
+    },
+    {
+      "key": "OPS3_MAIN_03",
+      "name": "OPS3 MAIN 03 Hold Decision",
+      "kind": "MAIN",
+      "system": "OPS-3",
+      "demo_role": "main",
+      "description": "A person releases or cancels a held order.",
+      "file": "workflows/ops3/main/OPS3_MAIN_03.json",
+      "folder": "Blueprint / OPS-3 Orders to Fulfilment",
+      "calls": [
+        "OPS3_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 29
+    },
+    {
+      "key": "OPS4_MAIN_02",
+      "name": "OPS4 MAIN 02 Job Done",
+      "kind": "MAIN",
+      "system": "OPS-4",
+      "demo_role": "main",
+      "description": "Staff mark a job done, or not done with the reason.",
+      "file": "workflows/ops4/main/OPS4_MAIN_02.json",
+      "folder": "Blueprint / OPS-4 Scheduling and Dispatch",
+      "calls": [
+        "OPS4_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 30
+    },
+    {
+      "key": "OPS5_MAIN_02",
+      "name": "OPS5 MAIN 02 Shortlist",
+      "kind": "MAIN",
+      "system": "OPS-5",
+      "demo_role": "main",
+      "description": "Sends the hiring manager a role's ranked list with the evidence.",
+      "file": "workflows/ops5/main/OPS5_MAIN_02.json",
+      "folder": "Blueprint / OPS-5 Hiring Shortlist",
+      "calls": [
+        "OPS5_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 31
+    },
+    {
+      "key": "SAL1_MAIN_03",
+      "name": "SAL1 MAIN 03 Daily Scorecard",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "main",
+      "description": "Once a day: counts enquiries by status and intent, the ones not finished yet (waiting for approval, or stopped) and the average time to first reply, and posts the numbers to the team.",
+      "file": "workflows/sal1/main/SAL1_MAIN_03.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / MAIN intake",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 32
+    },
+    {
+      "key": "SAL4_MAIN_03",
+      "name": "SAL4 MAIN 03 View Quote",
+      "kind": "MAIN",
+      "system": "SAL-4",
+      "demo_role": "main",
+      "description": "Shows the quote page behind the link in the message.",
+      "file": "workflows/sal4/main/SAL4_MAIN_03.json",
+      "folder": "Blueprint / SAL-4 Quotes and Proposals",
+      "calls": [
+        "SAL4_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "install_order": 33
+    },
+    {
+      "key": "SAL5_MAIN_03",
+      "name": "SAL5 MAIN 03 Opt Out",
+      "kind": "MAIN",
+      "system": "SAL-5",
+      "demo_role": "main",
+      "description": "Records a 'stop' and marks every prospect with that email or company domain opted out for good.",
+      "file": "workflows/sal5/main/SAL5_MAIN_03.json",
+      "folder": "Blueprint / SAL-5 Outbound",
+      "calls": [
+        "SAL5_SUB_13"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 34
+    },
+    {
+      "key": "CORE_SUB_52",
+      "name": "CORE SUB 52 Match and Save Record",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds the person by email, then phone, then handle. Updates them or adds them. Saves the message against them. Tells the caller if this is a new lead, a follow-up or an existing customer.",
+      "file": "workflows/core/CORE_SUB_52.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "leads (any pillar)",
+        "messages table named in match_request"
+      ],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 35
+    },
+    {
+      "key": "CORE_SUB_53",
+      "name": "CORE SUB 53 Classify Message",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Gives a message its labels: intent, urgency, service, missing details. Fixed rules decide the clear cases (spam, auto-reply, known customer, follow-up). The AI model decides the rest. Bad AI answers fall back safely.",
+      "file": "workflows/core/CORE_SUB_53.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_50"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 36
+    },
+    {
+      "key": "CORE_SUB_54",
+      "name": "CORE SUB 54 Draft Message",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Writes a message (reply, follow-up, reminder) in the business's voice. Checks its own draft for prices, advice and promises. Uses a fixed template when the model fails, so a reply always exists.",
+      "file": "workflows/core/CORE_SUB_54.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_50"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 6,
+      "layout_check": "PASS",
+      "install_order": 37
+    },
+    {
+      "key": "CORE_SUB_55",
+      "name": "CORE SUB 55 Approve",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Asks a named person to approve, edit or reject a draft. The link opens a small n8n form, so it works from any chat app. Sends one reminder if nobody answers. Test mode approves automatically for replays.",
+      "file": "workflows/core/CORE_SUB_55.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_61"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 15,
+      "layout_check": "PASS",
+      "install_order": 38
+    },
+    {
+      "key": "CORE_SUB_58",
+      "name": "CORE SUB 58 Slots and Booking",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds free slots or books one. MAIN: bookings kept in the system's own table (no calendar login needed for a demo). ALT: Google Calendar.",
+      "file": "workflows/core/CORE_SUB_58.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [
+        "ALT Google Calendar OAuth2"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 39
+    },
+    {
+      "key": "CORE_SUB_59",
+      "name": "CORE SUB 59 Read Document",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads a PDF or text and returns the fields asked for, with a check of required fields and totals. Uses CORE SUB 50, so it works with a local or an API model.",
+      "file": "workflows/core/CORE_SUB_59.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_50"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 6,
+      "layout_check": "PASS",
+      "install_order": 40
+    },
+    {
+      "key": "CORE_SUB_62",
+      "name": "CORE SUB 62 Write Run Log",
+      "kind": "SUB",
+      "system": "CORE",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Writes one row per run to run_log, and one row to decision_log when a classifier decided something. This is what the daily scorecard and model reviews read.",
+      "file": "workflows/core/CORE_SUB_62.json",
+      "folder": "Blueprint / Core",
+      "calls": [
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "run_log",
+        "decision_log"
+      ],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 41
+    },
+    {
+      "key": "SAL1_SUB_10",
+      "name": "SAL1 SUB 10 Process Enquiry",
+      "kind": "SUB",
+      "system": "SAL-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Runs the enquiry through every step: read, record, classify, choose a path, draft, approve, send, alert, log. Returns ctx.result for scoring.",
+      "file": "workflows/sal1/SAL1_SUB_10.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk",
+      "calls": [
+        "CORE_SUB_51",
+        "CORE_SUB_52",
+        "CORE_SUB_53",
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_leads",
+        "sal1_enquiries",
+        "core_run_log",
+        "core_decision_log"
+      ],
+      "nodes": 22,
+      "layout_check": "PASS",
+      "install_order": 42
+    },
+    {
+      "key": "SAL4_SUB_10",
+      "name": "SAL4 SUB 10 Make Quote",
+      "kind": "SUB",
+      "system": "SAL-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Prices a quote only from the price list (minimums, bundles, rush, travel, GST per item, rounding), stops and tells the owner if an item is not on the list, numbers it with a version, lays it out on the letterhead (CORE SUB 64), adds the accept link and an advance pay link (CORE SUB 65), and sends it after a person approves (CORE SUB 55, 56). A discount above the limit waits for the owner.",
+      "file": "workflows/sal4/SAL4_SUB_10.json",
+      "folder": "Blueprint / SAL-4 Quotes and Proposals",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_64",
+        "CORE_SUB_65"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_price_list",
+        "sal_quotes",
+        "sal_leads",
+        "core_run_log"
+      ],
+      "nodes": 29,
+      "layout_check": "PASS",
+      "install_order": 43
+    },
+    {
+      "key": "FIN3_SUB_12",
+      "name": "FIN3 SUB 12 Receive Upload",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Takes the files a client uploaded: saves them (CORE SUB 66), reads and checks each one (which item, right period, readable, not locked), updates the checklist (CORE SUB 60), sends a receipt and tells a person about any file the check is unsure about.",
+      "file": "workflows/fin3/FIN3_SUB_12.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_66"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_doc_requests",
+        "fin_doc_items",
+        "core_run_log"
+      ],
+      "nodes": 30,
+      "layout_check": "PASS",
+      "install_order": 44
+    },
+    {
+      "key": "OPS2_SUB_10",
+      "name": "OPS2 SUB 10 Start Onboarding",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Starts a new customer's onboarding: saves the onboarding row, makes the intake link (CORE SUB 66) and sends the welcome pack (what happens next, who is who, the one form) after approval.",
+      "file": "workflows/ops2/OPS2_SUB_10.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_66"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_onboarding",
+        "core_run_log"
+      ],
+      "nodes": 27,
+      "layout_check": "PASS",
+      "install_order": 45
+    },
+    {
+      "key": "SAL2_SUB_10",
+      "name": "SAL2 SUB 10 Offer Slots",
+      "kind": "SUB",
+      "system": "SAL-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds free slots for a lead, saves each one as an offer with its own link, and sends the offer after approval. Returns ctx.result (offered, no slots, or not sent).",
+      "file": "workflows/sal2/SAL2_SUB_10.json",
+      "folder": "Blueprint / SAL-2 First Meeting Booked",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_58",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 22,
+      "layout_check": "PASS",
+      "install_order": 46
+    },
+    {
+      "key": "SUP4_SUB_10",
+      "name": "SUP4 SUB 10 Check Return",
+      "kind": "SUB",
+      "system": "SUP-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Checks one return or refund request against the written policy: finds the order and the item, the reason, the days since delivery, the item type and the photo. Recommends return and refund, exchange, partial refund or refuse; asks for a photo when one is needed; sends an unclear case to a person with the open question. A person approves every reply; an approved refund becomes a request for Finance. No money moves.",
+      "file": "workflows/sup4/SUP4_SUB_10.json",
+      "folder": "Blueprint / SUP-4 Returns and Refunds Checked",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_66"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "sup_returns",
+        "fin_refund_requests",
+        "core_run_log"
+      ],
+      "nodes": 30,
+      "layout_check": "PASS",
+      "install_order": 47
+    },
+    {
+      "key": "FIN1_SUB_11",
+      "name": "FIN1 SUB 11 Send One Note",
+      "kind": "SUB",
+      "system": "FIN-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends one invoice the note for its stage: amounts and dates from the row, a pay link, approval by a person, then the send. Saves the stage and a log row. The +30 stage is a phone call: the owner is told, nothing is sent.",
+      "file": "workflows/fin1/FIN1_SUB_11.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_63",
+        "CORE_SUB_65"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_invoices",
+        "fin_reminder_log"
+      ],
+      "nodes": 20,
+      "layout_check": "PASS",
+      "install_order": 48
+    },
+    {
+      "key": "MKT5_SUB_10",
+      "name": "MKT5 SUB 10 Make Report",
+      "kind": "SUB",
+      "system": "MKT-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Computes the period's numbers from mkt_metrics and sal_leads against the period before, builds the report (CORE SUB 67), adds three observations that each name a number from the report (CORE SUB 50, checked; fixed ones otherwise), and sends it to the owner.",
+      "file": "workflows/mkt5/MKT5_SUB_10.json",
+      "folder": "Blueprint / MKT-5 Performance Report",
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_67"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_metrics",
+        "sal_leads",
+        "core_run_log"
+      ],
+      "nodes": 17,
+      "layout_check": "PASS",
+      "install_order": 49
+    },
+    {
+      "key": "OPS5_SUB_10",
+      "name": "OPS5 SUB 10 Screen Candidate",
+      "kind": "SUB",
+      "system": "OPS-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads one application: takes out name, contact, gender, age and college lines, checks the must-haves by rules (unknown goes to a person, never a knock-out), finds nice-to-haves by the rubric's words, asks the model only about the rest and keeps only points with a quote that is really in the CV, saves the candidate with a delete date, and sends the 'we received it' message after approval.",
+      "file": "workflows/ops5/OPS5_SUB_10.json",
+      "folder": "Blueprint / OPS-5 Hiring Shortlist",
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_candidates",
+        "core_run_log"
+      ],
+      "nodes": 24,
+      "layout_check": "PASS",
+      "install_order": 50
+    },
+    {
+      "key": "SUP1_SUB_10",
+      "name": "SUP1 SUB 10 Answer Status",
+      "kind": "SUB",
+      "system": "SUP-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Answers a 'where is my ...' question from the record: finds the customer's order, booking or project (a number picks one; several and no number: asks which), writes the answer from the record only, approval, send. No record, a stale record or a late order with no new date goes to the ticket's owner.",
+      "file": "workflows/sup1/SUP1_SUB_10.json",
+      "folder": "Blueprint / SUP-1 Status Questions Answered",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "sal_bookings",
+        "ops_projects",
+        "ops_tasks",
+        "sup_tickets",
+        "core_run_log"
+      ],
+      "nodes": 28,
+      "layout_check": "PASS",
+      "install_order": 51
+    },
+    {
+      "key": "FIN1_SUB_10",
+      "name": "FIN1 SUB 10 Chase Run",
+      "kind": "SUB",
+      "system": "FIN-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "The daily chase: reads open invoices, skips paid, promised and disputed ones, finds the stage each one is due for (CORE SUB 57, calendar days from the due date) and runs FIN1 SUB 11 for each.",
+      "file": "workflows/fin1/FIN1_SUB_10.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "FIN1_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_invoices",
+        "core_run_log"
+      ],
+      "nodes": 21,
+      "layout_check": "PASS",
+      "install_order": 52
+    },
+    {
+      "key": "FIN3_SUB_11",
+      "name": "FIN3 SUB 11 Send One Request",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Makes one client's document request for a period: saves the request and one row per checklist item, makes the upload link (CORE SUB 66) and sends the checklist with an example of each document after approval.",
+      "file": "workflows/fin3/FIN3_SUB_11.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63",
+        "CORE_SUB_66"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_doc_requests",
+        "fin_doc_items"
+      ],
+      "nodes": 18,
+      "layout_check": "PASS",
+      "install_order": 53
+    },
+    {
+      "key": "OPS3_SUB_10",
+      "name": "OPS3 SUB 10 Check Order",
+      "kind": "SUB",
+      "system": "OPS-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Checks one new order: payment, or the cash-on-delivery risk rules; stock for every line, reserved whole or held whole (never below zero). A good order is placed and gets a packing task; a held one goes to a person with the reason. SKUs at their reorder point get a draft purchase order (CORE SUB 64) that the owner approves (CORE SUB 55).",
+      "file": "workflows/ops3/OPS3_SUB_10.json",
+      "folder": "Blueprint / OPS-3 Orders to Fulfilment",
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_64"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_orders",
+        "ops_stock",
+        "ops_purchase_orders",
+        "ops_tasks",
+        "core_run_log"
+      ],
+      "nodes": 21,
+      "layout_check": "PASS",
+      "install_order": 54
+    },
+    {
+      "key": "OPS4_SUB_10",
+      "name": "OPS4 SUB 10 Plan the Day",
+      "kind": "SUB",
+      "system": "OPS-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Plans tomorrow: each job to someone with the skill, not on leave, inside the window, with short travel and urgent room kept; jobs that do not fit are listed with the reason. The dispatcher approves the plan (CORE SUB 55); then the jobs are saved, each person gets their day sheet and each customer their time window (CORE SUB 54, 56).",
+      "file": "workflows/ops4/OPS4_SUB_10.json",
+      "folder": "Blueprint / OPS-4 Scheduling and Dispatch",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_jobs",
+        "ops_staff",
+        "core_run_log"
+      ],
+      "nodes": 19,
+      "layout_check": "PASS",
+      "install_order": 55
+    },
+    {
+      "key": "SAL3_SUB_11",
+      "name": "SAL3 SUB 11 Send One Follow-up",
+      "kind": "SUB",
+      "system": "SAL-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends one lead the follow-up step that is due: the owner's template with the lead's own service, approval by a person, then the send. Saves the step. After the closing note the lead is closed and the owner gets one line.",
+      "file": "workflows/sal3/SAL3_SUB_11.json",
+      "folder": "Blueprint / SAL-3 Follow-up of Quiet Leads",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_leads"
+      ],
+      "nodes": 14,
+      "layout_check": "PASS",
+      "install_order": 56
+    },
+    {
+      "key": "FIN2_SUB_11",
+      "name": "FIN2 SUB 11 Enter One Bill",
+      "kind": "SUB",
+      "system": "FIN-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads one bill (rules first, the model only for a missing bill number, date or total), checks it (GSTIN, sums, duplicate, date), codes it to the supplier's usual account, sets the pay date (MSME limit), asks the approver above the limit and saves it as a draft. Anything that fails a check goes to a person.",
+      "file": "workflows/fin2/FIN2_SUB_11.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_59",
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_bills",
+        "fin_suppliers"
+      ],
+      "nodes": 19,
+      "layout_check": "PASS",
+      "install_order": 57
+    },
+    {
+      "key": "FIN3_SUB_14",
+      "name": "FIN3 SUB 14 Send One Reminder",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reminds one client about the documents still missing for a period, listing only those, with the same upload link.",
+      "file": "workflows/fin3/FIN3_SUB_14.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_doc_requests"
+      ],
+      "nodes": 13,
+      "layout_check": "PASS",
+      "install_order": 58
+    },
+    {
+      "key": "FIN4_SUB_10",
+      "name": "FIN4 SUB 10 Match Statement",
+      "kind": "SUB",
+      "system": "FIN-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads a bank statement or gateway lines, keeps the money in, drops lines already imported, matches the rest to open invoices (CORE SUB 70), marks sure matches paid or part paid on the invoice (with TDS and fee), saves every line with its status and reason, and sends a person one list of the maybes and leftovers.",
+      "file": "workflows/fin4/FIN4_SUB_10.json",
+      "folder": "Blueprint / FIN-4 Payments Matched",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_70"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_payments",
+        "fin_invoices",
+        "core_run_log"
+      ],
+      "nodes": 19,
+      "layout_check": "PASS",
+      "install_order": 59
+    },
+    {
+      "key": "FIN5_SUB_11",
+      "name": "FIN5 SUB 11 Reminder Run",
+      "kind": "SUB",
+      "system": "FIN-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Each morning: open deadlines get a reminder 10, 5, 2 and 0 days before (CORE SUB 57, catching up to today's step), and an alert every day once overdue. Done ones get nothing.",
+      "file": "workflows/fin5/FIN5_SUB_11.json",
+      "folder": "Blueprint / FIN-5 Deadlines Tracked",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_deadlines",
+        "core_run_log"
+      ],
+      "nodes": 12,
+      "layout_check": "PASS",
+      "install_order": 60
+    },
+    {
+      "key": "MKT2_SUB_10",
+      "name": "MKT2 SUB 10 Posting Run",
+      "kind": "SUB",
+      "system": "MKT-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Posts the next approved post per channel when it is inside the channel's window and past today's minute, with the gap and daily cap kept and no near copy of a recent post (held for a person). CORE SUB 69 posts and reads back (dry run in tests); the post gets its serial, link and time, or a failure alert.",
+      "file": "workflows/mkt2/MKT2_SUB_10.json",
+      "folder": "Blueprint / MKT-2 Posts Scheduled",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_69"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "core_run_log"
+      ],
+      "nodes": 18,
+      "layout_check": "PASS",
+      "install_order": 61
+    },
+    {
+      "key": "OPS1_SUB_10",
+      "name": "OPS1 SUB 10 Sync One Map",
+      "kind": "SUB",
+      "system": "OPS-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Syncs one pair of tools by its field map: finds the same record on both sides by key (CORE SUB 70), copies each field the way the map says, creates a missing record in the target, logs every change, and reports conflicts the map leaves to a person, duplicates and records missing in the source. Never deletes. In dry run it only returns the list of changes.",
+      "file": "workflows/ops1/OPS1_SUB_10.json",
+      "folder": "Blueprint / OPS-1 Tools Kept in Sync",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_70"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_contacts_crm",
+        "ops_contacts_books",
+        "ops_sync_log",
+        "core_run_log"
+      ],
+      "nodes": 14,
+      "layout_check": "PASS",
+      "install_order": 62
+    },
+    {
+      "key": "OPS2_SUB_14",
+      "name": "OPS2 SUB 14 Send One Reminder",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reminds one customer about the intake items still missing, listing only those, with the same form link.",
+      "file": "workflows/ops2/OPS2_SUB_14.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_onboarding"
+      ],
+      "nodes": 13,
+      "layout_check": "PASS",
+      "install_order": 63
+    },
+    {
+      "key": "OPS5_SUB_12",
+      "name": "OPS5 SUB 12 Decision",
+      "kind": "SUB",
+      "system": "OPS-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "The manager names the shortlist for a role: those candidates get an invitation, every other applicant a regret; each message is approved by a person (CORE SUB 55) before it goes.",
+      "file": "workflows/ops5/OPS5_SUB_12.json",
+      "folder": "Blueprint / OPS-5 Hiring Shortlist",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_candidates"
+      ],
+      "nodes": 12,
+      "layout_check": "PASS",
+      "install_order": 64
+    },
+    {
+      "key": "SAL3_SUB_10",
+      "name": "SAL3 SUB 10 Follow Up Leads",
+      "kind": "SUB",
+      "system": "SAL-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "The daily follow-up run: finds the quiet leads that are due today (CORE SUB 57, working days and holidays), saves who stopped (replied, booked, opted out), and runs SAL3 SUB 11 for each due lead.",
+      "file": "workflows/sal3/SAL3_SUB_10.json",
+      "folder": "Blueprint / SAL-3 Follow-up of Quiet Leads",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL3_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_leads",
+        "sal_bookings",
+        "sal1_enquiries",
+        "core_run_log"
+      ],
+      "nodes": 23,
+      "layout_check": "PASS",
+      "install_order": 65
+    },
+    {
+      "key": "SUP3_SUB_11",
+      "name": "SUP3 SUB 11 Handle Answer",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads a customer's answer to a reminder (a link or words): confirm saves it, change offers new times through SAL2 SUB 10, cancel frees the slot and tells the team, anything unclear goes to a person.",
+      "file": "workflows/sup3/SUP3_SUB_11.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL2_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 33,
+      "layout_check": "PASS",
+      "install_order": 66
+    },
+    {
+      "key": "SUP3_SUB_13",
+      "name": "SUP3 SUB 13 Send One Reminder",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sends one visit reminder: the owner's template with the prep note and the confirm, change and cancel links. A person approves it unless the owner switched reminders to send by themselves. Saves when it went out.",
+      "file": "workflows/sup3/SUP3_SUB_13.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings"
+      ],
+      "nodes": 14,
+      "layout_check": "PASS",
+      "install_order": 67
+    },
+    {
+      "key": "SUP5_SUB_11",
+      "name": "SUP5 SUB 11 Ask One",
+      "kind": "SUB",
+      "system": "SUP-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Asks one customer how it went: the rating link (one per customer) and the same public review link everyone gets.",
+      "file": "workflows/sup5/SUP5_SUB_11.json",
+      "folder": "Blueprint / SUP-5 Feedback and Reviews",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sup_feedback"
+      ],
+      "nodes": 14,
+      "layout_check": "PASS",
+      "install_order": 68
+    },
+    {
+      "key": "FIN1_SUB_12",
+      "name": "FIN1 SUB 12 Read Reply",
+      "kind": "SUB",
+      "system": "FIN-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads a customer's reply to an invoice note with fixed rules: a dispute stops the chase and tells the owner, 'paid' asks the owner to check, a promise with a date pauses the chase until then, anything else goes to a person.",
+      "file": "workflows/fin1/FIN1_SUB_12.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_invoices",
+        "core_run_log"
+      ],
+      "nodes": 17,
+      "layout_check": "PASS",
+      "install_order": 69
+    },
+    {
+      "key": "FIN2_SUB_10",
+      "name": "FIN2 SUB 10 Receive Bills",
+      "kind": "SUB",
+      "system": "FIN-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Takes the bill files from the upload form or the inbox: saves them (CORE SUB 66), takes the text of each PDF, and enters each bill on its own (FIN2 SUB 11). Returns one line per bill.",
+      "file": "workflows/fin2/FIN2_SUB_10.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_66",
+        "FIN2_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_bills",
+        "core_run_log"
+      ],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 70
+    },
+    {
+      "key": "FIN2_SUB_12",
+      "name": "FIN2 SUB 12 Export for the Books",
+      "kind": "SUB",
+      "system": "FIN-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Makes one CSV, in the column layout of the client's books, of every draft or approved bill not yet exported, writes it to the files folder (not in test mode) and marks those bills exported. A person imports and posts it.",
+      "file": "workflows/fin2/FIN2_SUB_12.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_bills",
+        "core_run_log"
+      ],
+      "nodes": 13,
+      "layout_check": "PASS",
+      "install_order": 71
+    },
+    {
+      "key": "FIN3_SUB_10",
+      "name": "FIN3 SUB 10 Make Requests",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds the clients who need a document checklist for the period (all active clients of that period type, or one client from the owner form), skips those who already have one, and runs FIN3 SUB 11 for each.",
+      "file": "workflows/fin3/FIN3_SUB_10.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "FIN3_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_clients",
+        "fin_doc_requests",
+        "core_run_log"
+      ],
+      "nodes": 13,
+      "layout_check": "PASS",
+      "install_order": 72
+    },
+    {
+      "key": "FIN5_SUB_10",
+      "name": "FIN5 SUB 10 Make Calendar",
+      "kind": "SUB",
+      "system": "FIN-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Builds the next months' deadlines for every entity from the rules and its profile, adds the new ones (never touching a row that is done or moved by hand), and sends the owner one list to check.",
+      "file": "workflows/fin5/FIN5_SUB_10.json",
+      "folder": "Blueprint / FIN-5 Deadlines Tracked",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_deadlines",
+        "core_run_log"
+      ],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "install_order": 73
+    },
+    {
+      "key": "MKT1_SUB_11",
+      "name": "MKT1 SUB 11 Draft One Post",
+      "kind": "SUB",
+      "system": "MKT-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "One moment into one post: the owner's template around the speaker's exact words and time, the brand check (MKT3 SUB 10), the owner's approval (CORE SUB 55, with any brand issues on the card), saved to mkt_posts as approved or rejected. Never posts.",
+      "file": "workflows/mkt1/MKT1_SUB_11.json",
+      "folder": "Blueprint / MKT-1 Recordings into Posts",
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_63",
+        "MKT3_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "mkt_checks"
+      ],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 74
+    },
+    {
+      "key": "MKT4_SUB_10",
+      "name": "MKT4 SUB 10 Draft Newsletter",
+      "kind": "SUB",
+      "system": "MKT-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Gathers the month's posts, updates and common questions, drafts the newsletter from them only, checks every link (a broken one is taken out and listed), runs the brand check, and sends the draft to the owner. Never to the list.",
+      "file": "workflows/mkt4/MKT4_SUB_10.json",
+      "folder": "Blueprint / MKT-4 Newsletter Drafted",
+      "calls": [
+        "CORE_SUB_56",
+        "CORE_SUB_63",
+        "MKT3_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "mkt_updates",
+        "sup_tickets",
+        "mkt_newsletters"
+      ],
+      "nodes": 18,
+      "layout_check": "PASS",
+      "install_order": 75
+    },
+    {
+      "key": "OPS2_SUB_15",
+      "name": "OPS2 SUB 15 Open Project",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Opens the project once the customer's part is complete: the project row and every template task with its owner and due date, kickoff times offered (SAL2 SUB 10), and the owner told.",
+      "file": "workflows/ops2/OPS2_SUB_15.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63",
+        "SAL2_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_projects",
+        "ops_tasks"
+      ],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 76
+    },
+    {
+      "key": "SAL4_SUB_11",
+      "name": "SAL4 SUB 11 Accept Quote",
+      "kind": "SUB",
+      "system": "SAL-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "The customer accepts through the one-time link: only the latest version, sent and still valid. The quote is marked accepted, the lead becomes a customer, an invoice row is made for Finance to issue, and OPS-2 onboarding starts (OPS2 SUB 10). The owner is told.",
+      "file": "workflows/sal4/SAL4_SUB_11.json",
+      "folder": "Blueprint / SAL-4 Quotes and Proposals",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_63",
+        "OPS2_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_quotes",
+        "sal_leads",
+        "fin_invoices",
+        "ops_onboarding"
+      ],
+      "nodes": 14,
+      "layout_check": "PASS",
+      "install_order": 77
+    },
+    {
+      "key": "SAL5_SUB_12",
+      "name": "SAL5 SUB 12 Write One Message",
+      "kind": "SUB",
+      "system": "SAL-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "For one prospect: reads the company's website and takes one specific sentence from it, writes a short note (or the one follow-up) that quotes it, asks a person to approve (CORE SUB 55), sends only if approved (CORE SUB 56) and saves the outcome. No fact on the site = no message.",
+      "file": "workflows/sal5/SAL5_SUB_12.json",
+      "folder": "Blueprint / SAL-5 Outbound",
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_prospects"
+      ],
+      "nodes": 15,
+      "layout_check": "PASS",
+      "install_order": 78
+    },
+    {
+      "key": "SUP2_SUB_11",
+      "name": "SUP2 SUB 11 Watch the Clock",
+      "kind": "SUB",
+      "system": "SUP-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Every 15 minutes: open tickets with no reply yet. Alerts the owner shortly before the reply-by time, and the team when it is missed. Each alert once per ticket.",
+      "file": "workflows/sup2/SUP2_SUB_11.json",
+      "folder": "Blueprint / SUP-2 Messages Sorted and Routed",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sup_tickets",
+        "core_run_log"
+      ],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "install_order": 79
+    },
+    {
+      "key": "SUP4_SUB_11",
+      "name": "SUP4 SUB 11 Photo Received",
+      "kind": "SUB",
+      "system": "SUP-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Takes the photo a customer added through the one-time link: finds the case by its token, saves the files (CORE SUB 66) and checks the case again with the photo (SUP4 SUB 10).",
+      "file": "workflows/sup4/SUP4_SUB_11.json",
+      "folder": "Blueprint / SUP-4 Returns and Refunds Checked",
+      "calls": [
+        "CORE_SUB_63",
+        "CORE_SUB_66",
+        "SUP4_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "sup_returns"
+      ],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 80
+    },
+    {
+      "key": "SUP5_SUB_10",
+      "name": "SUP5 SUB 10 Ask Run",
+      "kind": "SUB",
+      "system": "SUP-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Each working morning: customers whose visit, order or project was completed a day ago and who were not asked inside the gap get one ask (SUP5 SUB 11). Never the same customer twice inside the gap.",
+      "file": "workflows/sup5/SUP5_SUB_10.json",
+      "folder": "Blueprint / SUP-5 Feedback and Reviews",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SUP5_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "ops_orders",
+        "ops_projects",
+        "sup_feedback",
+        "core_run_log"
+      ],
+      "nodes": 21,
+      "layout_check": "PASS",
+      "install_order": 81
+    },
+    {
+      "key": "SUP5_SUB_12",
+      "name": "SUP5 SUB 12 Save Rating",
+      "kind": "SUB",
+      "system": "SUP-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Saves a customer's rating and comment, gives the comment a theme by rules, and for a low score opens a ticket in SUP-2's table and tells the owner.",
+      "file": "workflows/sup5/SUP5_SUB_12.json",
+      "folder": "Blueprint / SUP-5 Feedback and Reviews",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sup_feedback",
+        "sup_tickets",
+        "core_run_log"
+      ],
+      "nodes": 15,
+      "layout_check": "PASS",
+      "install_order": 82
+    },
+    {
+      "key": "SUP5_SUB_13",
+      "name": "SUP5 SUB 13 Reply to Review",
+      "kind": "SUB",
+      "system": "SUP-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Drafts a reply to one public review from the owner's templates, has a person approve it, and only then posts it (ALT: Google Business Profile). Nothing is posted without approval.",
+      "file": "workflows/sup5/SUP5_SUB_13.json",
+      "folder": "Blueprint / SUP-5 Feedback and Reviews",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_63"
+      ],
+      "credentials": [
+        "ALT Google Business Profile: OAuth2 'AutoFlow Google Business'"
+      ],
+      "tables": [
+        "sup_reviews"
+      ],
+      "nodes": 16,
+      "layout_check": "PASS",
+      "install_order": 83
+    },
+    {
+      "key": "FIN5_SUB_12",
+      "name": "FIN5 SUB 12 Done or Moved",
+      "kind": "SUB",
+      "system": "FIN-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Marks a deadline done with its acknowledgement number (reminders stop), or moves it to a new date announced by a notice (the new date wins over the rule).",
+      "file": "workflows/fin5/FIN5_SUB_12.json",
+      "folder": "Blueprint / FIN-5 Deadlines Tracked",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_deadlines",
+        "core_run_log"
+      ],
+      "nodes": 5,
+      "layout_check": "PASS",
+      "install_order": 84
+    },
+    {
+      "key": "OPS5_SUB_13",
+      "name": "OPS5 SUB 13 Retention",
+      "kind": "SUB",
+      "system": "OPS-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds candidates past their delete date and asks a person to approve erasing them (CORE SUB 55). Only after a yes are their name, contact, CV text and evidence blanked; the row keeps the role, the decision and the dates.",
+      "file": "workflows/ops5/OPS5_SUB_13.json",
+      "folder": "Blueprint / OPS-5 Hiring Shortlist",
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_candidates"
+      ],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 85
+    },
+    {
+      "key": "SAL5_SUB_10",
+      "name": "SAL5 SUB 10 Import List",
+      "kind": "SUB",
+      "system": "SAL-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Reads a CSV list of companies, keeps only those that fit the filters (trade, city, staff) and have an email, and drops anyone already on the list, already a lead or opted out. Every row is saved as new or skipped with the reason. Sends nothing.",
+      "file": "workflows/sal5/SAL5_SUB_10.json",
+      "folder": "Blueprint / SAL-5 Outbound",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_prospects",
+        "sal_leads",
+        "sal_optouts",
+        "core_run_log"
+      ],
+      "nodes": 16,
+      "layout_check": "PASS",
+      "install_order": 86
+    },
+    {
+      "key": "SUP2_SUB_12",
+      "name": "SUP2 SUB 12 Mark Replied",
+      "kind": "SUB",
+      "system": "SUP-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Saves the time of the first reply on a ticket, so the clock stops watching it.",
+      "file": "workflows/sup2/SUP2_SUB_12.json",
+      "folder": "Blueprint / SUP-2 Messages Sorted and Routed",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sup_tickets",
+        "core_run_log"
+      ],
+      "nodes": 5,
+      "layout_check": "PASS",
+      "install_order": 87
+    },
+    {
+      "key": "SUP3_SUB_12",
+      "name": "SUP3 SUB 12 Mark Outcome",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Saves what happened at a visit (attended or no-show), so no-shows can be counted.",
+      "file": "workflows/sup3/SUP3_SUB_12.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 6,
+      "layout_check": "PASS",
+      "install_order": 88
+    },
+    {
+      "key": "OPS1_SUB_11",
+      "name": "OPS1 SUB 11 All Maps",
+      "kind": "SUB",
+      "system": "OPS-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Runs OPS1 SUB 10 once for every map in settings.sync.maps and returns one line per map.",
+      "file": "workflows/ops1/OPS1_SUB_11.json",
+      "folder": "Blueprint / OPS-1 Tools Kept in Sync",
+      "calls": [
+        "OPS1_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "core_run_log"
+      ],
+      "nodes": 4,
+      "layout_check": "PASS",
+      "install_order": 89
+    },
+    {
+      "key": "FIN1_MAIN_01",
+      "name": "FIN1 MAIN 01 Invoice Chase",
+      "kind": "MAIN",
+      "system": "FIN-1",
+      "demo_role": "main",
+      "description": "Each working morning sends the invoice notes that are due (5 days before, on the due day, +3, +7, +15) after a person approves each one, and tells the owner to call at +30. Paid, promised and disputed invoices are skipped.",
+      "file": "workflows/fin1/main/FIN1_MAIN_01.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "FIN1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 90
+    },
+    {
+      "key": "FIN1_MAIN_02",
+      "name": "FIN1 MAIN 02 Customer Reply",
+      "kind": "MAIN",
+      "system": "FIN-1",
+      "demo_role": "main",
+      "description": "Reads a customer's reply to an invoice note: a dispute stops the chase, 'paid' goes to the owner to check, a promise with a date pauses the chase until then.",
+      "file": "workflows/fin1/main/FIN1_MAIN_02.json",
+      "folder": "Blueprint / FIN-1 Overdue Invoices Chased",
+      "calls": [
+        "FIN1_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 91
+    },
+    {
+      "key": "FIN2_MAIN_01",
+      "name": "FIN2 MAIN 01 Bill Upload",
+      "kind": "MAIN",
+      "system": "FIN-2",
+      "demo_role": "main",
+      "description": "When someone uploads supplier bills, reads and checks each one (GSTIN, sums, duplicate, date), codes it and saves it as a draft with a pay date; above the limit the approver decides; a failed check goes to a person.",
+      "file": "workflows/fin2/main/FIN2_MAIN_01.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "FIN2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 92
+    },
+    {
+      "key": "FIN2_MAIN_02",
+      "name": "FIN2 MAIN 02 Bills Inbox",
+      "kind": "MAIN",
+      "system": "FIN-2",
+      "demo_role": "main",
+      "description": "ALT path: reads bills that arrive in the bills mailbox and enters them like the upload form. Stays off until the IMAP credential is added.",
+      "file": "workflows/fin2/main/FIN2_MAIN_02.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "FIN2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 93
+    },
+    {
+      "key": "FIN2_MAIN_03",
+      "name": "FIN2 MAIN 03 Export",
+      "kind": "MAIN",
+      "system": "FIN-2",
+      "demo_role": "main",
+      "description": "Each Monday makes one CSV of the draft and approved bills not yet exported, in the books' layout, for a person to import and post.",
+      "file": "workflows/fin2/main/FIN2_MAIN_03.json",
+      "folder": "Blueprint / FIN-2 Bills Entered",
+      "calls": [
+        "FIN2_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 94
+    },
+    {
+      "key": "FIN3_MAIN_01",
+      "name": "FIN3 MAIN 01 New Period",
+      "kind": "MAIN",
+      "system": "FIN-3",
+      "demo_role": "main",
+      "description": "On the 1st of each month (or from the owner form) sends each client the checklist of documents for the period, made for their client type, with one upload link.",
+      "file": "workflows/fin3/main/FIN3_MAIN_01.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "FIN3_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 95
+    },
+    {
+      "key": "FIN3_MAIN_02",
+      "name": "FIN3 MAIN 02 Upload",
+      "kind": "MAIN",
+      "system": "FIN-3",
+      "demo_role": "main",
+      "description": "Runs when a client uploads documents: checks each file (which document, right period, readable, not locked), updates the checklist and sends a receipt.",
+      "file": "workflows/fin3/main/FIN3_MAIN_02.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "FIN3_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 96
+    },
+    {
+      "key": "FIN4_MAIN_01",
+      "name": "FIN4 MAIN 01 Statement Upload",
+      "kind": "MAIN",
+      "system": "FIN-4",
+      "demo_role": "main",
+      "description": "When a bank statement is uploaded, matches the money in to open invoices (sure, maybe or not matched, each with a reason), marks sure matches paid, and sends a person one list of the rest. No money moves.",
+      "file": "workflows/fin4/main/FIN4_MAIN_01.json",
+      "folder": "Blueprint / FIN-4 Payments Matched",
+      "calls": [
+        "FIN4_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 97
+    },
+    {
+      "key": "FIN4_MAIN_03",
+      "name": "FIN4 MAIN 03 Gateway Payment",
+      "kind": "MAIN",
+      "system": "FIN-4",
+      "demo_role": "main",
+      "description": "ALT: a payment gateway event (Razorpay payment.captured) is matched like a statement line.",
+      "file": "workflows/fin4/main/FIN4_MAIN_03.json",
+      "folder": "Blueprint / FIN-4 Payments Matched",
+      "calls": [
+        "FIN4_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 98
+    },
+    {
+      "key": "FIN5_MAIN_01",
+      "name": "FIN5 MAIN 01 Make Calendar",
+      "kind": "MAIN",
+      "system": "FIN-5",
+      "demo_role": "main",
+      "description": "On the 1st of each month makes the next three months' deadlines for every entity from the rules, and sends the owner one list to check.",
+      "file": "workflows/fin5/main/FIN5_MAIN_01.json",
+      "folder": "Blueprint / FIN-5 Deadlines Tracked",
+      "calls": [
+        "FIN5_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 99
+    },
+    {
+      "key": "FIN5_MAIN_02",
+      "name": "FIN5 MAIN 02 Reminder Run",
+      "kind": "MAIN",
+      "system": "FIN-5",
+      "demo_role": "main",
+      "description": "Each morning reminds the owner 10, 5, 2 and 0 days before each open deadline, and every day once one is overdue.",
+      "file": "workflows/fin5/main/FIN5_MAIN_02.json",
+      "folder": "Blueprint / FIN-5 Deadlines Tracked",
+      "calls": [
+        "FIN5_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 100
+    },
+    {
+      "key": "FIN5_MAIN_03",
+      "name": "FIN5 MAIN 03 Done or Moved",
+      "kind": "MAIN",
+      "system": "FIN-5",
+      "demo_role": "main",
+      "description": "The owner marks a deadline done (with the acknowledgement number) or moved by a notice; reminders follow.",
+      "file": "workflows/fin5/main/FIN5_MAIN_03.json",
+      "folder": "Blueprint / FIN-5 Deadlines Tracked",
+      "calls": [
+        "FIN5_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 101
+    },
+    {
+      "key": "MKT2_MAIN_01",
+      "name": "MKT2 MAIN 01 Posting Run",
+      "kind": "MAIN",
+      "system": "MKT-2",
+      "demo_role": "main",
+      "description": "Every 15 minutes posts the next approved post per channel inside its window (gap, daily cap and no near copies kept), saves its link and serial, and alerts the owner about any failure or held post.",
+      "file": "workflows/mkt2/main/MKT2_MAIN_01.json",
+      "folder": "Blueprint / MKT-2 Posts Scheduled",
+      "calls": [
+        "MKT2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 102
+    },
+    {
+      "key": "MKT4_MAIN_01",
+      "name": "MKT4 MAIN 01 Monthly Draft",
+      "kind": "MAIN",
+      "system": "MKT-4",
+      "demo_role": "main",
+      "description": "On the 1st of each month drafts the newsletter from last month's posts, updates and common questions only, checks every link and the brand rules, and sends the draft to the owner. Never sends to the list.",
+      "file": "workflows/mkt4/main/MKT4_MAIN_01.json",
+      "folder": "Blueprint / MKT-4 Newsletter Drafted",
+      "calls": [
+        "MKT4_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 103
+    },
+    {
+      "key": "MKT5_MAIN_01",
+      "name": "MKT5 MAIN 01 Monthly Report",
+      "kind": "MAIN",
+      "system": "MKT-5",
+      "demo_role": "main",
+      "description": "On the 2nd of each month sends the owner one marketing report: the same numbers as always against the month before, best and worst post, leads by source, and three observations that each name a number from the report.",
+      "file": "workflows/mkt5/main/MKT5_MAIN_01.json",
+      "folder": "Blueprint / MKT-5 Performance Report",
+      "calls": [
+        "MKT5_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 104
+    },
+    {
+      "key": "OPS1_MAIN_01",
+      "name": "OPS1 MAIN 01 Nightly Sync",
+      "kind": "MAIN",
+      "system": "OPS-1",
+      "demo_role": "main",
+      "description": "Every night syncs each pair of tools by its field map: copies changes, creates missing records in the target, logs every change and reports conflicts, duplicates and missing records. Never deletes.",
+      "file": "workflows/ops1/main/OPS1_MAIN_01.json",
+      "folder": "Blueprint / OPS-1 Tools Kept in Sync",
+      "calls": [
+        "OPS1_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 105
+    },
+    {
+      "key": "OPS1_MAIN_02",
+      "name": "OPS1 MAIN 02 Record Changed",
+      "kind": "MAIN",
+      "system": "OPS-1",
+      "demo_role": "main",
+      "description": "When the source tool reports changed records, syncs those records at once by the map.",
+      "file": "workflows/ops1/main/OPS1_MAIN_02.json",
+      "folder": "Blueprint / OPS-1 Tools Kept in Sync",
+      "calls": [
+        "OPS1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 106
+    },
+    {
+      "key": "OPS2_MAIN_01",
+      "name": "OPS2 MAIN 01 New Customer",
+      "kind": "MAIN",
+      "system": "OPS-2",
+      "demo_role": "main",
+      "description": "When a customer signs (owner form, or a commitment from another system) sends the welcome pack and one intake form after approval.",
+      "file": "workflows/ops2/main/OPS2_MAIN_01.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "OPS2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 107
+    },
+    {
+      "key": "OPS3_MAIN_01",
+      "name": "OPS3 MAIN 01 New Order",
+      "kind": "MAIN",
+      "system": "OPS-3",
+      "demo_role": "main",
+      "description": "Checks each new order (payment or cash-on-delivery risk, stock), places it with a packing task or holds it for a person, and drafts a purchase order for the owner when a SKU reaches its reorder point.",
+      "file": "workflows/ops3/main/OPS3_MAIN_01.json",
+      "folder": "Blueprint / OPS-3 Orders to Fulfilment",
+      "calls": [
+        "OPS3_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 108
+    },
+    {
+      "key": "OPS4_MAIN_01",
+      "name": "OPS4 MAIN 01 Evening Plan",
+      "kind": "MAIN",
+      "system": "OPS-4",
+      "demo_role": "main",
+      "description": "Each evening plans tomorrow's jobs (skill, leave, window, travel, urgent room), shows the dispatcher the plan and the jobs not placed, and after approval sends day sheets and customer windows.",
+      "file": "workflows/ops4/main/OPS4_MAIN_01.json",
+      "folder": "Blueprint / OPS-4 Scheduling and Dispatch",
+      "calls": [
+        "OPS4_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 109
+    },
+    {
+      "key": "OPS5_MAIN_01",
+      "name": "OPS5 MAIN 01 Application",
+      "kind": "MAIN",
+      "system": "OPS-5",
+      "demo_role": "main",
+      "description": "Reads each application without the identity lines, checks the must-haves, scores the nice-to-haves with quotes from the CV, saves the candidate and sends an approved 'we received it'.",
+      "file": "workflows/ops5/main/OPS5_MAIN_01.json",
+      "folder": "Blueprint / OPS-5 Hiring Shortlist",
+      "calls": [
+        "OPS5_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 110
+    },
+    {
+      "key": "OPS5_MAIN_03",
+      "name": "OPS5 MAIN 03 Decision",
+      "kind": "MAIN",
+      "system": "OPS-5",
+      "demo_role": "main",
+      "description": "Invitations for the shortlist and regrets for everyone else, each approved.",
+      "file": "workflows/ops5/main/OPS5_MAIN_03.json",
+      "folder": "Blueprint / OPS-5 Hiring Shortlist",
+      "calls": [
+        "OPS5_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 111
+    },
+    {
+      "key": "OPS5_MAIN_04",
+      "name": "OPS5 MAIN 04 Retention",
+      "kind": "MAIN",
+      "system": "OPS-5",
+      "demo_role": "main",
+      "description": "Nightly: asks a person to approve erasing candidates past their delete date.",
+      "file": "workflows/ops5/main/OPS5_MAIN_04.json",
+      "folder": "Blueprint / OPS-5 Hiring Shortlist",
+      "calls": [
+        "OPS5_SUB_13"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 112
+    },
+    {
+      "key": "SAL1_MAIN_01",
+      "name": "SAL1 MAIN 01 Form Enquiry",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "main",
+      "description": "MAIN intake for the demo. A web form enquiry gets a reply, a lead record and a team alert.",
+      "file": "workflows/sal1/main/SAL1_MAIN_01.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / MAIN intake",
+      "calls": [
+        "SAL1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 113
+    },
+    {
+      "key": "SAL1_MAIN_02",
+      "name": "SAL1 MAIN 02 Email Enquiry",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "alt",
+      "description": "ALT intake. New emails in the enquiry inbox go through the same steps. Auto-replies are logged, not answered.",
+      "file": "workflows/sal1/alt/SAL1_MAIN_02.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / ALT intake",
+      "calls": [
+        "SAL1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook",
+        "IMAP 'AutoFlow Enquiry Inbox'"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 114
+    },
+    {
+      "key": "SAL1_MAIN_04",
+      "name": "SAL1 MAIN 04 WhatsApp Enquiry",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "alt",
+      "description": "ALT intake. WhatsApp messages from the Cloud API go through the same steps; replies go back on WhatsApp.",
+      "file": "workflows/sal1/alt/SAL1_MAIN_04.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / ALT intake",
+      "calls": [
+        "SAL1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 115
+    },
+    {
+      "key": "SAL1_MAIN_05",
+      "name": "SAL1 MAIN 05 Webhook Enquiry",
+      "kind": "MAIN",
+      "system": "SAL-1",
+      "demo_role": "alt",
+      "description": "ALT intake. Any system that can POST JSON (website, CRM, ad lead forms) feeds the same steps.",
+      "file": "workflows/sal1/alt/SAL1_MAIN_05.json",
+      "folder": "Blueprint / SAL-1 Enquiry Desk / ALT intake",
+      "calls": [
+        "SAL1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook",
+        "Header Auth 'AutoFlow Intake Key'"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 116
+    },
+    {
+      "key": "SAL2_MAIN_01",
+      "name": "SAL2 MAIN 01 Offer Slots",
+      "kind": "MAIN",
+      "system": "SAL-2",
+      "demo_role": "main",
+      "description": "Sends a lead two or three free meeting times, each with its own booking link, after a person approves the message.",
+      "file": "workflows/sal2/main/SAL2_MAIN_01.json",
+      "folder": "Blueprint / SAL-2 First Meeting Booked",
+      "calls": [
+        "SAL2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 117
+    },
+    {
+      "key": "SAL3_MAIN_01",
+      "name": "SAL3 MAIN 01 Follow-up Run",
+      "kind": "MAIN",
+      "system": "SAL-3",
+      "demo_role": "main",
+      "description": "Each working morning sends the quiet leads the follow-up step that is due (day 2, 5, 10, closing note on day 21), after a person approves each one. Stops at once when a lead replies, books or opts out.",
+      "file": "workflows/sal3/main/SAL3_MAIN_01.json",
+      "folder": "Blueprint / SAL-3 Follow-up of Quiet Leads",
+      "calls": [
+        "SAL3_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 118
+    },
+    {
+      "key": "SAL4_MAIN_01",
+      "name": "SAL4 MAIN 01 Make Quote",
+      "kind": "MAIN",
+      "system": "SAL-4",
+      "demo_role": "main",
+      "description": "Prices a quote from the price list only, lays it out on the letterhead with a version number, and sends it with an accept link after a person approves; a discount over the limit waits for the owner; an item not on the list stops it.",
+      "file": "workflows/sal4/main/SAL4_MAIN_01.json",
+      "folder": "Blueprint / SAL-4 Quotes and Proposals",
+      "calls": [
+        "SAL4_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 119
+    },
+    {
+      "key": "SAL4_MAIN_02",
+      "name": "SAL4 MAIN 02 Accept",
+      "kind": "MAIN",
+      "system": "SAL-4",
+      "demo_role": "main",
+      "description": "When the customer accepts the latest valid quote: quote accepted, invoice row for Finance, the lead becomes a customer and OPS-2 onboarding starts.",
+      "file": "workflows/sal4/main/SAL4_MAIN_02.json",
+      "folder": "Blueprint / SAL-4 Quotes and Proposals",
+      "calls": [
+        "SAL4_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 120
+    },
+    {
+      "key": "SAL5_MAIN_01",
+      "name": "SAL5 MAIN 01 Upload List",
+      "kind": "MAIN",
+      "system": "SAL-5",
+      "demo_role": "main",
+      "description": "Imports a CSV list of companies: keeps those that fit the filters and have an email, drops anyone already on the list, already a lead or opted out, and saves every row with the reason. Sends nothing.",
+      "file": "workflows/sal5/main/SAL5_MAIN_01.json",
+      "folder": "Blueprint / SAL-5 Outbound",
+      "calls": [
+        "SAL5_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 121
+    },
+    {
+      "key": "SUP1_MAIN_01",
+      "name": "SUP1 MAIN 01 Status Question",
+      "kind": "MAIN",
+      "system": "SUP-1",
+      "demo_role": "main",
+      "description": "Answers a 'where is my order / booking / project' question from the record, asks which one when there are several, and passes it to the owner when the record has no answer.",
+      "file": "workflows/sup1/main/SUP1_MAIN_01.json",
+      "folder": "Blueprint / SUP-1 Status Questions Answered",
+      "calls": [
+        "SUP1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 122
+    },
+    {
+      "key": "SUP2_MAIN_02",
+      "name": "SUP2 MAIN 02 Reply Clock",
+      "kind": "MAIN",
+      "system": "SUP-2",
+      "demo_role": "main",
+      "description": "Every 15 minutes warns before a reply-by time is missed and alerts when it is.",
+      "file": "workflows/sup2/main/SUP2_MAIN_02.json",
+      "folder": "Blueprint / SUP-2 Messages Sorted and Routed",
+      "calls": [
+        "SUP2_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 123
+    },
+    {
+      "key": "SUP2_MAIN_03",
+      "name": "SUP2 MAIN 03 Replied",
+      "kind": "MAIN",
+      "system": "SUP-2",
+      "demo_role": "main",
+      "description": "The owner marks a ticket answered, so the reply clock stops.",
+      "file": "workflows/sup2/main/SUP2_MAIN_03.json",
+      "folder": "Blueprint / SUP-2 Messages Sorted and Routed",
+      "calls": [
+        "SUP2_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 124
+    },
+    {
+      "key": "SUP3_MAIN_02",
+      "name": "SUP3 MAIN 02 Customer Answer",
+      "kind": "MAIN",
+      "system": "SUP-3",
+      "demo_role": "main",
+      "description": "Runs when a customer answers a reminder, by link or in words: confirms, offers new times, cancels, or hands an unclear reply to a person.",
+      "file": "workflows/sup3/main/SUP3_MAIN_02.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "SUP3_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 11,
+      "layout_check": "PASS",
+      "install_order": 125
+    },
+    {
+      "key": "SUP3_MAIN_03",
+      "name": "SUP3 MAIN 03 Visit Outcome",
+      "kind": "MAIN",
+      "system": "SUP-3",
+      "demo_role": "main",
+      "description": "The owner marks a visit attended or no-show, so the no-show pattern can be seen.",
+      "file": "workflows/sup3/main/SUP3_MAIN_03.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "SUP3_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 126
+    },
+    {
+      "key": "SUP4_MAIN_01",
+      "name": "SUP4 MAIN 01 Return Request",
+      "kind": "MAIN",
+      "system": "SUP-4",
+      "demo_role": "main",
+      "description": "Checks a return or refund request against the written policy and recommends; asks for a photo when needed; an unclear case goes to a person with the open question. A person approves every reply. No money moves.",
+      "file": "workflows/sup4/main/SUP4_MAIN_01.json",
+      "folder": "Blueprint / SUP-4 Returns and Refunds Checked",
+      "calls": [
+        "SUP4_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 127
+    },
+    {
+      "key": "SUP4_MAIN_02",
+      "name": "SUP4 MAIN 02 Photo Upload",
+      "kind": "MAIN",
+      "system": "SUP-4",
+      "demo_role": "main",
+      "description": "When a customer adds the photo through the link, checks the case again with it.",
+      "file": "workflows/sup4/main/SUP4_MAIN_02.json",
+      "folder": "Blueprint / SUP-4 Returns and Refunds Checked",
+      "calls": [
+        "SUP4_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 128
+    },
+    {
+      "key": "SUP5_MAIN_01",
+      "name": "SUP5 MAIN 01 Ask Run",
+      "kind": "MAIN",
+      "system": "SUP-5",
+      "demo_role": "main",
+      "description": "Each working morning asks customers whose visit, order or project finished a day ago how it went, with the same public review link for everyone; never the same customer twice inside the gap.",
+      "file": "workflows/sup5/main/SUP5_MAIN_01.json",
+      "folder": "Blueprint / SUP-5 Feedback and Reviews",
+      "calls": [
+        "SUP5_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 129
+    },
+    {
+      "key": "SUP5_MAIN_02",
+      "name": "SUP5 MAIN 02 Rating",
+      "kind": "MAIN",
+      "system": "SUP-5",
+      "demo_role": "main",
+      "description": "Saves a customer's rating; a low score opens a ticket and tells the owner.",
+      "file": "workflows/sup5/main/SUP5_MAIN_02.json",
+      "folder": "Blueprint / SUP-5 Feedback and Reviews",
+      "calls": [
+        "SUP5_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 130
+    },
+    {
+      "key": "SUP5_MAIN_03",
+      "name": "SUP5 MAIN 03 Review Replies",
+      "kind": "MAIN",
+      "system": "SUP-5",
+      "demo_role": "main",
+      "description": "Drafts a reply to a new public review; a person approves every one before it is posted (Google is ALT).",
+      "file": "workflows/sup5/main/SUP5_MAIN_03.json",
+      "folder": "Blueprint / SUP-5 Feedback and Reviews",
+      "calls": [
+        "SUP5_SUB_13"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 131
+    },
+    {
+      "key": "SUP2_SUB_10",
+      "name": "SUP2 SUB 10 Triage",
+      "kind": "SUB",
+      "system": "SUP-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Sorts one support message: finds the customer, labels topic and urgency (rules first, the model only when unclear), joins an open ticket on the same topic, picks the owner by skill and load, sets the reply-by time, acknowledges, and alerts the owner at once when it is urgent.",
+      "file": "workflows/sup2/SUP2_SUB_10.json",
+      "folder": "Blueprint / SUP-2 Messages Sorted and Routed",
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_51",
+        "CORE_SUB_52",
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SUP1_SUB_10",
+        "SUP4_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_leads",
+        "sup_tickets",
+        "core_run_log",
+        "core_decision_log"
+      ],
+      "nodes": 34,
+      "layout_check": "PASS",
+      "install_order": 132
+    },
+    {
+      "key": "SAL2_SUB_11",
+      "name": "SAL2 SUB 11 Book Slot",
+      "kind": "SUB",
+      "system": "SAL-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Books the slot behind a clicked link: checks the token, checks the slot again, books it, closes the other offered times and sends the confirmation. A taken slot gets new times offered.",
+      "file": "workflows/sal2/SAL2_SUB_11.json",
+      "folder": "Blueprint / SAL-2 First Meeting Booked",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_58",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL2_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 37,
+      "layout_check": "PASS",
+      "install_order": 133
+    },
+    {
+      "key": "FIN3_SUB_13",
+      "name": "FIN3 SUB 13 Chase Missing",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Each working morning: open requests with documents still missing get a reminder when one is due (CORE SUB 57, days from the request); near the deadline the accountant is told once.",
+      "file": "workflows/fin3/FIN3_SUB_13.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "FIN3_SUB_14"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_doc_requests",
+        "fin_doc_items",
+        "core_run_log"
+      ],
+      "nodes": 23,
+      "layout_check": "PASS",
+      "install_order": 134
+    },
+    {
+      "key": "MKT1_SUB_10",
+      "name": "MKT1 SUB 10 Find Moments",
+      "kind": "SUB",
+      "system": "MKT-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Transcribes a recording (CORE SUB 68), scores every segment by fixed rules, asks the model to pick the moments (CORE SUB 50), keeps only real, safe segments and fills up from the rules, then drafts one post per moment (MKT1 SUB 11). A recording is done once.",
+      "file": "workflows/mkt1/MKT1_SUB_10.json",
+      "folder": "Blueprint / MKT-1 Recordings into Posts",
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_68",
+        "MKT1_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "mkt_brand_rules",
+        "core_run_log"
+      ],
+      "nodes": 18,
+      "layout_check": "PASS",
+      "install_order": 135
+    },
+    {
+      "key": "OPS2_SUB_11",
+      "name": "OPS2 SUB 11 Receive Intake",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Takes what a customer sent through the intake form: saves the answers and the files (CORE SUB 66), works out what is still missing, opens the project when the customer's part is complete, and says when work can start.",
+      "file": "workflows/ops2/OPS2_SUB_11.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_66",
+        "OPS2_SUB_15"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_onboarding",
+        "core_run_log"
+      ],
+      "nodes": 19,
+      "layout_check": "PASS",
+      "install_order": 136
+    },
+    {
+      "key": "OPS2_SUB_13",
+      "name": "OPS2 SUB 13 Remind Missing",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Each working morning: customers whose intake is not complete get a reminder when one is due (CORE SUB 57, days from the welcome), listing only what is missing.",
+      "file": "workflows/ops2/OPS2_SUB_13.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "OPS2_SUB_14"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_onboarding",
+        "core_run_log"
+      ],
+      "nodes": 18,
+      "layout_check": "PASS",
+      "install_order": 137
+    },
+    {
+      "key": "OPS2_SUB_12",
+      "name": "OPS2 SUB 12 Owner Check",
+      "kind": "SUB",
+      "system": "OPS-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Saves an owner's tick on the ready-to-start list (contract signed, advance paid) and works out whether work can start.",
+      "file": "workflows/ops2/OPS2_SUB_12.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "OPS2_SUB_15"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_onboarding",
+        "core_run_log"
+      ],
+      "nodes": 19,
+      "layout_check": "PASS",
+      "install_order": 138
+    },
+    {
+      "key": "SUP3_SUB_10",
+      "name": "SUP3 SUB 10 Reminder Run",
+      "kind": "SUB",
+      "system": "SUP-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Every 15 minutes: finds the booked visits whose 24-hour or 2-hour reminder is due (CORE SUB 57, quiet hours) and runs SUP3 SUB 13 for each. Cancelled visits never get one.",
+      "file": "workflows/sup3/SUP3_SUB_10.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "CORE_SUB_57",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SUP3_SUB_13"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_bookings",
+        "core_run_log"
+      ],
+      "nodes": 13,
+      "layout_check": "PASS",
+      "install_order": 139
+    },
+    {
+      "key": "SAL5_SUB_11",
+      "name": "SAL5 SUB 11 Daily Outreach",
+      "kind": "SUB",
+      "system": "SAL-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Picks today's prospects within the daily cap (follow-ups first, then new ones), never anyone who opted out, replied or was rejected, and runs SAL5 SUB 12 for each.",
+      "file": "workflows/sal5/SAL5_SUB_11.json",
+      "folder": "Blueprint / SAL-5 Outbound",
+      "calls": [
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "SAL5_SUB_12"
+      ],
+      "credentials": [],
+      "tables": [
+        "sal_prospects",
+        "sal_optouts",
+        "core_run_log"
+      ],
+      "nodes": 12,
+      "layout_check": "PASS",
+      "install_order": 140
+    },
+    {
+      "key": "FIN3_MAIN_03",
+      "name": "FIN3 MAIN 03 Chase Run",
+      "kind": "MAIN",
+      "system": "FIN-3",
+      "demo_role": "main",
+      "description": "Each working morning reminds clients about the documents still missing (only those) and tells the accountant when a deadline is close.",
+      "file": "workflows/fin3/main/FIN3_MAIN_03.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "FIN3_SUB_13"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 141
+    },
+    {
+      "key": "MKT1_MAIN_01",
+      "name": "MKT1 MAIN 01 New Recording",
+      "kind": "MAIN",
+      "system": "MKT-1",
+      "demo_role": "main",
+      "description": "Turns an uploaded talk, podcast or video into draft posts: the best moments in the speaker's exact words with the time, each brand-checked and sent to the owner to approve. Nothing is posted.",
+      "file": "workflows/mkt1/main/MKT1_MAIN_01.json",
+      "folder": "Blueprint / MKT-1 Recordings into Posts",
+      "calls": [
+        "MKT1_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 142
+    },
+    {
+      "key": "OPS2_MAIN_02",
+      "name": "OPS2 MAIN 02 Intake",
+      "kind": "MAIN",
+      "system": "OPS-2",
+      "demo_role": "main",
+      "description": "Runs when a customer fills the intake form: saves answers and files, works out what is missing, opens the project with its tasks when the customer's part is complete.",
+      "file": "workflows/ops2/main/OPS2_MAIN_02.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "OPS2_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 9,
+      "layout_check": "PASS",
+      "install_order": 143
+    },
+    {
+      "key": "OPS2_MAIN_03",
+      "name": "OPS2 MAIN 03 Owner Check",
+      "kind": "MAIN",
+      "system": "OPS-2",
+      "demo_role": "main",
+      "description": "The owner ticks contract signed or advance paid; when every input and check is in, the customer is ready to start.",
+      "file": "workflows/ops2/main/OPS2_MAIN_03.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "OPS2_SUB_12"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 144
+    },
+    {
+      "key": "OPS2_MAIN_04",
+      "name": "OPS2 MAIN 04 Reminder Run",
+      "kind": "MAIN",
+      "system": "OPS-2",
+      "demo_role": "main",
+      "description": "Each working morning reminds customers about the intake items still missing (only those).",
+      "file": "workflows/ops2/main/OPS2_MAIN_04.json",
+      "folder": "Blueprint / OPS-2 Customer Onboarding",
+      "calls": [
+        "OPS2_SUB_13"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 145
+    },
+    {
+      "key": "SAL2_MAIN_02",
+      "name": "SAL2 MAIN 02 Slot Picked",
+      "kind": "MAIN",
+      "system": "SAL-2",
+      "demo_role": "main",
+      "description": "Runs when a lead clicks one of the offered times: books it if it is still free and shows a short page.",
+      "file": "workflows/sal2/main/SAL2_MAIN_02.json",
+      "folder": "Blueprint / SAL-2 First Meeting Booked",
+      "calls": [
+        "SAL2_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "install_order": 146
+    },
+    {
+      "key": "SAL5_MAIN_02",
+      "name": "SAL5 MAIN 02 Daily Outreach",
+      "kind": "MAIN",
+      "system": "SAL-5",
+      "demo_role": "main",
+      "description": "On working days writes to a few prospects within the daily cap: each note quotes a sentence from the company's own website, a person approves every message before it is sent, one follow-up, and opt-outs are honoured.",
+      "file": "workflows/sal5/main/SAL5_MAIN_02.json",
+      "folder": "Blueprint / SAL-5 Outbound",
+      "calls": [
+        "SAL5_SUB_11"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 147
+    },
+    {
+      "key": "SUP2_MAIN_01",
+      "name": "SUP2 MAIN 01 Support Intake",
+      "kind": "MAIN",
+      "system": "SUP-2",
+      "demo_role": "main",
+      "description": "Every support message gets a topic, an urgency, one owner and a reply-by time; the customer is acknowledged and an urgent one alerts its owner at once.",
+      "file": "workflows/sup2/main/SUP2_MAIN_01.json",
+      "folder": "Blueprint / SUP-2 Messages Sorted and Routed",
+      "calls": [
+        "SUP2_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 8,
+      "layout_check": "PASS",
+      "install_order": 148
+    },
+    {
+      "key": "SUP3_MAIN_01",
+      "name": "SUP3 MAIN 01 Reminder Run",
+      "kind": "MAIN",
+      "system": "SUP-3",
+      "demo_role": "main",
+      "description": "Every 15 minutes sends the 24-hour and 2-hour visit reminders that are due, with confirm, change and cancel links. Never in quiet hours, never for a cancelled visit.",
+      "file": "workflows/sup3/main/SUP3_MAIN_01.json",
+      "folder": "Blueprint / SUP-3 Reminders and Rescheduling",
+      "calls": [
+        "SUP3_SUB_10"
+      ],
+      "credentials": [
+        "Header Auth 'AutoFlow Test Key' on the test webhook"
+      ],
+      "tables": [],
+      "nodes": 7,
+      "layout_check": "PASS",
+      "install_order": 149
+    }
+  ]
+}

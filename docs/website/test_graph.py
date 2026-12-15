@@ -127,8 +127,9 @@ def main(path):
     # ---- the words for the record ----
     used = {field for node in all_nodes for field in node.get("adds", [])}
     check(used == set(fields), "every record field has a plain name, and no name is unused (%d fields)" % len(fields))
-    check(all(len(label) >= 3 and "_" not in label and label[0].isupper() for label in fields.values()),
-          "every plain name reads as words %s" % [label for label in fields.values() if len(label) < 3][:5])
+    # A box of a form ("in:...") keeps the form's own word, which can be short ("CV"); check_io.py V11 checks it against the build.
+    check(all((len(label) >= 3 or field.startswith("in:")) and "_" not in label and label[0].isupper() for field, label in fields.items()),
+          "every plain name reads as words %s" % [label for field, label in fields.items() if len(label) < 3 and not field.startswith("in:")][:5])
     demos = [job for job in jobs if job.get("demo")]
     check(len(demos) == DEMO_JOURNEYS and all(job["demo"]["label"].startswith("Demo ") and len(job["demo"]["fields"]) >= 3 for job in demos),
           "journeys that carry demo values: %d (pass mark %d), and each is marked as demo" % (len(demos), DEMO_JOURNEYS))

@@ -92,7 +92,7 @@ The shell (a tree on the left, search, keys) follows the lesson view of the cour
 1. The current node is in the middle of the stage, at a size you can read. It is never cut off and nothing covers it.
 2. The node before and every way on are in view: on the stage, or as a chip on the edge of the stage.
 3. The job is one line of steps, left to right. A choice forks into rows. It never wraps.
-4. Comes in, this moment and Goes out sit side by side. New and changed fields are marked.
+4. This step uses, this moment and Goes out sit side by side. New and changed fields are marked.
 5. A panel never needs its own scroll bar. Older rows fold behind one button.
 6. The steps line slides so the current step is always fully in view.
 7. The whole picture is drawn from the build by script. A new workflow needs no drawing.
@@ -104,7 +104,7 @@ The shell (a tree on the left, search, keys) follows the lesson view of the cour
 - **The heading:** the job and the workflow, small facts beside it (what starts it, whether a person approves, how many steps, and a mark when demo values are shown), and one sentence.
 - **The steps line:** the whole job as numbered steps on one connected line. The moments of a step sit on the line as beads. When there are more steps than fit, the line slides so the current step stays in view.
 - **The stage:** the real wiring of the job. Every node is a 3D part with its name under it. Wires join them as the build wired them. The camera keeps the current node in the middle. Each step is a band with its name riding along the top. Ways that are not taken stay on the stage, faded.
-- **Three panels:** "Comes in" (the record before this moment), the moment itself (its part, its action, its name, its step, its ways on, Back and Next), and "Goes out" (what this moment added or changed).
+- **Three panels:** "This step uses" (the fields this step reads, each with where it came from; everything else the record holds is one line, "and N carried along", which opens the whole record with the used fields marked), the moment itself (its part, its action, its name, its step, its ways on, where information leaves the business, what the next step will use, Back and Next), and "Goes out" (what this moment added or changed). At most 4 rows in "This step uses" on a wide screen and 6 on a phone; the rest fold behind the same line.
 - **Search:** Ctrl K or Cmd K opens a search over every job and every step.
 
 **The kit.** Every node is one of 15 kinds: 13 actions, "Work it out" (a node that changes the record but fits no action), and plumbing (drawn as a small dot, skipped by Back and Next). A test door is never drawn. A choice node is always "Decide", whatever its name says. Each action has one home, and the home sets the colours of its part.
@@ -121,7 +121,26 @@ A part has an ink outline and a sign on its top face (ink, or the card colour on
 
 **The stage in numbers.** A node is 136px wide with its name. Columns are 155px apart and rows 125px. The camera zooms out only for neighbours that still fit, and never below 0.72, so a name is never smaller than about 9px. A neighbour that does not fit waits as a chip: at the left or right edge when it is far to the side, in one row along the bottom (or the top) when it is below (or above). On a stage narrower than 480px every chip goes to the bottom row. A chip never covers the current node. A yes or no choice names its two ways ("Yes: Skip the model", "No: Ask the model").
 
-**Words in the panels.** A record field is shown by a plain name from one list in `docs/website/build_graph.py`. Example values are shown only where the build's own demo data has them, and each carries the word "Demo".
+**Words in the panels.** A record field is shown by a plain name from one list in `docs/website/build_graph.py`. A box of a form keeps the form's own label. Example values are shown only where the build's own demo data has them, and each carries the word "Demo".
+
+**Bookkeeping names never take a row** in "This step uses": Team alert, Team was told, Why not now, Chosen path, Record number, Result, Send result, Stop reason, Rows from your records, Summary, Today's date. The list is `BOOKKEEPING` in `docs/website/build_flow.py`. It was proposed on 15 Dec 2026 and waits for Satvik and Sanika to confirm it. A step that reads only these names says "It reads only the workflow's own notes."
+
+**The plain sentences.** These are the only words typed by hand in the panels. `check_io.py` holds the same list a second time, and `walk_io.mjs` compares the page with it at every moment.
+
+| Where | When | Words |
+|---|---|---|
+| This step uses | the first moment only | Nothing yet. This is where the work arrives. |
+| This step uses | a "Config" step | It reads nothing. It loads your settings. |
+| This step uses | it reads only settings | It reads only your settings. |
+| This step uses | it reads only bookkeeping names | It reads only the workflow's own notes. |
+| This step uses | it reads your records | It asks your records: the <table> table. |
+| This step uses | anything else | It reads nothing from the record. |
+| This step uses, fold line | more rows, or fields not read here | and N more it uses, M carried along |
+| Middle | the step hands information outside | Sends: <up to 3 fields>, to <who>. (or "Can send:" when a shared step asks the AI model only when its own rules cannot decide) |
+| Middle | every moment but the last | Next step uses: <up to 3 fields> (or "Next step: " and the short form of the sentences above) |
+| Next button, tooltip | every moment but the last | Next: <name>. It uses: <fields> |
+
+Who gets it: the AI model, the person it is for, your team, the person who approves, the payment service, the page it is posted on, the speech-to-text service.
 
 **What this page may do that the story pages may not:**
 

@@ -63,6 +63,10 @@
   };
   var TABLE_WORDS = { list: "lists rows", find: "finds a row", insert: "adds a row", update: "updates a row", save: "saves a row" };
   var START_WORDS = { form: "a form", clock: "a schedule", message: "a message or a link", mailbox: "a mailbox" };
+  /* The plain sentences of "This step uses", and who gets what a step sends. The list is in website/DESIGN.md. */
+  var SAY_WORDS = { loads: "It reads nothing. It loads your settings.", settings: "It reads only your settings.", notes: "It reads only the workflow's own notes.", none: "It reads nothing from the record." };
+  var SHORT_WORDS = { loads: "loads your settings.", settings: "reads only your settings.", notes: "reads only the workflow's own notes.", none: "reads nothing from the record." };
+  var SEND_WORDS = { ai: "the AI model", person: "the person it is for", team: "your team", approver: "the person who approves", pay: "the payment service", "public": "the page it is posted on", speech: "the speech-to-text service" };
   var SEEN_KEY = "af-explored";
   var SVG = "http://www.w3.org/2000/svg";
   var SMALLEST_ZOOM = 0.72;      // the stage never draws a node smaller than this
@@ -82,6 +86,7 @@
   var drawnFid = null;
   var seen = {};             // workflow id -> true once its last moment was opened
   var allIn = false, allOut = false;
+  var told = { order: 0 };   // what analytics was already told on this page view, so nothing is told twice
   var hits = [];
   var activeHit = -1;
   var index = null;
@@ -568,6 +573,23 @@
     button.addEventListener("click", onPress);
     return plainRow(button);
   }
+  /* ---------- what a step reads ---------- */
+  function plainName(field) { return data.fields[field] || field; }
+  function firstThree(labels) { return labels.slice(0, 3).join(", ") + (labels.length > 3 ? " and " + (labels.length - 3) + " more" : ""); }
+  function usesAt(pathIndex) {            // the fields this step reads that the record holds by then, oldest first
+    var wanted = job.nodes[path[pathIndex]].uses || [];
+    return recordBefore(pathIndex).filter(function (field) { return wanted.indexOf(field) >= 0; });
+  }
+  function sayOf(node) { return node.ask ? "It asks your records: the " + node.ask[0].replace(/_/g, " ") + " table." : SAY_WORDS[node.say] || SAY_WORDS.none; }
+  function shortSay(node) { return node.ask ? "asks your records." : SHORT_WORDS[node.say] || SHORT_WORDS.none; }
+  function originOf(field, pathIndex) {   // the last step before this one that gave the field
+    if (field.indexOf("in:") === 0) return "from the form";
+    for (var p = pathIndex - 1; p >= 0; p -= 1) { var giver = job.nodes[path[p]]; if ((giver.adds || []).indexOf(field) >= 0) return "from step " + (giver.l + 1) + ": " + giver.n; }
+    return "";
+  }
+  /* Analytics is told three things about this page: a job was opened, its last moment was reached, and
+     (in analytics/posthog.js) "Book a call" was pressed. No cookie, nothing about the visitor. */
+  function tell(name, props) { try { if (window.posthog && typeof window.posthog.capture === "function") window.posthog.capture(name, props); } catch (e) { /* analytics never breaks the page */ } }
   function fits(pane) { return window.getComputedStyle(pane).overflowY === "visible" || pane.scrollHeight <= pane.clientHeight + 1; }
 
   function drawPanels() {
@@ -578,6 +600,9 @@
     ui.kind.textContent = action[0];
     ui.kind.classList.toggle("is-signal", node.a === "person");
     ui.count.textContent = "Moment " + (k + 1) + " of " + list.length;
+    var jobName = job.job + ": " + job.name;
+    if (!told["open:" + job.fid]) { told["open:" + job.fid] = 1; told.order += 1; tell("explorer_job_opened", { job: job.fid, job_name: jobName, order: told.order }); }
+    if (k === list.length - 1 && !told["end:" + job.fid]) { told["end:" + job.fid] = 1; tell("explorer_job_finished", { job: job.fid, job_name: jobName, moments: list.length }); }
     ui.name.textContent = node.n;
     clear(ui.stepText);
     ui.stepText.appendChild(make("b", null, "Step " + (node.l + 1) + " of " + job.lanes.length + ": " + lane.t + ". "));
@@ -609,24 +634,46 @@
       ui.facts.appendChild(buttons);
     }
     fact("Workflow:", (lane.c ? lane.c + ", " : "") + closed(lane.f));
+    if (node.sends) {                      // information leaves the workflow here: say what, and to whom
+      var sentNow = recordBefore(at).filter(function (field) { return node.sends[1].indexOf(field) >= 0; }).map(plainName);
+      fact(/\?$/.test(node.sends[0]) ? "Can send:" : "Sends:", (sentNow.length ? firstThree(sentNow) + ", to " : "to ") + SEND_WORDS[node.sends[0].replace("?", "")] + ".").className = "xp-sends";
+    }
+    ui.next.title = "";
+    if (k < list.length - 1) {             // say ahead of time what the next step will use
+      var nextNode = job.nodes[list[k + 1]], nextUses = usesAt(path.indexOf(list[k + 1])).map(plainName);
+      fact(nextUses.length ? "Next step uses:" : "Next step:", nextUses.length ? firstThree(nextUses) : shortSay(nextNode)).className = "xp-nextuses";
+      ui.next.title = "Next: " + nextNode.n + ". " + (nextUses.length ? "It uses: " + firstThree(nextUses) : "It " + shortSay(nextNode));
+    }
     if (k === list.length - 1) {
       var then = nextJourney(), line = fact("Then see:", ""), link = make("a", "xp-then", then.sid === job.sid ? then.name : then.job + ": " + then.name);
       link.href = hashFor(then.fid, 1);
       line.appendChild(link);
     }
 
-    /* Comes in and Goes out fold their older rows, so a panel never needs its own scroll bar. */
+    /* This step uses and Goes out fold their extra rows, so a panel never needs its own scroll bar. */
     var before = recordBefore(at), had = {}, adds = node.adds || [];
     before.forEach(function (field) { had[field] = 1; });
     var rest = before.filter(function (field) { return adds.indexOf(field) < 0; });
+    /* "This step uses": the fields this step reads, each with where it came from. Everything else the record
+       holds is one line ("carried along"), so the 30th step does not list the 29 before it. */
+    var uses = usesAt(at);
     var drawIn = function (cap) {
       clear(ui.inn);
-      if (!before.length) { ui.inn.appendChild(plainRow(make("span", null, "Nothing yet. This is where the work arrives."))); return; }
-      var shown = before.length <= cap + 1 ? before : before.slice(-cap);
-      if (shown.length < before.length) ui.inn.appendChild(foldButton("and " + (before.length - shown.length) + " earlier", function () { allIn = true; drawPanels(); $("xp-in-title").focus({ preventScroll: true }); }));
-      shown.forEach(function (field) { ui.inn.appendChild(fieldRow(field, null)); });
+      if (!k) { ui.inn.appendChild(plainRow(make("span", null, "Nothing yet. This is where the work arrives."))); return; }
+      if (allIn) { before.forEach(function (field) { ui.inn.appendChild(fieldRow(field, uses.indexOf(field) >= 0 ? "used" : null)); }); return; }
+      var shown = uses.slice(0, cap), hidden = uses.length - shown.length, carried = before.length - uses.length, parts = [];
+      if (!uses.length) ui.inn.appendChild(plainRow(make("span", null, sayOf(node))));
+      shown.forEach(function (field) {
+        var row = fieldRow(field, null), from = originOf(field, at);
+        if (from) row.appendChild(make("small", "xp-from", from));
+        row.classList.add("is-wide");
+        ui.inn.appendChild(row);
+      });
+      if (hidden) parts.push(shown.length ? hidden + " more it uses" : "It uses " + hidden);
+      if (carried) parts.push(carried + " carried along");
+      if (parts.length) ui.inn.appendChild(foldButton((shown.length || !uses.length ? "and " : "") + parts.join(", "), function () { allIn = true; drawPanels(); $("xp-in-title").focus({ preventScroll: true }); }));
     };
-    for (var cap = allIn ? 999 : 8; cap >= 1; cap -= 1) { drawIn(cap); if (allIn || fits(ui.inn.parentNode)) break; }
+    for (var cap = allIn ? 999 : stacked.matches ? 6 : 4; cap >= 0; cap -= 1) { drawIn(cap); if (allIn || fits(ui.inn.parentNode)) break; }
     var drawOut = function (cap) {
       clear(ui.out);
       if (!adds.length) {

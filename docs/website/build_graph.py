@@ -25,6 +25,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from site_names import job_names   # noqa: E402
+import build_flow                    # noqa: E402  (what each step reads; added to the data at the end of build())
 
 # ---------- settings ----------
 
@@ -516,7 +517,9 @@ def build(build_dir, story_path, website_dir=None):
             "moments": sum(1 for job in jobs for node in on_path(job) if node["a"] != "pass"),
         },
     }
-    return {"meta": meta, "fields": {field: label_of(field) for field in sorted(used_fields)}, "jobs": jobs}
+    graph = {"meta": meta, "fields": {field: label_of(field) for field in sorted(used_fields)}, "jobs": jobs}
+    build_flow.add(graph, build_dir)          # what each step reads, the boxes of the forms, what leaves the business
+    return graph
 
 
 def write(data, out_path):

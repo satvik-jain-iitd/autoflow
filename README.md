@@ -48,7 +48,7 @@ Run these from the top of the repo.
 ## Three house rules
 
 1. **This repo is public.** Never put a key, a password or a client's private data into it.
-2. **`main` changes by pull request**, after the owner has agreed.
+2. **`main` changes only with the owner's yes.** A pull request is the easy way to show a change first.
 3. **Tests before a merge.** For the website the commands are in `website/README.md`.
 
 ## Where the old front page went

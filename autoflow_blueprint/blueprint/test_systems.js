@@ -929,6 +929,19 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
               check(`${label} ${f} ${n.name}: ${ai.model} is on the box list and allowed for client work`, allowed(ai.model, oracle), ai.model);
               if (oracle) check(`${label} ${f} ${n.name}: model address is on the box itself`, /\/\/(127\.0\.0\.1|localhost):11434\//.test(ai.base_url), ai.base_url);
             }
+            // 17 Dec 2026 (Satvik): client workflows use an API key; the box model is only a demo backup (settings.ai.local),
+            // and the backup keeps every rule above.
+            if (ai) {
+              check(`${label} ${f} ${n.name}: the active AI route is an API with a key`, !KEYLESS.includes(ai.provider) && !ai.use_local, ai.provider);
+              const lo = ai.local;
+              check(`${label} ${f} ${n.name}: a box backup is named`, !!lo && KEYLESS.includes(lo.provider), lo || "none");
+              if (lo && KEYLESS.includes(lo.provider)) {
+                const s = sizeB(lo.model);
+                check(`${label} ${f} ${n.name}: backup model ${lo.model} is 4B or smaller`, s !== null && s <= 4, lo.model);
+                check(`${label} ${f} ${n.name}: backup ${lo.model} is on the box list and allowed for client work`, allowed(lo.model, oracle), lo.model);
+                if (oracle) check(`${label} ${f} ${n.name}: backup address is on the box itself`, /\/\/(127\.0\.0\.1|localhost):11434\//.test(lo.base_url), lo.base_url);
+              }
+            }
           }
           if (n.name === 'Build request' && /CORE_SUB_50/.test(f)) {
             const m = (n.parameters.jsCode || '').match(/model: '([^']+)'/);

@@ -467,7 +467,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.support_note = 'Existing customer. No sales reply sent. Support should pick this up.'; return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = (ctx.classification || {}).risk;\n  // 17 Dec 2026: a price cue in an existing customer's message is named, so the right person answers it.\n  ctx.support_note = 'Existing customer. No sales reply sent. Support should pick this up.' +\n    (r === 'price' ? ' They ask about a price or fee: the right person should answer.' : '');\n  return { json: ctx }; });\n"
       },
       "id": "e522f2e1-797c-95e1-b92b-2271f5a1e724",
       "name": "Prepare support alert",

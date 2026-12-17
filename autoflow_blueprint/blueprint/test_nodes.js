@@ -36,6 +36,39 @@ c = classify('Do you offer teeth cleaning? Next Tuesday works for me.', base);
 check('no cue: new_enquiry stays', c.intent === 'new_enquiry', c.intent);
 c = classify('How much is a cleaning?', Object.assign({}, base, { intent: 'spam' }));
 check('a cue never changes a label other than new_enquiry', c.intent === 'spam', c.intent);
+// 17 Dec 2026 (root cause 1): both worst mistakes were advice questions from NEW people that a model called existing_customer,
+// and an "other" answer is logged with no reply and no alert. The cue now also raises these, never lowers anything.
+c = classify('Our books are behind and we need someone to take over. I got a tax notice. Do I have to pay it?', Object.assign({}, base, { intent: 'existing_customer' }));
+check('17 Dec: an advice cue raises existing_customer to advice_question', c.intent === 'advice_question' && /advice cue/.test(c.reason), c);
+c = classify('I paid the fees last week for my cleaning, when is my next visit?', Object.assign({}, base, { intent: 'existing_customer' }));
+check('17 Dec: a price cue does not move an existing customer (paid fees), it flags the support note', c.intent === 'existing_customer' && c.risk === 'price', c);
+c = classify('We are doing a story on dental camps. Can I interview the doctor?', Object.assign({}, base, { intent: 'other' }));
+check('17 Dec: an advice cue raises other to advice_question (a person sees it)', c.intent === 'advice_question', c.intent);
+c = classify('What are your charges for a cleaning?', Object.assign({}, base, { intent: 'other' }));
+check('17 Dec: a price cue raises other to pricing_question (a person sees it)', c.intent === 'pricing_question', c.intent);
+c = classify('Do you sell toothbrushes in bulk to schools?', Object.assign({}, base, { intent: 'other' }));
+check('17 Dec: no cue: other stays other', c.intent === 'other' && !c.risk, c);
+c = classify('10k followers in 24 hrs at Rs 499 only, best price!', Object.assign({}, base, { intent: 'spam' }));
+check('17 Dec: spam with price words stays spam', c.intent === 'spam', c.intent);
+{
+  // 17 Dec 2026 (root cause 2): the prompt explains every label, with the tie-break.
+  const BP = code('CORE_SUB_53.json', 'Build prompt');
+  const u = run(BP, { settings: SETTINGS, message: { channel: 'email', text: 'Hi', subject: '' } }).llm_request.user;
+  for (const lab of ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other']) {
+    check(`17 Dec: the prompt explains ${lab}`, new RegExp(`\\b${lab} = `).test(u), u.slice(-700));
+  }
+  check('17 Dec: the prompt says doing the work is new_enquiry even if urgent', /even if (it is )?urgent/.test(u), u.slice(-700));
+  check('17 Dec: the prompt says a price list ask is pricing_question', /price list/.test(u), u.slice(-700));
+  check('17 Dec: the prompt says existing_customer needs us to already work for them', /already work(s)? (for|with) them/.test(u), u.slice(-700));
+}
+{
+  // 17 Dec 2026: SAL-1 tells support when an existing customer asks about price.
+  const SA = JSON.parse(fs.readFileSync(path.join(dir, '..', 'sal1', 'SAL1_SUB_10.json'), 'utf8')).nodes.find((n) => n.name === 'Prepare support alert').parameters.jsCode;
+  const n1 = run(SA, { classification: { intent: 'existing_customer', risk: 'price' } }).support_note;
+  check('17 Dec: the support note names a price question', /price/i.test(n1), n1);
+  const n2 = run(SA, { classification: { intent: 'existing_customer' } }).support_note;
+  check('17 Dec: a plain support note stays as it was', n2 === 'Existing customer. No sales reply sent. Support should pick this up.', n2);
+}
 
 c = classify('I can come around lunch time.', Object.assign({}, base, { urgency: 'high' }));
 check('model says high with no urgency word: normal', c.urgency === 'normal', c.urgency);
@@ -544,6 +577,17 @@ check('69: dry_run off and a known channel -> the live route', pf({ channel: 'fa
   check('50: an API model never gets the local thinking switch', !('reasoning_effort' in api.body) && api.route === 'alt_with_key', api.body);
   const def = run(BR, { llm_request: { user: 'Hi' } });
   check('50: the default model is qwen3.5:2b with thinking off', def.body.model === 'qwen3.5:2b' && def.body.reasoning_effort === 'none', def.body);
+  // 17 Dec 2026 (Satvik: client workflows use an API key; the box model is a demo backup only).
+  const groq = { provider: 'groq', base_url: 'https://api.groq.com/openai/v1', model: 'openai/gpt-oss-20b', reasoning_effort: 'low', thinking_room: 400,
+    local: { provider: 'ollama', base_url: 'http://127.0.0.1:11434/v1', model: 'qwen3.5:2b', reasoning_effort: 'none' } };
+  const g = run(BR, { settings: { ai: groq }, llm_request: { user: 'Hi', json: true, max_tokens: 120 } });
+  check('17 Dec: gpt-oss on Groq gets reasoning_effort low on the key route', g.route === 'alt_with_key' && g.body.reasoning_effort === 'low' && g.body.model === 'openai/gpt-oss-20b', g.body);
+  check('17 Dec: a thinking model gets room for thinking (120 + 400)', g.body.max_tokens === 520, g.body.max_tokens);
+  const l = run(BR, { settings: { ai: Object.assign({}, groq, { use_local: true }) }, llm_request: { user: 'Hi', json: true, max_tokens: 120 } });
+  check('17 Dec: use_local switches to the box backup (no key, thinking off, no extra room)', l.route === 'main_no_key' && l.body.model === 'qwen3.5:2b' && l.body.reasoning_effort === 'none' && l.body.max_tokens === 120 && l.url.startsWith('http://127.0.0.1:11434'), l);
+  const BUILT = JSON.parse(JSON.parse(fs.readFileSync(path.join(dir, '..', 'sal1', 'main', 'SAL1_MAIN_01.json'), 'utf8')).nodes.find((n) => n.name === 'Config').parameters.jsonOutput.replace(/^=/, '')).settings.ai;
+  check('17 Dec: the built Config uses the API route by default, gpt-oss-20b first (cheapest free model)', BUILT.provider === 'groq' && BUILT.model === 'openai/gpt-oss-20b' && !BUILT.use_local, BUILT);
+  check('17 Dec: the built Config keeps the box model as a backup', !!BUILT.local && BUILT.local.provider === 'ollama', BUILT.local);
   const RA = code('CORE_SUB_50.json', 'Read answer');
   const read = (resp, wantJson) => {
     const $ = (n) => ({ all: () => [{ json: n === 'Build request' ? { want_json: wantJson, provider: 'ollama', model: 'm', started: Date.now() } : { settings: {} } }] });

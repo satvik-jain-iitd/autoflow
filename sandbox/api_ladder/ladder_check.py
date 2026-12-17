@@ -180,6 +180,18 @@ def body_for(model, q, max_tokens=None):
     return b
 
 
+def body_of(model, r):
+    """The exact request a step's build sends (steps.js prepare saves it as "body"), else one made from llm_request."""
+    if "body" in r:
+        b = dict(r["body"])
+        if b.get("model") != model:
+            raise SystemExit("Refused: the saved request names model %s, not %s." % (b.get("model"), model))
+        b["max_tokens"] = min(int(b.get("max_tokens") or 800), 4000)
+        b["seed"] = 7
+        return b
+    return body_for(model, r["llm"])
+
+
 def cmd_run(a):
     if a.model not in FREE_LADDER:
         raise SystemExit("Refused: %s is not one of the free models %s. A paid model needs Satvik's yes and a cost note first."
@@ -217,7 +229,7 @@ def cmd_run(a):
                     break
                 t0 = time.time()
                 try:
-                    d, h = call(body_for(a.model, r["llm"]), key, a.out, a.model, last)
+                    d, h = call(body_of(a.model, r), key, a.out, a.model, last)
                 except Stop as s:
                     if len(s.args) > 1:                       # the answer came back; keep it, then stop
                         d, h = s.args[1]
@@ -410,6 +422,13 @@ def cmd_selftest(a):
         rc = cmd_run(argparse.Namespace(model="openai/gpt-oss-20b", out=out5, max_calls=0, requests=rq))
         got = [json.loads(l) for l in open(os.path.join(out5, "openai_gpt_oss_20b.jsonl"))]
         check("another step's requests: each whole reply is kept, with the same guards", rc == 0 and len(got) == 3 and got[0]["resp"]["choices"] and Fake.n == 4)
+        built = {"id": "X", "gold": "x", "state": {}, "body": {"model": "openai/gpt-oss-20b", "max_tokens": 520, "reasoning_effort": "low", "messages": []}}
+        check("a saved build request is sent as it is (model, thinking, room)", body_of("openai/gpt-oss-20b", built)["reasoning_effort"] == "low" and body_of("openai/gpt-oss-20b", built)["max_tokens"] == 520)
+        try:
+            body_of("openai/gpt-oss-120b", built)
+            check("a saved request for another model is refused", False)
+        except SystemExit:
+            check("a saved request for another model is refused", True)
         body = body_for("openai/gpt-oss-20b", rows[0]["llm"])
         check("gpt-oss gets reasoning_effort low and room for thinking",
               body.get("reasoning_effort") == "low" and body["max_completion_tokens"] == rows[0]["llm"]["max_tokens"] + REASON_ROOM)

@@ -82,7 +82,8 @@ def load_exam():
 
 
 def ledger_path(out):
-    return os.path.join(out, "ledger.json")
+    # LADDER_LEDGER: one day ledger shared by every runner and the guard proxy, so their calls add up to one budget.
+    return os.environ.get("LADDER_LEDGER") or os.path.join(out, "ledger.json")
 
 
 def read_ledger(out):

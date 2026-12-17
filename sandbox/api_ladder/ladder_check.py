@@ -188,7 +188,10 @@ def cmd_run(a):
     if not key:
         raise SystemExit("GROQ_API_KEY is not set.")
     os.makedirs(a.out, exist_ok=True)
-    rows, _ = load_exam()
+    if getattr(a, "requests", None):          # another AI step: requests made by steps.js prepare
+        rows = [json.loads(l) for l in open(a.requests, encoding="utf-8") if l.strip()]
+    else:
+        rows, _ = load_exam()
     path = os.path.join(a.out, slug(a.model) + ".jsonl")
     have = {json.loads(l)["id"] for l in open(path, encoding="utf-8")} if os.path.exists(path) else set()
     todo = [r for r in rows if r["id"] not in have]
@@ -233,6 +236,11 @@ def cmd_run(a):
 
 
 def write_row(f, r, d, t0):
+    if "gold" in r and "state" in r:          # another AI step: keep the whole reply for the step's own reader
+        f.write(json.dumps({"id": r["id"], "resp": {k: d.get(k) for k in ("choices", "usage", "model")},
+                            "sec": round(time.time() - t0, 2)}, ensure_ascii=False) + "\n")
+        f.flush()
+        return
     ch = (d.get("choices") or [{}])[0]
     text = (ch.get("message") or {}).get("content") or ""
     u = d.get("usage") or {}
@@ -343,7 +351,7 @@ def cmd_selftest(a):
             bad.append(name)
 
     def run(model, out, max_calls=0):
-        return cmd_run(argparse.Namespace(model=model, out=out, max_calls=max_calls))
+        return cmd_run(argparse.Namespace(model=model, out=out, max_calls=max_calls, requests=None))
 
     tmp = tempfile.mkdtemp()
     try:
@@ -392,6 +400,16 @@ def cmd_selftest(a):
         rc = run("openai/gpt-oss-20b", out4)
         Fake.status = 200
         check("HTTP 429 with a long wait stops for today after one call", rc == 3 and Fake.n == 1)
+        out5 = os.path.join(tmp, "e")
+        os.makedirs(out5)
+        rq = os.path.join(out5, "requests.jsonl")
+        with open(rq, "w") as f:
+            for i in range(3):
+                f.write(json.dumps({"id": "R%d" % i, "gold": "x", "state": {}, "llm": {"system": "s", "user": "what is the price", "json": True, "max_tokens": 120}}) + "\n")
+        Fake.remaining, Fake.n = 100, 0
+        rc = cmd_run(argparse.Namespace(model="openai/gpt-oss-20b", out=out5, max_calls=0, requests=rq))
+        got = [json.loads(l) for l in open(os.path.join(out5, "openai_gpt_oss_20b.jsonl"))]
+        check("another step's requests: each whole reply is kept, with the same guards", rc == 0 and len(got) == 3 and got[0]["resp"]["choices"] and Fake.n == 4)
         body = body_for("openai/gpt-oss-20b", rows[0]["llm"])
         check("gpt-oss gets reasoning_effort low and room for thinking",
               body.get("reasoning_effort") == "low" and body["max_completion_tokens"] == rows[0]["llm"]["max_tokens"] + REASON_ROOM)
@@ -414,6 +432,7 @@ def main():
     r.add_argument("--model", required=True)
     r.add_argument("--out", required=True)
     r.add_argument("--max-calls", type=int, default=0)
+    r.add_argument("--requests", help="requests.jsonl from steps.js prepare (any AI step); default: the SAL-1 exam")
     rp = sub.add_parser("report")
     rp.add_argument("dir")
     a = p.parse_args()

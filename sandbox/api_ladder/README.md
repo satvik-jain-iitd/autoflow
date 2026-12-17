@@ -32,6 +32,33 @@ python3 ladder_check.py report results/2026-12-17_sal1_sort
 
 The free plan gives 100 calls a day per model, so 205 messages take three days for one model.
 
+## Other AI steps (same guards)
+
+`steps.js prepare <step> <dir>` runs the step's own rule node from the built workflow on its held-back demo set and writes
+`requests.jsonl` for the cases that need the model. `ladder_check.py run --requests <dir>/requests.jsonl` asks them with
+every guard. `steps.js score <step> <dir> <answers>` reads each reply with CORE SUB 50 > Read answer and the step's own
+check node, then scores it.
+
+| Step | Held-back set | Rules decide | Need the model | Pass mark (fixed before the run) |
+|---|---|---|---|---|
+| SUP-2 topic (SUP2 SUB 10) | sets B and C, 70 messages | 33 (32 right) | 37 | at least the workflow's last unseen run: 57 of 70 (81.4%). The rules were widened on these sets after that run, so the model part (37) is also shown on its own |
+
+Queue, one workflow at a time, gpt-oss-20b first: SAL-1 sort (113 left), SUP-2 (37), then FIN-2 bills (15),
+OPS-5 CVs (12), MKT-3 drafts (24), MKT-1 (2), MKT-4 (2), MKT-5 (1), SAL-1 reply drafts. About 95 calls a day.
+
+## Decision models (Satvik, 17 Dec: use one wherever it does the job)
+
+`sandbox/decision_model/` trains a small word classifier (runs inside an n8n Code node, Rs 0) only on messages that are not
+in the test, and scores it once. Pass mark for any step that skips the LLM (fixed 15 Dec): right on 97% of the messages
+it is sure about, sure on 80%, 0 worst mistakes.
+
+| Step | Trained on | Sure on | Right when sure | Right on all | Verdict |
+|---|---|---|---|---|---|
+| SAL-1 sort | 170 messages (example packs, tuning set, rule-decided rows) | 43 of 205 (21%) | 40 of 43 (93%), 0 worst | 152 of 205 (74.1%), 17 worst | NOT PASSED |
+| SUP-2 topic | 80 scenario messages | 12 of 37 (32%) | 8 of 12 (67%) | 12 of 37 (32%) | NOT PASSED |
+
+Too few labelled examples. The LLM stays on these steps until a client's own checked messages give hundreds per label.
+
 ## Progress
 
 | Date | Model | Done | Note |

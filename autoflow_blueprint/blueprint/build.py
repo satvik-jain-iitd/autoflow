@@ -53,7 +53,8 @@ from settings import BASE_SETTINGS, DATATABLES  # noqa: E402
 
 if TARGET == "oracle":
     # On the Oracle box n8n runs on the box itself (not in Docker), next to Ollama.
-    BASE_SETTINGS["ai"]["base_url"] = "http://127.0.0.1:11434/v1"
+    # 17 Dec 2026: the active route is the API; only the box backup (settings.ai.local) points at the box.
+    BASE_SETTINGS["ai"]["local"]["base_url"] = "http://127.0.0.1:11434/v1"
 
 try:
     import systems  # noqa: E402  (other systems; optional while building in batches)

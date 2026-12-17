@@ -156,7 +156,11 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
 """)
     run_sub(w, "Send reply", "CORE_SUB_56")
     code(w, "Prepare support alert", r"""
-return $input.all().map((item) => { const ctx = item.json; ctx.support_note = 'Existing customer. No sales reply sent. Support should pick this up.'; return { json: ctx }; });
+return $input.all().map((item) => { const ctx = item.json; const r = (ctx.classification || {}).risk;
+  // 17 Dec 2026: a price cue in an existing customer's message is named, so the right person answers it.
+  ctx.support_note = 'Existing customer. No sales reply sent. Support should pick this up.' +
+    (r === 'price' ? ' They ask about a price or fee: the right person should answer.' : '');
+  return { json: ctx }; });
 """)
     noop(w, "Log only", notes="Spam, auto-replies, job applications and sales pitches. No reply, no alert.")
     code(w, "Finish record", r"""

@@ -42,6 +42,8 @@ return $input.all().map((item) => {
   // Model choice: autoflow_core/playbooks/oracle_model_guide.md (smallest model that passes the test; 4B at most).
   const ai = Object.assign({ provider: 'ollama', base_url: 'http://localhost:11434/v1', model: 'qwen3.5:2b', reasoning_effort: 'none',
     temperature: 0.2, max_tokens: 800, timeout_ms: 60000, json_mode: true }, (ctx.settings || {}).ai || {});
+  // 17 Dec 2026: clients use an API key; settings.ai.local is the box model, a backup for demos (settings.ai.use_local).
+  if (ai.use_local && ai.local) Object.assign(ai, ai.local);
   const req = ctx.llm_request || {};
   if (!req.user) throw new Error('CORE SUB 50: llm_request.user is empty');
   const system = (req.system || 'You are a careful assistant for a small business.') +
@@ -61,6 +63,12 @@ return $input.all().map((item) => {
     if (req.json && ai.json_mode !== false) body.response_format = { type: 'json_object' };
     // Ollama turns thinking on by default for models that can think; "none" turns it off. Local models only.
     if (ai.reasoning_effort && route === 'main_no_key') body.reasoning_effort = ai.reasoning_effort;
+    // 17 Dec 2026: gpt-oss on an API always thinks; "low" keeps it short. Its thinking words count against max_tokens,
+    // so the answer gets settings.ai.thinking_room on top (without it a 120-token answer can come back empty).
+    if (route === 'alt_with_key' && /gpt-oss/i.test(ai.model) && ai.reasoning_effort && ai.reasoning_effort !== 'none') {
+      body.reasoning_effort = ai.reasoning_effort;
+      body.max_tokens = maxTokens + Number(ai.thinking_room || 0);
+    }
   }
   return { json: { route, url, body, timeout: ai.timeout_ms, provider: ai.provider, model: ai.model, want_json: !!req.json, started: Date.now() } };
 });
@@ -523,7 +531,13 @@ return $input.all().map((item) => {
       `service (exact service name from the list, or "" if not clear), ` +
       `details (an object with every detail key above; for each key copy the exact words from the message that give that detail, for example "next Tuesday" for a date or "after 6 pm" for a time; use null when the message does not give it; do not guess), ` +
       `language (two letters), confidence (0 to 1), reason (under 15 words). ` +
-      `pricing_question = asks price, fee, cost, rates or discount. advice_question = asks for medical, legal, tax or safety advice.` };
+      // 17 Dec 2026: every label is explained, with the tie-breaks the exam showed were missing.
+      `Labels: new_enquiry = wants us to do one of our services (book, file, apply, start, take over the work), even if it is urgent, worried or in pain. ` +
+      `pricing_question = asks price, fee, cost, rates, a quote, a price list or a discount. ` +
+      `advice_question = asks for medical, legal, tax or safety advice: what they should do, or whether something is safe, allowed or required; asking us to do the work is not advice. ` +
+      `existing_customer = says we already work for them: their own file, order, appointment or work with us. ` +
+      `spam = sales pitches, promotions or offers sent to us, scams. ` +
+      `other = not a customer: a job seeker, a supplier, a survey, the press, a wrong number, a thank-you.` };
   return { json: ctx };
 });
 """)
@@ -562,12 +576,20 @@ return $input.all().map((item) => {
     return { json: ctx };
   }
   let intent = intents.includes(d.intent) ? d.intent : 'new_enquiry';
-  let risk_rule = '';
-  if (intent === 'new_enquiry') {
-    const t = `${ctx.message.subject || ''} ${ctx.message.text || ''}`; const cfg = s.classify || {};
-    const hit = (base, extra) => base.test(t) || (extra || []).some(p => new RegExp(p, 'i').test(t));
-    if (intents.includes('advice_question') && hit(ADVICE_Q, cfg.extra_advice_patterns)) { intent = 'advice_question'; risk_rule = 'advice cue in the message'; }
-    else if (intents.includes('pricing_question') && hit(PRICE_Q, cfg.extra_price_patterns)) { intent = 'pricing_question'; risk_rule = 'price cue in the message'; }
+  let risk_rule = ''; let risk = '';
+  const t = `${ctx.message.subject || ''} ${ctx.message.text || ''}`; const cfg = s.classify || {};
+  const hit = (base, extra) => base.test(t) || (extra || []).some(p => new RegExp(p, 'i').test(t));
+  const adviceHit = () => intents.includes('advice_question') && hit(ADVICE_Q, cfg.extra_advice_patterns);
+  const priceHit = () => intents.includes('pricing_question') && hit(PRICE_Q, cfg.extra_price_patterns);
+  // 17 Dec 2026: an "other" answer is logged with no reply and no alert, so a cue raises it too (a person then sees it).
+  if (intent === 'new_enquiry' || intent === 'other') {
+    if (adviceHit()) { intent = 'advice_question'; risk_rule = 'advice cue in the message'; }
+    else if (priceHit()) { intent = 'pricing_question'; risk_rule = 'price cue in the message'; }
+  } else if (intent === 'existing_customer') {
+    // 17 Dec 2026: both worst mistakes of the exam were new people asking for advice that a model called existing customers.
+    // An advice cue raises it. A price cue does not ("I paid the fees last week"): the support note names it instead.
+    if (adviceHit()) { intent = 'advice_question'; risk_rule = 'advice cue in the message'; }
+    else if (priceHit()) risk = 'price';
   }
   let service =(svcs.find(x => x.name.toLowerCase() === String(d.service || '').toLowerCase()) || {}).name || '';
   if (!service && ctx.message.service_selected) service = (svcs.find(x => x.name.toLowerCase() === ctx.message.service_selected.toLowerCase()) || {}).name || '';
@@ -613,7 +635,7 @@ return $input.all().map((item) => {
   let urgency = URGENT.test(ctx.message.text) || (d.urgency === 'high' && cue) ? 'high' : 'normal';
   // An urgent message is asked nothing: the team contacts the person first.
   if (urgency === 'high') missing = [];
-  ctx.classification = { intent, urgency, service, missing_fields: missing, given_details: given, language: d.language || 'en',
+  ctx.classification = { intent, urgency, service, missing_fields: missing, given_details: given, language: d.language || 'en', risk,
     confidence: Number(d.confidence ?? 0.5), source: 'model', reason: ((risk_rule ? 'Rule: ' + risk_rule + '. ' : '') + (service_rule ? 'Rule: ' + service_rule + '. ' : '') + String(d.reason || '')).slice(0, 120), decided: true,
     model_used: ctx.llm.model_used };
   return { json: ctx };

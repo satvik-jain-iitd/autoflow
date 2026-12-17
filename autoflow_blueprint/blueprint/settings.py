@@ -44,9 +44,15 @@ BASE_SETTINGS = {
     # The build fails on a model above 4B, a model that is not on the Oracle box, or one whose license forbids client work
     # (test_systems.js "MODEL SIZE", list in blueprint/guards/oracle_models.json). The Oracle build points base_url at the box.
     # reasoning_effort "none": Ollama turns thinking on by default for models that can think (qwen3.5, bonsai-2).
-    "ai": {"provider": "ollama", "base_url": "http://host.docker.internal:11434/v1", "model": "qwen3.5:2b",
-           "reasoning_effort": "none",
+    # 17 Dec 2026 (Satvik): client workflows use an API key, cheapest first: Groq gpt-oss-20b on the free plan is the default.
+    # The box model stays as a backup for demos only (set use_local to true); it keeps every rule above.
+    # The key is the n8n credential "AutoFlow AI Key" (Header Auth, Authorization: Bearer <key>), the client's own Groq account.
+    "ai": {"provider": "groq", "base_url": "https://api.groq.com/openai/v1", "model": "openai/gpt-oss-20b",
+           "reasoning_effort": "low", "thinking_room": 400,
            "temperature": 0.2, "max_tokens": 800, "timeout_ms": 60000, "json_mode": True,
+           "use_local": False,
+           "local": {"provider": "ollama", "base_url": "http://host.docker.internal:11434/v1", "model": "qwen3.5:2b",
+                     "reasoning_effort": "none"},
            "_alt_examples": {
                "openrouter": {"provider": "openrouter", "base_url": "https://openrouter.ai/api/v1", "model": "meta-llama/llama-3.3-70b-instruct"},
                "openai": {"provider": "openai", "base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini"},

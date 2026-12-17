@@ -37,6 +37,8 @@ def margin(p):
 
 def main():
     train = [(m["text"], m["topic"]) for m in json.load(open(os.path.join(DEMO, "scenarios.json")))["messages"]]
+    if os.environ.get("DM_WITH_GEN"):   # upgrade: new demo messages written by a free model (gen/sup2_train.json)
+        train += [(x["text"], x["label"]) for x in json.load(open(os.path.join(HERE, "gen", "sup2_train.json")))]
     reqs = [json.loads(l) for l in open(os.path.join(PREP, "requests.jsonl")) if l.strip()]
     texts = {m["text"].strip().lower() for f in ("holdout.json", "holdout_c.json") for m in json.load(open(os.path.join(DEMO, f)))["messages"]}
     assert not [t for t, _ in train if t.strip().lower() in texts], "training message found in the held-back sets"
@@ -71,7 +73,7 @@ def main():
     out = {"training_messages": len(train), "not_sure_line": line, "model_cases": len(rows), "sure": len(sure),
            "right_on_sure": rs, "right_all": sum(x["dm"] == x["gold"] for x in rows), "verdict": "PASS" if ok else "NOT PASSED"}
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
-    json.dump({"summary": out, "rows": rows}, open(os.path.join(HERE, "results", "sup2_topic_2026-12-17.json"), "w"), indent=1)
+    json.dump({"summary": out, "rows": rows}, open(os.path.join(HERE, "results", "sup2_topic_2026-12-17" + ("_gen" if os.environ.get("DM_WITH_GEN") else "") + ".json"), "w"), indent=1)
     print(out)
 
 

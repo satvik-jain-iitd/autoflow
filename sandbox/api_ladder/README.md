@@ -57,7 +57,16 @@ it is sure about, sure on 80%, 0 worst mistakes.
 | SAL-1 sort | 170 messages (example packs, tuning set, rule-decided rows) | 43 of 205 (21%) | 40 of 43 (93%), 0 worst | 152 of 205 (74.1%), 17 worst | NOT PASSED |
 | SUP-2 topic | 80 scenario messages | 12 of 37 (32%) | 8 of 12 (67%) | 12 of 37 (32%) | NOT PASSED |
 
-Too few labelled examples. The LLM stays on these steps until a client's own checked messages give hundreds per label.
+Upgrade tried 17 Dec (Satvik: "thoda upgraded option try kro jahan zaroorat hai"): the free Groq gpt-oss-120b wrote 905 new demo
+messages (45 calls, Rs 0; none equal or close to a test message), and both classifiers were trained again. Same tests, same pass mark.
+
+| Step | Trained on | Sure on | Right when sure | Right on all | Verdict |
+|---|---|---|---|---|---|
+| SAL-1 sort | 654 messages | 44 of 205 (21%) | 43 of 44 (97.7%), 0 worst | 156 of 205 (76.1%), 13 worst | NOT PASSED (sure on too few) |
+| SUP-2 topic | 501 messages | 3 of 37 | 3 of 3 | 22 of 37 (59%) | NOT PASSED |
+
+Used as a shortcut before the LLM (classifier when sure, LLM otherwise), SAL-1 keeps the LLM's accuracy and saves about
+21% of the sorting calls. On a free key that saves quota, not money. The LLM stays on these steps.
 
 ## Progress
 

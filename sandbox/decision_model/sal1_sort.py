@@ -51,6 +51,8 @@ def load():
         train += [(t, lab) for t in texts]
     train += [(r["text"], r["gold"]) for r in dev["rows"]]
     train += [(r["text"], r["gold"]) for r in exam["rows"] if r.get("rule") is not None and r["gold"] in INTENTS]
+    if os.environ.get("DM_WITH_GEN"):   # upgrade: new demo messages written by a free model (gen/sal1_train.json)
+        train += [(x["text"], x["label"]) for x in json.load(open(os.path.join(HERE, "gen", "sal1_train.json")))]
     test = usable(exam["rows"])
     exam_texts = {r["text"].strip().lower() for r in test}
     clash = [t for t, _ in train if t.strip().lower() in exam_texts]
@@ -145,7 +147,7 @@ def main():
     out["g20_mix_subset"] = mix(g20, sub)
     out["box_alone_subset"] = alone(box, sub)
     os.makedirs(os.path.join(HERE, "results"), exist_ok=True)
-    json.dump({"summary": out, "rows": rows}, open(os.path.join(HERE, "results", "sal1_sort_2026-12-17.json"), "w"), indent=1)
+    json.dump({"summary": out, "rows": rows}, open(os.path.join(HERE, "results", "sal1_sort_2026-12-17" + ("_gen" if os.environ.get("DM_WITH_GEN") else "") + ".json"), "w"), indent=1)
     for k, v in out.items():
         print(k, v)
 

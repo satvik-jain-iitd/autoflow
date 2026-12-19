@@ -120,3 +120,31 @@ that were missing came from the free Groq plan; the other answers were already s
   line, but it should be checked once on messages that were not in this exam before it goes into a build.
 - Cost of 1,000 sorts: v1.2 mix about 0.018 USD (Rs 1.7) at paid prices; v1.3 mix 0 on the free routes. gpt-oss-20b
   alone on the paid plan: about 0.14 USD (Rs 13).
+
+## The mix in the build (19 Dec 2026, Satvik: "plan ko adjust kro ki saare options rhen ... execute kro")
+
+Built: CORE SUB 71 Decision Call, and four new nodes in CORE SUB 53 and SUP2 SUB 10 (commit `b81ec39`). One setting,
+`settings.decision.route`, picks the route for each setup: `off` (text model only), `box` (a local model in Ollama: the
+Oracle box, the laptop or a client's own server) or `api` (OpenRouter decisions). Shipped `off`. Tests red then green:
+decision 22 of 22, nodes 211 of 211, systems 1434 of 1434, canvas layout PASS 150 on both builds.
+
+Replay of saved answers through the new build's own nodes (`mix_steps.js`; no model called):
+
+| Route (decision model) | Copies words? | SAL-1 exam, 205 | Asked the text model | SUP-2, 70 | Asked the text model |
+|---|---|---|---|---|---|
+| Free Flash v1.3 | yes | 200 right, 0 worst: PASSED | 12 (6%) | 67 right: PASSED | 1 |
+| Paid Flash v1.2 (same logic as Kev and Tev) | no | 198 right, 0 worst: PASSED | 158 (77%): 139 because a detail had to be copied | 67 right: PASSED | 0 |
+| gpt-oss-20b alone (finished today) | - | 198 right, 0 worst: PASSED | 205 (100%) | - | - |
+
+So for SAL-1 the speed gain needs a decision model that copies words; Kev and Tev cannot, and with them three in four
+enquiries still go to the text model. For SUP-2 every route answers almost everything without the text model.
+
+**Fresh check of the 0.5 line** (`fresh/`, 100 new enquiries written and locked by sha256 before the first run, commit
+`b81ec39`): free Flash v1.3 route, **95 of 100 right, 0 worst: PASSED** (pass mark 87.3% and at most 1 worst). Every one of
+the 96 messages the rules left was answered by the decision model (lowest confidence 0.53), and its own label was right on
+all 96. The 5 misses are the workflow's own cue rules in Check answer raising a label to one that needs approval (a supplier
+"at lower cost", "what should I do now", "can I interview your founder"): the safe direction, and those rules are on the
+do-not-touch list.
+
+Spend today on this part: the decision models 0.0011 USD; gpt-oss-20b for the answers the replays still needed
+on the paid route, 27 calls 0.0039 USD (inside the 0.50 USD cap Satvik allowed for testing). Total for the day: about 0.005 USD (Rs 0.48).

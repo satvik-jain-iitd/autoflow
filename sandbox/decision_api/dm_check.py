@@ -294,7 +294,7 @@ def cmd_run(a):
         if spent(led) + est > cap and "money" not in DISABLED:
             reason = "money cap %.2f USD" % cap
             break
-        if a.model not in EXTRACT_OK and not ollama:   # these models refuse every copy-words question (HTTP 400 on 19 Dec)
+        if a.model not in EXTRACT_OK:   # these models (and Kev on Ollama) refuse every copy-words question (HTTP 400 on 19 Dec)
             questions = {k: v for k, v in questions.items() if not v["type"].startswith("extract_")}
         if a.model.startswith("perplexity/"):   # Perplexity takes noul, choice, score and extract_text only (HTTP 400 on 19 Dec)
             for qq in questions.values():

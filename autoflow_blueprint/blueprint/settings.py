@@ -73,7 +73,7 @@ BASE_SETTINGS = {
                          "data_collection": "deny"},
                  "_alt_examples": {
                      "api_demo_copies_words": {"model": "perplexity/pplx-decider-flash-v1.3:free", "copies_words": True, "data_collection": "allow"},
-                     "box_tev": {"model": "tev1:0.8b-q8_0", "copies_words": False}}},
+                     "box_tev": {"model": "tev1:0.8b", "copies_words": False}}},
     "store": {"type": "datatable", "tables": {},
               "supabase": {"url": ""}, "google_sheets": {"document_id": ""}, "http_api": {"base_url": ""}},
     "alert": {"channel": "telegram", "telegram_chat_id": "", "slack_channel": "", "email_to": "", "webhook_url": ""},

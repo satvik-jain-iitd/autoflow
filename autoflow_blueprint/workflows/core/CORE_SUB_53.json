@@ -13,13 +13,13 @@
       "parameters": {
         "content": "## RULE CHECKS\n**What:** Spam, auto-reply, known customer and follow-up are decided by fixed rules.\n**Needs:** ctx.message, ctx.person, settings.classify",
         "width": 620,
-        "height": 540,
+        "height": 740,
         "color": 1
       }
     },
     {
       "id": "71f7be3e-2271-25d2-a927-94d2bf55a9fe",
-      "name": "Note 2: ASK THE MODEL",
+      "name": "Note 2: DECISION MODEL, THEN THE TEXT MODEL",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## ASK THE MODEL\n**What:** Builds a prompt from the services list and asks the model for labels.\n**Needs:** settings.services, settings.field_labels, CORE SUB 50",
-        "width": 620,
-        "height": 540,
+        "content": "## DECISION MODEL, THEN THE TEXT MODEL\n**What:** A decision model answers first (CORE SUB 71). The text model (CORE SUB 50) only when the decision model is off, failed, not sure, or a detail must be copied from the message.\n**Needs:** settings.decision, settings.services, settings.field_labels, CORE SUB 71, CORE SUB 50",
+        "width": 1580,
+        "height": 740,
         "color": 6
       }
     },
@@ -39,13 +39,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1700,
+        2660,
         60
       ],
       "parameters": {
         "content": "## CHECK AND RETURN\n**What:** Keeps only allowed labels. Falls back to 'unknown' if the model failed.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 540,
+        "width": 480,
+        "height": 740,
         "color": 1
       }
     },
@@ -125,8 +125,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        208
+        2060,
+        392
       ]
     },
     {
@@ -147,8 +147,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1140,
-        208
+        2280,
+        392
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -164,7 +164,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1780,
+        2740,
         229
       ]
     },
@@ -179,9 +179,146 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1960,
-        413
+        2960,
+        597
       ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c9d9169f-4794-b596-b7cf-41d49f7951ff",
+              "leftValue": "={{ ['box', 'api'].includes(((($json.settings || {}).decision) || {}).route) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "1ef0bf04-dfdf-1297-f6ea-f4089a7649e1",
+      "name": "Use a decision model?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        960,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The same labels and words as Build prompt, as typed questions. Copy-words questions are dropped by CORE SUB 71 for a\n// model that cannot copy words.\nconst LABELS = {\n  new_enquiry: 'wants us to do one of our services (book, file, apply, start, take over the work), even if it is urgent, worried or in pain.',\n  pricing_question: 'asks price, fee, cost, rates, a quote, a price list or a discount.',\n  advice_question: 'asks for medical, legal, tax or safety advice: what they should do, or whether something is safe, allowed or required; asking us to do the work is not advice.',\n  existing_customer: 'says we already work for them: their own file, order, appointment or work with us.',\n  spam: 'sales pitches, promotions or offers sent to us, scams.',\n  other: 'not a customer: a job seeker, a supplier, a survey, the press, a wrong number, a thank-you.',\n};\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message || {}; const b = s.business || {};\n  const intents = (s.classify || {}).intents || Object.keys(LABELS);\n  const svcs = (s.services || []).map(x => x.name).filter(Boolean);\n  const labels = s.field_labels || {};\n  const keys = [...new Set((s.services || []).flatMap(x => x.required_fields || []))];\n  const text = (m.subject && String(m.subject).trim() ? String(m.subject).trim() + '\\n' : '') + (m.text || '');\n  const state = `Message to ${b.name || 'a small business'} (${b.industry || 'business'}), channel ${m.channel || 'form'}` +\n    `${m.service_selected ? ', service picked on form: ' + m.service_selected : ''}.\\nOur services: ${svcs.join(', ') || 'none listed'}\\n\\nMessage:\\n${text}`;\n  const q = {\n    intent: { type: 'choice', instructions: 'Sort this incoming message. What does the sender want from us?',\n      criteria: Object.fromEntries(intents.map(i => [i, LABELS[i] || i.replace(/_/g, ' ')])) },\n    urgent: { type: 'noul', instructions: 'They ask to be seen or helped today or within days, or are in pain.' },\n    language: { type: 'choice', instructions: 'Which language is the message written in?',\n      criteria: { en: 'English', hi: 'Hindi or Hinglish (Hindi words in Latin or Devanagari letters)' } },\n  };\n  if (svcs.length) {\n    const crit = {}; svcs.forEach((n, i) => { crit['s' + i] = n; });\n    crit.none = 'No service from the list is clear from the message.';\n    q.service = { type: 'choice', instructions: 'Which one of our services is the message about?', criteria: crit };\n  }\n  for (const k of keys) q['d_' + k] = { type: 'extract_text',\n    instructions: `Copy the exact words from the message that give this detail: ${labels[k] || k}. Null when the message does not give it. Do not guess.` };\n  ctx.decision_request = { state, questions: q };\n  return { json: ctx };\n});\n"
+      },
+      "id": "080a5d5b-7526-5ca4-ad58-1894e54b8b84",
+      "name": "Build decision questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1180,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_71@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 71 Decision Call"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "fe5919ce-d4bb-c363-ebd2-29aff6161ada",
+      "name": "Ask the decision model",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1400,
+        208
+      ],
+      "notes": "Calls CORE SUB 71 Decision Call. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Finds a service by its own words in a text. Half of the service's words must be there, and one service must clearly win.\n// settings.services[].keywords adds client words for a service (for example \"invisalign\").\nconst AF_STOP = new Set(['and', 'or', 'the', 'for', 'with', 'our', 'new', 'service', 'services']);\nconst afStem1 = (w) => w.replace(/(ing|ed|es|s)$/, ''); const afStem = (w) => afStem1(afStem1(w));\nconst wordsOf = (x) => [...new Set(String(x || '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !AF_STOP.has(w)).map(afStem))];\nconst serviceByWords = (svcs, text) => {\n  const said = new Set(wordsOf(text));\n  const scored = (svcs || []).map(x => { const own = wordsOf(x.name); const all = [...new Set(own.concat(wordsOf((x.keywords || []).join(' '))))];\n    const hits = all.filter(w => said.has(w)).length; return { name: x.name, hits, score: own.length ? Math.min(1, hits / own.length) : 0 }; })\n    .filter(x => x.hits > 0).sort((a, b) => b.score - a.score || b.hits - a.hits);\n  return scored.length && scored[0].score >= 0.5 && (scored.length === 1 || scored[0].score > scored[1].score) ? scored[0].name : '';\n};\n\n// The decision model's answers in the same JSON the text model returns, so the unchanged Check answer treats both alike.\n// Sure = the call worked, the label is allowed, its confidence reaches settings.decision.threshold (0.5), and no detail is\n// needed that only a model that copies words can give. Not sure: the text model is asked, as before the mix.\n// Details that fixed detectors or cue words decide (dates, times, time frames, years, settings.field_cues) need no model.\nconst AUTO_TYPE = [/\\b(timeline|deadline|time ?frame|by when|how soon)\\b/i, /\\byear\\b/i, /\\bdate\\b/i, /\\btime\\b/i];\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message || {};\n  const d = Object.assign({ threshold: 0.5 }, s.decision || {}); const dec = ctx.decision || {}; const a = dec.answers || {};\n  const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];\n  const svcs = s.services || [];\n  const intent = (a.intent || {}).choice; const conf = Number((a.intent || {}).confidence ?? 0);\n  const sv = String((a.service || {}).choice || 'none');\n  const service = /^s\\d+$/.test(sv) && svcs[Number(sv.slice(1))] ? svcs[Number(sv.slice(1))].name : '';\n  const details = {}; for (const k of Object.keys(a)) if (k.startsWith('d_')) details[k.slice(2)] = (a[k] || {}).value ?? null;\n  // Which detail needs copied words: the fields of the service Check answer will use, that no detector or cue decides.\n  const text = `${m.subject || ''} ${m.text || ''}`;\n  const svcName = service || ((svcs.find(x => x.name.toLowerCase() === String(m.service_selected || '').toLowerCase()) || {}).name) || serviceByWords(svcs, text);\n  const labels = s.field_labels || {}; const types = Object.assign({}, s.field_types || {}); const cues = s.field_cues || {};\n  const fixed = (k) => (types[k] && types[k] !== 'none') || (cues[k] || []).length > 0 || (!types[k] && AUTO_TYPE.some(rx => rx.test(`${String(k).replace(/_/g, ' ')} ${labels[k] || ''}`)));\n  const fields = svcName ? ((svcs.find(x => x.name === svcName) || {}).required_fields || []) : [];\n  const needWords = ['new_enquiry', 'pricing_question', 'advice_question'].includes(intent) && !dec.copies_words && fields.some(k => !fixed(k));\n  let why = '';\n  if (!dec.ok) why = 'decision call failed: ' + (dec.error || 'no answer');\n  else if (!intents.includes(intent)) why = 'label not allowed: ' + intent;\n  else if (conf < Number(d.threshold)) why = `not sure (${conf.toFixed(2)} below ${d.threshold})`;\n  else if (needWords) why = 'a detail must be copied from the message';\n  ctx.decision_sure = !why;\n  ctx.decision_note = why || 'decided by the decision model';\n  if (ctx.decision_sure) {\n    ctx.llm = { ok: true, text: '', error: null, provider: 'decision:' + d.route, model_used: dec.model_used, usage: dec.usage || {}, cost: (dec.usage || {}).cost ?? null, ms: dec.ms,\n      data: { intent, urgency: Number((a.urgent || {}).noul || 0) >= 0.5 ? 'high' : 'normal', service, details,\n        language: (a.language || {}).choice || 'en', confidence: conf, reason: 'decision model' } };\n  }\n  return { json: ctx };\n});\n"
+      },
+      "id": "44a7d54b-3581-f690-44d3-6c1d77471a52",
+      "name": "Decision to answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1620,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "52f4fa7e-b5da-9ab9-a4b5-31241c6ac660",
+              "leftValue": "={{ $json.decision_sure === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "cce13032-3229-cd00-6041-0cb08279111e",
+      "name": "Sure enough?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1840,
+        208
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "e09db2a0-ce01-765b-331b-e7b21d8c3fca",
+      "name": "Skip: no decision model",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1180,
+        392
+      ],
+      "notes": "Lane node: settings.decision.route is off, so the text model is asked as before.",
+      "notesInFlow": false
     },
     {
       "parameters": {},
@@ -191,7 +328,7 @@
       "typeVersion": 1,
       "position": [
         960,
-        392
+        576
       ],
       "notes": "Lane node: carries rule-decided messages past the model.",
       "notesInFlow": false
@@ -231,7 +368,7 @@
         ],
         [
           {
-            "node": "Build prompt",
+            "node": "Use a decision model?",
             "type": "main",
             "index": 0
           }
@@ -243,6 +380,86 @@
         [
           {
             "node": "Return result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use a decision model?": {
+      "main": [
+        [
+          {
+            "node": "Build decision questions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: no decision model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build decision questions": {
+      "main": [
+        [
+          {
+            "node": "Ask the decision model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the decision model": {
+      "main": [
+        [
+          {
+            "node": "Decision to answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision to answer": {
+      "main": [
+        [
+          {
+            "node": "Sure enough?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sure enough?": {
+      "main": [
+        [
+          {
+            "node": "Check answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: no decision model": {
+      "main": [
+        [
+          {
+            "node": "Build prompt",
             "type": "main",
             "index": 0
           }
@@ -299,7 +516,8 @@
       "credentials": [],
       "tables": [],
       "calls": [
-        "CORE_SUB_50"
+        "CORE_SUB_50",
+        "CORE_SUB_71"
       ]
     }
   }

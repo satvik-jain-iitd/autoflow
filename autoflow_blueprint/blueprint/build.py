@@ -55,6 +55,8 @@ if TARGET == "oracle":
     # On the Oracle box n8n runs on the box itself (not in Docker), next to Ollama.
     # 17 Dec 2026: the active route is the API; only the box backup (settings.ai.local) points at the box.
     BASE_SETTINGS["ai"]["local"]["base_url"] = "http://127.0.0.1:11434/v1"
+    # 19 Dec 2026: the decision model's box route also points at Ollama on the box itself.
+    BASE_SETTINGS["decision"]["box"]["base_url"] = "http://127.0.0.1:11434"
 
 try:
     import systems  # noqa: E402  (other systems; optional while building in batches)

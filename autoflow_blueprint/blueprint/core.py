@@ -131,6 +131,84 @@ return $input.all().map((item, i) => {
 
 
 # ---------------------------------------------------------------------------
+# CORE SUB 71 Decision Call (19 Dec 2026: the mix)
+# ---------------------------------------------------------------------------
+def decision_call():
+    w = core("CORE_SUB_71", 71, "Decision Call",
+             "Asks a decision model (System One: typed questions, answers with probabilities, writes nothing) the questions in "
+             "ctx.decision_request and returns ctx.decision. MAIN: a local model in Ollama with no key (settings.decision.box). "
+             "ALT: OpenRouter decisions with a key (settings.decision.api). A failed call returns ok false, never an error.",
+             credentials=["httpHeaderAuth: 'AutoFlow Decision Key' (Authorization: Bearer <key>) for ALT"])
+    start(w)
+    code(w, "Build request", r"""
+// One decision request per item. settings.decision.route: box = a local model in Ollama (the Oracle box, the laptop or a
+// client's own server, no key); api = OpenRouter decisions (credential 'AutoFlow Decision Key'). Questions come from the caller.
+return $input.all().map((item) => {
+  const ctx = item.json;
+  const d = Object.assign({ route: 'off', timeout_ms: 8000 }, (ctx.settings || {}).decision || {});
+  const side = Object.assign({}, d.route === 'api' ? d.api : d.box);
+  const r = ctx.decision_request || {};
+  const questions = {};
+  for (const [k, q] of Object.entries(r.questions || {})) {
+    const copy = String(q.type || '').startsWith('extract_');
+    // A model that cannot copy words refuses the whole request when one question asks it to, so those are left out.
+    if (copy && !side.copies_words) continue;
+    // Perplexity's models take copy-words questions only as extract_text (HTTP 400 otherwise, 19 Dec 2026).
+    questions[k] = copy && /^perplexity\//.test(side.model || '') ? Object.assign({}, q, { type: 'extract_text' }) : q;
+  }
+  const body = { model: side.model, state: String(r.state || ''), questions };
+  let route, url;
+  if (d.route === 'api') {
+    route = 'alt_api';
+    url = String(side.base_url || 'https://openrouter.ai/api/v1').replace(/\/$/, '') + '/decisions';
+    // No fallback to another provider, and no provider that keeps the text unless the setting allows it (demo data only).
+    body.provider = { allow_fallbacks: false, data_collection: side.data_collection || 'deny' };
+  } else {
+    route = 'main_box';
+    url = String(side.base_url || 'http://localhost:11434').replace(/\/$/, '') + '/v1/systemone';
+  }
+  return { json: { route, url, body, timeout: Number(d.timeout_ms) || 8000, model: side.model || '', copies_words: !!side.copies_words, started: Date.now() } };
+});
+""")
+    switch(w, "Which route?", "={{ $json.route }}", ["main_box", "alt_api"])
+    http(w, "MAIN: Ask box model", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}", retry=False,
+         notes="MAIN. Ollama /v1/systemone with no key: the Oracle box (127.0.0.1:11434), the laptop or a client's own server.")
+    http(w, "ALT: Ask decision API", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}", auth="httpHeaderAuth", retry=False,
+         notes="ALT. OpenRouter /api/v1/decisions. Credential: Header Auth 'AutoFlow Decision Key' = Authorization: Bearer <key>.")
+    code(w, "Read answers", r"""
+// ctx.decision = { ok, answers, model_used, copies_words, usage, ms, error }. A failed call is not an error here:
+// the caller then asks the text model, as before the mix.
+const reqs = $('Build request').all();
+const starts = $('Start').all();
+return $input.all().map((item, i) => {
+  const r = item.json || {};
+  const q = (reqs[i] || reqs[0]).json;
+  const ctx = (starts[i] || starts[0]).json;
+  let err = null;
+  if (r.error) err = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));
+  const answers = r.answers && typeof r.answers === 'object' ? r.answers : null;
+  if (!err && !answers) err = 'no answers in the reply';
+  return { json: Object.assign({}, ctx, { decision: { ok: !err, answers: answers || {}, model_used: r.model || q.model,
+    copies_words: !!q.copies_words, usage: r.usage || {}, ms: Date.now() - q.started, error: err } }) };
+});
+""")
+    w.link("Start", "Build request")
+    w.link("Build request", "Which route?")
+    w.link("Which route?", "MAIN: Ask box model", 0)
+    w.link("Which route?", "ALT: Ask decision API", 1)
+    w.link("Which route?", "MAIN: Ask box model", 2)
+    for n in ("MAIN: Ask box model", "ALT: Ask decision API"):
+        w.link(n, "Read answers")
+    w.step("BUILD REQUEST", "Reads settings.decision and the questions. Picks the route.", "settings.decision, decision_request", "logic",
+           [["Start", "Build request", "Which route?"]])
+    w.step("ASK THE DECISION MODEL", "MAIN: a local model in Ollama, no key. ALT: OpenRouter decisions with a key. No retries: "
+           "a failed call goes to the text model.", "ALT only: Header Auth credential", "model",
+           [["MAIN: Ask box model"], ["ALT: Ask decision API"]], stack=True)
+    w.step("READ THE ANSWERS", "One answer shape. A failure is ok false.", "Nothing", "logic", [["Read answers"]])
+    return w
+
+
+# ---------------------------------------------------------------------------
 # CORE SUB 51 Normalize Message
 # ---------------------------------------------------------------------------
 def normalize():
@@ -644,18 +722,110 @@ return $input.all().map((item) => {
     code(w, "Return result", r"""
 return $input.all().map((item) => { const ctx = item.json; delete ctx.llm_request; return { json: ctx }; });
 """)
+    # 19 Dec 2026 (Satvik): the mix. A decision model answers first (settings.decision.route box or api); the text model
+    # (CORE SUB 50) only when it is off, failed, not sure, or a needed detail must be copied by a model that cannot copy words.
+    if_(w, "Use a decision model?", "={{ ['box', 'api'].includes(((($json.settings || {}).decision) || {}).route) }}")
+    code(w, "Build decision questions", r"""
+// The same labels and words as Build prompt, as typed questions. Copy-words questions are dropped by CORE SUB 71 for a
+// model that cannot copy words.
+const LABELS = {
+  new_enquiry: 'wants us to do one of our services (book, file, apply, start, take over the work), even if it is urgent, worried or in pain.',
+  pricing_question: 'asks price, fee, cost, rates, a quote, a price list or a discount.',
+  advice_question: 'asks for medical, legal, tax or safety advice: what they should do, or whether something is safe, allowed or required; asking us to do the work is not advice.',
+  existing_customer: 'says we already work for them: their own file, order, appointment or work with us.',
+  spam: 'sales pitches, promotions or offers sent to us, scams.',
+  other: 'not a customer: a job seeker, a supplier, a survey, the press, a wrong number, a thank-you.',
+};
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message || {}; const b = s.business || {};
+  const intents = (s.classify || {}).intents || Object.keys(LABELS);
+  const svcs = (s.services || []).map(x => x.name).filter(Boolean);
+  const labels = s.field_labels || {};
+  const keys = [...new Set((s.services || []).flatMap(x => x.required_fields || []))];
+  const text = (m.subject && String(m.subject).trim() ? String(m.subject).trim() + '\n' : '') + (m.text || '');
+  const state = `Message to ${b.name || 'a small business'} (${b.industry || 'business'}), channel ${m.channel || 'form'}` +
+    `${m.service_selected ? ', service picked on form: ' + m.service_selected : ''}.\nOur services: ${svcs.join(', ') || 'none listed'}\n\nMessage:\n${text}`;
+  const q = {
+    intent: { type: 'choice', instructions: 'Sort this incoming message. What does the sender want from us?',
+      criteria: Object.fromEntries(intents.map(i => [i, LABELS[i] || i.replace(/_/g, ' ')])) },
+    urgent: { type: 'noul', instructions: 'They ask to be seen or helped today or within days, or are in pain.' },
+    language: { type: 'choice', instructions: 'Which language is the message written in?',
+      criteria: { en: 'English', hi: 'Hindi or Hinglish (Hindi words in Latin or Devanagari letters)' } },
+  };
+  if (svcs.length) {
+    const crit = {}; svcs.forEach((n, i) => { crit['s' + i] = n; });
+    crit.none = 'No service from the list is clear from the message.';
+    q.service = { type: 'choice', instructions: 'Which one of our services is the message about?', criteria: crit };
+  }
+  for (const k of keys) q['d_' + k] = { type: 'extract_text',
+    instructions: `Copy the exact words from the message that give this detail: ${labels[k] || k}. Null when the message does not give it. Do not guess.` };
+  ctx.decision_request = { state, questions: q };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Ask the decision model", "CORE_SUB_71")
+    code(w, "Decision to answer", SERVICE_BY_WORDS_JS + r"""
+// The decision model's answers in the same JSON the text model returns, so the unchanged Check answer treats both alike.
+// Sure = the call worked, the label is allowed, its confidence reaches settings.decision.threshold (0.5), and no detail is
+// needed that only a model that copies words can give. Not sure: the text model is asked, as before the mix.
+// Details that fixed detectors or cue words decide (dates, times, time frames, years, settings.field_cues) need no model.
+const AUTO_TYPE = [/\b(timeline|deadline|time ?frame|by when|how soon)\b/i, /\byear\b/i, /\bdate\b/i, /\btime\b/i];
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message || {};
+  const d = Object.assign({ threshold: 0.5 }, s.decision || {}); const dec = ctx.decision || {}; const a = dec.answers || {};
+  const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];
+  const svcs = s.services || [];
+  const intent = (a.intent || {}).choice; const conf = Number((a.intent || {}).confidence ?? 0);
+  const sv = String((a.service || {}).choice || 'none');
+  const service = /^s\d+$/.test(sv) && svcs[Number(sv.slice(1))] ? svcs[Number(sv.slice(1))].name : '';
+  const details = {}; for (const k of Object.keys(a)) if (k.startsWith('d_')) details[k.slice(2)] = (a[k] || {}).value ?? null;
+  // Which detail needs copied words: the fields of the service Check answer will use, that no detector or cue decides.
+  const text = `${m.subject || ''} ${m.text || ''}`;
+  const svcName = service || ((svcs.find(x => x.name.toLowerCase() === String(m.service_selected || '').toLowerCase()) || {}).name) || serviceByWords(svcs, text);
+  const labels = s.field_labels || {}; const types = Object.assign({}, s.field_types || {}); const cues = s.field_cues || {};
+  const fixed = (k) => (types[k] && types[k] !== 'none') || (cues[k] || []).length > 0 || (!types[k] && AUTO_TYPE.some(rx => rx.test(`${String(k).replace(/_/g, ' ')} ${labels[k] || ''}`)));
+  const fields = svcName ? ((svcs.find(x => x.name === svcName) || {}).required_fields || []) : [];
+  const needWords = ['new_enquiry', 'pricing_question', 'advice_question'].includes(intent) && !dec.copies_words && fields.some(k => !fixed(k));
+  let why = '';
+  if (!dec.ok) why = 'decision call failed: ' + (dec.error || 'no answer');
+  else if (!intents.includes(intent)) why = 'label not allowed: ' + intent;
+  else if (conf < Number(d.threshold)) why = `not sure (${conf.toFixed(2)} below ${d.threshold})`;
+  else if (needWords) why = 'a detail must be copied from the message';
+  ctx.decision_sure = !why;
+  ctx.decision_note = why || 'decided by the decision model';
+  if (ctx.decision_sure) {
+    ctx.llm = { ok: true, text: '', error: null, provider: 'decision:' + d.route, model_used: dec.model_used, usage: dec.usage || {}, cost: (dec.usage || {}).cost ?? null, ms: dec.ms,
+      data: { intent, urgency: Number((a.urgent || {}).noul || 0) >= 0.5 ? 'high' : 'normal', service, details,
+        language: (a.language || {}).choice || 'en', confidence: conf, reason: 'decision model' } };
+  }
+  return { json: ctx };
+});
+""")
+    if_(w, "Sure enough?", "={{ $json.decision_sure === true }}")
+    noop(w, "Skip: no decision model", notes="Lane node: settings.decision.route is off, so the text model is asked as before.")
     w.chain("Start", "Rule checks", "Decided by rules?")
     noop(w, "Skip: already decided", notes="Lane node: carries rule-decided messages past the model.")
     w.link("Decided by rules?", "Skip: already decided", 0)
     w.link("Skip: already decided", "Return result")
-    w.link("Decided by rules?", "Build prompt", 1)
+    w.link("Decided by rules?", "Use a decision model?", 1)
+    w.link("Use a decision model?", "Build decision questions", 0)
+    w.link("Use a decision model?", "Skip: no decision model", 1)
+    w.chain("Build decision questions", "Ask the decision model", "Decision to answer", "Sure enough?")
+    w.link("Sure enough?", "Check answer", 0)
+    w.link("Sure enough?", "Build prompt", 1)
+    w.link("Skip: no decision model", "Build prompt")
     w.chain("Build prompt", "Ask the model", "Check answer", "Return result")
+    N = None
     w.step("RULE CHECKS", "Spam, auto-reply, known customer and follow-up are decided by fixed rules.",
            "ctx.message, ctx.person, settings.classify", "logic", [["Start", "Rule checks", "Decided by rules?"]])
-    w.step("ASK THE MODEL", "Builds a prompt from the services list and asks the model for labels.",
-           "settings.services, settings.field_labels, CORE SUB 50", "model", [["Build prompt", "Ask the model"], ["Skip: already decided"]], stack=True)
+    w.step("DECISION MODEL, THEN THE TEXT MODEL", "A decision model answers first (CORE SUB 71). The text model (CORE SUB 50) only "
+           "when the decision model is off, failed, not sure, or a detail must be copied from the message.",
+           "settings.decision, settings.services, settings.field_labels, CORE SUB 71, CORE SUB 50", "model",
+           [["Use a decision model?", "Build decision questions", "Ask the decision model", "Decision to answer", "Sure enough?", N, N],
+            [N, "Skip: no decision model", N, N, N, "Build prompt", "Ask the model"],
+            ["Skip: already decided", N, N, N, N, N, N]], grid=True)
     w.step("CHECK AND RETURN", "Keeps only allowed labels. Falls back to 'unknown' if the model failed.",
-           "Nothing", "logic", [["Check answer"], ["Return result"]])
+           "Nothing", "logic", [["Check answer", N], [N, N], [N, "Return result"]], grid=True)
     return w
 
 
@@ -1882,5 +2052,5 @@ return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] 
 
 
 def build_core(settings):
-    return [llm_call(), normalize(), record_store(), match_save(), classify(), draft(), alert(), approve(), send(),
+    return [llm_call(), decision_call(), normalize(), record_store(), match_save(), classify(), draft(), alert(), approve(), send(),
             due_check(), booking(), read_document(), checklist(), run_log(), payment_link(), file_intake(), make_document(), report_builder(), transcribe(), publish_post(), match_records(), error_alert(settings)]

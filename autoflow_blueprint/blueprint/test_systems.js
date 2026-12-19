@@ -943,6 +943,19 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
               }
             }
           }
+          // 19 Dec 2026: the mix. The decision model's box route keeps the same rules as any box model, and the
+          // decision settings exist in every Config that carries settings.ai.
+          if (typeof js === 'string' && js.includes('"ai"')) {
+            let dsn = null; try { dsn = (JSON.parse(js.replace(/^=/, '')).settings || {}).decision; } catch (e) { /* not plain JSON */ }
+            check(`${label} ${f} ${n.name}: settings.decision is there`, !!dsn && ['off', 'box', 'api'].includes(dsn.route) && dsn.threshold > 0 && dsn.threshold < 1, dsn ? dsn.route : 'none');
+            if (dsn && dsn.box) {
+              const s = sizeB(dsn.box.model);
+              check(`${label} ${f} ${n.name}: decision box model ${dsn.box.model} is 4B or smaller`, s !== null && s <= 4, dsn.box.model);
+              check(`${label} ${f} ${n.name}: decision box model ${dsn.box.model} is on the box list and allowed for client work`, allowed(dsn.box.model, oracle), dsn.box.model);
+              if (oracle) check(`${label} ${f} ${n.name}: decision box address is on the box itself`, /\/\/(127\.0\.0\.1|localhost):11434$/.test(dsn.box.base_url), dsn.box.base_url);
+            }
+            if (dsn && dsn.api) check(`${label} ${f} ${n.name}: the decision API keeps no data by default`, dsn.api.data_collection === 'deny', dsn.api.data_collection);
+          }
           if (n.name === 'Build request' && /CORE_SUB_50/.test(f)) {
             const m = (n.parameters.jsCode || '').match(/model: '([^']+)'/);
             const s = m ? sizeB(m[1]) : null;
@@ -957,6 +970,22 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   const nLaptop = scan(WF, 'model size (laptop build)', false);
   check('model size: the laptop build was scanned', nLaptop > 100, nLaptop);
   scan(path.join(__dirname, '..', 'dist', 'oracle', 'workflows'), 'model size (oracle build)', true);
+}
+
+// ---------------- THE MIX (19 Dec 2026): both AI steps that decide ask CORE SUB 71 first, and the text model stays wired
+{
+  const wfOf = (key) => { for (const d of fs.readdirSync(WF)) for (const sub of ['', 'main']) { const p = path.join(WF, d, sub, key + '.json'); if (fs.existsSync(p)) return JSON.parse(fs.readFileSync(p, 'utf8')); } return null; };
+  const c71 = wfOf('CORE_SUB_71');
+  check('mix: CORE SUB 71 Decision Call is built', !!c71, null);
+  for (const key of ['CORE_SUB_53', 'SUP2_SUB_10']) {
+    const w = wfOf(key);
+    const names = w ? w.nodes.map((n) => n.name) : [];
+    const ask = w && w.nodes.find((n) => n.name === 'Ask the decision model');
+    check(`mix: ${key} asks the decision model through CORE SUB 71`, !!ask && JSON.stringify(ask.parameters).includes('@@WF:CORE_SUB_71@@'), names);
+    const to = (from, out) => ((((w || {}).connections || {})[from] || {}).main || [])[out] || [];
+    check(`mix: ${key} sends an unsure answer to the text model`, to('Sure enough?', 1).some((c) => ['Build prompt', 'Ask the model'].includes(c.node)), to('Sure enough?', 1));
+    check(`mix: ${key} with the route off goes straight to the text model`, to('Use a decision model?', 1).some((c) => c.node === 'Skip: no decision model'), to('Use a decision model?', 1));
+  }
 }
 
 console.log(`${total - failed} of ${total} system checks passed` + (failed ? ' - FAILED' : ''));

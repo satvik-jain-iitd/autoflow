@@ -136,6 +136,52 @@ return $input.all().map((item) => { const ctx = item.json; const T = ctx.setting
 """)
     if_(w, "Clear by rules?", "={{ !!$json.triage.topic }}")
     noop(w, "Skip the model", notes="Lane node: the rules found one clear topic.")
+    # 19 Dec 2026 (Satvik): the mix. A decision model answers first (settings.decision.route box or api); the text model only
+    # when it is off, failed or not sure. Check the label stays as it is.
+    if_(w, "Use a decision model?", "={{ ['box', 'api'].includes(((($json.settings || {}).decision) || {}).route) }}")
+    code(w, "Build decision questions", r"""
+// The same topics and words as the text prompt in Label by rules, as typed questions ('other' first, as there).
+const TOPICS = {
+  other: 'NOT about one of their own orders, bookings, bills or cases: a general question (opening hours, location, staff, what we offer, where we deliver), a thank-you, a greeting, or a notice or problem from someone else.',
+  status: 'asks where THEIR order, booking, case, application or delivery is, or when it will be done.',
+  complaint: 'unhappy with how they were treated, poor quality, or a mistake we made.',
+  refund_or_return: 'wants money back from us, a return, a replacement or an exchange.',
+  booking_change: 'wants to move or cancel THEIR appointment or meeting.',
+  how_to: 'asks how to do something with our product, service, app or portal.',
+  billing: 'a problem with our invoice, a charge, a payment or a receipt.',
+};
+return $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const m = ctx.message || {}; const tr = ctx.triage || {};
+  const ch = (tr.rule_hits || []).length > 1 ? tr.rule_hits : (T.topics || Object.keys(TOPICS));
+  const choices = ch.includes('other') ? ['other'].concat(ch.filter(c => c !== 'other')) : ch;
+  const b = (ctx.settings || {}).business || {};
+  ctx.decision_request = { state: `Customer support message to ${b.name || 'a small business'}:\n` + (m.subject ? m.subject + '\n' : '') + (m.text || ''),
+    questions: { topic: { type: 'choice', instructions: 'Sort this customer support message. What is it about?',
+      criteria: Object.fromEntries(choices.map(c => [c, TOPICS[c] || c.replace(/_/g, ' ')])) },
+      urgent: { type: 'noul', instructions: 'Safety, injury, an outage, a legal threat, or something that must be fixed today.' } } };
+  return { json: ctx }; });
+""")
+    run_sub(w, "Ask the decision model", "CORE_SUB_71")
+    code(w, "Decision to answer", r"""
+// Sure = the call worked, the topic is one of those asked, and its confidence reaches settings.decision.threshold (0.5).
+// Then the answer goes to Check the label in the text model's JSON; otherwise the text model is asked.
+return $input.all().map((item) => { const ctx = item.json; const d = Object.assign({ threshold: 0.5 }, ctx.settings.decision || {});
+  const dec = ctx.decision || {}; const a = dec.answers || {}; const T = ctx.settings.triage || {}; const tr = ctx.triage || {};
+  // The same allowed topics as Check the label.
+  const allowed = (tr.rule_hits || []).length > 1 ? tr.rule_hits : (T.topics || []);
+  const topic = (a.topic || {}).choice; const conf = Number((a.topic || {}).confidence ?? 0);
+  let why = '';
+  if (!dec.ok) why = 'decision call failed: ' + (dec.error || 'no answer');
+  else if (!allowed.includes(topic)) why = 'topic not allowed: ' + topic;
+  else if (conf < Number(d.threshold)) why = `not sure (${conf.toFixed(2)} below ${d.threshold})`;
+  ctx.decision_sure = !why;
+  ctx.decision_note = why || 'decided by the decision model';
+  if (ctx.decision_sure) ctx.llm = { ok: true, text: '', error: null, provider: 'decision:' + d.route, model_used: dec.model_used, usage: dec.usage || {}, ms: dec.ms,
+    data: { topic, urgency: Number((a.urgent || {}).noul || 0) >= 0.5 ? 'high' : 'normal', reason: 'decision model' } };
+  delete ctx.decision_request;
+  return { json: ctx }; });
+""")
+    if_(w, "Sure enough?", "={{ $json.decision_sure === true }}")
+    noop(w, "Skip: no decision model", notes="Lane node: settings.decision.route is off, so the text model is asked as before.")
     run_sub(w, "Ask the model", "CORE_SUB_50")
     code(w, "Check the label", r"""
 // The model's topic must be one of the allowed ones; a bad answer gives 'other' and a person sorts it. Urgency only goes up.
@@ -251,7 +297,13 @@ return [{ json: ctx }];
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
     w.chain("Start", "Prepare", "Read the message", "Find the customer", "Label by rules", "Clear by rules?")
     w.link("Clear by rules?", "Skip the model", 0)
-    w.link("Clear by rules?", "Ask the model", 1)
+    w.link("Clear by rules?", "Use a decision model?", 1)
+    w.link("Use a decision model?", "Build decision questions", 0)
+    w.link("Use a decision model?", "Skip: no decision model", 1)
+    w.chain("Build decision questions", "Ask the decision model", "Decision to answer", "Sure enough?")
+    w.link("Sure enough?", "Check the label", 0)
+    w.link("Sure enough?", "Ask the model", 1)
+    w.link("Skip: no decision model", "Ask the model")
     w.link("Skip the model", "Check the label")
     w.link("Ask the model", "Check the label")
     w.chain("Check the label", "Their tickets", "Ask for open tickets", "All open tickets", "Route", "Save the ticket", "Acknowledge",
@@ -270,9 +322,12 @@ return [{ json: ctx }];
     N = None
     w.step("READ AND FIND", "CORE SUB 51 reads any channel; CORE SUB 52 finds the customer and saves the message as a ticket row.",
            "Tables sal_leads, sup_tickets", "input", [["Start", "Prepare", "Read the message", "Find the customer"]])
-    w.step("LABEL", "Fixed rules decide a clear topic and any urgent words. The model (CORE SUB 50) only when the words are not "
-           "clear; its answer is checked against the label set.", "settings.triage, settings.ai", "model",
-           [["Label by rules", "Clear by rules?", "Skip the model", "Check the label"], [N, N, "Ask the model", N]], grid=True)
+    w.step("LABEL", "Fixed rules decide a clear topic and any urgent words. When they cannot, a decision model answers first "
+           "(CORE SUB 71) and the text model (CORE SUB 50) only when it is off, failed or not sure; the answer is checked against "
+           "the label set.", "settings.triage, settings.decision, settings.ai", "model",
+           [["Label by rules", "Clear by rules?", "Skip the model", N, N, N, N, N, "Check the label"],
+            [N, N, "Use a decision model?", "Build decision questions", "Ask the decision model", "Decision to answer", "Sure enough?", N, N],
+            [N, N, N, "Skip: no decision model", N, N, N, "Ask the model", N]], grid=True)
     w.step("ROUTE", "Joins an open ticket on the same topic, or opens a new one: key-customer owner, else the least loaded "
            "person for the topic; reply-by time from the urgency.", "settings.triage.routing, Table sup_tickets", "write",
            [["Their tickets", "Ask for open tickets", "All open tickets", "Route", "Save the ticket"]])

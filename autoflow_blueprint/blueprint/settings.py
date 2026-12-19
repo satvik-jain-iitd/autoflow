@@ -58,6 +58,22 @@ BASE_SETTINGS = {
                "openai": {"provider": "openai", "base_url": "https://api.openai.com/v1", "model": "gpt-4o-mini"},
                "groq": {"provider": "groq", "base_url": "https://api.groq.com/openai/v1", "model": "llama-3.3-70b-versatile"},
                "anthropic": {"provider": "anthropic", "base_url": "https://api.anthropic.com/v1", "model": "claude-haiku-4-5", "json_mode": False}}},
+    # 19 Dec 2026 (Satvik): the mix. A decision model (System One: typed questions, no writing) answers SAL-1 sorting and
+    # SUP-2 topics first; the text model above only when it is off, failed, not sure (confidence below threshold), or a detail
+    # must be copied from the message by a model that cannot copy words. Every route stays an option for every setup:
+    #   "off" = text model only (as before); "box" = a local model in Ollama with no key (the Oracle box, the laptop or a
+    #   client's own server, at box.base_url; 4B at most, on the box list, licence allows client work);
+    #   "api" = OpenRouter decisions, credential "AutoFlow Decision Key" (Header Auth, Authorization: Bearer <key>).
+    # Tested 19 Dec on the locked SAL-1 exam: free Flash v1.3 + gpt-oss-20b 200 of 205, 0 worst; Flash v1.2 + gpt-oss 188, 0 worst.
+    # copies_words: only Perplexity's v1.3 models answer copy-words questions; Kev, Tev and Flash v1.2 do not.
+    # data_collection "deny" = no provider that keeps the text; a free route needs "allow" and is for demo data only.
+    "decision": {"route": "off", "threshold": 0.5, "timeout_ms": 8000,
+                 "box": {"base_url": "http://host.docker.internal:11434", "model": "turintech/kev-0.8b-artemis:q6_k", "copies_words": False},
+                 "api": {"base_url": "https://openrouter.ai/api/v1", "model": "perplexity/pplx-decider-flash-v1.2", "copies_words": False,
+                         "data_collection": "deny"},
+                 "_alt_examples": {
+                     "api_demo_copies_words": {"model": "perplexity/pplx-decider-flash-v1.3:free", "copies_words": True, "data_collection": "allow"},
+                     "box_tev": {"model": "tev1:0.8b-q8_0", "copies_words": False}}},
     "store": {"type": "datatable", "tables": {},
               "supabase": {"url": ""}, "google_sheets": {"document_id": ""}, "http_api": {"base_url": ""}},
     "alert": {"channel": "telegram", "telegram_chat_id": "", "slack_channel": "", "email_to": "", "webhook_url": ""},

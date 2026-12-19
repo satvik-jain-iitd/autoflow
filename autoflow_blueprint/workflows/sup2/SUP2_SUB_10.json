@@ -27,8 +27,8 @@
         60
       ],
       "parameters": {
-        "content": "## LABEL\n**What:** Fixed rules decide a clear topic and any urgent words. The model (CORE SUB 50) only when the words are not clear; its answer is checked against the label set.\n**Needs:** settings.triage, settings.ai",
-        "width": 920,
+        "content": "## LABEL\n**What:** Fixed rules decide a clear topic and any urgent words. When they cannot, a decision model answers first (CORE SUB 71) and the text model (CORE SUB 50) only when it is off, failed or not sure; the answer is checked against the label set.\n**Needs:** settings.triage, settings.decision, settings.ai",
+        "width": 2020,
         "height": 740,
         "color": 6
       }
@@ -39,7 +39,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2180,
+        3280,
         60
       ],
       "parameters": {
@@ -55,7 +55,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3360,
+        4460,
         60
       ],
       "parameters": {
@@ -71,7 +71,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        5140,
+        6240,
         60
       ],
       "parameters": {
@@ -87,7 +87,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        5960,
+        7060,
         60
       ],
       "parameters": {
@@ -103,7 +103,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        6860,
+        7960,
         60
       ],
       "parameters": {
@@ -203,7 +203,7 @@
       "typeVersion": 2,
       "position": [
         1140,
-        229
+        208
       ]
     },
     {
@@ -238,7 +238,7 @@
       "typeVersion": 2.2,
       "position": [
         1360,
-        229
+        208
       ]
     },
     {
@@ -249,9 +249,146 @@
       "typeVersion": 1,
       "position": [
         1580,
-        229
+        208
       ],
       "notes": "Lane node: the rules found one clear topic.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "87d6d481-f59d-575b-919f-7aa74459ae7e",
+              "leftValue": "={{ ['box', 'api'].includes(((($json.settings || {}).decision) || {}).route) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "5350e42d-d804-22ec-33b4-0fee86dd622b",
+      "name": "Use a decision model?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1580,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The same topics and words as the text prompt in Label by rules, as typed questions ('other' first, as there).\nconst TOPICS = {\n  other: 'NOT about one of their own orders, bookings, bills or cases: a general question (opening hours, location, staff, what we offer, where we deliver), a thank-you, a greeting, or a notice or problem from someone else.',\n  status: 'asks where THEIR order, booking, case, application or delivery is, or when it will be done.',\n  complaint: 'unhappy with how they were treated, poor quality, or a mistake we made.',\n  refund_or_return: 'wants money back from us, a return, a replacement or an exchange.',\n  booking_change: 'wants to move or cancel THEIR appointment or meeting.',\n  how_to: 'asks how to do something with our product, service, app or portal.',\n  billing: 'a problem with our invoice, a charge, a payment or a receipt.',\n};\nreturn $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const m = ctx.message || {}; const tr = ctx.triage || {};\n  const ch = (tr.rule_hits || []).length > 1 ? tr.rule_hits : (T.topics || Object.keys(TOPICS));\n  const choices = ch.includes('other') ? ['other'].concat(ch.filter(c => c !== 'other')) : ch;\n  const b = (ctx.settings || {}).business || {};\n  ctx.decision_request = { state: `Customer support message to ${b.name || 'a small business'}:\\n` + (m.subject ? m.subject + '\\n' : '') + (m.text || ''),\n    questions: { topic: { type: 'choice', instructions: 'Sort this customer support message. What is it about?',\n      criteria: Object.fromEntries(choices.map(c => [c, TOPICS[c] || c.replace(/_/g, ' ')])) },\n      urgent: { type: 'noul', instructions: 'Safety, injury, an outage, a legal threat, or something that must be fixed today.' } } };\n  return { json: ctx }; });\n"
+      },
+      "id": "574ec8f5-ad64-e5bd-b900-ea7b73a2bd97",
+      "name": "Build decision questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_71@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 71 Decision Call"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "91cf7145-b24d-7d34-72cc-3c25b0285d59",
+      "name": "Ask the decision model",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2020,
+        392
+      ],
+      "notes": "Calls CORE SUB 71 Decision Call. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Sure = the call worked, the topic is one of those asked, and its confidence reaches settings.decision.threshold (0.5).\n// Then the answer goes to Check the label in the text model's JSON; otherwise the text model is asked.\nreturn $input.all().map((item) => { const ctx = item.json; const d = Object.assign({ threshold: 0.5 }, ctx.settings.decision || {});\n  const dec = ctx.decision || {}; const a = dec.answers || {}; const T = ctx.settings.triage || {}; const tr = ctx.triage || {};\n  // The same allowed topics as Check the label.\n  const allowed = (tr.rule_hits || []).length > 1 ? tr.rule_hits : (T.topics || []);\n  const topic = (a.topic || {}).choice; const conf = Number((a.topic || {}).confidence ?? 0);\n  let why = '';\n  if (!dec.ok) why = 'decision call failed: ' + (dec.error || 'no answer');\n  else if (!allowed.includes(topic)) why = 'topic not allowed: ' + topic;\n  else if (conf < Number(d.threshold)) why = `not sure (${conf.toFixed(2)} below ${d.threshold})`;\n  ctx.decision_sure = !why;\n  ctx.decision_note = why || 'decided by the decision model';\n  if (ctx.decision_sure) ctx.llm = { ok: true, text: '', error: null, provider: 'decision:' + d.route, model_used: dec.model_used, usage: dec.usage || {}, ms: dec.ms,\n    data: { topic, urgency: Number((a.urgent || {}).noul || 0) >= 0.5 ? 'high' : 'normal', reason: 'decision model' } };\n  delete ctx.decision_request;\n  return { json: ctx }; });\n"
+      },
+      "id": "4964edd4-1a68-4137-f4d5-7045556b8c6e",
+      "name": "Decision to answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2240,
+        392
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0753a955-b794-8f9b-0d47-526c130a06dc",
+              "leftValue": "={{ $json.decision_sure === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "28a8bc69-8e2a-a979-185f-921b7ae71819",
+      "name": "Sure enough?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2460,
+        392
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "430c91ae-7bd9-8032-80cb-5cf4439cf28b",
+      "name": "Skip: no decision model",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        576
+      ],
+      "notes": "Lane node: settings.decision.route is off, so the text model is asked as before.",
       "notesInFlow": false
     },
     {
@@ -272,8 +409,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1580,
-        413
+        2680,
+        576
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -289,8 +426,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1800,
-        229
+        2900,
+        208
       ]
     },
     {
@@ -311,7 +448,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2260,
+        3360,
         229
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -328,7 +465,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2440,
+        3540,
         229
       ]
     },
@@ -350,7 +487,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2620,
+        3720,
         229
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -367,7 +504,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2800,
+        3900,
         229
       ]
     },
@@ -389,7 +526,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2980,
+        4080,
         229
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -406,7 +543,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3440,
+        4540,
         208
       ]
     },
@@ -428,7 +565,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3660,
+        4760,
         208
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
@@ -445,7 +582,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3880,
+        4980,
         208
       ]
     },
@@ -480,7 +617,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4100,
+        5200,
         208
       ]
     },
@@ -502,7 +639,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4320,
+        5420,
         208
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
@@ -519,7 +656,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4540,
+        5640,
         208
       ]
     },
@@ -530,7 +667,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        4320,
+        5420,
         392
       ],
       "notes": "Lane node: the owner switched the acknowledgement to send without approval.",
@@ -543,7 +680,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        4540,
+        5640,
         392
       ],
       "notes": "Lane node: carries the no-approval path along the empty row.",
@@ -567,7 +704,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4760,
+        5860,
         208
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
@@ -584,7 +721,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5220,
+        6320,
         208
       ]
     },
@@ -606,7 +743,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5400,
+        6500,
         208
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -630,7 +767,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5580,
+        6680,
         208
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
@@ -647,7 +784,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6040,
+        7140,
         229
       ]
     },
@@ -736,7 +873,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        6260,
+        7360,
         229
       ]
     },
@@ -747,7 +884,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        6480,
+        7580,
         229
       ],
       "notes": "Lane node: no other system takes this topic, or the ticket joined an open one.",
@@ -771,7 +908,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6480,
+        7580,
         413
       ],
       "notes": "Calls SUP1 SUB 10 Answer Status. The installer fills in its id.",
@@ -795,7 +932,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6480,
+        7580,
         597
       ],
       "notes": "Calls SUP4 SUB 10 Check Return. The installer fills in its id.",
@@ -812,7 +949,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6940,
+        8040,
         208
       ]
     },
@@ -834,7 +971,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        7120,
+        8220,
         208
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
@@ -851,7 +988,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7300,
+        8400,
         208
       ],
       "notes": "Ending. ctx.result.",
@@ -923,6 +1060,86 @@
             "index": 0
           }
         ],
+        [
+          {
+            "node": "Use a decision model?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use a decision model?": {
+      "main": [
+        [
+          {
+            "node": "Build decision questions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: no decision model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build decision questions": {
+      "main": [
+        [
+          {
+            "node": "Ask the decision model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the decision model": {
+      "main": [
+        [
+          {
+            "node": "Decision to answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision to answer": {
+      "main": [
+        [
+          {
+            "node": "Sure enough?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sure enough?": {
+      "main": [
+        [
+          {
+            "node": "Check the label",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: no decision model": {
+      "main": [
         [
           {
             "node": "Ask the model",
@@ -1281,6 +1498,7 @@
         "CORE_SUB_61",
         "CORE_SUB_62",
         "CORE_SUB_63",
+        "CORE_SUB_71",
         "SUP1_SUB_10",
         "SUP4_SUB_10"
       ]

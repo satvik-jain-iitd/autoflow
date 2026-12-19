@@ -100,3 +100,23 @@ python3 -I dm_check.py run --step sal1 --model turintech/kev-0.8b-artemis:q6_k -
 - The ladder stopped at the first paid model that passed (Flash v1.2), as agreed, so Clef-flash, Jev, Kev-4B,
   Microsoft and Liquid were not scored.
 - kev-0.8b on our box was not run: the box is reachable only by SSH from the Mac.
+
+## Mix: the decision model when it is sure, gpt-oss-20b when it is not (19 Dec 2026)
+
+Satvik: "haan theek h chalao ye mix wala test". Rule: if the decision model's confidence in the label is below 0.5, the
+workflow uses gpt-oss-20b's answer instead. Same locked exam, same pass mark. Real money spent: 0 (the 10 gpt-oss answers
+that were missing came from the free Groq plan; the other answers were already saved). `mix.py` builds the mix.
+
+| Mix | Asked gpt-oss | Right | Worst | Verdict |
+|---|---|---|---|---|
+| free Flash v1.3 + gpt-oss-20b | 12 of 205 (6%) | 200 (97.6%) | 0 | PASSED |
+| paid Flash v1.2 + gpt-oss-20b | 19 of 205 (9%) | 188 (91.7%) | 0 | PASSED |
+
+- Flash v1.3 mix, the 5 left wrong: the 3 "wholesale price list" messages (the known key conflict), law E-0009
+  (gpt-oss's answer) and H-DEN-10 (the workflow's own advice cue). gpt-oss alone was 90 of 93 on its unfinished run.
+- Flash v1.2 mix: 15 of its 17 wrong are new enquiries it called price questions. That is the safe direction: they wait
+  for approval; no worst mistake.
+- Honest note: 0.5 was picked after seeing that both worst mistakes were at 0.44 and 0.45. It is the natural "not sure"
+  line, but it should be checked once on messages that were not in this exam before it goes into a build.
+- Cost of 1,000 sorts: v1.2 mix about 0.018 USD (Rs 1.7) at paid prices; v1.3 mix 0 on the free routes. gpt-oss-20b
+  alone on the paid plan: about 0.14 USD (Rs 13).

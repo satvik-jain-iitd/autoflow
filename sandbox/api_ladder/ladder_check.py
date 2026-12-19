@@ -43,14 +43,23 @@ sys.path.insert(0, PILOT)
 from examples_check import parse_intent, with_cue, worst, usable  # noqa: E402  (the same scoring as the pilot)
 
 VERSION = "1.0 (17 Dec 2026)"
-BASE = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
+# Paid mode (Satvik's yes, 19 Dec 2026): LADDER_PAID=openrouter sends the same model through OpenRouter, pinned to the
+# Groq provider (as clients get it), and stops when the money spent reaches LADDER_SPEND_CAP_USD (default 0.50).
+PAID = os.environ.get("LADDER_PAID", "") == "openrouter"
+PAID_MODELS = ["openai/gpt-oss-20b"]
+PAID_PROVIDER = os.environ.get("LADDER_PROVIDER", "groq")
+SPEND_CAP = float(os.environ.get("LADDER_SPEND_CAP_USD", "0.50"))
+if PAID:
+    BASE = os.environ.get("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1").rstrip("/")
+else:
+    BASE = os.environ.get("GROQ_BASE_URL", "https://api.groq.com/openai/v1").rstrip("/")
 FREE_LADDER = ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"]   # cheapest first
 PAID_PRICE = {"openai/gpt-oss-20b": (0.17, 0.36), "openai/gpt-oss-120b": (0.33, 0.71), "qwen/qwen3.8-27b": (0.80, 4.00)}  # $ per 1M tokens in, out (Groq, Dec 2026); for the report only
 USD_INR = 95
 PASS = {"right_share": 0.873, "worst": 1}       # fixed 17 Dec 2026, before the first run
-CAP_CALLS, CAP_TOKENS, MIN_REMAINING = 95, 180000, 3
+CAP_CALLS, CAP_TOKENS, MIN_REMAINING = (1500, 3000000, 3) if PAID else (95, 180000, 3)
 FREE_PLAN_MAX_RPD = 1000
-SPACING = float(os.environ.get("LADDER_SPACING", "7"))
+SPACING = float(os.environ.get("LADDER_SPACING", "1.5" if PAID else "7"))
 REASON_ROOM = 400                               # thinking tokens count against the answer limit
 BREAK = os.environ.get("LADDER_BREAK", "")      # selftest only: switches one guard off to prove the test catches it
 
@@ -91,16 +100,45 @@ def read_ledger(out):
     return json.load(open(p)) if os.path.exists(p) else {}
 
 
-def add_ledger(out, model, tokens):
+def add_ledger(out, model, tokens, cost=0.0):
     led = read_ledger(out)
     d = led.setdefault(today(), {}).setdefault(model, {"calls": 0, "tokens": 0})
     d["calls"] += 1
     d["tokens"] += tokens
+    if cost:
+        d["cost_usd"] = round(d.get("cost_usd", 0.0) + cost, 6)
     json.dump(led, open(ledger_path(out), "w"), indent=1)
     return d
 
 
+def spent(out):
+    """Money spent in paid mode so far, over every day and model in the ledger."""
+    return sum(v.get("cost_usd", 0.0) for day in read_ledger(out).values() for v in day.values())
+
+
+def api_key():
+    k = os.environ.get("OPENROUTER_API_KEY" if PAID else "GROQ_API_KEY")
+    if not k:
+        raise SystemExit(("OPENROUTER_API_KEY" if PAID else "GROQ_API_KEY") + " is not set.")
+    return k
+
+
+def paid_body(body):
+    """OpenRouter spelling of the same request, pinned to one provider, with the cost reported back."""
+    b = dict(body)
+    eff = b.pop("reasoning_effort", None)
+    if eff and eff != "none":
+        b["reasoning"] = {"effort": eff}
+    if "max_completion_tokens" in b:
+        b["max_tokens"] = b.pop("max_completion_tokens")
+    b["provider"] = {"order": [PAID_PROVIDER], "allow_fallbacks": False}
+    b["usage"] = {"include": True}
+    return b
+
+
 def check_budget(out, model):
+    if PAID and BREAK != "spend" and spent(out) >= SPEND_CAP:
+        raise Stop("money cap reached: $%.4f spent of $%.2f" % (spent(out), SPEND_CAP))
     d = read_ledger(out).get(today(), {}).get(model, {"calls": 0, "tokens": 0})
     if BREAK != "cap" and d["calls"] >= CAP_CALLS:
         raise Stop("day cap reached: %d calls to %s today" % (d["calls"], model))
@@ -147,10 +185,18 @@ def call(body, key, out, model, last):
         if wait > 0 and BREAK != "pace":
             time.sleep(wait)
         last[0] = time.time()
-        st, d, h = post(body, key)
+        st, d, h = post(paid_body(body) if PAID else body, key)
         if st == 200:
             u = d.get("usage") or {}
-            add_ledger(out, model, int(u.get("total_tokens") or 0))
+            cost = 0.0
+            if PAID:
+                cost = float(u.get("cost") or 0) or (int(u.get("prompt_tokens") or 0) / 1e6 * PAID_PRICE[model][0]
+                                                     + int(u.get("completion_tokens") or 0) / 1e6 * PAID_PRICE[model][1])
+                prov = str(d.get("provider") or PAID_PROVIDER).lower()
+                if PAID_PROVIDER not in prov:
+                    add_ledger(out, model, int(u.get("total_tokens") or 0), cost)
+                    raise Stop("answered by provider %s, not %s" % (prov, PAID_PROVIDER))
+            add_ledger(out, model, int(u.get("total_tokens") or 0), cost)
             left = hdr(h, "x-ratelimit-remaining-requests")
             if left is not None and int(float(left)) <= MIN_REMAINING:
                 raise Stop("Groq says only %s calls are left today for %s (resets in %s)"
@@ -194,12 +240,12 @@ def body_of(model, r):
 
 
 def cmd_run(a):
-    if a.model not in FREE_LADDER:
+    if PAID and a.model not in PAID_MODELS:
+        raise SystemExit("Refused: paid mode allows only %s." % PAID_MODELS)
+    if not PAID and a.model not in FREE_LADDER:
         raise SystemExit("Refused: %s is not one of the free models %s. A paid model needs Satvik's yes and a cost note first."
                          % (a.model, FREE_LADDER))
-    key = os.environ.get("GROQ_API_KEY")
-    if not key:
-        raise SystemExit("GROQ_API_KEY is not set.")
+    key = api_key()
     os.makedirs(a.out, exist_ok=True)
     if getattr(a, "requests", None):          # another AI step: requests made by steps.js prepare
         rows = [json.loads(l) for l in open(a.requests, encoding="utf-8") if l.strip()]
@@ -213,15 +259,18 @@ def cmd_run(a):
         return 0
     last = [0.0]
     try:
-        # guard 2: a 1-token check that the account is on the free plan
-        probe = body_for(a.model, {"system": "Reply with OK.", "user": "OK"}, max_tokens=1)
-        probe.pop("reasoning_effort", None)
-        _, h = call(probe, key, a.out, a.model, last)
-        rpd = hdr(h, "x-ratelimit-limit-requests")
-        if BREAK != "plan" and (rpd is None or int(float(rpd)) > FREE_PLAN_MAX_RPD):
-            raise Stop("the day limit for %s is %s requests: the account may be on a paid plan. Nothing more runs."
-                       % (a.model, rpd))
-        say("free plan check ok: %s requests a day for %s; %s left" % (rpd, a.model, hdr(h, "x-ratelimit-remaining-requests")))
+        if PAID:
+            say("paid mode: %s through OpenRouter, provider %s only; spent $%.4f of the $%.2f cap" % (a.model, PAID_PROVIDER, spent(a.out), SPEND_CAP))
+        # guard 2: a 1-token check that the account is on the free plan (free mode only)
+        probe = None if PAID else body_for(a.model, {"system": "Reply with OK.", "user": "OK"}, max_tokens=1)
+        if probe:
+            probe.pop("reasoning_effort", None)
+            _, h = call(probe, key, a.out, a.model, last)
+            rpd = hdr(h, "x-ratelimit-limit-requests")
+            if BREAK != "plan" and (rpd is None or int(float(rpd)) > FREE_PLAN_MAX_RPD):
+                raise Stop("the day limit for %s is %s requests: the account may be on a paid plan. Nothing more runs."
+                           % (a.model, rpd))
+            say("free plan check ok: %s requests a day for %s; %s left" % (rpd, a.model, hdr(h, "x-ratelimit-remaining-requests")))
         n = 0
         with open(path, "a", encoding="utf-8") as f:
             for r in todo:

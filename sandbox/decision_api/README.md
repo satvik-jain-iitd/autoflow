@@ -148,3 +148,28 @@ do-not-touch list.
 
 Spend today on this part: the decision models 0.0011 USD; gpt-oss-20b for the answers the replays still needed
 on the paid route, 27 calls 0.0039 USD (inside the 0.50 USD cap Satvik allowed for testing). Total for the day: about 0.005 USD (Rs 0.48).
+
+## Kev and Tev on the Oracle box, untrained (19 Dec 2026, run by Claude Code from the Mac)
+
+Box: Ollama 0.40.16, 13.7 GB free before the test. Nothing was installed or changed; both models were already there
+(`tev1:0.8b` is the 833 MB q8_0 file). Results in `results/box_speed/`, `results/box_sal1/`, `results/box_sup2/`.
+
+| | Tev1-0.8B (q8_0) | Kev-0.8B (q6_k) |
+|---|---|---|
+| Memory in `ollama ps` | 1.6 GB | 5.6 GB |
+| First call with loading | 18.3 s | 10.2 s |
+| One SAL-1 message, median / p90 (205 messages) | 2.9 s / 3.2 s | 3.8 s / 4.1 s |
+| One SUP-2 message, median / p90 | 1.9 s / 7.6 s | 2.4 s / 2.6 s |
+| SAL-1 exam alone (pass 179, at most 1 worst) | 179 right, 17 worst: NOT PASSED | 153 right, 24 worst: NOT PASSED |
+| SAL-1 exam in the mix, new build | 194 right, **4 worst: NOT PASSED**; decided 46, text model 159 | 198 right, 0 worst: PASSED, but sure on only 11 of 205 (text model 194): no gain |
+| SUP-2 alone (pass 57) | 61: PASSED | 63: PASSED |
+| SUP-2 in the mix, new build | 61: PASSED; text model 2 | 67: PASSED; text model 19 |
+
+For comparison on the same SUP-2 set: gpt-oss-20b alone 68 of 70 (finished today on the paid route), Flash v1.2 on the API
+67 of 70 with no text-model call, at about 0.15 s a message.
+
+Verdict by the rules fixed before the run: a 4B model is not tried. Both 0.8B models already take 3 to 4 s a SAL-1
+message on the box's CPU, above the 3 s line set for a 4B, and a 4B does several times more work per answer. So only
+0.8B models are used on the box. Untrained, neither is good enough for SAL-1 (Tev makes confident worst mistakes, Kev is
+almost never sure); both are good enough for SUP-2. Tev1's licence is still unchecked, so it is not for client work yet.
+Next: train Kev-0.8B (open trainer, Apache-2.0) on our own labelled data and test it again on the same exam.

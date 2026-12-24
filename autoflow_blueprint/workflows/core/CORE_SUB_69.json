@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The posting desk gives us one post that has a yes.\n**The job here:** We put it up in one place, such as LinkedIn.\n**What goes back:** The note goes back: it went out, or it failed and why.\n**Our example:** A post about cushion covers for LinkedIn.",
         "width": 560,
-        "height": 1640,
+        "height": 1660,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 CHECK THE POST FIRST\n**Like a person:** You look if the text fits on the board.\n**What happens:**\n- Each place has its own rules, such as how long a text may be.\n- Instagram needs a picture, and no link in the text.\n- A post that breaks a rule does not go out.\n\n**For the builder:** ctx.publish_request {post_key, channel, text, media_url}, settings.dry_run.",
+        "content": "## STEP 1 OF 2 \u00b7 CHECK THE POST FIRST\n**Like a person:** You look if the text fits on the board.\n**What happens:**\n- Each place has its own rules, such as how long a text may be.\n- Instagram needs a picture, and no link in the text.\n- A post that breaks a rule does not go out.\n- Nothing goes out while the stop switch is on.\n\n**For the builder:** ctx.publish_request {post_key, channel, text, media_url}, settings.dry_run, settings.kill_switch.",
         "width": 620,
-        "height": 1640,
+        "height": 1660,
         "color": 1
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 PUT IT UP\n**Like a person:** You pin the post on the right board.\n**What happens:**\n- Only one of the rows runs, one for each place.\n- In a test run nothing goes out, and we give back a made-up link.\n- The rows for real places are switched off until their logins are there.\n- On Instagram we first prepare the post, and then show it.\n- If a place gives us a number for the post that people see, it went out.\n\n**For the builder:** settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. 2 or 3 tries. Instagram: /media, then /media_publish.",
+        "content": "## STEP 2 OF 2 \u00b7 PUT IT UP\n**Like a person:** You pin the post on the right board.\n**What happens:**\n- Only one of the rows runs, one for each place.\n- In a test run nothing goes out, and we give back a made-up link.\n- The rows for real places are switched off until their logins are there.\n- On Instagram we first prepare the post, and then show it.\n- Each place is asked once, so one post never goes out twice.\n- If a place gives us a number for the post that people see, it went out.\n\n**For the builder:** settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. One try, 60 seconds; only Instagram's two calls are tried again (they make no second post). Instagram: /media, then /media_publish. LinkedIn: settings.social.linkedin_version.",
         "width": 1140,
-        "height": 1640,
+        "height": 1660,
         "color": 3
       }
     },
@@ -56,7 +56,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        1860
+        1880
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A post for **linkedin**: \"**Hand embroidered cushion covers from Lucknow. Ask us anything in the comments.**\"\n\n**After this step:**\n- Rules it breaks: **0**.",
@@ -72,7 +72,7 @@
       "typeVersion": 1,
       "position": [
         1640,
-        1860
+        1880
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Did it go out? **Yes**.\n- What we tell the posting desk: **it worked**.\n- LinkedIn's answer here is a stand-in. Nothing was posted.",
@@ -91,7 +91,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        401.5
+        426.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -100,7 +100,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Format first: each platform's limits. Then a dry run (test or dry_run) or the live call; the live answer is read back.\nconst LIMITS = { instagram: { max: 2200, media: true, links: false }, facebook: { max: 63206 }, linkedin: { max: 3000 }, gbp: { max: 1500 } };\nconst checkFormat = (p) => { const L = LIMITS[p.channel]; const text = String(p.text || ''); const errs = [];\n  if (!L) errs.push('unknown channel ' + p.channel); else { if (text.length > L.max) errs.push(`${text.length} characters, limit ${L.max}`);\n    if (L.media && !p.media_url) errs.push('Instagram needs an image or a video'); if (L.links === false && /https?:\\/\\//.test(text)) errs.push('links do not work in Instagram captions'); }\n  if (!text.trim()) errs.push('no text'); return errs; };\n\n// ctx.publish_request = { post_key, channel, text, media_url, test_fail }\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request || {}; const errs = checkFormat(p);\n  const dry = ctx.test_mode === true || !!(ctx.settings || {}).dry_run;\n  ctx._pub_route = errs.length ? 'refused' : dry ? 'dry' : ['facebook', 'instagram', 'linkedin', 'gbp'].includes(p.channel) ? p.channel : 'refused';\n  ctx.published = { ok: false, errors: errs }; return { json: ctx }; });\n"
+        "jsCode": "// Format first: each platform's limits. Then a dry run (test or dry_run) or the live call; the live answer is read back.\nconst LIMITS = { instagram: { max: 2200, media: true, links: false }, facebook: { max: 63206 }, linkedin: { max: 3000, no_picture: 'we cannot put a picture on LinkedIn yet: post this one by hand, or take the picture off' }, gbp: { max: 1500 } };\nconst checkFormat = (p) => { const L = LIMITS[p.channel]; const text = String(p.text || ''); const errs = [];\n  if (!L) errs.push('unknown channel ' + p.channel); else { if (L.no_picture && p.media_url) errs.push(L.no_picture); if (text.length > L.max) errs.push(`${text.length} characters, limit ${L.max}`);\n    if (L.media && !p.media_url) errs.push('Instagram needs an image or a video'); if (L.links === false && /https?:\\/\\//.test(text)) errs.push('links do not work in Instagram captions'); }\n  if (!text.trim()) errs.push('no text'); return errs; };\n\n// ctx.publish_request = { post_key, channel, text, media_url, test_fail }\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request || {}; const errs = checkFormat(p);\n  const dry = ctx.test_mode === true || !!(ctx.settings || {}).dry_run;\n  // This is the last step before the whole world sees it, so it looks at the stop switch itself.\n  if ((ctx.settings || {}).kill_switch) errs.push('the stop switch is on');\n  ctx._pub_route = errs.length ? 'refused' : dry ? 'dry' : ['facebook', 'instagram', 'linkedin', 'gbp'].includes(p.channel) ? p.channel : 'refused';\n  ctx.published = { ok: false, errors: errs }; return { json: ctx }; });\n"
       },
       "id": "5585610f-30b4-1a02-b0df-863c2c6f825a",
       "name": "Check the format",
@@ -108,7 +108,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        401.5
+        426.5
       ]
     },
     {
@@ -269,7 +269,7 @@
       "typeVersion": 3.2,
       "position": [
         1260,
-        401.5
+        426.5
       ]
     },
     {
@@ -284,25 +284,21 @@
       "typeVersion": 2,
       "position": [
         1720,
-        401.5
+        426.5
       ]
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.facebook_page_id + '/feed' }}",
+        "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.facebook_page_id + ($json.publish_request.media_url ? '/photos' : '/feed') }}",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "facebookGraphApi",
         "sendBody": true,
-        "bodyParameters": {
-          "parameters": [
-            {
-              "name": "message",
-              "value": "={{ $json.publish_request.text }}"
-            }
-          ]
-        },
-        "options": {}
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.publish_request.media_url ? { message: $json.publish_request.text, url: $json.publish_request.media_url } : { message: $json.publish_request.text }) }}",
+        "options": {
+          "timeout": 60000
+        }
       },
       "id": "6be787ad-9d61-2093-8560-8150f390c77a",
       "name": "Post on Facebook",
@@ -310,15 +306,12 @@
       "typeVersion": 4.2,
       "position": [
         1720,
-        769.5
+        794.5
       ],
-      "notes": "Facebook page post. Switched off until the Facebook Graph API credential (page token) is added.",
+      "notes": "Facebook page post, with its picture when there is one. Asked once only: a second try after a slow answer could post it twice. Switched off until the Facebook Graph API credential (page token) is added.",
       "notesInFlow": false,
       "disabled": true,
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 5000
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -339,7 +332,9 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "timeout": 60000
+        }
       },
       "id": "49b42123-9121-1269-c5e7-ff5d8b695e85",
       "name": "Prepare for Instagram",
@@ -347,7 +342,7 @@
       "typeVersion": 4.2,
       "position": [
         1720,
-        1321.5
+        1346.5
       ],
       "notes": "Instagram business account, call 1 of 2: makes the media container. Nobody sees it yet. Switched off until the credential exists.",
       "notesInFlow": false,
@@ -389,7 +384,7 @@
       "typeVersion": 2.2,
       "position": [
         1940,
-        1321.5
+        1346.5
       ],
       "notes": "The first call gave an id for the prepared post. Without one there is nothing to show, and the error goes on.",
       "notesInFlow": false
@@ -409,7 +404,9 @@
             }
           ]
         },
-        "options": {}
+        "options": {
+          "timeout": 60000
+        }
       },
       "id": "8c4a1f3e-9c49-5bb6-5cc6-0fa7589edd4d",
       "name": "Show it on Instagram",
@@ -417,7 +414,7 @@
       "typeVersion": 4.2,
       "position": [
         2160,
-        1321.5
+        1346.5
       ],
       "notes": "Instagram business account, call 2 of 2: publishes the prepared post. Its answer is the id of the real post. Tried 3 times, since a picture may need a few seconds. Switched off until the credential exists.",
       "notesInFlow": false,
@@ -435,7 +432,7 @@
       "typeVersion": 1,
       "position": [
         2160,
-        1505.5
+        1530.5
       ],
       "notes": "Lane node: Instagram did not prepare the post. The error goes on to the next step.",
       "notesInFlow": false
@@ -446,10 +443,30 @@
         "url": "https://api.linkedin.com/rest/posts",
         "authentication": "predefinedCredentialType",
         "nodeCredentialType": "linkedInOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "LinkedIn-Version",
+              "value": "={{ $json.settings.social.linkedin_version || '202604' }}"
+            },
+            {
+              "name": "X-Restli-Protocol-Version",
+              "value": "2.0.0"
+            }
+          ]
+        },
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ author: $json.settings.social.linkedin_author, commentary: $json.publish_request.text, visibility: 'PUBLIC', distribution: { feedDistribution: 'MAIN_FEED' }, lifecycleState: 'PUBLISHED' }) }}",
-        "options": {}
+        "options": {
+          "timeout": 60000,
+          "response": {
+            "response": {
+              "fullResponse": true
+            }
+          }
+        }
       },
       "id": "5338b097-6a7d-e0d5-f450-79258c163350",
       "name": "Post on LinkedIn",
@@ -457,15 +474,12 @@
       "typeVersion": 4.2,
       "position": [
         1720,
-        953.5
+        978.5
       ],
-      "notes": "A company page post. Switched off until the LinkedIn credential exists. Never the owner's personal account.",
+      "notes": "A company page post. LinkedIn gives the number of the post in a header (x-restli-id), so the whole answer is read. Asked once only: a second try after a slow answer could post it twice. Switched off until the LinkedIn credential exists. Never the owner's personal account.",
       "notesInFlow": false,
       "disabled": true,
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 5000
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -475,8 +489,10 @@
         "nodeCredentialType": "googleBusinessProfileOAuth2Api",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ languageCode: 'en', summary: $json.publish_request.text, topicType: 'STANDARD' }) }}",
-        "options": {}
+        "jsonBody": "={{ JSON.stringify(Object.assign({ languageCode: 'en', summary: $json.publish_request.text, topicType: 'STANDARD' }, $json.publish_request.media_url ? { media: [{ mediaFormat: 'PHOTO', sourceUrl: $json.publish_request.media_url }] } : {})) }}",
+        "options": {
+          "timeout": 60000
+        }
       },
       "id": "0eb08017-999a-ce45-c9dd-1ca54206bb9c",
       "name": "Post on Google",
@@ -484,21 +500,18 @@
       "typeVersion": 4.2,
       "position": [
         1720,
-        1137.5
+        1162.5
       ],
-      "notes": "Google Business Profile update. Switched off until the credential exists.",
+      "notes": "Google Business Profile update, with its picture when there is one. Asked once only: a second try after a slow answer could post it twice. Switched off until the credential exists.",
       "notesInFlow": false,
       "disabled": true,
-      "onError": "continueRegularOutput",
-      "retryOnFail": true,
-      "maxTries": 2,
-      "waitBetweenTries": 5000
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// The live answer: an id means posted; anything else is an error for the caller to alert. (A read-back GET by id is the next step once live.)\n// On Instagram only the second call (media_publish) counts. The id of the first call is a prepared post that nobody can see. A switched-off\n// step hands on what it got, so with the second call off that first id would come through here: it never counts.\nconst starts = $('Check the format').all();\nconst prepared = $('Prepare for Instagram').isExecuted ? $('Prepare for Instagram').all().map((x) => String((x.json || {}).id || '')).filter(Boolean) : [];\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {};\n  const id = String(o.id || o.post_id || o.name || (o.headers || {})['x-restli-id'] || ''); const hidden = !!id && prepared.includes(id);\n  ctx.published = id && !hidden ? { ok: true, dry_run: false, id, url: o.permalink_url || o.searchUrl || '', read_back: false }\n    : { ok: false, dry_run: false, errors: [hidden ? 'the post is prepared but not shown: switch on the step \"Show it on Instagram\"' : o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };\n  return { json: ctx }; });\n"
+        "jsCode": "// The live answer: an id means posted; anything else is an error for the caller to alert. (A read-back GET by id is the next step once live.)\n// On Instagram only the second call (media_publish) counts. The id of the first call is a prepared post that nobody can see. A switched-off\n// step hands on what it got, so with the second call off that first id would come through here: it never counts.\nconst starts = $('Check the format').all();\nconst prepared = $('Prepare for Instagram').isExecuted ? $('Prepare for Instagram').all().map((x) => String((x.json || {}).id || '')).filter(Boolean) : [];\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {};\n  const id = String(o.post_id || o.id || o.name || (o.headers || {})['x-restli-id'] || ''); const hidden = !!id && prepared.includes(id);\n  ctx.published = id && !hidden ? { ok: true, dry_run: false, id, url: o.permalink_url || o.searchUrl || '', read_back: false }\n    : { ok: false, dry_run: false, errors: [hidden ? 'the post is prepared but not shown: switch on the step \"Show it on Instagram\"' : o._pub_route ? 'the step that posts there is switched off in CORE SUB 69' : o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };\n  return { json: ctx }; });\n"
       },
       "id": "d8653599-ffc8-74d4-e50b-d096ea57207c",
       "name": "Read the answer",
@@ -506,7 +519,7 @@
       "typeVersion": 2,
       "position": [
         2380,
-        953.5
+        978.5
       ]
     },
     {
@@ -517,7 +530,7 @@
       "typeVersion": 1,
       "position": [
         1720,
-        585.5
+        610.5
       ],
       "notes": "Lane node: the format check failed; ctx.published.errors says why.",
       "notesInFlow": false
@@ -534,7 +547,7 @@
       "typeVersion": 2,
       "position": [
         2600,
-        953.5
+        978.5
       ],
       "notes": "Ending. ctx.published: ok, id, url, errors.",
       "notesInFlow": false
@@ -731,7 +744,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:MKT2_SUB_10@@"
   },
   "pinData": {},
   "meta": {

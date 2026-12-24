@@ -27,7 +27,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 CHECK THE SAFETY SWITCHES\n**Like a person:** You check the house rules one last time before you post a letter.\n**What happens:**\n- A cancelled reply, a stop switch or a missing address stops the send.\n- In a test run nothing is sent, and the reply is only noted.\n- Email to a blocked address is stopped too.\n- Only a reply that passes every check goes on to be sent.\n\n**For the builder:** settings.kill_switch, settings.dry_run, test_mode, settings.send (blocked_domains, default example.com; allowed_domains; from_email; from_name; reply_to). ctx.outbound {channel, to, subject, text, cancelled}.",
+        "content": "## STEP 1 OF 2 \u00b7 CHECK THE SAFETY SWITCHES\n**Like a person:** You check the house rules one last time before you post a letter.\n**What happens:**\n- A cancelled reply, a stop switch or a missing address stops the send.\n- A way of sending that we do not have stops it too.\n- In a test run nothing is sent, and the reply is only noted.\n- Email to a blocked address is stopped too.\n- Only a reply that passes every check goes on to be sent.\n\n**For the builder:** settings.kill_switch, settings.dry_run, test_mode, settings.send (blocked_domains, default `example.com`; allowed_domains; from_email; from_name; reply_to). ctx.outbound {channel, to, subject, text, cancelled}.",
         "width": 620,
         "height": 1480,
         "color": 1
@@ -100,7 +100,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ctx.outbound = { channel, to, subject, text, cancelled }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const o = Object.assign({}, ctx.outbound || {}); const cfg = s.send || {};\n  const blocked = (cfg.blocked_domains || ['example.com']).map(d => d.toLowerCase());\n  const allowed = (cfg.allowed_domains || []).map(d => d.toLowerCase());\n  const dom = String(o.to || '').split('@')[1] || '';\n  let status = 'go', reason = '';\n  if (o.cancelled) { status = 'cancelled'; reason = o.cancel_reason || 'cancelled'; }\n  else if (s.kill_switch) { status = 'blocked'; reason = 'kill switch'; }\n  else if (!o.to) { status = 'blocked'; reason = 'no recipient'; }\n  else if (s.dry_run || ctx.test_mode || s.test_mode) { status = 'dry_run'; reason = 'dry run'; }\n  else if (o.channel === 'email' && blocked.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'blocked domain ' + dom; }\n  else if (o.channel === 'email' && allowed.length && !allowed.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'domain not on allow list'; }\n  ctx._send = Object.assign({ status, reason, from: cfg.from_email || '', from_name: cfg.from_name || '', reply_to: cfg.reply_to || cfg.from_email || '',\n    wa_from: (cfg.whatsapp || {}).phone_number_id || '',\n    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);\n  return { json: ctx };\n});\n"
+        "jsCode": "// ctx.outbound = { channel, to, subject, text, cancelled }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const o = Object.assign({}, ctx.outbound || {}); const cfg = s.send || {};\n  const blocked = (cfg.blocked_domains || ['example.com']).map(d => d.toLowerCase());\n  const allowed = (cfg.allowed_domains || []).map(d => d.toLowerCase());\n  const dom = String(o.to || '').split('@')[1] || '';\n  let status = 'go', reason = '';\n  if (o.cancelled) { status = 'cancelled'; reason = o.cancel_reason || 'cancelled'; }\n  else if (s.kill_switch) { status = 'blocked'; reason = 'kill switch'; }\n  else if (!o.to) { status = 'blocked'; reason = 'no recipient'; }\n  else if (!['email', 'whatsapp', 'sms', 'telegram', 'webhook'].includes(o.channel)) { status = 'blocked'; reason = `we have no way to send by \"${o.channel || 'nothing'}\"`; }\n  else if (s.dry_run || ctx.test_mode || s.test_mode) { status = 'dry_run'; reason = 'dry run'; }\n  else if (o.channel === 'email' && blocked.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'blocked domain ' + dom; }\n  else if (o.channel === 'email' && allowed.length && !allowed.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'domain not on allow list'; }\n  ctx._send = Object.assign({ status, reason, from: cfg.from_email || '', from_name: cfg.from_name || '', reply_to: cfg.reply_to || cfg.from_email || '',\n    wa_from: (cfg.whatsapp || {}).phone_number_id || '',\n    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);\n  // Telegram reads < > & as code. A customer's text can hold them, so they are written in the safe way.\n  ctx._send.html = String(o.text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\n  return { json: ctx };\n});\n"
       },
       "id": "21ae3b26-6da5-5573-ce78-f7d84cbdc15e",
       "name": "Check switches",
@@ -365,7 +365,7 @@
         "resource": "message",
         "operation": "sendMessage",
         "chatId": "={{ $json._send.to }}",
-        "text": "={{ $json._send.text }}",
+        "text": "={{ $json._send.html }}",
         "additionalFields": {
           "parse_mode": "HTML",
           "disable_web_page_preview": true,
@@ -592,7 +592,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:FIN1_SUB_11@@,@@WF:FIN3_SUB_11@@,@@WF:FIN3_SUB_12@@,@@WF:FIN3_SUB_14@@,@@WF:MKT4_SUB_10@@,@@WF:MKT5_SUB_10@@,@@WF:OPS2_SUB_10@@,@@WF:OPS2_SUB_14@@,@@WF:OPS4_SUB_10@@,@@WF:OPS5_SUB_10@@,@@WF:OPS5_SUB_14@@,@@WF:SAL1_SUB_10@@,@@WF:SAL2_SUB_10@@,@@WF:SAL2_SUB_12@@,@@WF:SAL3_SUB_11@@,@@WF:SAL4_SUB_10@@,@@WF:SAL5_SUB_12@@,@@WF:SUP1_SUB_10@@,@@WF:SUP2_SUB_10@@,@@WF:SUP3_SUB_13@@,@@WF:SUP4_SUB_10@@,@@WF:SUP5_SUB_11@@"
   },
   "pinData": {},
   "meta": {

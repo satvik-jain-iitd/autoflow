@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The enquiry desk hands over one raw message from any channel.\n**The job here:** We put the message into one clean shape, so each later step can read it.\n**What goes back:** The same note goes back with the tidy message and a number for it.\n**Our example:** Arjun's email about a new home, just as it came from the inbox.",
         "width": 560,
-        "height": 1320,
+        "height": 1360,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 READ THE MESSAGE\n**Like a person:** You copy the name, the address and the text onto one form.\n**What happens:**\n- A message can come from the web form, email, WhatsApp or Telegram.\n- Each place has its own reader, and only that one row runs.\n- The reader finds the sender's name, email or phone, and the text.\n- The email reader also cuts off old replies quoted under the message.\n- It marks an auto-reply, so we never answer a machine.\n\n**For the builder:** ctx.channel (form, email, whatsapp, telegram; anything else = any webhook), ctx.raw (what the trigger received). Each reader writes ctx.message {channel, received_at, sender {name, email, phone, handle}, subject, text, service_selected, attachments, is_auto_reply, external_id}. A new channel = one new reader here.",
+        "content": "## STEP 1 OF 2 \u00b7 READ THE MESSAGE\n**Like a person:** You copy the name, the address and the text onto one form.\n**What happens:**\n- A message can come from the web form, email, WhatsApp or Telegram.\n- Each place has its own reader, and only that one row runs.\n- The reader finds the sender's name, email or phone, and the text.\n- The email reader also cuts off old replies quoted under the message.\n- For a voice message or a picture, we note what it was.\n- It marks an auto-reply, so we never answer a machine.\n\n**For the builder:** ctx.channel (form, email, whatsapp, telegram; anything else = any webhook), ctx.raw (what the trigger received). Each reader writes ctx.message {channel, received_at, sender {name, email, phone, handle}, subject, text, service_selected, attachments, is_auto_reply, external_id, not_text (WhatsApp and Telegram: what came when it was not text)}. A new channel = one new reader here.",
         "width": 700,
-        "height": 1320,
+        "height": 1360,
         "color": 4
       }
     },
@@ -45,7 +45,7 @@
       "parameters": {
         "content": "## STEP 2 OF 2 \u00b7 CHECK AND NUMBER IT\n**Like a person:** You check that the message can be answered and give it a number.\n**What happens:**\n- We trim the text and write the email in small letters.\n- We keep the last ten digits of the phone number.\n- We list any problem, such as an empty message or no way to reply.\n- Last, the message gets its own number, used in every list.\n\n**For the builder:** settings.limits.max_message_chars (optional, default 8000). Sets message.problems, message.sender.phone_digits, ctx.record_id.",
         "width": 480,
-        "height": 1320,
+        "height": 1360,
         "color": 1
       }
     },
@@ -56,7 +56,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        1540
+        1580
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A raw message that came by **email**, from **Arjun Reddy**.\n- Its subject line is \"**Enquiry: Full home interiors**\".\n\n**After this step:**\n- It took the row for **email**.\n- Sender: **Arjun Reddy**, **arjun.reddy50@example.com**.\n- The text starts: \"**We just got possession of our new place and want full interiors done. ...**\"\n- Is it an auto-reply? **no**.",
@@ -72,7 +72,7 @@
       "typeVersion": 1,
       "position": [
         1720,
-        1540
+        1580
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Problems found: **nothing**.\n- The number of this message is **SAL1-mx5w8vsq-0f63**.",
@@ -91,7 +91,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        443.5
+        489.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -209,7 +209,7 @@
       "typeVersion": 3.2,
       "position": [
         1120,
-        443.5
+        489.5
       ]
     },
     {
@@ -224,7 +224,7 @@
       "typeVersion": 2,
       "position": [
         1340,
-        443.5
+        489.5
       ]
     },
     {
@@ -239,14 +239,14 @@
       "typeVersion": 2,
       "position": [
         1340,
-        627.5
+        673.5
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  const v = (((raw.entry || [])[0] || {}).changes || [])[0]?.value || raw;\n  const m = (v.messages || [])[0] || {}; const c = (v.contacts || [])[0] || {};\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: 'whatsapp', received_at: m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : new Date().toISOString(),\n    sender: { name: (c.profile || {}).name || '', email: '', phone: m.from || '', handle: m.from || '' }, subject: '',\n    text: (m.text || {}).body || (m.button || {}).text || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: m.id || '' } }) });\n}\nreturn out;\n"
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  const v = (((raw.entry || [])[0] || {}).changes || [])[0]?.value || raw;\n  const m = (v.messages || [])[0] || {}; const c = (v.contacts || [])[0] || {};\n  // A voice message, a picture or a file has no text for us. not_text says what it was, so that a person can open it.\n  const what = { audio: 'a voice message', image: 'a picture', video: 'a video', document: 'a file', location: 'a place on the map', contacts: 'a contact card' }[m.type] || '';\n  const tapped = (m.interactive || {}).button_reply || (m.interactive || {}).list_reply || {};\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: 'whatsapp', received_at: m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : new Date().toISOString(),\n    sender: { name: (c.profile || {}).name || '', email: '', phone: m.from || '', handle: m.from || '' }, subject: '',\n    text: (m.text || {}).body || (m.button || {}).text || tapped.title || (m[m.type] || {}).caption || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: m.id || '',\n    ...(what ? { not_text: what } : {}) } }) });\n}\nreturn out;\n"
       },
       "id": "7ef56005-f7e8-6587-402f-e127c889b23c",
       "name": "ALT: Read WhatsApp",
@@ -254,14 +254,14 @@
       "typeVersion": 2,
       "position": [
         1340,
-        811.5
+        857.5
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  const m = raw.message || raw; const f = m.from || {};\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: 'telegram', received_at: m.date ? new Date(m.date * 1000).toISOString() : new Date().toISOString(),\n    sender: { name: [f.first_name, f.last_name].filter(Boolean).join(' '), email: '', phone: '', handle: String((m.chat || {}).id || f.id || '') },\n    subject: '', text: m.text || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: String(m.message_id || '') } }) });\n}\nreturn out;\n"
+        "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  const m = raw.message || raw; const f = m.from || {};\n  const what = m.voice || m.audio ? 'a voice message' : m.photo ? 'a picture' : m.video ? 'a video' : m.document ? 'a file' : '';\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: 'telegram', received_at: m.date ? new Date(m.date * 1000).toISOString() : new Date().toISOString(),\n    sender: { name: [f.first_name, f.last_name].filter(Boolean).join(' '), email: '', phone: '', handle: String((m.chat || {}).id || f.id || '') },\n    subject: '', text: m.text || m.caption || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: String(m.message_id || ''),\n    ...(what ? { not_text: what } : {}) } }) });\n}\nreturn out;\n"
       },
       "id": "1a351489-91a1-ef8e-1017-56104f6856ec",
       "name": "ALT: Read Telegram",
@@ -269,7 +269,7 @@
       "typeVersion": 2,
       "position": [
         1340,
-        995.5
+        1041.5
       ]
     },
     {
@@ -284,7 +284,7 @@
       "typeVersion": 2,
       "position": [
         1340,
-        1179.5
+        1225.5
       ]
     },
     {
@@ -299,7 +299,7 @@
       "typeVersion": 2,
       "position": [
         1800,
-        443.5
+        489.5
       ]
     }
   ],
@@ -414,7 +414,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:SAL1_SUB_10@@,@@WF:SUP2_SUB_10@@"
   },
   "pinData": {},
   "meta": {

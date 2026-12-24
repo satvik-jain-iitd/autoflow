@@ -59,7 +59,9 @@ def server_safe(n):
             "notes": "Not on the Oracle server: this call by hand runs only from the laptop n8n (house rule A12, session guard). n8n's own app node for this site may run here."}
 
 import core  # noqa: E402
+import gate  # noqa: E402
 import tools  # noqa: E402
+from lib import PARKED  # noqa: E402
 import sal1  # noqa: E402
 from settings import BASE_SETTINGS, DATATABLES  # noqa: E402
 
@@ -145,6 +147,40 @@ def folder_for(system):
 ALT_NEEDS_CREDENTIAL = {"telegram", "slack", "emailSend", "googleSheets", "googleCalendar", "googleDrive", "emailReadImap", "whatsApp"}
 
 
+# CORE SUB 50 is also called by a workflow that is not in this repo (CORE MAIN 02 Model Test), and by itself for a second try.
+OPEN_TO_ALL = {"CORE_SUB_50"}
+
+
+def who_calls(wfs):
+    """Reads the calls out of the workflows: who may call a SUB, and which SUB can fail with nobody above it.
+    That is a SUB that is started and not waited for, and a SUB that runs once per item and asks a person: its caller goes on
+    after the first answer, so a later run that fails would tell nobody (seen on n8n 2.34.6, 24 Dec 2026)."""
+    callers, alone, each, calls = {}, set(), set(), {}
+    for w in wfs:
+        for n in w.nodes:
+            if n["type"].split(".")[-1] != "executeWorkflow":
+                continue
+            m = re.match(r"@@WF:(\w+)@@$", str((n["parameters"].get("workflowId") or {}).get("value")))
+            if not m:
+                continue
+            callers.setdefault(m[1], set()).add(w.key)
+            calls.setdefault(w.key, set()).add(m[1])
+            if n["parameters"].get("mode") == "each":
+                each.add(m[1])
+            if (n["parameters"].get("options") or {}).get("waitForSubWorkflow", True) is not True:
+                alone.add(m[1])
+    asks, grew = {"CORE_SUB_55"}, True
+    while grew:
+        more = {k for k, c in calls.items() if c & asks} - asks
+        asks, grew = asks | more, bool(more)
+    alone |= each & asks
+    for w in wfs:
+        if w.kind != "SUB" or w.system in PARKED:
+            continue
+        w.alone = w.key in alone
+        w.callers = sorted(callers.get(w.key, [])) if w.key not in OPEN_TO_ALL else None
+
+
 def main():
     wfs = core.build_core(BASE_SETTINGS) + sal1.build_sal1(BASE_SETTINGS)
     if systems:
@@ -153,6 +189,7 @@ def main():
     wrong = tools.check(wfs, BASE_SETTINGS)
     if wrong:
         raise SystemExit("known tools on the canvas:\n  " + "\n  ".join(wrong))
+    who_calls(wfs)
     for w in wfs:
         w.need = tools.need(w, wfs, server=TARGET == "oracle")
     cards = data_cards(wfs)
@@ -224,11 +261,18 @@ def main():
         print(f"reader check PASS {reader_checked - len(reader_fails)}, FAIL {len(reader_fails)} (of {reader_checked} workflows in the reader rounds)")
     for k, msg in fails:
         print(f"--- {k}\n{msg[:1500]}")
+    # The gate of the n8n-operator plugin, on the whole build at once: it needs every helper to check the table of tools.
+    plugin_ok = True
+    if systems:
+        gate.write(wfs)
+        g = subprocess.run(["node", os.path.join(HERE, "gate", "gate_all.js"), "--dir", os.path.join(OUT, "workflows")], capture_output=True, text=True)
+        plugin_ok = g.returncode == 0
+        print((g.stdout + g.stderr).strip()[-3000:])
     quiet = os.environ.get("AUTOFLOW_READER_QUIET")
     for k, msg in reader_fails:
         lines = msg.split("\n")
         print(lines[0] if quiet else "--- " + "\n".join(lines[:12]) + (f"\n  ... {len(lines) - 12} more" if len(lines) > 12 else ""))
-    return 1 if fails or reader_fails else 0
+    return 1 if fails or reader_fails or not plugin_ok else 0
 
 
 if __name__ == "__main__":

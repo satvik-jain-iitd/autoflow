@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It sends new times when someone cannot come. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks for a yes, and tells the team when a visit is off. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Bookings&nbsp;list** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It knows your free times and the booked visits. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Calendar](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the visits and each answer. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, Google Calendar, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built).",
         "width": 1400,
-        "height": 920,
+        "height": 940,
         "color": 7
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Gmail, Telegram and n8n's own tables.\n**The job:** When a customer answers a reminder, we do what the customer asks.\n**If a person did this job, they would:**\n1. Take the click, or the answer in words.\n2. Ask the answer desk to change the diary.\n3. Show a short page to the person who clicked.\n\n**Our example:** Chitra Shah clicks the link to change the time.\n**People stay in charge:** If we are not sure what the customer means, a person takes over.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Runs when a customer answers a reminder, by link or in words: confirms, offers new times, cancels, or hands an unclear reply to a person.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup3-main02-test. Body: {t, a, now} for a link, or {from, text, now} for words. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Gmail, Telegram and n8n's own tables.\n**The job:** When a customer answers a reminder, we do what the customer asks.\n**If a person did this job, they would:**\n1. Take the click, or the answer in words.\n2. Ask the answer desk to change the diary.\n3. Show a short page to the person who clicked.\n\n**Our example:** Chitra Shah opens the link to change the time and presses the button.\n**People stay in charge:** If we are not sure what the customer means, a person takes over.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Runs when a customer answers a reminder, by link or in words: confirms, offers new times, cancels, or hands an unclear reply to a person.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup3-main02-test. Body: {t, a, now} for a link, or {from, text, now} for words. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
-        "height": 920,
+        "height": 940,
         "color": 5
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE ANSWER\n**Like a person:** You pick up the phone, and the customer talks about the visit.\n**What happens:**\n- The reminder has three links, and a click starts this workflow.\n- An answer in words can come from another tool, such as a chat box.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Webhook GET sup3-answer, open to everyone. Webhook POST sup3-reply, Header Auth. settings.intake.base_url so the links point here. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE ANSWER\n**Like a person:** You pick up the phone, and the customer talks about the visit.\n**What happens:**\n- The reminder has three links, and each one opens a page with a button.\n- An answer in words can come from another tool, such as a chat box.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- While the stop switch is on, the person sees a page that says so.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Webhook GET and POST sup3-answer, open to everyone. Webhook POST sup3-reply, Header Auth. settings.intake.base_url so the links point here. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
-        "height": 920,
+        "height": 940,
         "color": 4
       }
     },
@@ -59,9 +59,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER AND ANSWER THE PERSON\n**Like a person:** You change the diary and tell the customer.\n**What happens:**\n- We start a note with the click and all the settings.\n- The desk does what the customer asked.\n- The person who clicked sees a short page.\n- A run from the test link gets the result as data.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id). The person who clicked gets a page; the test webhook gets the JSON result.",
-        "width": 920,
-        "height": 920,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER AND ANSWER THE PERSON\n**Like a person:** You change the diary and tell the customer.\n**What happens:**\n- Opening the link shows one button and changes nothing.\n- Some mail programs open every link by themselves, so only the button counts.\n- Then the desk does what the customer asked.\n- The person who clicked sees a short page.\n- A run from the test link gets the result as data.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id). Opening the link (GET) only shows a page with a button; the button (POST, go = yes) runs the SUB. The person who clicked gets a page; the test webhook gets the JSON result.",
+        "width": 1140,
+        "height": 940,
         "color": 1
       }
     },
@@ -72,10 +72,10 @@
       "typeVersion": 1,
       "position": [
         2420,
-        1140
+        1160
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A click on the link: **change**.\n\n**After this step:**\n- The click goes on as it came, with its private code.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The button was pressed on the page for: **change**.\n\n**After this step:**\n- The click goes on as it came, with its private code.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
         "height": 240,
         "color": 7
@@ -88,21 +88,25 @@
       "typeVersion": 1,
       "position": [
         3540,
-        1140
+        1160
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **change offered**.\n- The page says: \"**We have sent you new times by email.**\"\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 920,
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **change asked**.\n- The page says: \"**Thank you.**\"\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1140,
         "height": 240,
         "color": 7
       }
     },
     {
       "parameters": {
-        "httpMethod": "GET",
+        "httpMethod": [
+          "GET",
+          "POST"
+        ],
         "path": "sup3-answer",
         "responseMode": "responseNode",
-        "options": {}
+        "options": {},
+        "multipleMethods": true
       },
       "id": "67f06312-7ab8-84d2-f4ed-fd41e3d8b0a1",
       "name": "Customer clicks an answer",
@@ -110,7 +114,7 @@
       "typeVersion": 2,
       "position": [
         2500,
-        422.5
+        447.5
       ],
       "notes": "Path: sup3-answer",
       "notesInFlow": false,
@@ -130,7 +134,7 @@
       "typeVersion": 2,
       "position": [
         2500,
-        606.5
+        631.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup3-reply",
       "notesInFlow": false,
@@ -150,7 +154,7 @@
       "typeVersion": 2,
       "position": [
         2500,
-        790.5
+        815.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup3-main02-test",
       "notesInFlow": false,
@@ -159,7 +163,7 @@
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SUP-3\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\",\n        \"leads\": \"@@TABLE:sal_leads@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sup3_r24\": \"Hi {name},\\n\\nA reminder of your {service} visit {day_word}, {when}, at {place}.\\n{prep}\\n\\nPlease let us know:\\nConfirm: {confirm_link}\\nChange the time: {change_link}\\nCancel: {cancel_link}\\n\\nOr just reply to this message.\\n\\n{signature}\",\n      \"sup3_r24_subject\": \"Reminder: {service} {day_word}, {when}\",\n      \"sup3_r2\": \"Hi {name},\\n\\nSee you {day_word} at {time} for your {service} visit at {place}.\\n{prep}\\n\\nIf you cannot make it, pick another time here: {change_link}\\n\\n{signature}\",\n      \"sup3_r2_subject\": \"See you at {time}\",\n      \"sal2_offer\": \"Hi {name},\\n\\nThank you for your interest in {service}. Please pick a time that suits you:\\n\\n{slot_lines}\\n\\nEach link books that time for you straight away. The first person to pick a time gets it. The links work for {hold_hours} hours.\\n\\n{signature}\",\n      \"sal2_offer_subject\": \"Pick a time for your {service} meeting\",\n      \"sal2_confirm\": \"Hi {name},\\n\\nYour {service} meeting is booked for {when} ({timezone}).\\nPlace: {place}\\n\\nIf you need to change it, just reply to this message.\\n\\n{signature}\",\n      \"sal2_confirm_subject\": \"Booked: {service} on {when}\"\n    },\n    \"reminders\": {\n      \"stages\": [\n        {\n          \"key\": \"r24\",\n          \"hours\": 24,\n          \"latest_hours\": 3,\n          \"sent_field\": \"reminder_24_sent_at\",\n          \"template\": \"sup3_r24\"\n        },\n        {\n          \"key\": \"r2\",\n          \"hours\": 2,\n          \"latest_hours\": 0.5,\n          \"sent_field\": \"reminder_2_sent_at\",\n          \"template\": \"sup3_r2\"\n        }\n      ],\n      \"same_day_for\": \"all\",\n      \"quiet\": {\n        \"start\": 21,\n        \"end\": 8\n      },\n      \"auto_send\": false,\n      \"prep_notes\": {\n        \"Dental implant\": \"Please eat a light meal before you come and bring any X-rays you have.\",\n        \"Braces or aligners\": \"Please bring any earlier dental records you have.\"\n      },\n      \"default_prep\": \"Please come 10 minutes early.\",\n      \"answer_path\": \"sup3-answer\",\n      \"_doc\": \"stages: hours before the visit, and the latest time a late reminder may still go. same_day_for: 'all' or a list of services that get the 2-hour reminder. quiet: local hours with no messages (21 to 8). auto_send: false = a person approves each reminder; true = they go by themselves (switch on only after the template is approved).\"\n    },\n    \"booking\": {\n      \"default_duration_min\": 30,\n      \"durations\": {\n        \"Teeth cleaning\": 30,\n        \"Braces or aligners\": 45,\n        \"Dental implant\": 45,\n        \"Teeth whitening\": 30\n      },\n      \"buffer_min\": 10,\n      \"max_per_day\": 8,\n      \"days_ahead\": 5,\n      \"min_notice_hours\": 3,\n      \"slots_to_offer\": 3,\n      \"hold_hours\": 48,\n      \"place\": \"BrightSmile Dental, FC Road, Pune\",\n      \"pick_path\": \"sal2-pick\",\n      \"_doc\": \"pick_path is the public link webhook; base URL = settings.intake.base_url\"\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"_doc\": \"The public address of this n8n, for example https://n8n.yourclinic.in\"\n    }\n  }\n}",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SUP-3\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\",\n        \"leads\": \"@@TABLE:sal_leads@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sup3_r24\": \"Hi {name},\\n\\nA reminder of your {service} visit {day_word}, {when}, at {place}.\\n{prep}\\n\\nPlease let us know:\\nConfirm: {confirm_link}\\nChange the time: {change_link}\\nCancel: {cancel_link}\\n\\nOr just reply to this message.\\n\\n{signature}\",\n      \"sup3_r24_subject\": \"Reminder: {service} {day_word}, {when}\",\n      \"sup3_r2\": \"Hi {name},\\n\\nSee you {day_word} at {time} for your {service} visit at {place}.\\n{prep}\\n\\nIf you cannot make it, pick another time here: {change_link}\\n\\n{signature}\",\n      \"sup3_r2_subject\": \"See you at {time}\",\n      \"sal2_offer\": \"Hi {name},\\n\\nThank you for your interest in {service}. Please pick a time that suits you:\\n\\n{slot_lines}\\n\\nOpen the link of the time you want and press the button, and it is yours. The first person to pick a time gets it. The links work for {hold_hours} hours.\\n\\n{signature}\",\n      \"sal2_offer_subject\": \"Pick a time for your {service} meeting\",\n      \"sal2_confirm\": \"Hi {name},\\n\\nYour {service} meeting is booked for {when} ({timezone}).\\nPlace: {place}\\n\\nIf you need to change it, just reply to this message.\\n\\n{signature}\",\n      \"sal2_confirm_subject\": \"Booked: {service} on {when}\"\n    },\n    \"reminders\": {\n      \"stages\": [\n        {\n          \"key\": \"r24\",\n          \"hours\": 24,\n          \"latest_hours\": 3,\n          \"sent_field\": \"reminder_24_sent_at\",\n          \"template\": \"sup3_r24\"\n        },\n        {\n          \"key\": \"r2\",\n          \"hours\": 2,\n          \"latest_hours\": 0.5,\n          \"sent_field\": \"reminder_2_sent_at\",\n          \"template\": \"sup3_r2\"\n        }\n      ],\n      \"same_day_for\": \"all\",\n      \"quiet\": {\n        \"start\": 21,\n        \"end\": 8\n      },\n      \"auto_send\": false,\n      \"prep_notes\": {\n        \"Dental implant\": \"Please eat a light meal before you come and bring any X-rays you have.\",\n        \"Braces or aligners\": \"Please bring any earlier dental records you have.\"\n      },\n      \"default_prep\": \"Please come 10 minutes early.\",\n      \"answer_path\": \"sup3-answer\",\n      \"_doc\": \"stages: hours before the visit, and the latest time a late reminder may still go. same_day_for: 'all' or a list of services that get the 2-hour reminder. quiet: local hours with no messages (21 to 8). auto_send: false = a person approves each reminder; true = they go by themselves (switch on only after the template is approved).\"\n    },\n    \"booking\": {\n      \"default_duration_min\": 30,\n      \"durations\": {\n        \"Teeth cleaning\": 30,\n        \"Braces or aligners\": 45,\n        \"Dental implant\": 45,\n        \"Teeth whitening\": 30\n      },\n      \"buffer_min\": 10,\n      \"max_per_day\": 8,\n      \"days_ahead\": 5,\n      \"min_notice_hours\": 3,\n      \"slots_to_offer\": 3,\n      \"hold_hours\": 48,\n      \"place\": \"BrightSmile Dental, FC Road, Pune\",\n      \"pick_path\": \"sal2-pick\",\n      \"_doc\": \"pick_path is the public link webhook; base URL = settings.intake.base_url\"\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"_doc\": \"The public address of this n8n, for example https://n8n.yourclinic.in\"\n    }\n  }\n}",
         "includeOtherFields": true,
         "include": "all",
         "options": {}
@@ -170,7 +174,7 @@
       "typeVersion": 3.4,
       "position": [
         2720,
-        422.5
+        447.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -207,19 +211,34 @@
       "typeVersion": 2.2,
       "position": [
         2940,
-        422.5
+        447.5
       ]
     },
     {
-      "parameters": {},
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ '<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>' + String((($json.settings || {}).business || {}).name || '').replace(/[<>&]/g, '') + '</h2>' + ('<p>Sorry, we cannot do this online right now. Please call us or write to us.</p>') + '</body></html>' }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
       "id": "64389e00-0f6e-106a-663d-0d970d8e7f5f",
       "name": "Stop: switch is on",
-      "type": "n8n-nodes-base.noOp",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
       "position": [
         3160,
-        606.5
-      ]
+        631.5
+      ],
+      "notes": "The stop switch is on: nothing is done, and the person sees a page that says so.",
+      "notesInFlow": false
     },
     {
       "parameters": {
@@ -233,7 +252,7 @@
       "typeVersion": 2,
       "position": [
         3620,
-        422.5
+        447.5
       ]
     },
     {
@@ -254,10 +273,73 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3840,
-        422.5
+        4060,
+        447.5
       ],
       "notes": "Calls SUP3 SUB 11 Handle Answer. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "65fc87df-fb7a-6fb0-1b83-c581dc566547",
+              "leftValue": "={{ $json.channel !== 'link' || ($json.raw || {}).go === 'yes' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "78ec2f92-dea8-3236-4eda-275202d0edc1",
+      "name": "Did they press it?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3840,
+        447.5
+      ],
+      "notes": "False when a person (or a mail program) only opened the link: they see a page with one button, and nothing is changed.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ '<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>' + String((($json.settings || {}).business || {}).name || '').replace(/[<>&]/g, '') + '</h2>' + (((w) => '<p>' + w[0] + '</p><form method=\"post\"><input type=\"hidden\" name=\"go\" value=\"yes\"><button style=\"font-size:18px;padding:12px 20px\">' + w[1] + '</button></form>')(({\"confirm\": [\"Press the button to tell us that you will come.\", \"I will come\"], \"change\": [\"Press the button, and we send you new times by email.\", \"Send me new times\"], \"cancel\": [\"Press the button to cancel your visit.\", \"Cancel my visit\"]})[String(($json.raw || {}).a || '').toLowerCase()] || [\"Press the button to go on.\", \"Go on\"])) + '</body></html>' }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "0020d980-4c84-92d1-bd08-e5ae050f912c",
+      "name": "Show the button",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        4060,
+        631.5
+      ],
+      "notes": "The page behind the link: one line and one button. The button sends the same link back with go = yes.",
       "notesInFlow": false
     },
     {
@@ -291,8 +373,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4060,
-        422.5
+        4280,
+        447.5
       ],
       "notes": "True when a person clicked the link: they get a page. The test webhook gets the JSON result.",
       "notesInFlow": false
@@ -317,8 +399,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        4280,
-        422.5
+        4500,
+        447.5
       ],
       "notes": "Sends the page the person sees after clicking the link.",
       "notesInFlow": false
@@ -333,8 +415,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        4280,
-        606.5
+        4500,
+        631.5
       ],
       "notes": "Ending for the test webhook: answers with the result as JSON.",
       "notesInFlow": false
@@ -343,6 +425,13 @@
   "connections": {
     "Customer clicks an answer": {
       "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ],
         [
           {
             "node": "Config",
@@ -407,7 +496,25 @@
       "main": [
         [
           {
+            "node": "Did they press it?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Did they press it?": {
+      "main": [
+        [
+          {
             "node": "Run the answer desk",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show the button",
             "type": "main",
             "index": 0
           }

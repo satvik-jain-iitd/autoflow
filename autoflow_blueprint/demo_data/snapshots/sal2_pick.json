@@ -19,13 +19,16 @@
   "query": {
    "t": "0fb86738b42c835484f3e32248c1e89a"
   },
-  "body": {}
+  "body": {
+   "go": "yes"
+  }
  },
  "output": {
   "system": "SAL-2",
   "channel": "link",
   "raw": {
-   "t": "0fb86738b42c835484f3e32248c1e89a"
+   "t": "0fb86738b42c835484f3e32248c1e89a",
+   "go": "yes"
   },
   "settings": {
    "system": "SAL-2",
@@ -88,65 +91,21 @@
    "end": "2027-03-01T07:30:00.000Z",
    "status": "booked"
   },
-  "draft_request": {
-   "template_key": "sal2_confirm",
-   "to_name": "Asha Shah",
-   "fields": {
-    "service": "Teeth cleaning",
-    "when": "Mon 1 Mar, 12:30 pm",
-    "timezone": "Asia/Kolkata",
-    "place": "BrightSmile Dental, FC Road, Pune"
-   },
-   "template_only": true
-  },
-  "draft": {
-   "subject": "Booked: Teeth cleaning on Mon 1 Mar, 12:30 pm",
-   "text": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental",
-   "risk_flags": [],
-   "needs_approval": false,
-   "used_fallback": false,
-   "source": "template_system",
-   "replaced_for": [],
-   "repaired": false,
-   "purpose": "sal2_confirm",
-   "template_key": "sal2_confirm"
-  },
-  "outbound": {
-   "channel": "email",
-   "to": "asha.34@example.com",
-   "subject": "Booked: Teeth cleaning on Mon 1 Mar, 12:30 pm",
-   "text": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
-  },
-  "approval": {
-   "decision": "approved",
-   "final_text": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental",
-   "edited": false,
-   "note": "",
-   "by": "approver",
-   "at": "2027-03-01T04:10:01.500Z"
-  },
-  "sent": {
-   "status": "dry_run",
-   "reason": "dry run",
-   "channel": "email",
-   "to": "asha.34@example.com",
-   "at": "2027-03-01T04:10:01.750Z"
-  },
   "alerted": {
    "channel": "telegram",
    "skipped": false,
    "reason": "",
-   "at": "2027-03-01T04:10:02.000Z"
+   "at": "2027-03-01T04:10:01.250Z"
   },
   "result": {
    "status": "booked",
    "record_key": "O-n0orrls00f63-0",
    "start": "2027-03-01T07:00:00.000Z",
-   "page": "Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. A confirmation is on its way.",
+   "page": "Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. Please write it down.",
    "new_offer": "",
-   "send_status": "dry_run"
+   "send_status": ""
   },
-  "page_html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>BrightSmile Dental</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>BrightSmile Dental</h2><p>Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. A confirmation is on its way.</p></body></html>",
+  "page_html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>BrightSmile Dental</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>BrightSmile Dental</h2><p>Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. Please write it down.</p></body></html>",
   "path": "book:booked"
  },
  "runs": [
@@ -214,12 +173,14 @@
      "ran": true,
      "steps_that_ran": [
       "Start the note",
+      "Did they press it?",
       "Run the booking desk",
       "Answer a link?",
       "Show the page"
      ],
      "steps_skipped": [
-      "Return result"
+      "Return result",
+      "Show the button"
      ],
      "changed": [
       {
@@ -252,6 +213,11 @@
        "field": "raw.t",
        "how": "new",
        "value": "0fb86738b42c835484f3e32248c1e89a"
+      },
+      {
+       "field": "raw.go",
+       "how": "new",
+       "value": "yes"
       },
       {
        "field": "test_mode",
@@ -469,60 +435,55 @@
        "value": "booked"
       },
       {
-       "field": "draft_request.template_key",
+       "field": "alerted.channel",
        "how": "new",
-       "value": "sal2_confirm"
+       "value": "telegram"
       },
       {
-       "field": "draft_request.to_name",
+       "field": "alerted.skipped",
        "how": "new",
-       "value": "Asha Shah"
+       "value": false
       },
       {
-       "field": "draft_request.fields.service",
+       "field": "alerted.reason",
        "how": "new",
-       "value": "Teeth cleaning"
+       "value": ""
       },
       {
-       "field": "draft_request.fields.when",
+       "field": "alerted.at",
        "how": "new",
-       "value": "Mon 1 Mar, 12:30 pm"
+       "value": "2027-03-01T04:10:01.250Z"
       },
       {
-       "field": "draft_request.fields.timezone",
+       "field": "result.status",
        "how": "new",
-       "value": "Asia/Kolkata"
+       "value": "booked"
       },
       {
-       "field": "draft_request.fields.place",
+       "field": "result.record_key",
        "how": "new",
-       "value": "BrightSmile Dental, FC Road, Pune"
+       "value": "O-n0orrls00f63-0"
       },
       {
-       "field": "draft_request.template_only",
+       "field": "result.start",
        "how": "new",
-       "value": true
+       "value": "2027-03-01T07:00:00.000Z"
       },
       {
-       "field": "draft.subject",
+       "field": "result.page",
        "how": "new",
-       "value": "Booked: Teeth cleaning on Mon 1 Mar, 12:30 pm"
+       "value": "Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. Please write it down."
       },
       {
-       "field": "draft.text",
+       "field": "result.new_offer",
        "how": "new",
-       "value": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
-      },
-      {
-       "field": "draft.risk_flags",
-       "how": "new",
-       "value": []
+       "value": ""
       }
      ],
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0os4ih60f6"
+       "record_key": "R-n0os4io40f6"
       }
      ],
      "rows_updated": [
@@ -555,11 +516,11 @@
      "would_send": [
       {
        "by": "telegram",
-       "to": "demo-owner-chat"
+       "to": "demo-team-chat"
       },
       {
        "by": "telegram",
-       "to": "demo-team-chat"
+       "to": "demo-owner-chat"
       }
      ],
      "stand_ins": [
@@ -915,16 +876,12 @@
     },
     {
      "step": 3,
-     "title": "CONFIRM IT AND TELL THE TEAM",
+     "title": "TELL THE TEAM",
      "ran": true,
      "steps_that_ran": [
-      "Build confirmation",
-      "Write confirmation",
-      "Prepare the email",
-      "Ask the approver",
-      "Send if approved",
-      "Send confirmation",
+      "Write to the team",
       "Tell the team",
+      "Start the confirmation",
       "Build result",
       "Write run log",
       "Return"
@@ -960,166 +917,6 @@
        "value": "booked"
       },
       {
-       "field": "draft_request.template_key",
-       "how": "new",
-       "value": "sal2_confirm"
-      },
-      {
-       "field": "draft_request.to_name",
-       "how": "new",
-       "value": "Asha Shah"
-      },
-      {
-       "field": "draft_request.fields.service",
-       "how": "new",
-       "value": "Teeth cleaning"
-      },
-      {
-       "field": "draft_request.fields.when",
-       "how": "new",
-       "value": "Mon 1 Mar, 12:30 pm"
-      },
-      {
-       "field": "draft_request.fields.timezone",
-       "how": "new",
-       "value": "Asia/Kolkata"
-      },
-      {
-       "field": "draft_request.fields.place",
-       "how": "new",
-       "value": "BrightSmile Dental, FC Road, Pune"
-      },
-      {
-       "field": "draft_request.template_only",
-       "how": "new",
-       "value": true
-      },
-      {
-       "field": "draft.subject",
-       "how": "new",
-       "value": "Booked: Teeth cleaning on Mon 1 Mar, 12:30 pm"
-      },
-      {
-       "field": "draft.text",
-       "how": "new",
-       "value": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
-      },
-      {
-       "field": "draft.risk_flags",
-       "how": "new",
-       "value": []
-      },
-      {
-       "field": "draft.needs_approval",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "draft.used_fallback",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "draft.source",
-       "how": "new",
-       "value": "template_system"
-      },
-      {
-       "field": "draft.replaced_for",
-       "how": "new",
-       "value": []
-      },
-      {
-       "field": "draft.repaired",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "draft.purpose",
-       "how": "new",
-       "value": "sal2_confirm"
-      },
-      {
-       "field": "draft.template_key",
-       "how": "new",
-       "value": "sal2_confirm"
-      },
-      {
-       "field": "outbound.channel",
-       "how": "new",
-       "value": "email"
-      },
-      {
-       "field": "outbound.to",
-       "how": "new",
-       "value": "asha.34@example.com"
-      },
-      {
-       "field": "outbound.subject",
-       "how": "new",
-       "value": "Booked: Teeth cleaning on Mon 1 Mar, 12:30 pm"
-      },
-      {
-       "field": "outbound.text",
-       "how": "new",
-       "value": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
-      },
-      {
-       "field": "approval.decision",
-       "how": "new",
-       "value": "approved"
-      },
-      {
-       "field": "approval.final_text",
-       "how": "new",
-       "value": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
-      },
-      {
-       "field": "approval.edited",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "approval.note",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "approval.by",
-       "how": "new",
-       "value": "approver"
-      },
-      {
-       "field": "approval.at",
-       "how": "new",
-       "value": "2027-03-01T04:10:01.500Z"
-      },
-      {
-       "field": "sent.status",
-       "how": "new",
-       "value": "dry_run"
-      },
-      {
-       "field": "sent.reason",
-       "how": "new",
-       "value": "dry run"
-      },
-      {
-       "field": "sent.channel",
-       "how": "new",
-       "value": "email"
-      },
-      {
-       "field": "sent.to",
-       "how": "new",
-       "value": "asha.34@example.com"
-      },
-      {
-       "field": "sent.at",
-       "how": "new",
-       "value": "2027-03-01T04:10:01.750Z"
-      },
-      {
        "field": "alerted.channel",
        "how": "new",
        "value": "telegram"
@@ -1137,7 +934,7 @@
       {
        "field": "alerted.at",
        "how": "new",
-       "value": "2027-03-01T04:10:02.000Z"
+       "value": "2027-03-01T04:10:01.250Z"
       },
       {
        "field": "result.status",
@@ -1157,7 +954,7 @@
       {
        "field": "result.page",
        "how": "new",
-       "value": "Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. A confirmation is on its way."
+       "value": "Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. Please write it down."
       },
       {
        "field": "result.new_offer",
@@ -1167,12 +964,12 @@
       {
        "field": "result.send_status",
        "how": "new",
-       "value": "dry_run"
+       "value": ""
       },
       {
        "field": "page_html",
        "how": "new",
-       "value": "\"<!doctype html><html><head><meta name=\\\"viewport\\\" content=\\\"width=device-width\\\"><title>BrightSmile Dental</title></head><body style=\\\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\\\"><h2>BrightSmile Dental</h2><p>Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. A ...(cut)"
+       "value": "\"<!doctype html><html><head><meta name=\\\"viewport\\\" content=\\\"width=device-width\\\"><title>BrightSmile Dental</title></head><body style=\\\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\\\"><h2>BrightSmile Dental</h2><p>Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. P ...(cut)"
       },
       {
        "field": "path",
@@ -1183,18 +980,18 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0os4ih60f6"
+       "record_key": "R-n0os4io40f6"
       }
      ],
      "rows_updated": [],
      "would_send": [
       {
        "by": "telegram",
-       "to": "demo-owner-chat"
+       "to": "demo-team-chat"
       },
       {
        "by": "telegram",
-       "to": "demo-team-chat"
+       "to": "demo-owner-chat"
       }
      ],
      "stand_ins": [
@@ -1260,7 +1057,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1373,8 +1170,7 @@
      "ran": true,
      "steps_that_ran": [
       "Start",
-      "Read request",
-      "Which calendar?"
+      "Read request"
      ],
      "steps_skipped": [],
      "changed": [
@@ -1474,7 +1270,8 @@
      "title": "LOOK AT THE CALENDAR",
      "ran": true,
      "steps_that_ran": [
-      "MAIN: Use the bookings list"
+      "MAIN: Use the bookings list",
+      "Which calendar?"
      ],
      "steps_skipped": [
       "ALT: Book in Google",
@@ -1775,7 +1572,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2233,7 +2030,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2398,7 +2195,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2503,10 +2300,378 @@
   },
   {
    "run": 10,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "SAL2_SUB_11 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.head",
+       "how": "new",
+       "value": "<b>[DRY RUN] SAL-2</b> Meeting booked"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "[DRY RUN] SAL-2 Meeting booked\nAsha Shah (asha.34@example.com): Teeth cleaning, Mon 1 Mar, 12:30 pm"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "[DRY RUN] SAL-2: Meeting booked"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "Make parts that fit",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T04:10:01.250Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 11,
+   "workflow": "SAL2_SUB_12",
+   "name": "SAL2 SUB 12 Confirm Slot",
+   "call": 0,
+   "called_by": "SAL2_SUB_11 > Start the confirmation",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE LETTER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Collect the facts",
+      "Write confirmation",
+      "Prepare the email"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "draft_request.template_key",
+       "how": "new",
+       "value": "sal2_confirm"
+      },
+      {
+       "field": "draft_request.to_name",
+       "how": "new",
+       "value": "Asha Shah"
+      },
+      {
+       "field": "draft_request.fields.service",
+       "how": "new",
+       "value": "Teeth cleaning"
+      },
+      {
+       "field": "draft_request.fields.when",
+       "how": "new",
+       "value": "Mon 1 Mar, 12:30 pm"
+      },
+      {
+       "field": "draft_request.fields.timezone",
+       "how": "new",
+       "value": "Asia/Kolkata"
+      },
+      {
+       "field": "draft_request.fields.place",
+       "how": "new",
+       "value": "BrightSmile Dental, FC Road, Pune"
+      },
+      {
+       "field": "draft_request.template_only",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "draft.subject",
+       "how": "new",
+       "value": "Booked: Teeth cleaning on Mon 1 Mar, 12:30 pm"
+      },
+      {
+       "field": "draft.text",
+       "how": "new",
+       "value": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
+      },
+      {
+       "field": "draft.risk_flags",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "draft.needs_approval",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.used_fallback",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.source",
+       "how": "new",
+       "value": "template_system"
+      },
+      {
+       "field": "draft.replaced_for",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "draft.repaired",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.purpose",
+       "how": "new",
+       "value": "sal2_confirm"
+      },
+      {
+       "field": "draft.template_key",
+       "how": "new",
+       "value": "sal2_confirm"
+      },
+      {
+       "field": "outbound.channel",
+       "how": "new",
+       "value": "email"
+      },
+      {
+       "field": "outbound.to",
+       "how": "new",
+       "value": "asha.34@example.com"
+      },
+      {
+       "field": "outbound.subject",
+       "how": "new",
+       "value": "Booked: Teeth cleaning on Mon 1 Mar, 12:30 pm"
+      },
+      {
+       "field": "outbound.text",
+       "how": "new",
+       "value": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "GET A YES AND SEND IT",
+     "ran": true,
+     "steps_that_ran": [
+      "Ask the approver",
+      "Send if approved",
+      "Send confirmation",
+      "Check it went out",
+      "Tell the team",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "alerted.skipped",
+       "how": "changed",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "changed",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "changed",
+       "value": "2027-03-01T04:10:02.250Z"
+      },
+      {
+       "field": "approval.decision",
+       "how": "new",
+       "value": "approved"
+      },
+      {
+       "field": "approval.final_text",
+       "how": "new",
+       "value": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
+      },
+      {
+       "field": "approval.edited",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "approval.note",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "approval.by",
+       "how": "new",
+       "value": "approver"
+      },
+      {
+       "field": "approval.at",
+       "how": "new",
+       "value": "2027-03-01T04:10:01.750Z"
+      },
+      {
+       "field": "sent.status",
+       "how": "new",
+       "value": "dry_run"
+      },
+      {
+       "field": "sent.reason",
+       "how": "new",
+       "value": "dry run"
+      },
+      {
+       "field": "sent.channel",
+       "how": "new",
+       "value": "email"
+      },
+      {
+       "field": "sent.to",
+       "how": "new",
+       "value": "asha.34@example.com"
+      },
+      {
+       "field": "sent.at",
+       "how": "new",
+       "value": "2027-03-01T04:10:02.000Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      }
+     ],
+     "stand_ins": [
+      "The owner's answer on the approval form is a stand-in: Approve, with no edit."
+     ]
+    }
+   ]
+  },
+  {
+   "run": 12,
    "workflow": "CORE_SUB_54",
    "name": "CORE SUB 54 Draft Message",
    "call": 0,
-   "called_by": "SAL2_SUB_11 > Write confirmation",
+   "called_by": "SAL2_SUB_12 > Write confirmation",
    "ended_at": "Check draft",
    "steps": [
     {
@@ -2644,11 +2809,11 @@
    ]
   },
   {
-   "run": 11,
+   "run": 13,
    "workflow": "CORE_SUB_55",
    "name": "CORE SUB 55 Approve",
    "call": 0,
-   "called_by": "SAL2_SUB_11 > Ask the approver",
+   "called_by": "SAL2_SUB_12 > Ask the approver",
    "ended_at": "Return decision",
    "steps": [
     {
@@ -2670,6 +2835,10 @@
       "Return (test)"
      ],
      "changed": [
+      {
+       "field": "alerted",
+       "how": "gone"
+      },
       {
        "field": "approval.decision",
        "how": "new",
@@ -2698,7 +2867,7 @@
       {
        "field": "approval.at",
        "how": "new",
-       "value": "2027-03-01T04:10:01.500Z"
+       "value": "2027-03-01T04:10:01.750Z"
       }
      ],
      "rows_added": [],
@@ -2734,10 +2903,10 @@
    ]
   },
   {
-   "run": 12,
+   "run": 14,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
-   "call": 0,
+   "call": 1,
    "called_by": "CORE_SUB_55 > Send card to approver",
    "ended_at": "Return result",
    "steps": [
@@ -2793,9 +2962,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>[DRY RUN] SAL-2</b> Approval needed\\nTo: asha.34@example.com (email)\\nWhy: approval rule\\n\\nHi Asha,\\n\\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\\nPlace: BrightSmile Dental, FC Road, Pune\\n\\nIf you need to change it, just reply to this message.\\n\\nTeam BrightS ...(cut)"
+       "value": "<b>[DRY RUN] SAL-2</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -2819,6 +2988,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -2830,32 +3000,17 @@
      ],
      "changed": [
       {
+       "field": "alerted.at",
+       "how": "changed",
+       "value": "2027-03-01T04:10:01.500Z"
+      },
+      {
        "field": "alert",
        "how": "gone"
       },
       {
        "field": "_alert",
        "how": "gone"
-      },
-      {
-       "field": "alerted.channel",
-       "how": "new",
-       "value": "telegram"
-      },
-      {
-       "field": "alerted.skipped",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "alerted.reason",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "alerted.at",
-       "how": "new",
-       "value": "2027-03-01T04:10:01.250Z"
       }
      ],
      "rows_added": [],
@@ -2871,11 +3026,11 @@
    ]
   },
   {
-   "run": 13,
+   "run": 15,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
-   "called_by": "SAL2_SUB_11 > Send confirmation",
+   "called_by": "SAL2_SUB_12 > Send confirmation",
    "ended_at": "Record result",
    "steps": [
     {
@@ -2948,6 +3103,11 @@
        "field": "_send.text",
        "how": "new",
        "value": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
+      },
+      {
+       "field": "_send.html",
+       "how": "new",
+       "value": "Hi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental"
       }
      ],
      "rows_added": [],
@@ -2999,7 +3159,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-03-01T04:10:01.750Z"
+       "value": "2027-03-01T04:10:02.000Z"
       }
      ],
      "rows_added": [],
@@ -3010,11 +3170,11 @@
    ]
   },
   {
-   "run": 14,
+   "run": 16,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
-   "call": 1,
-   "called_by": "SAL2_SUB_11 > Tell the team",
+   "call": 2,
+   "called_by": "SAL2_SUB_12 > Tell the team",
    "ended_at": "Return result",
    "steps": [
     {
@@ -3036,12 +3196,12 @@
       {
        "field": "_alert.skip",
        "how": "new",
-       "value": false
+       "value": true
       },
       {
        "field": "_alert.skip_reason",
        "how": "new",
-       "value": ""
+       "value": "not needed"
       },
       {
        "field": "_alert.chat_id",
@@ -3069,19 +3229,19 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "<b>[DRY RUN] SAL-2</b> Meeting booked\nAsha Shah (asha.34@example.com): Teeth cleaning, 2027-03-01T07:00:00.000Z"
+       "value": "<b>[DRY RUN] SAL-2</b> "
       },
       {
        "field": "_alert.plain",
        "how": "new",
-       "value": "[DRY RUN] SAL-2 Meeting booked\nAsha Shah (asha.34@example.com): Teeth cleaning, 2027-03-01T07:00:00.000Z"
+       "value": "[DRY RUN] SAL-2 \n"
       },
       {
        "field": "_alert.subject",
        "how": "new",
-       "value": "[DRY RUN] SAL-2: Meeting booked"
+       "value": "[DRY RUN] SAL-2: info"
       }
      ],
      "rows_added": [],
@@ -3094,15 +3254,16 @@
      "title": "SEND IT TO THE TEAM",
      "ran": true,
      "steps_that_ran": [
-      "Which alert channel?",
-      "MAIN: Post to Telegram",
+      "Skip: no alert",
       "Return result"
      ],
      "steps_skipped": [
       "ALT: Post to Slack",
       "ALT: Send by email",
       "ALT: Send by web link",
-      "Skip: no alert"
+      "MAIN: Post to Telegram",
+      "Make parts that fit",
+      "Which alert channel?"
      ],
      "changed": [
       {
@@ -3121,33 +3282,28 @@
       {
        "field": "alerted.skipped",
        "how": "new",
-       "value": false
+       "value": true
       },
       {
        "field": "alerted.reason",
        "how": "new",
-       "value": ""
+       "value": "not needed"
       },
       {
        "field": "alerted.at",
        "how": "new",
-       "value": "2027-03-01T04:10:02.000Z"
+       "value": "2027-03-01T04:10:02.250Z"
       }
      ],
      "rows_added": [],
      "rows_updated": [],
-     "would_send": [
-      {
-       "by": "telegram",
-       "to": "demo-team-chat"
-      }
-     ],
+     "would_send": [],
      "stand_ins": []
     }
    ]
   },
   {
-   "run": 15,
+   "run": 17,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -3174,7 +3330,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0os4ih60f6"
+       "record_key": "R-n0os4io40f6"
       }
      ],
      "rows_updated": [],
@@ -3184,7 +3340,7 @@
    ]
   },
   {
-   "run": 16,
+   "run": 18,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 7,
@@ -3230,7 +3386,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "R-n0os4ih60f6"
+       "value": "R-n0os4io40f6"
       },
       {
        "field": "_store.data.system",
@@ -3265,7 +3421,7 @@
       {
        "field": "_store.data.ms",
        "how": "new",
-       "value": 2250
+       "value": 2500
       },
       {
        "field": "_store.data.used_fallback",
@@ -3285,12 +3441,12 @@
       {
        "field": "_store.data.at",
        "how": "new",
-       "value": "2027-03-01T04:10:02.750Z"
+       "value": "2027-03-01T04:10:03.000Z"
       },
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -3340,7 +3496,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":5,\"record_key\":\"R-n0os4ih60f6\",\"system\":\"SAL-2\",\"record_id\":\"0fb86738\",\"path\":\"book:booked\",\"status\":\"booked\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2250,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-01T04:10:02.750Z\",\"createdAt\":\"2027-03-01T04:10:03.000Z\",\"updatedAt\":\"20 ...(cut)"
+       "value": "[{\"id\":5,\"record_key\":\"R-n0os4io40f6\",\"system\":\"SAL-2\",\"record_id\":\"0fb86738\",\"path\":\"book:booked\",\"status\":\"booked\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2500,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-01T04:10:03.000Z\",\"createdAt\":\"2027-03-01T04:10:03.250Z\",\"updatedAt\":\"20 ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -3361,7 +3517,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0os4ih60f6"
+       "record_key": "R-n0os4io40f6"
       }
      ],
      "rows_updated": [],
@@ -3479,35 +3635,35 @@
    },
    {
     "id": 5,
-    "record_key": "R-n0os4ih60f6",
+    "record_key": "R-n0os4io40f6",
     "system": "SAL-2",
     "record_id": "0fb86738",
     "path": "book:booked",
     "status": "booked",
     "settings_version": "1",
     "model_used": "",
-    "ms": 2250,
+    "ms": 2500,
     "used_fallback": false,
     "dry_run": true,
     "error": "",
-    "at": "2027-03-01T04:10:02.750Z",
-    "createdAt": "2027-03-01T04:10:03.000Z",
-    "updatedAt": "2027-03-01T04:10:03.000Z"
+    "at": "2027-03-01T04:10:03.000Z",
+    "createdAt": "2027-03-01T04:10:03.250Z",
+    "updatedAt": "2027-03-01T04:10:03.250Z"
    }
   ]
  },
  "would_send": [
   {
    "by": "telegram",
-   "to": "demo-owner-chat",
+   "to": "demo-team-chat",
    "subject": "",
-   "text": "<b>[DRY RUN] SAL-2</b> Approval needed\nTo: asha.34@example.com (email)\nWhy: approval rule\n\nHi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
+   "text": "<b>[DRY RUN] SAL-2</b> Meeting booked\nAsha Shah (asha.34@example.com): Teeth cleaning, Mon 1 Mar, 12:30 pm"
   },
   {
    "by": "telegram",
-   "to": "demo-team-chat",
+   "to": "demo-owner-chat",
    "subject": "",
-   "text": "<b>[DRY RUN] SAL-2</b> Meeting booked\nAsha Shah (asha.34@example.com): Teeth cleaning, 2027-03-01T07:00:00.000Z"
+   "text": "<b>[DRY RUN] SAL-2</b> Approval needed\nTo: asha.34@example.com (email)\nWhy: approval rule\n\nHi Asha,\n\nYour Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).\nPlace: BrightSmile Dental, FC Road, Pune\n\nIf you need to change it, just reply to this message.\n\nTeam BrightSmile Dental\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
   }
  ]
 }

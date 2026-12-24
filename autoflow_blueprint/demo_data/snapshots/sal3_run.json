@@ -318,7 +318,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n8trjaq89la"
+       "record_key": "R-n8trjb449la"
       }
      ],
      "rows_updated": [],
@@ -575,7 +575,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n8trjaq89la"
+       "record_key": "R-n8trjb449la"
       }
      ],
      "rows_updated": [],
@@ -1152,7 +1152,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1424,6 +1424,8 @@
      "steps_that_ran": [
       "Ask the approver",
       "Apply the answer",
+      "Read it once more",
+      "Check it still fits",
       "Send follow-up"
      ],
      "steps_skipped": [],
@@ -1481,7 +1483,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-09-22T05:10:01.000Z"
+       "value": "2027-09-22T05:10:01.250Z"
       }
      ],
      "rows_added": [],
@@ -1923,9 +1925,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>[DRY RUN] SAL-3</b> Approval needed\\nTo: lalit.1@example.com (email)\\nWhy: approval rule\\n\\nHi Lalit,\\n\\nThank you again for your enquiry about Dental implant. In case it helps: the first visit is a short check-up where we explain your options and answer your questions.\\n\\nWould a weekday or a S ...(cut)"
+       "value": "<b>[DRY RUN] SAL-3</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -1949,6 +1951,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -2002,6 +2005,162 @@
   },
   {
    "run": 11,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 4,
+   "called_by": "SAL3_SUB_11 > Read it once more",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "leads"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:sal_leads"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "record_key",
+         "value": "P-DEMO-001"
+        }
+       ]
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Take each condition",
+      "MAIN: Find rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":1,\"record_key\":\"P-DEMO-001\",\"name\":\"Lalit Iyer\",\"email\":\"lalit.1@example.com\",\"phone\":\"\",\"status\":\"new\",\"owner\":\"\",\"service_interest\":\"Dental implant\",\"first_contact_at\":\"2027-09-13T08:50:00.000Z\",\"last_contact_at\":\"2027-09-13T08:50:00.000Z\",\"last_inbound_at\":\"2027-09-13T08:50:00.000Z\",\"last_ ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "leads"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 12,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
@@ -2078,6 +2237,11 @@
        "field": "_send.text",
        "how": "new",
        "value": "Hi Lalit,\n\nThank you again for your enquiry about Dental implant. In case it helps: the first visit is a short check-up where we explain your options and answer your questions.\n\nWould a weekday or a Saturday suit you better?\n\nTeam BrightSmile Dental"
+      },
+      {
+       "field": "_send.html",
+       "how": "new",
+       "value": "Hi Lalit,\n\nThank you again for your enquiry about Dental implant. In case it helps: the first visit is a short check-up where we explain your options and answer your questions.\n\nWould a weekday or a Saturday suit you better?\n\nTeam BrightSmile Dental"
       }
      ],
      "rows_added": [],
@@ -2129,7 +2293,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-09-22T05:10:01.000Z"
+       "value": "2027-09-22T05:10:01.250Z"
       }
      ],
      "rows_added": [],
@@ -2140,10 +2304,10 @@
    ]
   },
   {
-   "run": 12,
+   "run": 13,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 4,
+   "call": 5,
    "called_by": "SAL3_SUB_11 > Save lead",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -2196,7 +2360,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2296,7 +2460,7 @@
    ]
   },
   {
-   "run": 13,
+   "run": 14,
    "workflow": "SAL3_SUB_11",
    "name": "SAL3 SUB 11 Send One Follow-up",
    "call": 1,
@@ -2468,6 +2632,8 @@
      "steps_that_ran": [
       "Ask the approver",
       "Apply the answer",
+      "Read it once more",
+      "Check it still fits",
       "Send follow-up"
      ],
      "steps_skipped": [],
@@ -2500,7 +2666,7 @@
       {
        "field": "approval.at",
        "how": "new",
-       "value": "2027-09-22T05:10:01.500Z"
+       "value": "2027-09-22T05:10:01.750Z"
       },
       {
        "field": "sent.status",
@@ -2525,7 +2691,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-09-22T05:10:01.750Z"
+       "value": "2027-09-22T05:10:02.250Z"
       }
      ],
      "rows_added": [],
@@ -2676,7 +2842,7 @@
    ]
   },
   {
-   "run": 14,
+   "run": 15,
    "workflow": "CORE_SUB_54",
    "name": "CORE SUB 54 Draft Message",
    "call": 1,
@@ -2818,7 +2984,7 @@
    ]
   },
   {
-   "run": 15,
+   "run": 16,
    "workflow": "CORE_SUB_55",
    "name": "CORE SUB 55 Approve",
    "call": 1,
@@ -2872,7 +3038,7 @@
       {
        "field": "approval.at",
        "how": "new",
-       "value": "2027-09-22T05:10:01.500Z"
+       "value": "2027-09-22T05:10:01.750Z"
       }
      ],
      "rows_added": [],
@@ -2908,7 +3074,7 @@
    ]
   },
   {
-   "run": 16,
+   "run": 17,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
    "call": 1,
@@ -2967,9 +3133,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>[DRY RUN] SAL-3</b> Approval needed\\nTo: priya.6@example.com (email)\\nWhy: approval rule\\n\\nHi Priya,\\n\\nThank you again for your enquiry about Braces or aligners. In case it helps: the first visit is a short check-up where we explain your options and answer your questions.\\n\\nWould a weekday or ...(cut)"
+       "value": "<b>[DRY RUN] SAL-3</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -2993,6 +3159,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -3029,7 +3196,7 @@
       {
        "field": "alerted.at",
        "how": "new",
-       "value": "2027-09-22T05:10:01.250Z"
+       "value": "2027-09-22T05:10:01.500Z"
       }
      ],
      "rows_added": [],
@@ -3045,7 +3212,163 @@
    ]
   },
   {
-   "run": 17,
+   "run": 18,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 6,
+   "called_by": "SAL3_SUB_11 > Read it once more",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "leads"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:sal_leads"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "record_key",
+         "value": "P-DEMO-006"
+        }
+       ]
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Take each condition",
+      "MAIN: Find rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":2,\"record_key\":\"P-DEMO-006\",\"name\":\"Priya Iyer\",\"email\":\"priya.6@example.com\",\"phone\":\"\",\"status\":\"new\",\"owner\":\"\",\"service_interest\":\"Braces or aligners\",\"first_contact_at\":\"2027-09-20T09:50:00.000Z\",\"last_contact_at\":\"2027-09-20T09:50:00.000Z\",\"last_inbound_at\":\"2027-09-20T09:50:00.000Z\",\"l ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "leads"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 19,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 1,
@@ -3122,6 +3445,11 @@
        "field": "_send.text",
        "how": "new",
        "value": "Hi Priya,\n\nThank you again for your enquiry about Braces or aligners. In case it helps: the first visit is a short check-up where we explain your options and answer your questions.\n\nWould a weekday or a Saturday suit you better?\n\nTeam BrightSmile Dental"
+      },
+      {
+       "field": "_send.html",
+       "how": "new",
+       "value": "Hi Priya,\n\nThank you again for your enquiry about Braces or aligners. In case it helps: the first visit is a short check-up where we explain your options and answer your questions.\n\nWould a weekday or a Saturday suit you better?\n\nTeam BrightSmile Dental"
       }
      ],
      "rows_added": [],
@@ -3173,7 +3501,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-09-22T05:10:01.750Z"
+       "value": "2027-09-22T05:10:02.250Z"
       }
      ],
      "rows_added": [],
@@ -3184,10 +3512,10 @@
    ]
   },
   {
-   "run": 18,
+   "run": 20,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 5,
+   "call": 7,
    "called_by": "SAL3_SUB_11 > Save lead",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -3240,7 +3568,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -3340,7 +3668,7 @@
    ]
   },
   {
-   "run": 19,
+   "run": 21,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -3367,7 +3695,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n8trjaq89la"
+       "record_key": "R-n8trjb449la"
       }
      ],
      "rows_updated": [],
@@ -3377,10 +3705,10 @@
    ]
   },
   {
-   "run": 20,
+   "run": 22,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 6,
+   "call": 8,
    "called_by": "CORE_SUB_62 > Save run log",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -3423,7 +3751,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "R-n8trjaq89la"
+       "value": "R-n8trjb449la"
       },
       {
        "field": "_store.data.system",
@@ -3458,7 +3786,7 @@
       {
        "field": "_store.data.ms",
        "how": "new",
-       "value": 2000
+       "value": 2500
       },
       {
        "field": "_store.data.used_fallback",
@@ -3478,12 +3806,12 @@
       {
        "field": "_store.data.at",
        "how": "new",
-       "value": "2027-09-22T05:10:02.500Z"
+       "value": "2027-09-22T05:10:03.000Z"
       },
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -3533,7 +3861,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":4,\"record_key\":\"R-n8trjaq89la\",\"system\":\"SAL-3\",\"record_id\":\"2027-09-22\",\"path\":\"followup:done\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2000,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-09-22T05:10:02.500Z\",\"createdAt\":\"2027-09-22T05:10:02.750Z\",\"updatedAt\":\" ...(cut)"
+       "value": "[{\"id\":4,\"record_key\":\"R-n8trjb449la\",\"system\":\"SAL-3\",\"record_id\":\"2027-09-22\",\"path\":\"followup:done\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2500,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-09-22T05:10:03.000Z\",\"createdAt\":\"2027-09-22T05:10:03.250Z\",\"updatedAt\":\" ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -3554,7 +3882,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n8trjaq89la"
+       "record_key": "R-n8trjb449la"
       }
      ],
      "rows_updated": [],
@@ -3662,20 +3990,20 @@
   "core_run_log": [
    {
     "id": 4,
-    "record_key": "R-n8trjaq89la",
+    "record_key": "R-n8trjb449la",
     "system": "SAL-3",
     "record_id": "2027-09-22",
     "path": "followup:done",
     "status": "done",
     "settings_version": "1",
     "model_used": "",
-    "ms": 2000,
+    "ms": 2500,
     "used_fallback": false,
     "dry_run": true,
     "error": "",
-    "at": "2027-09-22T05:10:02.500Z",
-    "createdAt": "2027-09-22T05:10:02.750Z",
-    "updatedAt": "2027-09-22T05:10:02.750Z"
+    "at": "2027-09-22T05:10:03.000Z",
+    "createdAt": "2027-09-22T05:10:03.250Z",
+    "updatedAt": "2027-09-22T05:10:03.250Z"
    }
   ]
  },

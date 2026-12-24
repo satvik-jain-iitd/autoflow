@@ -195,7 +195,13 @@
    "notices": 6
   },
   "path": "plan:3:1",
-  "record_id": "2027-03-15"
+  "record_id": "2027-03-15",
+  "alerted": {
+   "channel": "telegram",
+   "skipped": true,
+   "reason": "not needed",
+   "at": "2027-03-14T12:40:03.500Z"
+  }
  },
  "runs": [
   {
@@ -549,12 +555,32 @@
        "field": "record_id",
        "how": "new",
        "value": "2027-03-15"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-14T12:40:03.500Z"
       }
      ],
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n17v2h7w9la"
+       "record_key": "R-n17v2heu9la"
       }
      ],
      "rows_updated": [
@@ -800,7 +826,8 @@
      ],
      "steps_skipped": [
       "Note the answer",
-      "Return (no)"
+      "Return (no)",
+      "Tell the planner (no)"
      ],
      "changed": [
       {
@@ -858,6 +885,7 @@
       "Prepare the message",
       "Send the message",
       "Build result",
+      "Tell the planner",
       "Write run log",
       "Return"
      ],
@@ -1015,12 +1043,32 @@
        "field": "record_id",
        "how": "new",
        "value": "2027-03-15"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-14T12:40:03.500Z"
       }
      ],
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n17v2h7w9la"
+       "record_key": "R-n17v2heu9la"
       }
      ],
      "rows_updated": [
@@ -1549,9 +1597,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>OPS-4</b> Approval needed\\nTo: Meera (none)\\nWhy: day plan, Decides: Meera\\n\\nPlan for 2027-03-15: 3 jobs placed, 1 not placed.\\n\\nAmit: 13:00-14:00 D1J02 (411014)\\nChitra: 11:00-11:45 D1J03 (411057)\\nEsha: 09:20-10:50 D1J15 (411001)\\n\\nNot placed:\\n- D1X1: nobody has the skill 'gas_pipeline'\\n\\ ...(cut)"
+       "value": "<b>OPS-4</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -1575,6 +1623,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -1708,7 +1757,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1901,7 +1950,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2094,7 +2143,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2277,7 +2326,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2606,6 +2655,11 @@
        "field": "_send.text",
        "how": "new",
        "value": "Hi Amit,\n\nYour jobs for 2027-03-15:\n\n13:00-14:00  Customer D1J2, 10, Lane 2, Pune (electrical, 60 min)\n\nTeam CoolFix"
+      },
+      {
+       "field": "_send.html",
+       "how": "new",
+       "value": "Hi Amit,\n\nYour jobs for 2027-03-15:\n\n13:00-14:00  Customer D1J2, 10, Lane 2, Pune (electrical, 60 min)\n\nTeam CoolFix"
       }
      ],
      "rows_added": [],
@@ -2694,6 +2748,139 @@
   },
   {
    "run": 12,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 1,
+   "called_by": "OPS4_SUB_10 > Tell the planner",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.head",
+       "how": "new",
+       "value": "<b>OPS-4</b> "
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "OPS-4 \n"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "OPS-4: info"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: no alert",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "MAIN: Post to Telegram",
+      "Make parts that fit",
+      "Which alert channel?"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-14T12:40:03.500Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 13,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -2720,7 +2907,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n17v2h7w9la"
+       "record_key": "R-n17v2heu9la"
       }
      ],
      "rows_updated": [],
@@ -2730,7 +2917,7 @@
    ]
   },
   {
-   "run": 13,
+   "run": 14,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 6,
@@ -2776,7 +2963,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "R-n17v2h7w9la"
+       "value": "R-n17v2heu9la"
       },
       {
        "field": "_store.data.system",
@@ -2811,7 +2998,7 @@
       {
        "field": "_store.data.ms",
        "how": "new",
-       "value": 3500
+       "value": 3750
       },
       {
        "field": "_store.data.used_fallback",
@@ -2831,12 +3018,12 @@
       {
        "field": "_store.data.at",
        "how": "new",
-       "value": "2027-03-14T12:40:04.000Z"
+       "value": "2027-03-14T12:40:04.250Z"
       },
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2886,7 +3073,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":8,\"record_key\":\"R-n17v2h7w9la\",\"system\":\"OPS-4\",\"record_id\":\"2027-03-15\",\"path\":\"plan:3:1\",\"status\":\"planned\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":3500,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-14T12:40:04.000Z\",\"createdAt\":\"2027-03-14T12:40:04.250Z\",\"updatedAt\":\"2 ...(cut)"
+       "value": "[{\"id\":8,\"record_key\":\"R-n17v2heu9la\",\"system\":\"OPS-4\",\"record_id\":\"2027-03-15\",\"path\":\"plan:3:1\",\"status\":\"planned\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":3750,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-14T12:40:04.250Z\",\"createdAt\":\"2027-03-14T12:40:04.500Z\",\"updatedAt\":\"2 ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -2907,7 +3094,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n17v2h7w9la"
+       "record_key": "R-n17v2heu9la"
       }
      ],
      "rows_updated": [],
@@ -3081,20 +3268,20 @@
   "core_run_log": [
    {
     "id": 8,
-    "record_key": "R-n17v2h7w9la",
+    "record_key": "R-n17v2heu9la",
     "system": "OPS-4",
     "record_id": "2027-03-15",
     "path": "plan:3:1",
     "status": "planned",
     "settings_version": "1",
     "model_used": "",
-    "ms": 3500,
+    "ms": 3750,
     "used_fallback": false,
     "dry_run": false,
     "error": "",
-    "at": "2027-03-14T12:40:04.000Z",
-    "createdAt": "2027-03-14T12:40:04.250Z",
-    "updatedAt": "2027-03-14T12:40:04.250Z"
+    "at": "2027-03-14T12:40:04.250Z",
+    "createdAt": "2027-03-14T12:40:04.500Z",
+    "updatedAt": "2027-03-14T12:40:04.500Z"
    }
   ]
  },

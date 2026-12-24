@@ -434,7 +434,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  const status = ctx.offer ? (ctx.sent && ctx.sent.status !== 'cancelled' ? 'offered' : 'not sent') : (ctx.invalid ? 'invalid' : 'no slots');\n  ctx.result = { status, lead_key: ctx.lead.lead_key, offer_key: (ctx.offer || {}).offer_key || '', slots: ((ctx.offer || {}).rows || []).map(r => ({ start: r.start, end: r.end, token: ctx.test_mode ? r.token : undefined })),\n    send_status: (ctx.sent || {}).status || '', text: (ctx.draft || {}).text || '' };\n  ctx.path = 'offer:' + status;\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  const status = ctx.offer ? (ctx.sent && !['cancelled', 'blocked'].includes(ctx.sent.status) ? 'offered' : 'not sent') : (ctx.invalid ? 'invalid' : 'no slots');\n  ctx.result = { status, lead_key: ctx.lead.lead_key, offer_key: (ctx.offer || {}).offer_key || '', slots: ((ctx.offer || {}).rows || []).map(r => ({ start: r.start, end: r.end, token: ctx.test_mode ? r.token : undefined })),\n    send_status: (ctx.sent || {}).status || '', text: (ctx.draft || {}).text || '' };\n  ctx.path = 'offer:' + status;\n  return { json: ctx }; });\n"
       },
       "id": "c82b56ec-1bcd-3211-a6e7-17811a3fea80",
       "name": "Build result",
@@ -490,7 +490,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  const status = ctx.offer ? (ctx.sent && ctx.sent.status !== 'cancelled' ? 'offered' : 'not sent') : (ctx.invalid ? 'invalid' : 'no slots');\n  ctx.result = { status, lead_key: ctx.lead.lead_key, offer_key: (ctx.offer || {}).offer_key || '', slots: ((ctx.offer || {}).rows || []).map(r => ({ start: r.start, end: r.end, token: ctx.test_mode ? r.token : undefined })),\n    send_status: (ctx.sent || {}).status || '', text: (ctx.draft || {}).text || '' };\n  ctx.path = 'offer:' + status;\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  const status = ctx.offer ? (ctx.sent && !['cancelled', 'blocked'].includes(ctx.sent.status) ? 'offered' : 'not sent') : (ctx.invalid ? 'invalid' : 'no slots');\n  ctx.result = { status, lead_key: ctx.lead.lead_key, offer_key: (ctx.offer || {}).offer_key || '', slots: ((ctx.offer || {}).rows || []).map(r => ({ start: r.start, end: r.end, token: ctx.test_mode ? r.token : undefined })),\n    send_status: (ctx.sent || {}).status || '', text: (ctx.draft || {}).text || '' };\n  ctx.path = 'offer:' + status;\n  return { json: ctx }; });\n"
       },
       "id": "281b13e2-a3a7-5b34-7a71-62bffbc6e57f",
       "name": "Build result (no time)",
@@ -776,7 +776,9 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:OPS2_SUB_15@@,@@WF:SAL2_MAIN_01@@,@@WF:SAL2_SUB_11@@,@@WF:SUP3_SUB_11@@",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

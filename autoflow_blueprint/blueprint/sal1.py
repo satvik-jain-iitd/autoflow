@@ -145,16 +145,20 @@ return $input.all().map((item) => {
   else if (c.source === 'fallback' || c.intent === 'unknown') ctx.path = 'fallback';
   else ctx.path = 'sales_reply';
   const labels = s.field_labels || {};
-  ctx.draft_request = { purpose: c.intent === 'follow_up' ? 'follow_up_reply' : 'enquiry_reply', to_name: m.sender.name,
+  // Someone who writes again is a follow-up, whatever the message asks. A question about a price or for advice still keeps its own rules.
+  const words = `${m.subject || ''} ${m.text || ''}`; const again = c.intent === 'follow_up';
+  const price = c.intent === 'pricing_question' || (again && /\b(price|prices|pricing|cost|costs|fees?|charges?|rates?|quote|quotation|discount|how much|kitna|kitne|kitni|kharcha|daam)\b|कितन|कीमत|दाम|खर्च|फीस/i.test(words));
+  const advice = !price && (c.intent === 'advice_question' || (again && /\b(should i|is it (safe|ok|okay|legal|allowed)|can i (still )?(take|eat|drink|claim|deduct|use)|what (should|do) i do|side effects?|dose|dosage)\b/i.test(words)));
+  ctx.draft_request = { purpose: again ? 'follow_up_reply' : 'enquiry_reply', to_name: m.sender.name,
     ask_for: (c.missing_fields || []).map(f => f === 'service' ? 'which service you are interested in' : (labels[f] || f).toLowerCase()),
     context: `Service: ${c.service || 'not clear'}. Intent: ${c.intent}. Urgency: ${c.urgency}.` +
-      (c.intent === 'pricing_question' ? ' They asked about price: say a team member will share the details; do not state any price.' : '') +
-      (c.intent === 'advice_question' ? ' They asked for advice: say the right person will reply; give no advice.' : '') +
+      (price ? ' They asked about price: say a team member will share the details; do not state any price.' : '') +
+      (advice ? ' They asked for advice: say the right person will reply; give no advice.' : '') +
       (c.urgency === 'high' ? ' It is urgent: say the team has been told and will contact them as soon as possible.' : ''),
-    force_approval: (c.intent === 'pricing_question' && r.price_needs_approval !== false) || (c.intent === 'advice_question' && r.advice_needs_approval !== false),
+    force_approval: (price && r.price_needs_approval !== false) || (advice && r.advice_needs_approval !== false),
     // A price or advice question is answered by a fixed template (settings.templates.price_reply, advice_reply). The model is not called.
-    risk: c.intent === 'pricing_question' ? 'price' : c.intent === 'advice_question' ? 'advice' : '',
-    template_only: ['pricing_question', 'advice_question'].includes(c.intent) && r.risky_reply_by_template !== false };
+    risk: price ? 'price' : advice ? 'advice' : '',
+    template_only: (price || advice) && r.risky_reply_by_template !== false };
   return { json: ctx };
 });
 """)
@@ -221,6 +225,11 @@ return $input.all().map((item) => {
     code(w, "Build team alert", r"""
 return $input.all().map((item) => {
   const ctx = item.json; const c = ctx.classification || {}; const m = ctx.message; const r = ctx.result;
+  if (ctx.path === 'log_only' && c.intent === 'empty' && m.not_text) {
+    // A voice message or a picture is a customer too. We cannot read it, so a person must open it.
+    ctx.alert = { kind: 'enquiry', urgent: true, title: `Someone sent ${m.not_text}`,
+      text: `${m.sender.name || 'Someone'} (${m.sender.email || m.sender.phone || m.sender.handle}) sent ${m.not_text} with no words, by ${m.channel}.\nWe cannot read it here and have not answered. Please open it and write back.` };
+    return { json: ctx }; }
   if (ctx.path === 'log_only') { ctx.alert = { skip: true }; return { json: ctx }; }
   const title = ctx.path === 'support_handoff' ? 'Existing customer wrote in' : ctx.path === 'fallback' ? 'Enquiry needs a person (AI was down)' : 'New enquiry';
   ctx.alert = { kind: 'enquiry', urgent: c.urgency === 'high', title,
@@ -334,7 +343,7 @@ def scorecard(base):
     if_(w, "Stop switch on?", "={{ $json.settings.kill_switch }}")
     noop(w, "Stop: switch is on")
     code(w, "Ask for enquiries", r"""
-const j = $input.first().json; return [{ json: { system: 'SAL-1', settings: j.settings, store_request: { action: 'list', table: 'enquiries', limit: 5000 } } }];
+const j = $input.first().json; return [{ json: { system: 'SAL-1', settings: j.settings, store_request: { action: 'list', table: 'enquiries' } } }];
 """)
     run_sub(w, "Read enquiries", "CORE_SUB_63")
     code(w, "Count the day", r"""
@@ -365,8 +374,8 @@ delete ctx.store_result; return [{ json: ctx }];
                  "call": 0}
     w.step("START EACH MORNING",
            ["A clock starts this workflow once a day, in the morning.",
-            "It uses the time zone of the n8n server, not of the business."] + SETTINGS_WHAT,
-           "Schedule Trigger, cron 0 9 * * * (instance time zone)." + SETTINGS_NEEDS,
+            "It goes by the clock of the business, not of the server."] + SETTINGS_WHAT,
+           "Schedule Trigger, cron 0 9 * * * (time zone of the business, in the workflow settings)." + SETTINGS_NEEDS,
            "input",
            first_rows(["Every day at 9:00"], "Stop switch on?", "Stop: switch is on"), grid=True,
            like="You begin this job at the same time each morning, before the day gets busy.",
@@ -378,7 +387,7 @@ delete ctx.store_result; return [{ json: ctx }];
             "We count the ones still waiting for a yes.",
             "We work out the usual time to a first reply.",
             "The numbers go to the team as one short post."],
-           "CORE SUB 63 (list enquiries, limit 5000), CORE SUB 61 (alert). Counts rows whose received_at is in the last 24 hours.",
+           "CORE SUB 63 (list all enquiries), CORE SUB 61 (alert). Counts rows whose received_at is in the last 24 hours.",
            "write",
            [["Ask for enquiries", "Read enquiries", "Count the day", "Post scorecard"]],
            like="You count yesterday's enquiries and tell the team the numbers.",

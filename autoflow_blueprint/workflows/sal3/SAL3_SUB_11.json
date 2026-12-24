@@ -43,8 +43,8 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to the owner and post it after a yes.\n**What happens:**\n- The owner sees the reminder first and says yes or no.\n- After a yes, the reminder goes to the lead by email.\n- After a no, or without any answer, nothing is sent to anyone.\n\n**For the builder:** CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send).",
-        "width": 620,
+        "content": "## STEP 2 OF 3 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to the owner and post it after a yes.\n**What happens:**\n- The owner sees the reminder first and says yes or no.\n- After a yes, we look at the lead once more.\n- If the lead wrote to us in the meantime, nothing is sent.\n- Otherwise the reminder goes to the lead by email.\n- After a no, or without any answer, nothing is sent to anyone.\n\n**For the builder:** CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send).",
+        "width": 980,
         "height": 700,
         "color": 3
       }
@@ -55,7 +55,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2640,
+        3000,
         60
       ],
       "parameters": {
@@ -92,7 +92,7 @@
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- It is for **lalit.1@example.com**.\n- The owner's answer: **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 620,
+        "width": 980,
         "height": 280,
         "color": 7
       }
@@ -103,7 +103,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2640,
+        3000,
         920
       ],
       "parameters": {
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        376.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -140,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        376.5
+        380.5
       ]
     },
     {
@@ -162,7 +162,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        376.5
+        380.5
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -179,7 +179,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        376.5
+        380.5
       ]
     },
     {
@@ -201,7 +201,7 @@
       "typeVersion": 1.2,
       "position": [
         1900,
-        376.5
+        380.5
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -210,7 +210,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  ctx.store_request = { action: 'find', table: 'leads', where: [{ field: 'record_key', value: ctx.lead.record_key }] };\n  return { json: ctx }; });\n"
       },
       "id": "d8f711be-f58f-132e-cb22-cc7d754a949e",
       "name": "Apply the answer",
@@ -218,8 +218,49 @@
       "typeVersion": 2,
       "position": [
         2080,
-        376.5
+        380.5
       ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b93c2b0f-dec3-e5ba-20ad-47f914a01dc0",
+      "name": "Read it once more",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2260,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const row = rows[0] || null;\n  const nowMs = ctx.test_mode === true ? Date.parse(ctx.now) : Date.now();\n  const why = !ctx.outbound.cancelled ? (!row ? 'the lead is gone from the list' : ['true', 'yes', '1', 'y'].includes(String(row.opted_out || '').trim().toLowerCase()) ? 'they asked us to stop'\n    : !((ctx.settings.followup || {}).open_statuses || ['new', 'following_up']).includes(row.status || 'new') ? 'the lead is now ' + String(row.status).replace(/_/g, ' ')\n    : Date.parse(row.last_inbound_at || '') > Date.parse(ctx.now) ? 'they wrote to us' : '') : '';\n  if (why) { ctx.not_needed = why; ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not needed any more: ' + why; }\n  delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "abcd0c6e-85f6-f586-be1a-0f25edb13ab3",
+      "name": "Check it still fits",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2440,
+        380.5
+      ],
+      "notes": "After a yes: looks at the list again, and stops the message when something changed in the meantime.",
+      "notesInFlow": false
     },
     {
       "parameters": {
@@ -239,8 +280,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2260,
-        376.5
+        2620,
+        380.5
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -249,15 +290,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Sent (or a dry run in test mode): the step moves on. A person said no: the lead is paused. No answer yet: nothing\n// changes, so it is due again on the next run. A blocked address: paused, with the reason.\nconst addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nreturn $input.all().map((item) => { const ctx = item.json; const L = ctx.lead; const s = ctx.settings; const f = s.followup || {};\n  const sent = (ctx.sent || {}).status || ''; const decision = (ctx.approval || {}).decision || '';\n  const moved = sent === 'sent' || (ctx.test_mode === true && sent === 'dry_run');\n  let data = null, outcome = 'waiting';\n  if (moved) {\n    const plan = (f.days || []).slice(0, f.max_touches || undefined);\n    const tz = (s.business || {}).timezone; const anchorDay = localOf(Date.parse(L._anchor), tz).ymd;\n    const next = L._final ? '' : addDays(anchorDay, plan[L._attempt]);\n    data = { record_key: L.record_key, followup_step: String(L._attempt), followup_started_at: L._anchor, last_outbound_at: ctx.now,\n      next_followup_at: next, status: L._final ? 'closed_no_reply' : 'following_up', stop_reason: L._final ? 'no reply' : '' };\n    outcome = L._final ? 'closed' : 'sent';\n  } else if (decision === 'rejected') {\n    data = { record_key: L.record_key, status: 'paused', stop_reason: 'not approved' }; outcome = 'paused';\n  } else if (sent === 'blocked') {\n    data = { record_key: L.record_key, status: 'paused', stop_reason: 'send blocked: ' + ((ctx.sent || {}).reason || '') }; outcome = 'paused';\n  }\n  ctx.store_request = data ? { action: 'update', table: 'leads', data } : { action: 'find', table: 'leads', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { lead_key: L.record_key, name: L.name, step: L._attempt, final: !!L._final, template: (ctx.draft || {}).template_key || '',\n    due_day: L._due_day, topic: L._topic, named_topic: !!L._named, approval: decision, send_status: sent, outcome,\n    text: ctx.test_mode ? (ctx.draft || {}).text : undefined };\n  return { json: ctx }; });\n"
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Sent (or a dry run in test mode): the step moves on. A person said no: the lead is paused. No answer yet: nothing\n// changes, so it is due again on the next run. A blocked address: paused, with the reason.\nconst addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };\nreturn $input.all().map((item) => { const ctx = item.json; const L = ctx.lead; const s = ctx.settings; const f = s.followup || {};\n  const sent = (ctx.sent || {}).status || ''; const decision = (ctx.approval || {}).decision || '';\n  const moved = sent === 'sent' || (ctx.test_mode === true && sent === 'dry_run');\n  let data = null, outcome = 'waiting';\n  if (moved) {\n    const plan = (f.days || []).slice(0, f.max_touches || undefined);\n    const tz = (s.business || {}).timezone; const anchorDay = localOf(Date.parse(L._anchor), tz).ymd;\n    const next = L._final ? '' : addDays(anchorDay, plan[L._attempt]);\n    data = { record_key: L.record_key, followup_step: String(L._attempt), followup_started_at: L._anchor, last_outbound_at: ctx.now,\n      next_followup_at: next, status: L._final ? 'closed_no_reply' : 'following_up', stop_reason: L._final ? 'no reply' : '' };\n    outcome = L._final ? 'closed' : 'sent';\n  } else if (ctx.not_needed) { outcome = 'not needed: ' + ctx.not_needed;\n  } else if (decision === 'rejected') {\n    data = { record_key: L.record_key, status: 'paused', stop_reason: 'not approved' }; outcome = 'paused';\n  } else if (sent === 'blocked') {\n    data = { record_key: L.record_key, status: 'paused', stop_reason: 'send blocked: ' + ((ctx.sent || {}).reason || '') }; outcome = 'paused';\n  }\n  ctx.store_request = data ? { action: 'update', table: 'leads', data } : { action: 'find', table: 'leads', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { lead_key: L.record_key, name: L.name, step: L._attempt, final: !!L._final, template: (ctx.draft || {}).template_key || '',\n    due_day: L._due_day, topic: L._topic, named_topic: !!L._named, approval: decision, send_status: sent, outcome,\n    text: ctx.test_mode ? (ctx.draft || {}).text : undefined };\n  return { json: ctx }; });\n"
       },
       "id": "33baca0b-8a32-4961-7203-f6b838504bca",
       "name": "Save the step",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2720,
-        376.5
+        3080,
+        380.5
       ]
     },
     {
@@ -278,8 +319,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2940,
-        376.5
+        3300,
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -315,8 +356,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3160,
-        376.5
+        3520,
+        380.5
       ]
     },
     {
@@ -330,8 +371,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3380,
-        376.5
+        3740,
+        380.5
       ]
     },
     {
@@ -352,8 +393,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3600,
-        376.5
+        3960,
+        380.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -369,8 +410,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3820,
-        376.5
+        4180,
+        380.5
       ],
       "notes": "Ending. Only ctx.result goes back, so the caller does not carry every lead's settings.",
       "notesInFlow": false
@@ -386,14 +427,25 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3380,
-        560.5
+        3740,
+        564.5
       ],
       "notes": "Ending. Only ctx.result goes back.",
       "notesInFlow": false
     }
   ],
   "connections": {
+    "Read it once more": {
+      "main": [
+        [
+          {
+            "node": "Check it still fits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Start": {
       "main": [
         [
@@ -450,6 +502,17 @@
       ]
     },
     "Apply the answer": {
+      "main": [
+        [
+          {
+            "node": "Read it once more",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check it still fits": {
       "main": [
         [
           {
@@ -538,7 +601,9 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:SAL3_SUB_10@@",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

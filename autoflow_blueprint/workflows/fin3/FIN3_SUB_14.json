@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run hands over one client at a time.\n**The job here:** We remind one client about the papers that are still missing.\n**If a person did this job, they would:**\n1. Write a short note with only the missing papers.\n2. Send it after a yes, and note the date.\n\n**What goes back:** The result goes back: which reminder it was, and if it went out.\n**Our example:** Khan Logistics has not sent the bank statement for June.\n**People stay in charge:** A person approves each email, unless the owner switched that off.",
         "width": 560,
-        "height": 640,
+        "height": 700,
         "color": 5
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## STEP 1 OF 2 \u00b7 WRITE THE REMINDER\n**Like a person:** You look at the list, and write down what has no tick.\n**What happens:**\n- We name only the papers that are still missing.\n- If a file was not good, we say why.\n- The link to upload is the same as before.\n\n**For the builder:** settings.templates.fin3_reminder (CORE SUB 54). Tables fin_doc_requests, fin_doc_items.",
         "width": 800,
-        "height": 640,
+        "height": 700,
         "color": 1
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, and post it.\n**What happens:**\n- A person reads it first, unless the owner switched that off.\n- After a yes, it goes to the client by email.\n- We count the reminders and note the date.\n\n**For the builder:** settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56. Table fin_doc_requests: reminder_count, last_reminder_at.",
-        "width": 1580,
-        "height": 640,
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, and post it.\n**What happens:**\n- A person reads it first, unless the owner switched that off.\n- After a yes, we look at the list once more.\n- If something came in meanwhile, nothing is sent, and the next run writes a new note.\n- Otherwise it goes out by email.\n- We count the reminders and note the date.\n\n**For the builder:** settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56. Table fin_doc_requests: reminder_count, last_reminder_at.",
+        "width": 2020,
+        "height": 700,
         "color": 3
       }
     },
@@ -56,7 +56,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        860
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One client: **Khan Logistics**, with **1** paper missing.\n\n**After this step:**\n- The subject line is \"**Still needed for June 2027**\"\n- Still missing: **Bank statement**.",
@@ -72,11 +72,11 @@
       "typeVersion": 1,
       "position": [
         1820,
-        860
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- This is reminder number **1**.\n- Was it sent? **Yes**.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 1580,
+        "width": 2020,
         "height": 240,
         "color": 7
       }
@@ -91,7 +91,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        330.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -108,7 +108,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        330.5
+        380.5
       ]
     },
     {
@@ -130,7 +130,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        330.5
+        380.5
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -147,7 +147,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        330.5
+        380.5
       ]
     },
     {
@@ -182,7 +182,7 @@
       "typeVersion": 2.2,
       "position": [
         1900,
-        330.5
+        380.5
       ]
     },
     {
@@ -204,7 +204,7 @@
       "typeVersion": 1.2,
       "position": [
         2120,
-        330.5
+        380.5
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -213,7 +213,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  ctx.store_request = { action: 'list', table: 'items', where: [{ field: 'request_key', value: ctx.request.record_key }] };\n  return { json: ctx }; });\n"
       },
       "id": "f18deeae-285a-30e8-f9db-2d90e362a058",
       "name": "Apply the answer",
@@ -221,7 +221,7 @@
       "typeVersion": 2,
       "position": [
         2340,
-        330.5
+        380.5
       ]
     },
     {
@@ -232,7 +232,7 @@
       "typeVersion": 1,
       "position": [
         2120,
-        514.5
+        564.5
       ],
       "notes": "Lane node: the owner switched these messages to send without approval.",
       "notesInFlow": false
@@ -244,8 +244,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2340,
-        514.5
+        2780,
+        564.5
       ],
       "notes": "Lane node: carries the no-approval path along the empty row to the send step.",
       "notesInFlow": false
@@ -268,25 +268,66 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2560,
-        330.5
+        3000,
+        380.5
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
     },
     {
       "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "82ca5ad1-15f7-dc2c-aea9-3cffb23876f1",
+      "name": "Read it once more",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2560,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const R = ctx.request; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = ok ? { action: 'update', table: 'requests', data: { record_key: R.record_key, reminder_count: String(R._attempt), last_reminder_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'requests', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { request_key: R.record_key, reminder: R._attempt, missing: R._missing.map(x => x.item), send_status: st, outcome: ok ? 'sent' : 'waiting',\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const row = rows[0] || null;\n  const nowMs = ctx.test_mode === true ? Date.parse(ctx.now) : Date.now();\n  const why = !ctx.outbound.cancelled ? (((ctx.request._missing || []).some(x => !rows.some(r => r.item === x.item && ['missing', 'flagged'].includes(r.status))) ? 'a paper on the list came in' : '')) : '';\n  if (why) { ctx.not_needed = why; ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not needed any more: ' + why; }\n  delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "825a008a-d693-f235-e2fb-b16c85e36dfd",
+      "name": "Check it still fits",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2780,
+        380.5
+      ],
+      "notes": "After a yes: looks at the list again, and stops the message when something changed in the meantime.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const R = ctx.request; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = ok ? { action: 'update', table: 'requests', data: { record_key: R.record_key, reminder_count: String(R._attempt), last_reminder_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'requests', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { request_key: R.record_key, reminder: R._attempt, missing: R._missing.map(x => x.item), send_status: st, outcome: ok ? 'sent' : ctx.not_needed ? 'not needed: ' + ctx.not_needed : 'waiting',\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
       },
       "id": "fea3e541-61d1-4765-272d-619214923709",
       "name": "Note the reminder",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2780,
-        330.5
+        3220,
+        380.5
       ]
     },
     {
@@ -307,8 +348,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3000,
-        330.5
+        3440,
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -324,8 +365,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3220,
-        330.5
+        3660,
+        380.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -383,6 +424,17 @@
         ]
       ]
     },
+    "Read it once more": {
+      "main": [
+        [
+          {
+            "node": "Check it still fits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Ask the approver": {
       "main": [
         [
@@ -395,6 +447,17 @@
       ]
     },
     "Apply the answer": {
+      "main": [
+        [
+          {
+            "node": "Read it once more",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check it still fits": {
       "main": [
         [
           {
@@ -476,7 +539,9 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:FIN3_SUB_13@@",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

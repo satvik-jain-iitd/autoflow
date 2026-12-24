@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The store sends us a new order, or someone types it in.\n**The job here:** We check if an order can go out, and put the goods aside.\n**If a person did this job, they would:**\n1. Check the payment and the address, and look at the shelf.\n2. Put the goods aside for this order.\n3. Ask to order more from the supplier if the shelf gets empty.\n4. Tell the team if something is wrong.\n\n**What goes back:** The result goes back: go ahead, or on hold and why.\n**Our example:** An order for three curtains comes in, and the shelf is getting empty.\n**People stay in charge:** A person decides about each order on hold. The owner says yes before we buy.",
         "width": 560,
-        "height": 700,
+        "height": 720,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 4 \u00b7 CHECK THE ORDER\n**Like a person:** You read the order and walk to the shelf.\n**What happens:**\n- Paid online: the money must be in.\n- Pay at the door: we check the address, the phone, the amount and old returns.\n- Each item must be on the shelf.\n- If one item is missing, the whole order waits.\n- The same order number is never used twice.\n\n**For the builder:** Tables ops_orders, ops_stock, ops_purchase_orders. settings.fulfil: cod_max_value, cod_max_rto.",
+        "content": "## STEP 1 OF 4 \u00b7 CHECK THE ORDER\n**Like a person:** You read the order and walk to the shelf.\n**What happens:**\n- Paid online: the money must be in.\n- Pay at the door: we check the address, the phone, the amount and old returns.\n- Each item must be on the shelf.\n- The same item on two lines counts as one.\n- If one item is missing, the whole order waits.\n- The same order number is never used twice.\n\n**For the builder:** Tables ops_orders, ops_stock, ops_purchase_orders. settings.fulfil: cod_max_value, cod_max_rto.",
         "width": 1520,
-        "height": 700,
+        "height": 720,
         "color": 1
       }
     },
@@ -45,7 +45,7 @@
       "parameters": {
         "content": "## STEP 2 OF 4 \u00b7 PUT THE GOODS ASIDE\n**Like a person:** You put the goods in a box with the name on it.\n**What happens:**\n- We save the order, and put the goods aside.\n- The store room gets a task to pack it.\n- We do this now, so the next order cannot sell the same goods.\n- An order on hold is saved too, but takes nothing from the shelf.\n\n**For the builder:** Tables ops_orders, ops_stock (reserved), ops_tasks, ops_purchase_orders as draft (CORE SUB 63). settings.dry_run saves nothing.",
         "width": 620,
-        "height": 700,
+        "height": 720,
         "color": 3
       }
     },
@@ -59,9 +59,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 4 \u00b7 ORDER MORE IF IT RUNS LOW\n**Like a person:** You see that the shelf is nearly empty, and write to the supplier.\n**What happens:**\n- We know how many we sell a day, and how long the supplier takes.\n- If the shelf would be empty before that, we write an order to the supplier.\n- The owner reads it and says yes or no.\n- We never write two orders for the same item.\n\n**For the builder:** ops_stock: daily_sales x (lead_days + safety_days). CORE SUB 64 (document), CORE SUB 55 (approval).",
+        "content": "## STEP 3 OF 4 \u00b7 ORDER MORE IF IT RUNS LOW\n**Like a person:** You see that the shelf is nearly empty, and write to the supplier.\n**What happens:**\n- We know how many we sell a day, and how long the supplier takes.\n- If the shelf would be empty before that, we write an order to the supplier.\n- The owner reads it and says yes or no.\n- While one is open, we do not write a second one for that item.\n\n**For the builder:** ops_stock: daily_sales x (lead_days + safety_days). CORE SUB 64 (document), CORE SUB 55 (approval).",
         "width": 1360,
-        "height": 700,
+        "height": 720,
         "color": 3
       }
     },
@@ -75,9 +75,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 4 OF 4 \u00b7 NOTE THE ANSWER, TELL THE TEAM\n**Like a person:** You write down the answer, and tell the team.\n**What happens:**\n- After a yes, the order to the supplier is marked as approved.\n- If the customer's order is on hold, a person gets a message with the reason.\n- At the end we write one line in the log book.\n\n**For the builder:** Table ops_purchase_orders (status, approved_by). CORE SUB 61, CORE SUB 62.",
+        "content": "## STEP 4 OF 4 \u00b7 NOTE THE ANSWER, TELL THE TEAM\n**Like a person:** You write down the answer, and tell the team.\n**What happens:**\n- We save the answer of the owner.\n- With no answer, the next order for that item asks again.\n- If the customer's order is on hold, a person gets a message with the reason.\n- At the end we write one line in the log book.\n\n**For the builder:** Table ops_purchase_orders (status, approved_by). CORE SUB 61, CORE SUB 62.",
         "width": 1340,
-        "height": 700,
+        "height": 720,
         "color": 3
       }
     },
@@ -88,7 +88,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        920
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Order **KH1007** for Rs **6597**, **3** pieces of **CUR-B**.\n\n**After this step:**\n- Can it go out? **yes**. Problems: **0**.\n- Items that we must buy again: **1**.",
@@ -104,7 +104,7 @@
       "typeVersion": 1,
       "position": [
         2540,
-        920
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Rows added to our lists: **3**. The order is saved as **placed**.\n- Pieces put aside now: **3**.",
@@ -120,7 +120,7 @@
       "typeVersion": 1,
       "position": [
         3360,
-        920
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- We want to buy **27** pieces for Rs **29700**.\n- Why: \"**Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))**\"\n- The owner's yes here is a stand-in. No person was asked.",
@@ -136,7 +136,7 @@
       "typeVersion": 1,
       "position": [
         4920,
-        920
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 4\n**After this step:**\n- The order is now accepted, and it can be packed.\n- Did the owner say yes to buy more? **approved**.",
@@ -155,7 +155,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        380.5
+        405.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -172,7 +172,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        380.5
+        405.5
       ]
     },
     {
@@ -194,7 +194,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        380.5
+        405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -211,7 +211,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        380.5
+        405.5
       ]
     },
     {
@@ -233,7 +233,7 @@
       "typeVersion": 1.2,
       "position": [
         1620,
-        380.5
+        405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -250,7 +250,7 @@
       "typeVersion": 2,
       "position": [
         1800,
-        380.5
+        405.5
       ]
     },
     {
@@ -272,7 +272,7 @@
       "typeVersion": 1.2,
       "position": [
         1980,
-        380.5
+        405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -281,7 +281,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// One order: payment or cash-on-delivery risk, stock for every line (all or nothing), then the reorder points.\nconst num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? n : 0; };\nconst avail = (s) => num(s.on_hand) - num(s.reserved);\nconst reorderPoint = (s) => Math.ceil(num(s.daily_sales) * (num(s.lead_days) + num(s.safety_days)));\nconst checkOrder = (o, pastOrders, stock, F) => {\n  const checks = [], hold = [];\n  if (o.payment === 'prepaid') { checks.push('payment'); if (o.payment_status !== 'paid') hold.push('payment not confirmed'); }\n  else if (o.payment === 'cod') { checks.push('cod');\n    const rto = pastOrders.filter(p => p.status === 'returned_to_origin').length;\n    if (num(o.total) > num(F.cod_max_value)) hold.push(`cash on delivery above Rs ${F.cod_max_value}`);\n    if (rto >= num(F.cod_max_rto)) hold.push(`${rto} earlier order(s) returned to origin`);\n    if (!/\\b\\d{6}\\b/.test(String(o.pin || '') + ' ' + String(o.address || '')) || !/\\d/.test(String(o.address || '').replace(/\\b\\d{6}\\b/, '')) || String(o.address || '').split(',').filter(x => x.trim()).length < 3)\n      hold.push('address not complete (house number, area, city and PIN)');\n    const ph = String(o.phone || '').replace(/\\D/g, '').replace(/^(91|0)(?=\\d{10}$)/, '');\n    if (!/^[6-9]\\d{9}$/.test(ph)) hold.push('mobile number not valid'); }\n  else hold.push('payment type unknown');\n  const S = Object.fromEntries(stock.map(s => [s.record_key, s]));\n  const short = o.items.filter(i => !S[i.sku] || avail(S[i.sku]) < num(i.qty)).map(i => `${i.sku}: need ${i.qty}, have ${S[i.sku] ? avail(S[i.sku]) : 'no such SKU'}`);\n  checks.push('stock'); if (short.length) hold.push('not enough stock: ' + short.join('; '));\n  return { ok: hold.length === 0, checks, hold };\n};\nconst reorders = (stock, openPos) => stock.filter(s => avail(s) <= reorderPoint(s) && !openPos.some(p => p.sku === s.record_key && ['draft', 'approved'].includes(p.status)))\n  .map(s => { const qty = Math.max(num(s.min_order) || 1, Math.ceil(num(s.daily_sales) * (num(s.lead_days) + num(s.cover_days || 30))) - avail(s));\n    return { sku: s.record_key, name: s.name, supplier: s.supplier, supplier_email: s.supplier_email, qty, unit_cost: num(s.unit_cost), total: Math.round(qty * num(s.unit_cost) * 100) / 100,\n      reason: `${s.name}: ${avail(s)} left, reorder point ${reorderPoint(s)} (${s.daily_sales} a day x (${s.lead_days} lead + ${s.safety_days} safety days))` }; });\n\nconst ctx = Object.assign({}, $input.first().json); const F = ctx.settings.fulfil || {}; const o = ctx.order; const pos = (ctx.store_result || {}).rows || [];\nconst dup = ctx._orders.find(x => String(x.record_key).toUpperCase() === o.order_no);\nconst low = (x) => String(x || '').toLowerCase(); const digits = (x) => String(x || '').replace(/\\D/g, '').slice(-10);\nconst past = ctx._orders.filter(x => (o.email && low(x.customer_email) === o.email) || (digits(o.phone) && digits(x.customer_phone) === digits(o.phone)));\n// A typed item may be the SKU or the name of the item, in any case. The stock list's own SKU is used from here on.\nfor (const i of o.items) { const s = ctx._stock.find(x => low(x.record_key) === low(i.sku) || low(x.name) === low(i.sku)); if (s) { i.sku = s.record_key; i.name = i.name || s.name || ''; } }\nconst c = dup ? { ok: false, checks: [], hold: ['this order number was received before'], duplicate: true } : !o.order_no || !o.items.length ? { ok: false, checks: [], hold: ['no order number or no items'] } : checkOrder(o, past, ctx._stock, F);\nctx.check = c;\n// Reserve the whole order, then see which SKUs reached their reorder point (one draft purchase order per SKU, never two open).\nconst stock = ctx._stock.map(s => Object.assign({}, s)); const S = Object.fromEntries(stock.map(s => [s.record_key, s]));\nconst writes = [];\nif (!c.duplicate) {\n  if (c.ok) for (const i of o.items) { S[i.sku].reserved = String(num(S[i.sku].reserved) + i.qty); writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, reserved: S[i.sku].reserved, updated_at: ctx.now } }); }\n  const status = c.ok ? 'placed' : 'on_hold';\n  writes.unshift({ action: 'insert', table: 'orders', data: { record_key: o.order_no, customer_email: o.email, customer_name: o.name, customer_phone: o.phone, address: o.address, pin: o.pin,\n    payment: o.payment, payment_status: o.payment_status, cod_risk: o.payment === 'cod' ? (c.hold.filter(h => !/stock/.test(h)).join('; ') || 'checked: ok') : '', status, hold_reason: c.hold.join('; '),\n    checks: c.checks.join(','), channel: o.channel, placed_at: ctx.now, items: JSON.stringify(o.items), total: String(o.total), updated_at: ctx.now } });\n  if (c.ok) writes.push({ action: 'insert', table: 'tasks', data: { record_key: 'PACK-' + o.order_no, project_key: '', title: `Pack order ${o.order_no}: ` + o.items.map(i => `${i.qty} x ${i.sku}`).join(', '),\n    role: 'warehouse', owner: F.warehouse || '', due_date: new Date(Date.parse(ctx.now) + Number(F.pack_hours || 24) * 3600e3).toISOString(), status: 'open', order: '' } }); }\nconst touched = new Set(o.items.map(i => i.sku));\nctx.reorder = c.ok ? reorders(stock.filter(s => touched.has(s.record_key)), pos) : [];\nconst seq = new Set(pos.map(p => p.po_no)).size;\nctx.reorder.forEach((r, i) => { r.po_no = `PO-${String(ctx.now).slice(2, 4)}${String(ctx.now).slice(5, 7)}-${String(seq + i + 1).padStart(4, '0')}`; });\n// The purchase orders are saved as drafts now, so the next order does not ask for the same goods again.\nfor (const r of ctx.reorder) writes.push({ action: 'insert', table: 'pos', data: { record_key: r.po_no, po_no: r.po_no, supplier: r.supplier, supplier_email: r.supplier_email || '', sku: r.sku, qty: String(r.qty),\n  unit_cost: String(r.unit_cost), total: String(r.total), status: 'draft', reason: r.reason, pdf_ref: '', approved_by: '', created_at: ctx.now } });\nctx._writes = writes; ctx._stock_after = stock.map(s => ({ sku: s.record_key, on_hand: num(s.on_hand), reserved: num(s.reserved) }));\ndelete ctx._orders; delete ctx._stock; delete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+        "jsCode": "// One order: payment or cash-on-delivery risk, stock for every line (all or nothing), then the reorder points.\nconst num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? n : 0; };\nconst avail = (s) => num(s.on_hand) - num(s.reserved);\nconst reorderPoint = (s) => Math.ceil(num(s.daily_sales) * (num(s.lead_days) + num(s.safety_days)));\nconst checkOrder = (o, pastOrders, stock, F) => {\n  const checks = [], hold = [];\n  if (o.payment === 'prepaid') { checks.push('payment'); if (o.payment_status !== 'paid') hold.push('payment not confirmed'); }\n  else if (o.payment === 'cod') { checks.push('cod');\n    const rto = pastOrders.filter(p => p.status === 'returned_to_origin').length;\n    if (num(o.total) > num(F.cod_max_value)) hold.push(`cash on delivery above Rs ${F.cod_max_value}`);\n    if (rto >= num(F.cod_max_rto)) hold.push(`${rto} earlier order(s) returned to origin`);\n    if (!/\\b\\d{6}\\b/.test(String(o.pin || '') + ' ' + String(o.address || '')) || !/\\d/.test(String(o.address || '').replace(/\\b\\d{6}\\b/, '')) || String(o.address || '').split(',').filter(x => x.trim()).length < 3)\n      hold.push('address not complete (house number, area, city and PIN)');\n    const ph = String(o.phone || '').replace(/\\D/g, '').replace(/^(91|0)(?=\\d{10}$)/, '');\n    if (!/^[6-9]\\d{9}$/.test(ph)) hold.push('mobile number not valid'); }\n  else hold.push('payment type unknown');\n  const S = Object.fromEntries(stock.map(s => [s.record_key, s]));\n  const short = o.items.filter(i => !S[i.sku] || avail(S[i.sku]) < num(i.qty)).map(i => `${i.sku}: need ${i.qty}, have ${S[i.sku] ? avail(S[i.sku]) : 'no such SKU'}`);\n  checks.push('stock'); if (short.length) hold.push('not enough stock: ' + short.join('; '));\n  return { ok: hold.length === 0, checks, hold };\n};\n// An order to the supplier that is approved, or that still waits for a yes, is open. After a no we do not ask again for a week.\n// With no answer, or when a run stopped half way (a draft older than two days), the next customer order asks again.\nconst isOpen = (p, now) => { const days = (Date.parse(now) - Date.parse(p.created_at)) / 864e5;\n  return p.status === 'approved' || (p.status === 'draft' && !(days > 2)) || (p.status === 'said_no' && !(days > 7)); };\nconst reorders = (stock, pos, now) => stock.filter(s => avail(s) <= reorderPoint(s) && !pos.some(p => p.sku === s.record_key && isOpen(p, now)))\n  .map(s => { const qty = Math.max(num(s.min_order) || 1, Math.ceil(num(s.daily_sales) * (num(s.lead_days) + num(s.cover_days || 30))) - avail(s));\n    return { sku: s.record_key, name: s.name, supplier: s.supplier, supplier_email: s.supplier_email, qty, unit_cost: num(s.unit_cost), total: Math.round(qty * num(s.unit_cost) * 100) / 100,\n      reason: `${s.name}: ${avail(s)} left, reorder point ${reorderPoint(s)} (${s.daily_sales} a day x (${s.lead_days} lead + ${s.safety_days} safety days))` }; });\n\nconst tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nconst ctx = Object.assign({}, $input.first().json); const F = ctx.settings.fulfil || {}; const o = ctx.order; const pos = (ctx.store_result || {}).rows || [];\nconst dup = o.order_no ? ctx._orders.find(x => String(x.record_key).toUpperCase() === o.order_no) : null;\nconst low = (x) => String(x || '').toLowerCase(); const digits = (x) => String(x || '').replace(/\\D/g, '').slice(-10);\nconst past = ctx._orders.filter(x => (o.email && low(x.customer_email) === o.email) || (digits(o.phone) && digits(x.customer_phone) === digits(o.phone)));\n// A typed item may be the SKU or the name of the item, in any case. The stock list's own SKU is used from here on.\nfor (const i of o.items) { const s = ctx._stock.find(x => low(x.record_key) === low(i.sku) || low(x.name) === low(i.sku)); if (s) { i.sku = s.record_key; i.name = i.name || s.name || ''; } }\n// The same item on two lines is one item: two lines of 3 need 6 on the shelf.\no.items = o.items.reduce((all, i) => { const same = all.find(x => x.sku === i.sku); if (same) same.qty += i.qty; else all.push(Object.assign({}, i)); return all; }, []);\nconst c = dup ? { ok: false, checks: [], hold: ['this order number was received before'], duplicate: true } : !o.order_no || !o.items.length ? { ok: false, checks: [], hold: ['no order number or no items'] } : checkOrder(o, past, ctx._stock, F);\nctx.check = c;\n// Reserve the whole order, then see which SKUs reached their reorder point (one draft purchase order per SKU, never two open).\nconst stock = ctx._stock.map(s => Object.assign({}, s)); const S = Object.fromEntries(stock.map(s => [s.record_key, s]));\nconst writes = [];\nif (!c.duplicate && o.order_no) { // with no number there is nothing to save it under: the team gets the whole order in a message\n  if (c.ok) for (const i of o.items) { S[i.sku].reserved = String(num(S[i.sku].reserved) + i.qty); writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, reserved: S[i.sku].reserved, updated_at: ctx.now } }); }\n  const status = c.ok ? 'placed' : 'on_hold';\n  writes.unshift({ action: 'insert', table: 'orders', data: { record_key: o.order_no, customer_email: o.email, customer_name: o.name, customer_phone: o.phone, address: o.address, pin: o.pin,\n    payment: o.payment, payment_status: o.payment_status, cod_risk: o.payment === 'cod' ? (c.hold.filter(h => !/stock/.test(h)).join('; ') || 'checked: ok') : '', status, hold_reason: c.hold.join('; '),\n    checks: c.checks.join(','), channel: o.channel, placed_at: ctx.now, items: JSON.stringify(o.items), total: String(o.total), updated_at: ctx.now } });\n  if (c.ok) writes.push({ action: 'insert', table: 'tasks', data: { record_key: 'PACK-' + o.order_no, project_key: '', title: `Pack order ${o.order_no}: ` + o.items.map(i => `${i.qty} x ${i.sku}`).join(', '),\n    role: 'warehouse', owner: F.warehouse || '', due_date: new Date(Date.parse(ctx.now) + Number(F.pack_hours || 24) * 3600e3).toISOString(), status: 'open', order: '' } }); }\nconst touched = new Set(o.items.map(i => i.sku));\nctx.reorder = c.ok ? reorders(stock.filter(s => touched.has(s.record_key)), pos, ctx.now) : [];\nconst seq = new Set(pos.map(p => p.po_no)).size; ctx.today = localOf(Date.parse(ctx.now), (ctx.settings.business || {}).timezone).ymd;\nctx.reorder.forEach((r, i) => { r.po_no = `PO-${ctx.today.slice(2, 4)}${ctx.today.slice(5, 7)}-${String(seq + i + 1).padStart(4, '0')}`; });\n// The purchase orders are saved as drafts now, so the next order does not ask for the same goods again.\nfor (const r of ctx.reorder) writes.push({ action: 'insert', table: 'pos', data: { record_key: r.po_no, po_no: r.po_no, supplier: r.supplier, supplier_email: r.supplier_email || '', sku: r.sku, qty: String(r.qty),\n  unit_cost: String(r.unit_cost), total: String(r.total), status: 'draft', reason: r.reason, pdf_ref: '', approved_by: '', created_at: ctx.now } });\nctx._writes = writes; ctx._stock_after = stock.map(s => ({ sku: s.record_key, on_hand: num(s.on_hand), reserved: num(s.reserved) }));\ndelete ctx._orders; delete ctx._stock; delete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "291f1162-fc99-ee62-3ada-ce04a165f889",
       "name": "Check the order",
@@ -289,7 +289,7 @@
       "typeVersion": 2,
       "position": [
         2160,
-        380.5
+        405.5
       ]
     },
     {
@@ -304,7 +304,7 @@
       "typeVersion": 2,
       "position": [
         2620,
-        380.5
+        405.5
       ]
     },
     {
@@ -326,7 +326,7 @@
       "typeVersion": 1.2,
       "position": [
         2800,
-        380.5
+        405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -343,7 +343,7 @@
       "typeVersion": 2,
       "position": [
         2980,
-        380.5
+        405.5
       ],
       "notes": "Back to one item after the saves.",
       "notesInFlow": false
@@ -380,7 +380,7 @@
       "typeVersion": 2.2,
       "position": [
         3440,
-        380.5
+        405.5
       ]
     },
     {
@@ -391,7 +391,7 @@
       "typeVersion": 1,
       "position": [
         3660,
-        564.5
+        589.5
       ],
       "notes": "Lane node: no SKU of this order is at its reorder point (or it already has an open purchase order).",
       "notesInFlow": false
@@ -400,7 +400,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.reorder;\n  ctx.document_request = { template_key: 'ops3_po', file_name: r.map(x => x.po_no).join('_'), folder: 'OPS-3',\n    fields: { po_no: r.map(x => x.po_no).join(', '), date: String(ctx.now).slice(0, 10), supplier: [...new Set(r.map(x => x.supplier))].join(', '),\n      total: r.reduce((a, x) => a + x.total, 0).toFixed(2), reason: r.map(x => x.reason).join(' | ') },\n    lines: r.map(x => ({ sku: x.sku, name: x.name, qty: String(x.qty), rate: x.unit_cost.toFixed(2), amount: x.total.toFixed(2) })),\n    columns: [['SKU', 'sku'], ['Item', 'name'], ['Qty', 'qty'], ['Rate', 'rate'], ['Amount', 'amount']] };\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.reorder;\n  ctx.document_request = { template_key: 'ops3_po', file_name: r.map(x => x.po_no).join('_'), folder: 'OPS-3',\n    fields: { po_no: r.map(x => x.po_no).join(', '), date: ctx.today, supplier: [...new Set(r.map(x => x.supplier))].join(', '),\n      total: r.reduce((a, x) => a + x.total, 0).toFixed(2), reason: r.map(x => x.reason).join(' | ') },\n    lines: r.map(x => ({ sku: x.sku, name: x.name, qty: String(x.qty), rate: x.unit_cost.toFixed(2), amount: x.total.toFixed(2) })),\n    columns: [['SKU', 'sku'], ['Item', 'name'], ['Qty', 'qty'], ['Rate', 'rate'], ['Amount', 'amount']] };\n  return { json: ctx }; });\n"
       },
       "id": "ee05e51d-765f-f1aa-5fb7-4400cec66dd6",
       "name": "Collect the facts",
@@ -408,7 +408,7 @@
       "typeVersion": 2,
       "position": [
         3660,
-        380.5
+        405.5
       ]
     },
     {
@@ -430,7 +430,7 @@
       "typeVersion": 1.2,
       "position": [
         3880,
-        380.5
+        405.5
       ],
       "notes": "Calls CORE SUB 64 Make Document. The installer fills in its id.",
       "notesInFlow": false
@@ -447,7 +447,7 @@
       "typeVersion": 2,
       "position": [
         4100,
-        380.5
+        405.5
       ]
     },
     {
@@ -469,7 +469,7 @@
       "typeVersion": 1.2,
       "position": [
         4320,
-        380.5
+        405.5
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -478,7 +478,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Each purchase order stays a draft, or becomes approved with who approved it.\nconst ctx = Object.assign({}, $input.first().json); const a = ctx.approval || null; const yes = !!a && a.decision === 'approved';\nconst writes = (ctx.reorder || []).map(r => ({ action: 'update', table: 'pos', data: { record_key: r.po_no, status: yes ? 'approved' : 'draft', pdf_ref: (ctx.document || {}).path || '', approved_by: yes ? (a.by || 'owner') : '' } }));\nconst doWrite = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = doWrite && writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.document_request; delete ctx.draft; delete ctx.outbound;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+        "jsCode": "// Each purchase order is approved with a name, turned down, or marked as not answered. The last kind is asked again with the next order.\nconst ctx = Object.assign({}, $input.first().json); const a = ctx.approval || null; const yes = !!a && a.decision === 'approved';\nconst writes = (ctx.reorder || []).map(r => ({ action: 'update', table: 'pos', data: { record_key: r.po_no, status: yes ? 'approved' : a && a.decision === 'rejected' ? 'said_no' : 'no_answer', pdf_ref: (ctx.document || {}).path || '', approved_by: yes ? (a.by || 'owner') : '' } }));\nconst doWrite = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = doWrite && writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.document_request; delete ctx.draft; delete ctx.outbound;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "0eb4536e-1a1f-f4a8-e5ec-241042796802",
       "name": "List what to save",
@@ -486,7 +486,7 @@
       "typeVersion": 2,
       "position": [
         5000,
-        380.5
+        405.5
       ]
     },
     {
@@ -508,7 +508,7 @@
       "typeVersion": 1.2,
       "position": [
         5180,
-        380.5
+        405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -517,7 +517,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('List what to save').first().json); const o = ctx.order; const c = ctx.check;\nctx.alert = c.ok ? { skip: true } : { kind: 'info', title: `Order ${o.order_no} on hold`, text: `${c.hold.join('; ')}\\n${o.name} ${o.phone} ${o.address}\\nItems: ${o.items.map(i => `${i.qty} x ${i.sku}`).join(', ')}, Rs ${o.total}. Use the Hold Decision form.` };\ndelete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('List what to save').first().json); const o = ctx.order; const c = ctx.check;\nconst what = `${o.name} ${o.phone} ${o.address}\\nItems: ${o.items.map(i => `${i.qty} x ${i.sku}`).join(', ')}, Rs ${o.total}.`; const po = ctx.reorder || []; const dec = (ctx.approval || {}).decision || '';\nctx.alert = c.duplicate ? { kind: 'info', title: `Order ${o.order_no} came twice`, text: `We have an order with this number already, so this one was not saved.\\n${what}\\nIf it is a new order, please enter it again with its own number.` }\n  : !c.ok ? { kind: 'info', title: `Order ${o.order_no} on hold`, text: `${c.hold.join('; ')}\\n${what} ${o.order_no ? 'Use the Hold Decision form.' : 'It has no order number, so please enter it again.'}` }\n  : po.length && !['approved', 'rejected'].includes(dec) ? { kind: 'info', title: 'No answer about buying more', text: `${po.map(r => `${r.po_no}: ${r.qty} x ${r.name} from ${r.supplier}`).join('\\n')}\\nNothing was ordered. The next order for this item asks again.` } : { skip: true };\ndelete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];\n"
       },
       "id": "e34eb037-4ef8-5245-7c50-6bd5aa08ece6",
       "name": "Write to the team",
@@ -525,7 +525,7 @@
       "typeVersion": 2,
       "position": [
         5360,
-        380.5
+        405.5
       ]
     },
     {
@@ -547,7 +547,7 @@
       "typeVersion": 1.2,
       "position": [
         5540,
-        380.5
+        405.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -564,7 +564,7 @@
       "typeVersion": 2,
       "position": [
         5720,
-        380.5
+        405.5
       ]
     },
     {
@@ -586,7 +586,7 @@
       "typeVersion": 1.2,
       "position": [
         5900,
-        380.5
+        405.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -603,7 +603,7 @@
       "typeVersion": 2,
       "position": [
         6080,
-        380.5
+        405.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -875,7 +875,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:OPS3_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

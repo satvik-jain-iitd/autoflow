@@ -60,7 +60,7 @@
       ],
       "parameters": {
         "content": "## STEP 3 OF 3 \u00b7 ANSWER THE CUSTOMER\n**Like a person:** You write the answer, show it to your boss, and file the case.\n**What happens:**\n- We write the answer that fits the rules.\n- A person says yes or no, and that decides the case.\n- If the money goes back, the finance team gets a request to pay it.\n- Then the answer goes out, and we save the case.\n- If it came from the support desk, its ticket is marked as answered.\n- The bottom row saves a case that a person must still look at.\n\n**For the builder:** settings.templates.sup4_* (CORE SUB 54), CORE SUB 55, tables fin_refund_requests, sup_returns, sup_tickets (CORE SUB 63), CORE SUB 56, CORE SUB 62.",
-        "width": 2900,
+        "width": 3120,
         "height": 920,
         "color": 3
       }
@@ -108,7 +108,7 @@
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- The answer says: \"**We can take back your Ceramic table lamp from order KH1039.**\"\n- The decision: **approved**. Did finance get a request? **yes**.\n- Was it sent? **Yes**.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 2900,
+        "width": 3120,
         "height": 240,
         "color": 7
       }
@@ -462,7 +462,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// A person's yes decides the case. Only an approved refund becomes a request for Finance (status requested). Nothing is paid.\nreturn $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const row = ctx.return_row; const p = ctx.policy;\n  const yes = a.decision === 'approved';\n  // A dry run outside test mode reaches no customer, so it decides nothing: the case stays open, and Finance gets no request.\n  const live = !ctx.settings.dry_run || ctx.test_mode === true;\n  if (!yes) { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  if (p.next === 'recommend' && !live) row.status = 'with_person';\n  else if (p.next === 'recommend') { row.decision = a.decision || 'no answer'; row.decided_by = a.by || ''; row.decided_at = ctx.now; row.status = yes ? 'decided' : 'with_person'; }\n  const refund = live && yes && p.next === 'recommend' && ['return_refund', 'partial_refund'].includes(p.rec);\n  ctx.store_request = refund ? { action: 'insert', table: 'refunds', data: { record_key: 'RF-' + row.record_key, return_key: row.record_key, order_key: row.order_key,\n      customer_email: row.customer_email, amount: p.rec === 'partial_refund' ? '' : String(p.amount), method: 'original payment', status: 'requested',\n      approved_by: a.by || '', requested_at: ctx.now, paid_at: '' } }\n    : { action: 'find', table: 'refunds', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.refund_requested = refund;\n  return { json: ctx }; });\n"
+        "jsCode": "// A person's yes decides the case. Only an approved refund becomes a request for Finance (status requested). Nothing is paid.\nreturn $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const row = ctx.return_row; const p = ctx.policy;\n  const yes = a.decision === 'approved';\n  // A dry run outside test mode reaches no customer, so it decides nothing: the case stays open, and Finance gets no request.\n  const live = !ctx.settings.dry_run || ctx.test_mode === true;\n  if (!yes) { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  if (p.next === 'recommend' && !live) row.status = 'with_person';\n  else if (p.next === 'recommend') { row.decision = a.decision || 'no answer'; row.decided_by = a.by || ''; row.decided_at = ctx.now; row.status = yes ? 'decided' : 'with_person'; }\n  const refund = live && yes && p.next === 'recommend' && ['return_refund', 'partial_refund'].includes(p.rec);\n  ctx.store_request = refund ? { action: 'insert', table: 'refunds', data: { record_key: 'RF-' + row.record_key, return_key: row.record_key, order_key: row.order_key,\n      customer_email: row.customer_email, amount: p.rec === 'partial_refund' ? '' : String(p.amount), method: 'original payment', status: 'requested',\n      approved_by: a.by || '', requested_at: ctx.now, paid_at: '' } }\n    : { action: 'find', table: 'refunds', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.refund_requested = refund;\n  // No other workflow reads the refund list, so the money team gets a message too.\n  ctx.alert = refund ? { kind: 'info', title: `Refund to pay: ${row.order_key || row.customer_email}`, text: `${a.by || 'A person'} said yes to a refund for ${row.customer_name || row.customer_email}${row.order_key ? ', order ' + row.order_key : ''}. ` +\n    `${p.rec === 'partial_refund' ? 'It is for a part of the order, so please check the amount.' : 'Amount: Rs ' + p.amount + '.'} Please pay it back the way the customer paid, and fill in the day in the refund list. Request RF-${row.record_key}.` } : { skip: true };\n  return { json: ctx }; });\n"
       },
       "id": "d1a739e9-0348-070a-ca1a-a30a1188bfcb",
       "name": "Read the decision",
@@ -501,6 +501,30 @@
       "parameters": {
         "workflowId": {
           "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9c5a9431-1d7b-97f3-3ae7-597be2d8f48a",
+      "name": "Tell the money team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4740,
+        426.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
           "value": "@@WF:CORE_SUB_56@@",
           "mode": "id",
           "cachedResultName": "CORE SUB 56 Send Message"
@@ -515,7 +539,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4740,
+        4960,
         426.5
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
@@ -571,7 +595,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4960,
+        5180,
         426.5
       ]
     },
@@ -593,7 +617,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5180,
+        5400,
         426.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -610,7 +634,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5400,
+        5620,
         426.5
       ]
     },
@@ -632,7 +656,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5620,
+        5840,
         426.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -649,7 +673,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5840,
+        6060,
         426.5
       ]
     },
@@ -671,7 +695,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6060,
+        6280,
         426.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
@@ -688,7 +712,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6280,
+        6500,
         426.5
       ],
       "notes": "Ending. ctx.result.",
@@ -985,6 +1009,17 @@
       "main": [
         [
           {
+            "node": "Tell the money team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the money team": {
+      "main": [
+        [
+          {
             "node": "Send the reply",
             "type": "main",
             "index": 0
@@ -1140,7 +1175,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:SUP2_SUB_10@@,@@WF:SUP4_MAIN_01@@,@@WF:SUP4_SUB_11@@"
   },
   "pinData": {},
   "meta": {

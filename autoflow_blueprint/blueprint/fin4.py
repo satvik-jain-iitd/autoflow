@@ -14,7 +14,7 @@ stops FIN-1's chase for it. Maybes and leftovers wait for a person, in one list.
 The month-end summary arrives with CORE SUB 67 Report Builder (wave 4); until then the person list is the summary.
 """
 from lib import WF, code, if_, noop, run_sub, start, switch, webhook, form_trigger
-from sysbase import settings_for, main, FORM_PAGE
+from sysbase import settings_for, main, TZ_JS, FORM_PAGE
 
 SYSTEM = "FIN-4"
 FOLDER = "Blueprint / FIN-4 Payments Matched"
@@ -89,7 +89,7 @@ return $input.all().map((item) => { const ctx = item.json; const b = item.binary
     w.add("Read Excel", "n8n-nodes-base.extractFromFile", 1, {"operation": "xlsx", "binaryPropertyName": "data", "options": {"headerRow": False}},
           notes="One item per row, as a plain list of cells. The row with the headings is found in the next step.")
     noop(w, "Skip: no file", notes="Lane node: test lines, or one gateway event.")
-    code(w, "Clean the lines", READ_JS + r"""
+    code(w, "Clean the lines", READ_JS + TZ_JS + r"""
 const ctx = Object.assign({}, $('Look for a file').first().json); const raw = ctx.raw || {};
 let rows;
 if (ctx.file_kind === 'none') {
@@ -98,7 +98,7 @@ if (ctx.file_kind === 'none') {
   const e = ((raw.payload || {}).payment || {}).entity; const ev = String(raw.event || '');
   const paid = e && (!e.status || e.status === 'captured') && (!ev || /^(payment\.captured|payment_link\.paid|order\.paid|invoice\.paid)$/.test(ev));
   if (e && !paid) ctx.not_paid = `${ev || 'payment'} ${e.status || ''}`.trim();
-  rows = e && !paid ? [] : e ? [{ date: new Date((e.created_at || 0) * 1000).toISOString().slice(0, 10), narration: `RAZORPAY ${e.id} ${e.description || ''} ${(e.notes || {}).invoice_no || ''}`, amount: (e.amount || 0) / 100, ref: e.id, payer: e.email || '', source: 'gateway' }]
+  rows = e && !paid ? [] : e ? [{ date: localOf((e.created_at || 0) * 1000, ((ctx.settings || {}).business || {}).timezone).ymd, narration: `RAZORPAY ${e.id} ${e.description || ''} ${(e.notes || {}).invoice_no || ''}`, amount: (e.amount || 0) / 100, ref: e.id, payer: e.email || '', source: 'gateway' }]
     : (raw.lines || []);
 } else rows = withHeadings($input.all().map(x => x.json));
 ctx.lines = cleanLines(rows, ctx.file_kind === 'none' ? (raw.source || 'bank') : 'bank', ctx.file_kind !== 'none');

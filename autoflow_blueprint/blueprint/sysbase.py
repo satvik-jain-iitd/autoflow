@@ -61,12 +61,29 @@ return out;
 FORM_PAGE = ("={{ ($json.page || {}).title }}", "={{ ($json.page || {}).text }}")
 
 
+# A short page for a person who clicked a link: the name of the business and a few plain words. body = a JavaScript expression that gives HTML.
+def link_page(body):
+    return ("={{ '<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>'"
+            " + String((($json.settings || {}).business || {}).name || '').replace(/[<>&]/g, '') + '</h2>' + (" + body + ") + '</body></html>' }}")
+
+
+CLOSED = link_page("'<p>Sorry, we cannot do this online right now. Please call us or write to us.</p>'")
+
+
+def ask_page(words):
+    """words = {"key": ("What it does", "The button")}: the page with one button. The key is raw.a of the link; "" stands for any other."""
+    return link_page("((w) => '<p>' + w[0] + '</p><form method=\"post\"><input type=\"hidden\" name=\"go\" value=\"yes\"><button style=\"font-size:18px;padding:12px 20px\">' + w[1] + '</button></form>')"
+                     "((" + json.dumps(words) + ")[String(($json.raw || {}).a || '').toLowerCase()] || " + json.dumps(words.get("", ["Press the button to go on.", "Go on"])) + ")")
+
+
 def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path, test_note,
-         link_reply=None, wf_settings=None, reader=None, form_reply=None):
+         link_reply=None, wf_settings=None, reader=None, form_reply=None, link_ask=None):
     """reader: the plain notes (blueprint/reader/README.md) = {"story", "case", "call", "title", "like", "what", "needs", "comes_in",
     "card", "desk" (the plain name of the step that runs the SUB), "hand" {"title", "like", "what", "card"}}.
     triggers: [{"make": fn(w) -> node name, "channel": text, "what": text, "needs": text}].
     link_reply: an expression for the HTML page, when a trigger is a link a person clicks (channel 'link').
+    link_ask: the words of a page with one button (ask_page), for a link that books, changes or cancels something. Mail programs open the
+    links in a mail by themselves to check them, so opening the link must do nothing: only the button does. Its trigger takes GET and POST.
     form_reply: (title, message), two expressions for the page a person sees after sending the form (channel 'form'). The SUB must
     not wait for an approval before it returns, or the page comes late (reader format only)."""
     w = WF(key, name, "MAIN", system, desc,
@@ -83,7 +100,12 @@ def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path
     webhook(w, test, test_path, respond="responseNode" if link_reply else "lastNode")
     config(w, "Config", settings)
     if_(w, switch, "={{ $json.settings.kill_switch }}")
-    noop(w, stopped)
+    if link_reply:
+        # Someone is waiting in front of a browser. Without an answer they would see an error of n8n.
+        from lib import respond_html
+        respond_html(w, stopped, CLOSED, notes="The stop switch is on: nothing is done, and the person sees a page that says so.")
+    else:
+        noop(w, stopped)
     tmap = [{"node": n, "channel": t["channel"]} for n, t in zip(names, triggers)]
     code(w, note, HAND_OVER.replace("__TRIGGERS__", json.dumps(tmap)).replace("$('Test webhook')", f"$('{test}')"))
     sub_title = NAMES.get(sub_key, sub_key)  # the SUB is built first, so its full name is known
@@ -93,11 +115,21 @@ def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path
     run_sub(w, desk, sub_key, each=mailbox)
     for n in names:
         w.link(n, "Config")
+        if w.by_name[n]["parameters"].get("multipleMethods"):
+            w.link(n, "Config", 1)
     w.link(test, "Config")
     w.chain("Config", switch)
     w.link(switch, stopped, 0)
     w.link(switch, note, 1)
-    w.chain(note, desk)
+    if link_ask:
+        from lib import respond_html
+        if_(w, "Did they press it?", "={{ $json.channel !== 'link' || ($json.raw || {}).go === 'yes' }}",
+            notes="False when a person (or a mail program) only opened the link: they see a page with one button, and nothing is changed.")
+        respond_html(w, "Show the button", ask_page(link_ask), notes="The page behind the link: one line and one button. The button sends the same link back with go = yes.")
+        w.chain(note, "Did they press it?", desk)
+        w.link("Did they press it?", "Show the button", 1)
+    else:
+        w.chain(note, desk)
     if reader:
         return _reader_steps(w, reader, names, test, switch, stopped, note, desk, link_reply, form_reply)
     w.step("TRIGGERS", "; ".join(t["what"] for t in triggers) + ". The test webhook replays a dataset row.",
@@ -128,7 +160,8 @@ def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path
 def _reader_steps(w, r, names, test, switch, stopped, note, desk, link_reply, form_reply=None):
     """The two boxes every MAIN has: take it (with the settings and the stop switch), and hand it over (and answer a link or a form)."""
     from lib import SETTINGS_WHAT, SETTINGS_NEEDS, SETTINGS_CARD, TEST_DOOR, first_rows
-    w.step(r["title"], r["what"] + SETTINGS_WHAT + [TEST_DOOR],
+    closed = ["While the stop switch is on, the person sees a page that says so."] if link_reply else []
+    w.step(r["title"], r["what"] + SETTINGS_WHAT + closed + [TEST_DOOR],
            r.get("needs", "Nothing to set.") + " Test webhook: Header Auth 'AutoFlow Test Key'." + SETTINGS_NEEDS, "input",
            first_rows(names, switch, stopped, test), grid=True,
            like=r["like"], comes_in=r["comes_in"], card=r["card"] + SETTINGS_CARD, card_skipped=r.get("card_skipped"))
@@ -145,6 +178,9 @@ def _reader_steps(w, r, names, test, switch, stopped, note, desk, link_reply, fo
         w.link("Answer a link?", "Show the page", 0)
         w.link("Answer a link?", "Return result", 1)
         rows = [[note, desk, "Answer a link?", "Show the page"], [None, None, None, "Return result"]]
+        if "Did they press it?" in w.by_name:
+            rows = [[note, "Did they press it?", desk, "Answer a link?", "Show the page"], [None, None, "Show the button", None, "Return result"]]
+            needs += " Opening the link (GET) only shows a page with a button; the button (POST, go = yes) runs the SUB."
         needs += " The person who clicked gets a page; the test webhook gets the JSON result."
     if form_reply:
         from lib import form_page
@@ -186,6 +222,33 @@ const localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 6000
 const inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);
   return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };
 const daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };
+"""
+
+
+# A yes can come hours after the card went out. In between the customer may have paid, answered or cancelled, and then the message is wrong.
+# So the row is read once more after the yes. why_js: JavaScript that gives the reason not to send any more, or ''. It can use
+# ctx, row (as it is in the list now, or null), rows and nowMs (the real clock; in test mode the clock of the test).
+def look_again(w, why_js, before="", steps=("Read it once more", "Check it still fits")):
+    run_sub(w, steps[0], "CORE_SUB_63")
+    code(w, steps[1], before + r"""
+return $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const row = rows[0] || null;
+  const nowMs = ctx.test_mode === true ? Date.parse(ctx.now) : Date.now();
+  const why = !ctx.outbound.cancelled ? (""" + why_js + r""") : '';
+  if (why) { ctx.not_needed = why; ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not needed any more: ' + why; }
+  delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });
+""", notes="After a yes: looks at the list again, and stops the message when something changed in the meantime.")
+    w.chain(*steps)
+    return steps
+
+
+# The answer of the approver, and the question for the list in the same step. ask_js = the store_request.
+def apply_answer_js(ask_js):
+    return r"""
+return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
+  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
+  else ctx.outbound.text = a.final_text || ctx.outbound.text;
+  ctx.store_request = """ + ask_js + r""";
+  return { json: ctx }; });
 """
 
 

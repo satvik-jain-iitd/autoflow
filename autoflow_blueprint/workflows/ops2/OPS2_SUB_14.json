@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run hands over one customer at a time.\n**The job here:** We remind one customer about the things we still need.\n**If a person did this job, they would:**\n1. Write a short note with only what is missing.\n2. Send it after a yes, and note the date.\n\n**What goes back:** The result goes back: which reminder it was, and if it went out.\n**Our example:** Arjun Nair has not sent the logo yet.\n**People stay in charge:** A person approves each email, unless the owner switched that off.",
         "width": 560,
-        "height": 640,
+        "height": 700,
         "color": 5
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## STEP 1 OF 2 \u00b7 WRITE THE REMINDER\n**Like a person:** You look in the file, and write down what is not there.\n**What happens:**\n- We name only the things that are still missing.\n- The link to the form is the same as before.\n\n**For the builder:** settings.templates.ops2_reminder (CORE SUB 54). Table ops_onboarding.",
         "width": 800,
-        "height": 640,
+        "height": 700,
         "color": 1
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, and post it.\n**What happens:**\n- A person reads it first, unless the owner switched that off.\n- After a yes, it goes to the customer by email.\n- We count the reminders and note the date.\n\n**For the builder:** settings.onboarding.auto_send, CORE SUB 55, CORE SUB 56. Table ops_onboarding: reminder_count, last_reminder_at.",
-        "width": 1580,
-        "height": 640,
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, and post it.\n**What happens:**\n- A person reads it first, unless the owner switched that off.\n- After a yes, we look at the list once more.\n- If something came in meanwhile, nothing is sent, and the next run writes a new note.\n- Otherwise it goes out by email.\n- We count the reminders and note the date.\n\n**For the builder:** settings.onboarding.auto_send, CORE SUB 55, CORE SUB 56. Table ops_onboarding: reminder_count, last_reminder_at.",
+        "width": 2020,
+        "height": 700,
         "color": 3
       }
     },
@@ -56,7 +56,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        860
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One customer: **Arjun Nair**, with **2** things missing.\n\n**After this step:**\n- The subject line is \"**A few things we still need for your Website build**\"\n- The first thing missing: **Pages you want**.",
@@ -72,11 +72,11 @@
       "typeVersion": 1,
       "position": [
         1820,
-        860
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- This is reminder number **1**.\n- Was it sent? **Yes**.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 1580,
+        "width": 2020,
         "height": 240,
         "color": 7
       }
@@ -91,7 +91,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        330.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -108,7 +108,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        330.5
+        380.5
       ]
     },
     {
@@ -130,7 +130,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        330.5
+        380.5
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -147,7 +147,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        330.5
+        380.5
       ]
     },
     {
@@ -182,7 +182,7 @@
       "typeVersion": 2.2,
       "position": [
         1900,
-        330.5
+        380.5
       ]
     },
     {
@@ -204,7 +204,7 @@
       "typeVersion": 1.2,
       "position": [
         2120,
-        330.5
+        380.5
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -213,7 +213,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: ctx.onboarding.record_key }] };\n  return { json: ctx }; });\n"
       },
       "id": "e76cdbcb-b6f6-f06c-2786-b437bccf1d08",
       "name": "Apply the answer",
@@ -221,7 +221,7 @@
       "typeVersion": 2,
       "position": [
         2340,
-        330.5
+        380.5
       ]
     },
     {
@@ -232,7 +232,7 @@
       "typeVersion": 1,
       "position": [
         2120,
-        514.5
+        564.5
       ],
       "notes": "Lane node: the owner switched these messages to send without approval.",
       "notesInFlow": false
@@ -244,8 +244,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2340,
-        514.5
+        2780,
+        564.5
       ],
       "notes": "Lane node: carries the no-approval path along the empty row.",
       "notesInFlow": false
@@ -268,25 +268,66 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2560,
-        330.5
+        3000,
+        380.5
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
     },
     {
       "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "5f5470c4-3893-cd92-b5b8-bf8876eced75",
+      "name": "Read it once more",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2560,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const B = ctx.onboarding; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = ok ? { action: 'update', table: 'onboarding', data: { record_key: B.record_key, reminder_count: String(B._attempt), last_reminder_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { onboarding_key: B.record_key, reminder: B._attempt, missing: B._missing.map(x => x.key), send_status: st, outcome: ok ? 'sent' : 'waiting',\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
+        "jsCode": "// Works out what is still missing and the status. Customer part: every required intake item. Owner part: every owner check.\n// ready = both parts complete. project_open = customer part complete, owner part not yet.\nconst statusOf = (row, cfg) => {\n  const svc = ((cfg || {}).services || {})[row.service] || { intake: [] };\n  let got = {}; try { got = JSON.parse(row.received || '{}') || {}; } catch (e) { got = {}; }\n  const ticks = String(row.owner_checks || '').split(',').map(x => x.trim()).filter(Boolean);\n  const missing = svc.intake.filter(x => x.required && !(got[x.key] && String(got[x.key]).trim())).map(x => ({ key: x.key, label: x.label }));\n  const owner_missing = ((cfg || {}).owner_checks || []).filter(c => !ticks.includes(c.key)).map(c => ({ key: c.key, label: c.label }));\n  const customer_done = missing.length === 0;\n  return { missing, owner_missing, customer_done, ready: customer_done && owner_missing.length === 0 };\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const row = rows[0] || null;\n  const nowMs = ctx.test_mode === true ? Date.parse(ctx.now) : Date.now();\n  const why = !ctx.outbound.cancelled ? (!row ? 'the file is gone from the list' : row.status !== 'waiting_intake' ? 'the file is now ' + String(row.status).replace(/_/g, ' ') : (ctx.onboarding._missing || []).some(x => !statusOf(row, ctx.settings.onboarding || {}).missing.some(m => m.key === x.key)) ? 'something on the list came in' : '') : '';\n  if (why) { ctx.not_needed = why; ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not needed any more: ' + why; }\n  delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "335cd80b-c195-fdee-1ade-8dd2008772d5",
+      "name": "Check it still fits",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2780,
+        380.5
+      ],
+      "notes": "After a yes: looks at the list again, and stops the message when something changed in the meantime.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const B = ctx.onboarding; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = ok ? { action: 'update', table: 'onboarding', data: { record_key: B.record_key, reminder_count: String(B._attempt), last_reminder_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { onboarding_key: B.record_key, reminder: B._attempt, missing: B._missing.map(x => x.key), send_status: st, outcome: ok ? 'sent' : ctx.not_needed ? 'not needed: ' + ctx.not_needed : 'waiting',\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
       },
       "id": "8d423a43-778e-2c35-40ca-6d84a1b53d0c",
       "name": "Note the reminder",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2780,
-        330.5
+        3220,
+        380.5
       ]
     },
     {
@@ -307,8 +348,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3000,
-        330.5
+        3440,
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -324,8 +365,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3220,
-        330.5
+        3660,
+        380.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -383,6 +424,17 @@
         ]
       ]
     },
+    "Read it once more": {
+      "main": [
+        [
+          {
+            "node": "Check it still fits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Ask the approver": {
       "main": [
         [
@@ -395,6 +447,17 @@
       ]
     },
     "Apply the answer": {
+      "main": [
+        [
+          {
+            "node": "Read it once more",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check it still fits": {
       "main": [
         [
           {
@@ -476,7 +539,9 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:OPS2_SUB_13@@",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

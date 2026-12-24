@@ -308,6 +308,7 @@
       "Skip: save only",
       "List what to save",
       "Save the reply",
+      "Tell the owner",
       "Return"
      ],
      "steps_skipped": [
@@ -692,9 +693,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>[DRY RUN] SUP-5</b> Approval needed\\nTo: GR-03 (review)\\nWhy: approval rule\\n\\nPia, we are sorry to hear this. We would like to make it right: please call or write to us at BrightSmile Dental so we can talk it through. - BrightSmile Dental\\n\\nOpen the link to approve, edit or reject:\\nhttps://n8 ...(cut)"
+       "value": "<b>[DRY RUN] SUP-5</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -718,6 +719,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -856,7 +858,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -953,6 +955,139 @@
       "ALT: Which store?"
      ],
      "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 1,
+   "called_by": "SUP5_SUB_13 > Tell the owner",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.head",
+       "how": "new",
+       "value": "<b>[DRY RUN] SUP-5</b> "
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "[DRY RUN] SUP-5 \n"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "[DRY RUN] SUP-5: info"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: no alert",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "MAIN: Post to Telegram",
+      "Make parts that fit",
+      "Which alert channel?"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-09T04:30:01.250Z"
+      }
+     ],
      "rows_added": [],
      "rows_updated": [],
      "would_send": [],

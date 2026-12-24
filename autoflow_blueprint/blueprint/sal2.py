@@ -4,9 +4,10 @@ sal2.py - SAL-2 First meeting booked (TUC sheet v1, wave 1).
 Expert method: offer two or three real slots (never "when are you free?"), sized to the service, with a buffer and a
 daily cap; book first come, first served (an offered time is not held, and the email says so); confirm in writing.
   SAL2 MAIN 01 Offer Slots   owner form (or SAL-1 / another system) -> SAL2 SUB 10
-  SAL2 MAIN 02 Slot Picked   the lead clicks a slot link -> SAL2 SUB 11 -> a short page
+  SAL2 MAIN 02 Slot Picked   the lead opens a slot link and presses the button -> SAL2 SUB 11 -> a short page
   SAL2 SUB 10 Offer Slots    CORE 58 finds slots, a token per slot, rows saved as 'offered', CORE 54/55/56 send the offer
-  SAL2 SUB 11 Book Slot      checks the token, CORE 58 checks the slot again, books, closes the other offers, confirms
+  SAL2 SUB 11 Book Slot      checks the token, CORE 58 checks the slot again, books, closes the other offers, tells the team
+  SAL2 SUB 12 Confirm Slot   the confirmation by email, after a yes; started and not waited for, so the lead's page never waits
 Bookings live in sal_bookings, the same table SUP-3 reads for reminders.
 """
 from lib import WF, code, if_, noop, run_sub, start, token, form_trigger
@@ -18,7 +19,7 @@ TABLES = {"leads": "sal_leads", "bookings": "sal_bookings"}
 
 TEMPLATES = {
     "sal2_offer": "Hi {name},\n\nThank you for your interest in {service}. Please pick a time that suits you:\n\n{slot_lines}\n\n"
-                  "Each link books that time for you straight away. The first person to pick a time gets it. The links work for {hold_hours} hours.\n\n{signature}",
+                  "Open the link of the time you want and press the button, and it is yours. The first person to pick a time gets it. The links work for {hold_hours} hours.\n\n{signature}",
     "sal2_offer_subject": "Pick a time for your {service} meeting",
     "sal2_confirm": "Hi {name},\n\nYour {service} meeting is booked for {when} ({timezone}).\nPlace: {place}\n\n"
                     "If you need to change it, just reply to this message.\n\n{signature}",
@@ -35,7 +36,7 @@ NOOP_FIND = "{ action: 'find', table: 'bookings', where: [{ field: 'record_key',
 
 OFFER_RESULT_JS = r"""
 return $input.all().map((item) => { const ctx = item.json;
-  const status = ctx.offer ? (ctx.sent && ctx.sent.status !== 'cancelled' ? 'offered' : 'not sent') : (ctx.invalid ? 'invalid' : 'no slots');
+  const status = ctx.offer ? (ctx.sent && !['cancelled', 'blocked'].includes(ctx.sent.status) ? 'offered' : 'not sent') : (ctx.invalid ? 'invalid' : 'no slots');
   ctx.result = { status, lead_key: ctx.lead.lead_key, offer_key: (ctx.offer || {}).offer_key || '', slots: ((ctx.offer || {}).rows || []).map(r => ({ start: r.start, end: r.end, token: ctx.test_mode ? r.token : undefined })),
     send_status: (ctx.sent || {}).status || '', text: (ctx.draft || {}).text || '' };
   ctx.path = 'offer:' + status;
@@ -183,9 +184,9 @@ else if (ctx.booking) status = 'booked';
 else status = 'taken';
 const biz = ((ctx.settings || {}).business || {}).name || 'us';
 const row = ctx.offer_row || {};
-page = { booked: `Thank you. Your meeting is booked for ${fmtTime(row.start, tz)}. A confirmation is on its way.`,
+page = { booked: `Thank you. Your meeting is booked for ${fmtTime(row.start, tz)}. Please write it down.`,
   already_booked: `This time is already booked for you: ${fmtTime(row.start, tz)}.`,
-  taken: `Sorry, that time was just taken. We have sent you new times by email.`,
+  taken: `Sorry, that time was just taken. We will send you new times by email.`,
   expired: `This link has expired. Please reply to our email and we will send new times.`,
   invalid: `This link is not valid. Please contact ${biz}.` }[status];
 ctx.result = { status, record_key: row.record_key || '', start: row.start || '', page,
@@ -199,7 +200,7 @@ return [{ json: ctx }];
 def sub11(base):
     w = WF("SAL2_SUB_11", "SAL2 SUB 11 Book Slot", "SUB", SYSTEM,
            "Books the slot behind a clicked link: checks the token, checks the slot again, books it, closes the other offered "
-           "times and sends the confirmation. A taken slot gets new times offered.", folder=FOLDER,
+           "times, tells the team and starts the confirmation. A taken slot gets new times offered.", folder=FOLDER,
            tables=["sal_bookings", "core_run_log"])
     start(w)
     code(w, "Read click", r"""
@@ -256,28 +257,17 @@ const list = ups.length ? ups : [""" + NOOP_FIND + r"""];
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
     run_sub(w, "Save closed offers", "CORE_SUB_63", each=True)
-    code(w, "Build confirmation", FMT_TIME_JS + r"""
+    code(w, "Write to the team", FMT_TIME_JS + r"""
+// The booking stands already, so the team hears about it at once, before anyone is asked about the confirmation.
 const ctx = Object.assign({}, $('Check who was first').first().json); const s = ctx.settings; const me = ctx.offer_row; const tz = (s.business || {}).timezone;
 ctx.booking = { record_key: me.record_key, start: me.start, end: me.end, status: 'booked' };
-ctx.draft_request = { template_key: 'sal2_confirm', to_name: me.name, fields: { service: me.service || 'your', when: fmtTime(me.start, tz), timezone: tz || 'UTC', place: (s.booking || {}).place } };
+ctx.alert = { kind: 'info', title: 'Meeting booked', text: `${me.name} (${me.email}): ${me.service}, ${fmtTime(me.start, tz)}` };
 delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
-    run_sub(w, "Write confirmation", "CORE_SUB_54")
-    code(w, "Prepare the email", r"""
-return $input.all().map((item) => { const ctx = item.json;
-  ctx.outbound = { channel: 'email', to: ctx.offer_row.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });
-""")
-    run_sub(w, "Ask the approver", "CORE_SUB_55")
-    code(w, "Send if approved", r"""
-return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
-  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
-  else ctx.outbound.text = a.final_text || ctx.outbound.text;
-  ctx.alert = { kind: 'info', title: 'Meeting booked', text: `${ctx.offer_row.name} (${ctx.offer_row.email}): ${ctx.offer_row.service}, ${ctx.offer_row.start}` };
-  return { json: ctx }; });
-""")
-    run_sub(w, "Send confirmation", "CORE_SUB_56")
     run_sub(w, "Tell the team", "CORE_SUB_61")
+    run_sub(w, "Start the confirmation", "SAL2_SUB_12", wait="={{ $json.test_mode === true }}",
+            notes="Calls SAL2 SUB 12. It asks the owner for a yes, which can take hours, and the lead is looking at a page: so we do not wait, except in test mode.")
     code(w, "Mark it taken", r"""
 // The time went to someone else (or is no longer free). Mark this offer and send fresh times.
 return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row;
@@ -291,7 +281,8 @@ return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_
   return { json: { system: ctx.system, channel: 'reoffer', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at,
     raw: { name: me.name, email: me.email, phone: me.phone, service: me.service, lead_key: me.person_key, replaces_booking: me.replaces_booking }, offer_row: me, lost_race: ctx.lost_race } }; });
 """)
-    run_sub(w, "Offer new times", "SAL2_SUB_10")
+    run_sub(w, "Offer new times", "SAL2_SUB_10", wait="={{ $json.test_mode === true }}",
+            notes="Calls SAL2 SUB 10. The new offer needs a yes first, so we do not wait for it, except in test mode.")
     for end in ("", " (stop)", " (taken)"):
         code(w, "Build result" + end, FMT_TIME_JS + BOOK_RESULT_JS)
         run_sub(w, "Write run log" + end, "CORE_SUB_62")
@@ -310,15 +301,14 @@ return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_
     w.link("Lost the race?", "Mark it taken", 0)
     w.link("Lost the race?", "Read my other offers", 1)
     w.chain("Mark it taken", "Save taken", "Ask for new times", "Offer new times", "Build result (taken)", "Write run log (taken)", "Return (taken)")
-    w.chain("Read my other offers", "Close the rest", "Save closed offers", "Build confirmation", "Write confirmation",
-            "Prepare the email", "Ask the approver", "Send if approved", "Send confirmation", "Tell the team", "Build result",
-            "Write run log", "Return")
-    w.here = {"from": "A lead clicks one of the times in the offer email.",
-              "job": "We book that time, if it is still free, and confirm it by email.",
+    w.chain("Read my other offers", "Close the rest", "Save closed offers", "Write to the team", "Tell the team", "Start the confirmation",
+            "Build result", "Write run log", "Return")
+    w.here = {"from": "A lead picks one of the times in the offer email.",
+              "job": "We book that time, if it is still free, and tell the team.",
               "person": ["Check that the link belongs to a real offer.", "Look in the diary again, in case the time is gone.",
-                         "Write the booking in and cross out the other times.", "Send a short email that confirms the meeting."],
+                         "Write the booking in and cross out the other times.", "Tell the team, and ask for a letter that confirms it."],
               "back": "The result goes back with a short page for the person who clicked.",
-              "example": "Asha clicks the first of the three times that the clinic offered.",
+              "example": "Asha picks the first of the three times that the clinic offered.",
               "people": "The owner says yes before the confirmation goes out."}
     w.example = {"case": "sal2_pick", "call": 0}
     w.step("CHECK THE LINK",
@@ -331,7 +321,7 @@ return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_
             [None, None, None, None, None, "Build result (stop)", "Write run log (stop)", "Return (stop)"]],
            grid=True,
            like="You check the name on the ticket before you let someone in.",
-           comes_in=["A click on one of the links in the offer email."],
+           comes_in=["One of the links in the offer email, with the button pressed."],
            card=["The link belongs to {out.offer_row.name}, for {out.offer_row.service}.",
                  "The time: {out.offer_row.start|when}. The offer is still {out.offer_row.status|say:offered=open;*=closed}."])
     w.step("BOOK THE TIME",
@@ -349,18 +339,72 @@ return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_
            card=["Is the time still free? {out.slot_check.free|yesno}.",
                  "The booking row now says {rows_updated.0.changed.status}.",
                  "Rows changed in all: {rows_updated|count}. The other times of this offer now say {rows_updated.1.changed.status}."])
-    w.step("CONFIRM IT AND TELL THE TEAM",
-           ["The confirmation names the service, the time and the place.",
-            "The owner sees it first, and it goes out after a yes.",
-            "The team gets a short note about the new meeting.",
+    w.step("TELL THE TEAM",
+           ["The team gets a short note about the new meeting at once.",
+            "The confirmation is a job of its own, and it starts here.",
+            "We do not wait for it, because the lead is looking at the page.",
             "At the end we write the result, the page text and one log line."],
-           "settings.templates.sal2_confirm (CORE SUB 54), CORE SUB 55, 56, 61, 62. Sets ctx.result and ctx.page_html.",
+           "CORE SUB 61, SAL2 SUB 12 (waited for in test mode only), CORE SUB 62. Sets ctx.result and ctx.page_html.",
            "write",
-           [["Build confirmation", "Write confirmation", "Prepare the email", "Ask the approver", "Send if approved", "Send confirmation", "Tell the team", "Build result", "Write run log", "Return"]],
-           like="You send a short note that confirms the meeting, and tell the team.",
-           card=["The email says: \"{out.outbound.text|line:2}\"",
-                 "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}.",
+           [["Write to the team", "Tell the team", "Start the confirmation", "Build result", "Write run log", "Return"]],
+           like="You tell your team about the meeting, and ask for a letter.",
+           card=["The team reads: \"{would_send.0.text|plain|line:2}\"",
                  "The page that {out.offer_row.name|first} sees: \"{out.result.page}\""])
+    return w
+
+
+def sub12(base):
+    w = WF("SAL2_SUB_12", "SAL2 SUB 12 Confirm Slot", "SUB", SYSTEM,
+           "Writes the confirmation of one booked meeting, sends it after a person says yes, and tells the team when it did not "
+           "go out. SAL2 SUB 11 starts it and does not wait.", folder=FOLDER)
+    start(w)
+    code(w, "Collect the facts", FMT_TIME_JS + r"""
+return $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const me = ctx.offer_row; const tz = (s.business || {}).timezone;
+  ctx.draft_request = { template_key: 'sal2_confirm', to_name: me.name, fields: { service: me.service || 'your', when: fmtTime(me.start, tz), timezone: tz || 'UTC', place: (s.booking || {}).place } };
+  return { json: ctx }; });
+""")
+    run_sub(w, "Write confirmation", "CORE_SUB_54")
+    code(w, "Prepare the email", r"""
+return $input.all().map((item) => { const ctx = item.json;
+  ctx.outbound = { channel: 'email', to: ctx.offer_row.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });
+""")
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Send if approved", r"""
+return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
+  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
+  else ctx.outbound.text = a.final_text || ctx.outbound.text;
+  return { json: ctx }; });
+""")
+    run_sub(w, "Send confirmation", "CORE_SUB_56")
+    code(w, "Check it went out", FMT_TIME_JS + r"""
+// The meeting stands, whatever happens to the letter. When the letter did not go out, someone must tell the lead.
+return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row; const st = ctx.sent || {}; const gone = ['sent', 'dry_run'].includes(st.status);
+  ctx.alert = gone ? { skip: true } : { kind: 'info', title: 'A confirmation did not go out', text: `${me.name} (${me.email || me.phone || 'no address'}) has a meeting on ${fmtTime(me.start, ((ctx.settings || {}).business || {}).timezone)}, but got no letter (${st.reason || st.status}). Please call or write.` };
+  return { json: ctx }; });
+""")
+    run_sub(w, "Tell the team", "CORE_SUB_61")
+    code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.sent and ctx.approval.")
+    w.chain("Start", "Collect the facts", "Write confirmation", "Prepare the email", "Ask the approver", "Send if approved", "Send confirmation", "Check it went out", "Tell the team", "Return")
+    w.here = {"from": "The booking desk has just written a meeting in the diary.", "job": "We send the person a letter that confirms it.",
+              "person": ["Write a short letter with the day, the time and the place.", "Show it to the owner, and send it after a yes."],
+              "back": "Nobody waits for us, so the result only stays in this run.", "example": "Asha has a teeth cleaning at the clinic.",
+              "people": "The owner says yes before the letter goes out."}
+    w.example = {"case": "sal2_pick", "call": 0}
+    w.step("WRITE THE LETTER",
+           ["The letter names the service, the time and the place.", "Each fact comes from the booking, and nothing is guessed."],
+           "ctx.offer_row, settings.booking.place, settings.templates.sal2_confirm (CORE SUB 54).", "logic",
+           [["Start", "Collect the facts", "Write confirmation", "Prepare the email"]],
+           like="You write a short letter about the meeting.",
+           comes_in=["A meeting for {in.offer_row.name}: {in.offer_row.service}, {in.offer_row.start|when}."],
+           card=["The email says: \"{out.outbound.text|line:2}\""])
+    w.step("GET A YES AND SEND IT",
+           ["The owner reads the letter first.", "After a yes, it goes out by email.",
+            "If it does not go out, the team is told, and the meeting still stands."],
+           "CORE SUB 55 (approval), CORE SUB 56 (send), CORE SUB 61 (alert). A run that fails sets off CORE MAIN 01 by itself.", "write",
+           [["Ask the approver", "Send if approved", "Send confirmation", "Check it went out", "Tell the team", "Return"]],
+           like="You show the letter to the owner, and post it after a yes.",
+           card=["The owner's answer: {out.approval.decision}.",
+                 "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -375,7 +419,7 @@ def build_sal2(base):
                                                   {"fieldLabel": "Service", "requiredField": True}]),
                   "channel": "form", "what": "An owner form (or another system) asks for times to be offered",
                   "needs": "Nothing"}
-    subs = [sub10(base), sub11(base)]
+    subs = [sub10(base), sub12(base), sub11(base)]
     m1 = main("SAL2_MAIN_01", "SAL2 MAIN 01 Offer Slots", SYSTEM,
               "Sends a lead two or three free meeting times, each with its own booking link, after a person approves the message.",
               FOLDER, s, "SAL2_SUB_10", [offer_form], "sal2-main01-test",
@@ -403,25 +447,25 @@ def build_sal2(base):
     link = {"make": lambda w: _pick_hook(w), "channel": "link", "what": "A lead clicks a time in the offer email",
             "needs": "settings.intake.base_url so the links point here"}
     m2 = main("SAL2_MAIN_02", "SAL2 MAIN 02 Slot Picked", SYSTEM,
-              "Runs when a lead clicks one of the offered times: books it if it is still free and shows a short page.",
+              "Runs when a lead opens one of the offered times: shows a button, books the time when it is pressed and still free, and shows a short page.",
               FOLDER, s, "SAL2_SUB_11", [link], "sal2-main02-test", "Body: {t: <token>, now}.",
-              link_reply="={{ $json.page_html }}",
+              link_reply="={{ $json.page_html }}", link_ask={"": ["Press the button to book the time that you picked.", "Book this time"]},
               reader={
-                  "story": {"job": "When a lead clicks an offered time, we book the meeting and show a short page.",
+                  "story": {"job": "When a lead picks an offered time, we book the meeting and show a short page.",
                             "person": ["See which meeting time the person picked from the email.", "Read the house rules, and stop if the owner said stop.",
-                                       "Ask the booking desk to write the time in the diary.", "Tell the person at once if the time is booked."],
-                            "example": "Asha clicks the first time in the offer email.",
+                                       "Ask the person to press a button, to be sure.", "Ask the booking desk to write the time in the diary.", "Tell the person at once if the time is booked."],
+                            "example": "Asha opens the first time in the offer email and presses the button.",
                             "people": "The owner says yes before the confirmation goes out."},
                   "case": "sal2_pick", "title": "TAKE THE CLICK", "desk": "Run the booking desk",
                   "like": "You pick up the phone, and the lead says which time they want.",
-                  "what": ["The offer email has a separate link for every meeting time.", "A click on any link starts one run of this workflow.",
+                  "what": ["The offer email has a separate link for every meeting time.", "Opening a link starts one run of this workflow, and so does its button.",
                            "The link carries a private code that belongs to one meeting time."],
-                  "needs": "Webhook GET sal2-pick, open to everyone. settings.intake.base_url so the links point here.",
-                  "comes_in": ["A click on a link, with the private code {in.query.t|clip:12}."],
+                  "needs": "Webhook GET and POST sal2-pick, open to everyone. settings.intake.base_url so the links point here.",
+                  "comes_in": ["The button was pressed, and the private code is {in.query.t|clip:12}."],
                   "card": ["The click goes on as it came, with its private code."],
                   "hand": {"title": "BOOK IT AND ANSWER THE PERSON", "like": "You write the time in the diary and tell the person at once.",
-                           "what": ["We start a note that carries the click and all the settings.", "The booking desk checks the link and then books the meeting.",
-                                    "The person who clicked sees a short page, but only after the owner has answered.", "A run from the test door gets the result as data instead."],
+                           "what": ["Opening the link shows one button and changes nothing.", "Some mail programs open every link by themselves, so only the button counts.",
+                                    "Then the booking desk checks the link and books the meeting.", "The person sees a short page at once.", "A run from the test door gets the result as data instead."],
                            "card": ["The desk's result: {out.result.status}, for {out.result.start|when}.",
                                     "The page says: \"{out.result.page}\""]}},
               wf_settings={"saveDataSuccessExecution": "none", "saveManualExecutions": False})
@@ -430,4 +474,4 @@ def build_sal2(base):
 
 def _pick_hook(w):
     from lib import webhook
-    return webhook(w, "Lead clicks a time", "sal2-pick", method="GET", respond="responseNode", auth=False)
+    return webhook(w, "Lead clicks a time", "sal2-pick", method=["GET", "POST"], respond="responseNode", auth=False)

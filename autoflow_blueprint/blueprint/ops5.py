@@ -174,6 +174,14 @@ return $input.all().map((item) => { const ctx = item.json; const H = ctx.setting
   ctx.draft_request = { template_key: 'ops5_received', to_name: a.name, fields: { role: a.role } };
   delete ctx.llm; delete ctx.llm_request; return { json: ctx }; });
 """)
+    code(w, "List what to save", r"""
+// The person is saved before anybody is asked about the thank-you note: that answer can take hours, and nobody may get lost on the way.
+return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'insert', table: 'candidates', data: Object.assign({}, ctx.cand, { ack_status: 'waiting' }) };
+  ctx.result = { status: ctx.cand.status, candidate: ctx.cand.record_key, role: ctx.cand.role, score: Number(ctx.cand.score), must: JSON.parse(ctx.cand.fields), evidence: JSON.parse(ctx.cand.evidence),
+    reason: ctx.cand.reason, removed_lines: ctx.scr.removed.length, model_dropped: Number(ctx.cand.model_dropped) };
+  return { json: ctx }; });
+""")
+    run_sub(w, "Save the candidate", "CORE_SUB_63")
     run_sub(w, "Write the message", "CORE_SUB_54")
     code(w, "Prepare the message", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; ctx.draft.risk_flags = ['message to a candidate'];
@@ -186,13 +194,9 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
   return { json: ctx }; });
 """)
     run_sub(w, "Send the message", "CORE_SUB_56")
-    code(w, "List what to save", r"""
-return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'insert', table: 'candidates', data: Object.assign({}, ctx.cand, { ack_status: (ctx.sent || {}).status || '' }) };
-  ctx.result = { status: ctx.cand.status, candidate: ctx.cand.record_key, role: ctx.cand.role, score: Number(ctx.cand.score), must: JSON.parse(ctx.cand.fields), evidence: JSON.parse(ctx.cand.evidence),
-    reason: ctx.cand.reason, removed_lines: ctx.scr.removed.length, model_dropped: Number(ctx.cand.model_dropped) };
-  return { json: ctx }; });
-""")
-    run_sub(w, "Save the candidate", "CORE_SUB_63")
+    code(w, "Note what happened", "return $input.all().map((item) => { const ctx = item.json; "
+         "ctx.store_request = { action: 'update', table: 'candidates', data: { record_key: ctx.cand.record_key, ack_status: (ctx.sent || {}).status || '' } }; delete ctx.store_result; return { json: ctx }; });")
+    run_sub(w, "Save the note", "CORE_SUB_63")
     code(w, "Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'screen:' + ctx.result.status; delete ctx.scr; delete ctx.cand; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
@@ -214,9 +218,9 @@ return $input.all().map((item) => { const ctx = item.json; ctx.store_request = {
     w.link("Is anything still open?", "Skip: no AI needed", 1)
     w.link("Ask the AI", "Score the points")
     w.link("Skip: no AI needed", "Score the points")
-    w.chain("Score the points", "Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the candidate", "Build result", "Write run log", "Return")
+    w.chain("Score the points", "List what to save", "Save the candidate", "Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "Note what happened", "Save the note", "Build result", "Write run log", "Return")
     w.here = {"from": "Someone applies for a job, and we get the CV.", "job": "We read one CV, and note what it shows, with proof.",
-              "person": ["Read the CV, and check the things that we must have.", "Give points for the things that are nice to have.", "Thank the person, and save the result."],
+              "person": ["Read the CV, and check the things that we must have.", "Give points for the things that are nice to have.", "Save the result, and thank the person."],
               "back": "The result goes back: the points, the proof and the reason.", "example": "Aditi Jadhav applies for a job as an accountant.",
               "people": "A person approves the message, and a person picks who we meet. This workflow never picks anyone."}
     w.example = {"case": "ops5_apply", "call": 0}
@@ -232,11 +236,11 @@ return $input.all().map((item) => { const ctx = item.json; ctx.store_request = {
            "settings.hiring.roles.nice (weight, words). CORE SUB 50 (JSON answer with quotes, checked against the CV).", "model",
            [["Is anything still open?", "Ask the AI", "Score the points"], [N, "Skip: no AI needed", N]], grid=True,
            like="You put a small mark next to each good point.", card=["Points: {out.cand.score}. Lines of proof that did not count: {out.cand.model_dropped}.", "Why: \"{out.cand.reason}\""])
-    w.step("THANK THEM AND SAVE IT",
-           ["Each person gets a short thank-you note.", "A person reads the note first.", "We save the points, the proof and the day to delete it all."],
+    w.step("SAVE IT AND THANK THEM",
+           ["We save the points, the proof and the day to delete it all.", "Then the person gets a short thank-you note.", "Someone in the team reads that note first."],
            "settings.templates.ops5_received (CORE SUB 54), CORE SUB 55, CORE SUB 56, CORE SUB 62. Table ops_candidates: delete_after.", "write",
-           [["Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the candidate", "Build result", "Write run log", "Return"]],
-           like="You write a short thank-you card, and file the CV.", card=["Saved, with {out.result.score} points. We must delete it after {rows_added.0.row.delete_after|day}."])
+           [["List what to save", "Save the candidate", "Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "Note what happened", "Save the note", "Build result", "Write run log", "Return"]],
+           like="You file the CV, and write a short thank-you card.", card=["Saved, with {out.result.score} points. We must delete it after {rows_added.0.row.delete_after|day}."])
     return w
 
 
@@ -414,14 +418,14 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
     w.link("Anyone due?", "Skip: nobody due", 1)
     w.chain("Ask the approver", "List what to clean", "Clean the rows", "Return")
     w.chain("Skip: nobody due", "Return (nobody)")
-    w.here = {"from": "The night run asks us to look for old CVs.", "job": "We clean out the data of people who applied long ago.", "person": ["Find the people whose time is over.", "Ask for a yes, and then clean out their data."],
+    w.here = {"from": "The morning run asks us to look for old CVs.", "job": "We clean out the data of people who applied long ago.", "person": ["Find the people whose time is over.", "Ask for a yes, and then clean out their data."],
               "back": "The result goes back: how many were cleaned.", "example": "Half a year has passed since two people applied.", "people": "A person must say yes before any data is cleaned out."}
     w.example = {"case": "ops5_clean", "call": 0}
     N = None
     w.step("CLEAN OUT OLD DATA", ["Each person has a day after which we may not keep the data.", "We ask first, since this cannot be undone.", "After a yes, the name, the contact and the CV are gone.", "The job, the points and the dates stay in the row."],
            "settings.hiring.retention_days. Table ops_candidates: delete_after, erased_at. CORE SUB 55 (approval).", "write",
            [["Start", "Ask for candidates", "List candidates", "Find who is due", "Anyone due?", "Ask the approver", "List what to clean", "Clean the rows", "Return"], [N, N, N, N, N, "Skip: nobody due", "Return (nobody)", N, N]], grid=True,
-           like="You take the old CVs out of the drawer and shred them.", comes_in=["The night run, on {in.now|when}."], card=["The result: {out.result.status}. People cleaned out: {out.result.count}."])
+           like="You take the old CVs out of the drawer and shred them.", comes_in=["The morning run, on {in.now|when}."], card=["The result: {out.result.status}. People cleaned out: {out.result.count}."])
     return w
 
 
@@ -439,7 +443,8 @@ def build_ops5(base):
     decide = {"make": lambda w: form_trigger(w, "Decision form", "ops5-decide", "Shortlist decision", "Name the candidates to invite; everyone else gets a regret.",
                                              [{"fieldLabel": "Role", "requiredField": True}, {"fieldLabel": "Shortlist", "placeholder": "candidate keys, comma", "requiredField": True}]),
               "channel": "form", "what": "The manager names the shortlist", "needs": "Nothing"}
-    nightly = {"make": lambda w: schedule(w, "Each night", "25 2 * * *", notes="02:25 every night."), "channel": "schedule", "what": "Nightly retention check", "needs": "Nothing"}
+    # In the morning, not at night: a card that comes at 2:25 am runs out before anybody is awake.
+    nightly = {"make": lambda w: schedule(w, "Each morning", "25 10 * * *", notes="10:25 every day (time zone of the business, in the workflow settings)."), "channel": "schedule", "what": "Daily retention check", "needs": "Nothing"}
     subs = [sub10(base), sub11(base), sub14(base), sub12(base), sub13(base)]
     m1 = main("OPS5_MAIN_01", "OPS5 MAIN 01 Application", SYSTEM,
               "Reads each application without the identity lines, checks the must-haves, scores the nice-to-haves with quotes from "
@@ -470,13 +475,13 @@ def build_ops5(base):
                   "what": ["The boss types the job and the people in a form.", "Everyone who is not in the form should get a kind no."], "needs": "Form Trigger, path ops5-decide.", "comes_in": ["A form for the job {in.Role}."], "card": ["The form goes on as it came: {out.Shortlist}."],
                   "hand": {"title": "HAND OVER TO THE LETTER DESK", "like": "You ask someone to write the letters.",
                            "what": ["We start a note with the names and all the settings.", "The desk writes to each person, after a yes.", "If a name is wrong, it writes to nobody and tells the team.", "Its result comes back here at the end."], "card": ["Invited: {out.result.invited|count}. A kind no: {out.result.regrets}."]}})
-    m4 = main("OPS5_MAIN_04", "OPS5 MAIN 04 Retention", SYSTEM, "Nightly: asks a person to approve erasing candidates past their delete date.",
+    m4 = main("OPS5_MAIN_04", "OPS5 MAIN 04 Retention", SYSTEM, "Each morning: asks a person to approve erasing candidates past their delete date.",
               FOLDER, s, "OPS5_SUB_13", [nightly], "ops5-main04-test", "Body: {now}.",
               reader={
-                  "story": {"job": "Each night we look for old CVs that we may no longer keep.", "person": ["Start each night, at the same time.", "Ask the cleaning desk to look for old data."],
+                  "story": {"job": "Each morning we look for old CVs that we may no longer keep.", "person": ["Start each morning, at the same time.", "Ask the cleaning desk to look for old data."],
                             "example": "Half a year has passed since two people applied.", "people": "A person must say yes before any data is cleaned out."},
-                  "case": "ops5_clean", "title": "START EACH NIGHT", "desk": "Run the cleaning desk", "like": "You do this job when the office is quiet.",
-                  "what": ["A clock starts this workflow each night.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 25 2 * * *.", "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "case": "ops5_clean", "title": "START EACH MORNING", "desk": "Run the cleaning desk", "like": "You do this job when the office opens.",
+                  "what": ["A clock starts this workflow each morning.", "It goes by the clock of the business, not of the server."], "needs": "Schedule Trigger, cron 25 10 * * *.", "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
                   "hand": {"title": "HAND OVER TO THE CLEANING DESK", "like": "You ask someone to look in the old drawer.",
                            "what": ["We start a note with the time and all the settings.", "The desk finds old data and asks for a yes.", "Its result comes back here at the end."], "card": ["The result: {out.result.status}. People cleaned out: {out.result.count}."]}})
     return subs + [m1, m2, m3, m4]

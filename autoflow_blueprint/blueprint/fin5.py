@@ -257,9 +257,9 @@ return $input.all().map((item) => { const ctx = item.json; const { key, data, st
 def build_fin5(base):
     s = settings_for(base, SYSTEM, TABLES, {}, compliance=COMPLIANCE)
     s["business"] = dict(base["business"], name="Mehta and Co, Chartered Accountants", industry="Accounting firm", signature="Team Mehta and Co")
-    monthly = {"make": lambda w: schedule(w, "First of each month", "35 10 1 * *", notes="10:35 on the 1st (instance time zone)."),
+    monthly = {"make": lambda w: schedule(w, "First of each month", "35 10 1 * *", notes="10:35 on the 1st (time zone of the business, in the workflow settings)."),
                "channel": "schedule", "what": "The 1st of each month", "needs": "Nothing"}
-    daily = {"make": lambda w: schedule(w, "Each morning", "50 9 * * *", notes="09:50 every day (instance time zone); deadlines do not wait for working days."),
+    daily = {"make": lambda w: schedule(w, "Each morning", "50 9 * * *", notes="09:50 every day (time zone of the business, in the workflow settings); deadlines do not wait for working days."),
              "channel": "schedule", "what": "Each morning", "needs": "Nothing"}
     form = {"make": lambda w: form_trigger(w, "Owner form: done or moved", "fin5-done", "Deadline done or moved",
                                            "Done: give the acknowledgement number. Moved by a notice: give the new date and the notice.",
@@ -274,7 +274,7 @@ def build_fin5(base):
                   "story": {"job": "Each month we list the tax and office dates that are coming.", "person": ["Start on the first day of the month.", "Ask the calendar desk to work out the dates."],
                             "example": "Sharma Textiles must file and pay many things each month.", "people": "The owner checks the list. This workflow files and pays nothing."},
                   "case": "fin5_calendar", "title": "START EACH MONTH", "desk": "Run the calendar desk", "like": "You turn the page of the calendar, and a new month begins.",
-                  "what": ["A clock starts this workflow on the first of each month.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 35 10 1 * *.",
+                  "what": ["A clock starts this workflow on the first of each month.", "It goes by the clock of the business, not of the server."], "needs": "Schedule Trigger, cron 35 10 1 * *.",
                   "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
                   "hand": {"title": "HAND OVER TO THE CALENDAR DESK", "like": "You ask someone to fill in the calendar.",
                            "what": ["We start a note with the time and all the settings.", "The desk works out the dates and tells the owner.", "Its result comes back here at the end."], "card": ["Dates in the list: {out.result.deadlines|count}. New ones: {out.result.new_rows}."]}})

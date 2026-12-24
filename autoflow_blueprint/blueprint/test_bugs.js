@@ -13,7 +13,7 @@
 'use strict';
 const fs = require('fs');
 const path = require('path');
-const { World, runWorkflow, clone, merge } = require('./reader/sim');
+const { World, clone } = require('./reader/sim');
 
 const args = process.argv.slice(2);
 const opt = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
@@ -28,27 +28,8 @@ function check(name, ok, got) { results.push({ bug: current, name, ok: !!ok }); 
 function bug(n, title, fn) { if (ONLY.length && !ONLY.includes(n)) return; current = n; console.log(`\n-- Bug ${n}. ${title}`);
   try { fn(); } catch (e) { check('the run ends without an error', false, e.message); } }
 
-// ---- a small lab: tables that stay between runs, answers of people, a clock ----------------------------------------
-const APPROVE = { Decision: 'Approve' }, REJECT = { Decision: 'Reject' }, NOBODY = {};
-const SAFE = { intake: { base_url: 'https://n8n.example.com' }, alert: { telegram_chat_id: 'team-chat' }, approval: { telegram_chat_id: 'owner-chat' }, dry_run: false, send: { blocked_domains: ['none.example'] } };
-class Lab {
-  /** answers: [{ when: 'text in the message', gives: APPROVE }], the last one without "when" is for everyone else. */
-  constructor({ now, settings, answers, standins } = {}) { this.now = now || '2027-03-01T11:00:00+05:30'; this.settings = merge(clone(SAFE), settings || {}); this.answers = answers || [{ gives: APPROVE }]; this.standins = standins || {}; this.tables = {}; this.nextRowId = 1; this.seed_ = 7; }
-  seed(name, rows) { const w = this.world(); w.seed(name, rows); this.keep(w); return this; }
-  world() { const w = new World(ROOT, { id: 'lab', now: this.now, seed: this.seed_++, settings: this.settings,
-    standins: Object.assign({ 'CORE_SUB_55/Wait for decision': this.answers, 'CORE_SUB_55/Wait again': this.answers }, this.standins) }, COLUMNS);
-    w.tables = clone(this.tables); w.nextRowId = this.nextRowId; return w; }
-  keep(w) { this.tables = clone(w.tables); this.nextRowId = w.nextRowId; }
-  rows(name) { return this.tables[name] || []; }
-  /** Runs one MAIN from one of its triggers. A web call is given as { body } or { query }; the rest of what n8n hands over is filled in. Gives { result, posts, waits, world }. */
-  run(key, node, json, binary) { if (json.body || json.query) json = Object.assign({ headers: { host: 'n8n.example.com', 'content-type': 'application/json' }, params: {}, query: {}, body: {} }, json);
-    const w = this.world(); const before = clone(this.tables); const top = runWorkflow(w, key, node, [binary ? { json, binary } : { json }], null); this.keep(w);
-    return { out: (top.run.output || [])[0] || {}, result: ((top.run.output || [])[0] || {}).result || {}, before, world: w, posts: w.events.filter((e) => e.kind === 'post'), log: w.events.filter((e) => ['post', 'standin', 'row_added', 'row_updated'].includes(e.kind)) }; }
-}
-const cards = (r) => r.posts.filter((p) => p.to === 'owner-chat');                       // approval cards the owner saw
-const team = (r) => r.posts.filter((p) => p.to === 'team-chat');                         // notes to the team or the owner
-const mails = (r) => r.posts.filter((p) => p.by === 'email');                            // what customers got by email
-const wfText = (key) => { const w = new World(ROOT, { id: 'x', now: '2027-03-01T11:00:00+05:30' }, COLUMNS); return w.wfs[key] ? JSON.stringify(w.wfs[key].nodes.filter((n) => n.type !== 'n8n-nodes-base.stickyNote')) : ''; };
+// ---- the lab: tables that stay between runs, answers of people, a clock (reader/lab.js) ----------------------------
+const { Lab, APPROVE, REJECT, NOBODY, cards, team, mails, wfText } = require('./reader/lab')(ROOT);
 
 // ===================================================================================================================
 bug(1, 'OPS-5: every candidate gets an answer, not only the first', () => {
@@ -170,14 +151,14 @@ bug(7, 'OPS-5: after the cleaning nothing in the row or the log points to the pe
   check('the code of a new row does not hold the email', key && !/aditi|example\.com/i.test(key), key);
   lab.now = '2027-03-02T11:00:00+05:30'; const list = lab.run('OPS5_MAIN_02', 'Shortlist form', { Role: 'Accountant' });
   check('the boss still finds the code in the ranked list', team(list).some((p) => p.text.includes(key)), team(list));
-  lab.now = '2027-10-01T02:25:00+05:30'; lab.run('OPS5_MAIN_04', 'Each night', {});
+  lab.now = '2027-10-01T10:25:00+05:30'; lab.run('OPS5_MAIN_04', 'Each morning', {});
   const left = JSON.stringify(lab.tables);
   check('the row is cleaned', lab.rows('ops_candidates')[0].status === 'erased', lab.rows('ops_candidates')[0]);
   check('no name, email or phone is left in any list or log', !/aditi|jadhav|98236/i.test(left), (left.match(/.{60}(aditi|jadhav|98236).{40}/i) || [])[0]);
 });
 
 bug(8, 'SAL-2: the offer email promises only what is true', () => {
-  const lead = (n, e) => ({ Name: n, Email: e, Phone: '', Service: 'Teeth cleaning' }); const click = (t) => ({ query: { t } });
+  const lead = (n, e) => ({ Name: n, Email: e, Phone: '', Service: 'Teeth cleaning' }); const click = (t) => ({ query: { t }, body: { go: 'yes' } }); // the button on the page behind the link
   const lab = new Lab({ now: '2027-03-01T09:30:00+05:30' }); const a = lab.run('SAL2_MAIN_01', 'Owner form: offer times', lead('Asha Shah', 'asha@shop.example')); const b = lab.run('SAL2_MAIN_01', 'Owner form: offer times', lead('Ravi Kale', 'ravi@shop.example'));
   const first = (m) => (m.text.match(/^- (.*?): http/m) || [])[1], tok = (m) => (m.text.match(/\?t=([a-f0-9]+)/) || [])[1];
   check('two people do get the same free time in their email, so it is not held for one of them', first(mails(a)[0]) === first(mails(b)[0]), [mails(a)[0].text, mails(b)[0].text]);

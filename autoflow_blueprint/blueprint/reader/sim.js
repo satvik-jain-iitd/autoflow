@@ -108,11 +108,16 @@ function conditionsHold(world, run, conds, item, node) {
 
 // ---- one node -----------------------------------------------------------------------------------
 function execNode(world, run, node, items) {
+  // n8n hands the items of a switched-off step straight on. Only a test that asks for it (off: true) sees that here; elsewhere a stand-in answers.
+  if (node.disabled && world.case.off) return [items];
   const t = typeOf(node); const p = node.parameters || {};
   const wrap = (arr) => (arr || []).map((x) => (x && typeof x === 'object' && 'json' in x ? x : { json: x }));
   switch (t) {
     case 'executeWorkflowTrigger': case 'manualTrigger': case 'errorTrigger': case 'webhook': case 'formTrigger': case 'emailReadImap': case 'gmailTrigger': case 'whatsAppTrigger': case 'scheduleTrigger':
-    case 'noOp': case 'respondToWebhook':
+    case 'noOp':
+      return [items];
+    case 'respondToWebhook':
+      if (world.case.pages && p.respondWith === 'text') for (const it of items) world.event({ kind: 'web_page', at: `${run.key}/${node.name}`, text: expr(world, run, p.responseBody, it, node) });
       return [items];
     case 'crypto': // a random token per item, from the fixed random numbers of the case
       return [items.map((it) => ({ json: Object.assign({}, it.json, { [p.dataPropertyName]: Array.from({ length: p.stringLength || 32 }, () => Math.floor(world.random() * 16).toString(16)).join('') }) }))];

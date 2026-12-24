@@ -43,8 +43,8 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, post it, and tick it off.\n**What happens:**\n- A person reads the reminder first, unless the owner switched that off.\n- After a yes, it goes to the customer by email.\n- We save the time on the visit, or the reason why it was not sent.\n\n**For the builder:** settings.reminders.auto_send, CORE SUB 55 (approval), CORE SUB 56 (send). Table sal_bookings.",
-        "width": 1800,
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, post it, and tick it off.\n**What happens:**\n- A person reads the reminder first, unless the owner switched that off.\n- After a yes, we look in the diary once more.\n- If the visit is off or has a new time, nothing is sent.\n- Otherwise it goes to the customer by email.\n- We save the time on the visit, or the reason why it was not sent.\n\n**For the builder:** settings.reminders.auto_send, CORE SUB 55 (approval), CORE SUB 56 (send). Table sal_bookings.",
+        "width": 2020,
         "height": 700,
         "color": 3
       }
@@ -76,7 +76,7 @@
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- It was for the visit on **8 Mar at 11:00 am**.\n- Did a person say yes? **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 1800,
+        "width": 2020,
         "height": 240,
         "color": 7
       }
@@ -91,7 +91,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        376.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -109,7 +109,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        376.5
+        380.5
       ],
       "notes": "Makes a random token for a one-time link.",
       "notesInFlow": false
@@ -126,7 +126,7 @@
       "typeVersion": 2,
       "position": [
         1260,
-        376.5
+        380.5
       ]
     },
     {
@@ -148,7 +148,7 @@
       "typeVersion": 1.2,
       "position": [
         1440,
-        376.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -172,7 +172,7 @@
       "typeVersion": 1.2,
       "position": [
         1620,
-        376.5
+        380.5
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -189,7 +189,7 @@
       "typeVersion": 2,
       "position": [
         1800,
-        376.5
+        380.5
       ]
     },
     {
@@ -224,7 +224,7 @@
       "typeVersion": 2.2,
       "position": [
         2260,
-        376.5
+        380.5
       ],
       "notes": "True unless the owner set reminders.auto_send = true after approving the template once (rule 2 of the TUC sheet).",
       "notesInFlow": false
@@ -248,7 +248,7 @@
       "typeVersion": 1.2,
       "position": [
         2480,
-        376.5
+        380.5
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -257,7 +257,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  ctx.store_request = { action: 'find', table: 'bookings', where: [{ field: 'record_key', value: ctx.visit.record_key }] };\n  return { json: ctx }; });\n"
       },
       "id": "c28a395f-b02e-f99b-337c-560b3269e111",
       "name": "Apply the answer",
@@ -265,8 +265,49 @@
       "typeVersion": 2,
       "position": [
         2700,
-        376.5
+        380.5
       ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "10c526e2-a1ac-6d6d-7d60-2bea47a33e19",
+      "name": "Read it once more",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2920,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const dayOf = (ms, ctx) => new Intl.DateTimeFormat('en-CA', { timeZone: ((ctx.settings || {}).business || {}).timezone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));\n\nreturn $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const row = rows[0] || null;\n  const nowMs = ctx.test_mode === true ? Date.parse(ctx.now) : Date.now();\n  const why = !ctx.outbound.cancelled ? (!row ? 'the visit is gone from the diary' : row.status !== 'booked' ? 'the visit is ' + String(row.status) : row.start !== ctx.visit.start ? 'the visit has a new time'\n    : Date.parse(row.start) <= nowMs ? 'the visit has begun' : dayOf(nowMs, ctx) !== dayOf(Date.parse(ctx.now), ctx) ? 'the yes came a day late, and the note says \"today\" or \"tomorrow\"' : '') : '';\n  if (why) { ctx.not_needed = why; ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not needed any more: ' + why; }\n  delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "c6dc8fbe-3a68-0d1f-759f-4babcdc8cc98",
+      "name": "Check it still fits",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3140,
+        380.5
+      ],
+      "notes": "After a yes: looks at the list again, and stops the message when something changed in the meantime.",
+      "notesInFlow": false
     },
     {
       "parameters": {},
@@ -276,9 +317,22 @@
       "typeVersion": 1,
       "position": [
         2480,
-        560.5
+        564.5
       ],
       "notes": "Lane node: the owner switched reminders to send without approval.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {},
+      "id": "3b38f8a2-14d9-8a1d-1565-a290220251a0",
+      "name": "Skip: go to send",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3140,
+        564.5
+      ],
+      "notes": "Lane node: carries the no-approval path along the empty row to the send step.",
       "notesInFlow": false
     },
     {
@@ -299,8 +353,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3140,
-        376.5
+        3360,
+        380.5
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -316,8 +370,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3360,
-        376.5
+        3580,
+        380.5
       ]
     },
     {
@@ -338,8 +392,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3580,
-        376.5
+        3800,
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -355,14 +409,25 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3800,
-        376.5
+        4020,
+        380.5
       ],
       "notes": "Ending. Only ctx.result goes back.",
       "notesInFlow": false
     }
   ],
   "connections": {
+    "Read it once more": {
+      "main": [
+        [
+          {
+            "node": "Check it still fits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Start": {
       "main": [
         [
@@ -462,6 +527,17 @@
       "main": [
         [
           {
+            "node": "Read it once more",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check it still fits": {
+      "main": [
+        [
+          {
             "node": "Send reminder",
             "type": "main",
             "index": 0
@@ -470,6 +546,17 @@
       ]
     },
     "Skip: no yes needed": {
+      "main": [
+        [
+          {
+            "node": "Skip: go to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: go to send": {
       "main": [
         [
           {
@@ -518,7 +605,9 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:SUP3_SUB_10@@",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

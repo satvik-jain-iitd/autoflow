@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow needs a link to ask for files, or it has files to save.\n**The job here:** We make the link, or we put the files in a folder.\n**What goes back:** The note goes back with the link, or with the list of saved files.\n**Our example:** Someone uploads a bill from Deccan Cotton Mills.",
         "width": 560,
-        "height": 1060,
+        "height": 1080,
         "color": 5
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## STEP 1 OF 2 \u00b7 SEE WHAT IS NEEDED\n**Like a person:** You ask: do you want to give me files, or get them?\n**What happens:**\n- There are two jobs: make a link, or save files.\n- The link opens a form, and only works for one request.\n- For files, we pick a folder and take odd signs out of the names.\n\n**For the builder:** ctx.intake_request {action make_link | save, form_path, token, folder}, settings.intake (base_url, files_root, store).",
         "width": 620,
-        "height": 1060,
+        "height": 1080,
         "color": 1
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 SAVE THE FILES\n**Like a person:** You put each file in the right folder.\n**What happens:**\n- Only one of the rows runs.\n- The top row saves each file on our own computer.\n- The next one puts it in Google Drive, if the business wants that.\n- The other two rows are for a test, and for a link that is ready.\n\n**For the builder:** settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO); ALT Google Drive OAuth2, settings.intake.drive_folder_id. Sets ctx.intake.",
+        "content": "## STEP 2 OF 2 \u00b7 SAVE THE FILES\n**Like a person:** You put each file in the right folder.\n**What happens:**\n- Only one of the rows runs.\n- The top row saves each file on our own computer.\n- The next one puts each file in Google Drive, if the business wants that.\n- Two files with one name are both kept.\n- The other two rows are for a test, and for a link that is ready.\n\n**For the builder:** settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO); ALT Google Drive OAuth2, settings.intake.drive_folder_id. Sets ctx.intake.",
         "width": 920,
-        "height": 1060,
+        "height": 1080,
         "color": 3
       }
     },
@@ -56,7 +56,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        1280
+        1300
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A job for the folder \"**FIN-2/2027-03**\".\n\n**After this step:**\n- The job: save the files on our own computer.",
@@ -72,7 +72,7 @@
       "typeVersion": 1,
       "position": [
         1640,
-        1280
+        1300
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Files saved: **1**. The first one: **bill_011.pdf**.",
@@ -91,7 +91,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        376.5
+        401.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -100,7 +100,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ctx.intake_request = { action: 'make_link', form_path, token }  or  { action: 'save', folder, files: [{ name, size, mime }] (test mode) }\n// settings.intake = { base_url, files_root, store: 'disk' | 'drive', drive_folder_id }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const cfg = Object.assign({ base_url: '', files_root: '/home/node/.n8n-files/autoflow', store: 'disk' }, s.intake || {});\n  const r = ctx.intake_request || {};\n  if (r.action === 'make_link') {\n    if (!r.form_path || !r.token) throw new Error('CORE SUB 66: make_link needs form_path and token');\n    const base = String(cfg.base_url || '').replace(/\\/$/, '');\n    ctx.intake = { link: `${base}/form/${r.form_path}?token=${encodeURIComponent(r.token)}`, ok: !!base, reason: base ? '' : 'settings.intake.base_url is empty' };\n    ctx._intake_route = 'done';\n  } else if (r.action === 'save') {\n    const safe = (x) => String(x || '').replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);\n    const folder = String(r.folder || 'misc').split('/').map(safe).join('/');\n    ctx._intake = { store: cfg.store, folder, root: String(cfg.files_root).replace(/\\/$/, ''), drive_folder_id: cfg.drive_folder_id || '' };\n    ctx._intake_route = (item.binary && Object.keys(item.binary).length) ? cfg.store : 'no_binary';\n    ctx._test_files = (r.files || []).map(f => ({ name: safe(f.name), size: Number(f.size || 0), mime: f.mime || '', path: 'test://' + folder + '/' + safe(f.name), text: f.text || '' }));\n  } else throw new Error('CORE SUB 66: unknown action ' + r.action);\n  return { json: ctx, binary: item.binary };\n});\n"
+        "jsCode": "// ctx.intake_request = { action: 'make_link', form_path, token }  or  { action: 'save', folder, files: [{ name, size, mime }] (test mode) }\n// settings.intake = { base_url, files_root, store: 'disk' | 'drive', drive_folder_id }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const cfg = Object.assign({ base_url: '', files_root: '/home/node/.n8n-files/autoflow', store: 'disk' }, s.intake || {});\n  const r = ctx.intake_request || {};\n  if (r.action === 'make_link') {\n    if (!r.form_path || !r.token) throw new Error('CORE SUB 66: make_link needs form_path and token');\n    const base = String(cfg.base_url || '').replace(/\\/$/, '');\n    ctx.intake = { link: `${base}/form/${r.form_path}?token=${encodeURIComponent(r.token)}`, ok: !!base, reason: base ? '' : 'settings.intake.base_url is empty' };\n    ctx._intake_route = 'done';\n  } else if (r.action === 'save') {\n    const safe = (x) => String(x || '').replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);\n    const folder = String(r.folder || 'misc').split('/').map(safe).join('/');\n    if (!['disk', 'drive'].includes(cfg.store)) throw new Error(`CORE SUB 66: settings.intake.store is \"${cfg.store}\"; use disk or drive.`);\n    ctx._intake = { store: cfg.store, folder, root: String(cfg.files_root).replace(/\\/$/, ''), drive_folder_id: cfg.drive_folder_id || '' };\n    ctx._intake_route = (item.binary && Object.keys(item.binary).length) ? cfg.store : 'no_binary';\n    ctx._test_files = (r.files || []).map(f => ({ name: safe(f.name), size: Number(f.size || 0), mime: f.mime || '', path: 'test://' + folder + '/' + safe(f.name), text: f.text || '' }));\n  } else throw new Error('CORE SUB 66: unknown action ' + r.action);\n  return { json: ctx, binary: item.binary };\n});\n"
       },
       "id": "c2766053-881a-9f91-2614-e2709cee6246",
       "name": "Read the request",
@@ -108,7 +108,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        376.5
+        401.5
       ]
     },
     {
@@ -221,14 +221,14 @@
       "typeVersion": 3.2,
       "position": [
         1260,
-        376.5
+        401.5
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// A form with a file field gives one binary key per file. Write each one on its own.\nconst out = [];\nfor (const item of $input.all()) { const ctx = item.json; const i = ctx._intake;\n  for (const [k, b] of Object.entries(item.binary || {})) {\n    const name = String(b.fileName || k).replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);\n    out.push({ json: { path: `${i.root}/${i.folder}/${name}`, name, size: Number(b.fileSize ? String(b.fileSize).replace(/[^0-9.]/g, '') : 0), mime: b.mimeType || '' }, binary: { data: b } });\n  } }\nreturn out;\n"
+        "jsCode": "// A form with a file field gives one binary key per file. Save each one on its own.\n// Two people can send a \"bill.pdf\". The stamp before the name keeps the first one from being written over.\nconst out = []; const stamp = Date.now().toString(36);\nfor (const item of $input.all()) { const ctx = item.json; const i = ctx._intake;\n  for (const [k, b] of Object.entries(item.binary || {})) {\n    const name = String(b.fileName || k).replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);\n    out.push({ json: { path: i.store === 'drive' ? '' : `${i.root}/${i.folder}/${stamp}-${out.length + 1}-${name}`, drive_folder_id: i.drive_folder_id, name, size: Number(b.fileSize ? String(b.fileSize).replace(/[^0-9.]/g, '') : 0), mime: b.mimeType || '' }, binary: { data: b } });\n  } }\nreturn out;\n"
       },
       "id": "aa940602-923c-3e30-8ed2-c27cb472329e",
       "name": "MAIN: Take each file",
@@ -236,7 +236,22 @@
       "typeVersion": 2,
       "position": [
         1720,
-        376.5
+        401.5
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A form with a file field gives one binary key per file. Save each one on its own.\n// Two people can send a \"bill.pdf\". The stamp before the name keeps the first one from being written over.\nconst out = []; const stamp = Date.now().toString(36);\nfor (const item of $input.all()) { const ctx = item.json; const i = ctx._intake;\n  for (const [k, b] of Object.entries(item.binary || {})) {\n    const name = String(b.fileName || k).replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);\n    out.push({ json: { path: i.store === 'drive' ? '' : `${i.root}/${i.folder}/${stamp}-${out.length + 1}-${name}`, drive_folder_id: i.drive_folder_id, name, size: Number(b.fileSize ? String(b.fileSize).replace(/[^0-9.]/g, '') : 0), mime: b.mimeType || '' }, binary: { data: b } });\n  } }\nreturn out;\n"
+      },
+      "id": "cd10c202-cec2-907e-c798-d7e897fe4c08",
+      "name": "ALT: Take each file",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1720,
+        585.5
       ]
     },
     {
@@ -252,7 +267,7 @@
       "typeVersion": 1.1,
       "position": [
         1940,
-        376.5
+        401.5
       ],
       "notes": "Writes the file on the n8n machine. The folder must be inside N8N_RESTRICT_FILE_ACCESS_TO (default ~/.n8n-files).",
       "notesInFlow": false
@@ -261,7 +276,7 @@
       "parameters": {
         "resource": "file",
         "operation": "upload",
-        "name": "={{ Object.values($binary)[0].fileName }}",
+        "name": "={{ $json.name }}",
         "driveId": {
           "__rl": true,
           "value": "My Drive",
@@ -269,10 +284,10 @@
         },
         "folderId": {
           "__rl": true,
-          "value": "={{ $json._intake.drive_folder_id }}",
+          "value": "={{ $json.drive_folder_id }}",
           "mode": "id"
         },
-        "inputDataFieldName": "={{ Object.keys($binary)[0] }}",
+        "inputDataFieldName": "data",
         "options": {}
       },
       "id": "2b7f433d-bacb-8608-b9e4-674ade8b1e12",
@@ -280,10 +295,10 @@
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        1720,
-        560.5
+        1940,
+        585.5
       ],
-      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Drive OAuth2. One file per run of this node.",
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Drive OAuth2. Saves every file, one after the other.",
       "notesInFlow": false,
       "disabled": true
     },
@@ -291,7 +306,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const starts = $('Read the request').all(); const ctx = Object.assign({}, starts[0].json);\nconst files = $input.all().map((it) => { const j = it.json || {}; return { name: j.name || j.fileName || '', size: j.size || 0, mime: j.mime || j.mimeType || '', path: j.path || j.webViewLink || j.id || '' }; });\nctx.intake = { files, ok: files.length > 0, store: ctx._intake.store };\ndelete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return [{ json: ctx }];\n"
+        "jsCode": "const starts = $('Read the request').all(); const ctx = Object.assign({}, starts[0].json);\n// A Drive step that is switched off hands on what it got, without the id that Drive gives. Then nothing was saved.\nif (ctx._intake.store === 'drive' && $input.all().some((it) => !(it.json || {}).id)) throw new Error('CORE SUB 66: the file was not saved, because the Google Drive step is switched off. Add its credential and switch it on, or set settings.intake.store back to disk.');\nconst files = $input.all().map((it) => { const j = it.json || {}; return { name: j.name || j.fileName || '', size: j.size || 0, mime: j.mime || j.mimeType || '', path: j.path || j.webViewLink || j.id || '' }; });\nctx.intake = { files, ok: files.length > 0, store: ctx._intake.store };\ndelete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return [{ json: ctx }];\n"
       },
       "id": "1f54f949-1da6-42cb-726d-2d60f460d3b1",
       "name": "List the saved files",
@@ -299,7 +314,7 @@
       "typeVersion": 2,
       "position": [
         2380,
-        376.5
+        401.5
       ]
     },
     {
@@ -314,7 +329,7 @@
       "typeVersion": 2,
       "position": [
         1720,
-        744.5
+        769.5
       ]
     },
     {
@@ -329,7 +344,7 @@
       "typeVersion": 2,
       "position": [
         1720,
-        928.5
+        953.5
       ],
       "notes": "Ending for make_link.",
       "notesInFlow": false
@@ -369,7 +384,7 @@
         ],
         [
           {
-            "node": "ALT: Save to Drive",
+            "node": "ALT: Take each file",
             "type": "main",
             "index": 0
           }
@@ -384,6 +399,17 @@
         [
           {
             "node": "Return (link)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: Take each file": {
+      "main": [
+        [
+          {
+            "node": "ALT: Save to Drive",
             "type": "main",
             "index": 0
           }
@@ -428,7 +454,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:FIN2_SUB_10@@,@@WF:FIN3_SUB_11@@,@@WF:FIN3_SUB_12@@,@@WF:OPS2_SUB_10@@,@@WF:OPS2_SUB_11@@,@@WF:SUP4_SUB_10@@,@@WF:SUP4_SUB_11@@"
   },
   "pinData": {},
   "meta": {

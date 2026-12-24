@@ -15,7 +15,7 @@ A quote is always a whole transcript segment, so it is the speaker's words by co
 import copy
 
 from lib import WF, code, if_, noop, run_sub, start, form_trigger
-from sysbase import settings_for, main
+from sysbase import settings_for, main, TZ_JS
 import mkt3
 
 SYSTEM = "MKT-1"
@@ -61,10 +61,10 @@ def sub10(base):
            "(CORE SUB 50), keeps only real, safe segments and fills up from the rules, then drafts one post per moment "
            "(MKT1 SUB 11). A recording is done once.", folder=FOLDER, tables=["mkt_posts", "mkt_brand_rules", "core_run_log"])
     start(w)
-    code(w, "Read the request", r"""
+    code(w, "Read the request", TZ_JS + r"""
 // The form gives the file as binary; the test webhook gives segments. One recording key per recording.
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const b = item.binary || {}; const k = Object.keys(b)[0];
-  const title = String(r.title || r.Title || 'Recording').trim(); const key = String(r.recording_key || ('REC-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + String(ctx.now).slice(0, 10)));
+  const title = String(r.title || r.Title || 'Recording').trim(); const key = String(r.recording_key || ('REC-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + localOf(Date.parse(ctx.now), ((ctx.settings || {}).business || {}).timezone).ymd));
   ctx.rec = { key, title, speaker: String(r.speaker || r.Speaker || '').trim() || (ctx.settings.business || {}).name || '', language: r.language || '' };
   ctx._tr = Array.isArray(r.segments) ? { segments: r.segments } : { language: ctx.rec.language };
   ctx.store_request = { action: 'find', table: 'posts', where: [{ field: 'recording_key', value: key }] };
@@ -97,7 +97,7 @@ return $input.all().map((item) => { const ctx = item.json; const C = ctx.setting
     if_(w, "Do we ask the AI?", "={{ $json.want_model }}")
     run_sub(w, "Ask the AI", "CORE_SUB_50")
     noop(w, "Skip: rules only", notes="Lane node: settings.content.use_model is off, or there is no transcript.")
-    code(w, "Pick the moments", r"""
+    code(w, "Pick the moments", TZ_JS + r"""
 // The model's picks count only when the segment exists, is not filler, breaks no brand rule, scores at least 0 and is not
 // next to another pick. Then the rules fill up to the wanted number with segments at min_score or more.
 const ctx = Object.assign({}, $input.first().json); const C = ctx.settings.content || {}; const S = ctx._scored || [];
@@ -116,7 +116,7 @@ ctx.moments = taken.map(t => ({ n: t.n, time: t.time, title: t.title, quote: t.t
 ctx.moments_dropped = dropped; ctx.risky_skipped = S.filter(s => s.risk.length).map(s => s.n);
 delete ctx.llm; delete ctx.llm_request; delete ctx._scored; delete ctx._rules;
 if (!taken.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];
-const day = (k) => new Date(Date.parse(ctx.now) + (k + 1) * 864e5).toISOString().slice(0, 10);
+const day = (k) => localOf(Date.parse(ctx.now) + (k + 1) * 864e5, ((ctx.settings || {}).business || {}).timezone).ymd;
 return taken.map((t, k) => ({ json: Object.assign({}, ctx, { moment: { n: t.n, time: t.time, title: t.title, quote: t.text, by: t.by, plan_date: day(k) } }) }));
 """)
     if_(w, "Did we find any?", "={{ !$json._none }}")
@@ -129,9 +129,14 @@ ctx.result = { status: ctx.rec.already ? 'already done' : T.ok === false ? 'not 
   recording_key: ctx.rec.key, minutes: ctx._minutes || 0, wanted: ctx._want || 0, moments: ctx.moments || [], moments_dropped: ctx.moments_dropped || 0,
   risky_skipped: ctx.risky_skipped || [], drafts, ideas_per_10_min: ctx._minutes ? Math.round(drafts.length / ctx._minutes * 100) / 10 : 0 };
 ctx.path = 'moments:' + ctx.result.status; ctx.record_id = ctx.rec.key;
+// Someone sent a recording and waits for posts. When none come, they must hear why.
+const why = { 'not transcribed': `We could not write down the words. ${T.error || 'The tool did not answer.'} Please check the file and send it again.`,
+  'no moments': 'We found no line that is good enough for a post.', 'already done': 'This recording was done today already, so we made no new posts.' }[ctx.result.status];
+ctx.alert = why ? { kind: 'info', title: `No posts from "${ctx.rec.title}"`, text: why } : { skip: true };
 for (const k of ['moment', 'post_saved', 'brand_check', 'brand_request', 'brand_issues', 'approval', 'draft', 'outbound', '_none']) delete ctx[k];
 return [{ json: ctx }];
 """)
+    run_sub(w, "Tell the owner", "CORE_SUB_61")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
     w.chain("Start", "Read the request", "Look for old posts", "Get ready", "Write down the words", "Ask for brand rules", "List the brand rules", "Score each line", "Do we ask the AI?")
@@ -144,7 +149,7 @@ return [{ json: ctx }];
     w.link("Did we find any?", "Skip: no moments", 1)
     w.link("Draft each post", "Build result")
     w.link("Skip: no moments", "Build result")
-    w.chain("Build result", "Write run log", "Return")
+    w.chain("Build result", "Tell the owner", "Write run log", "Return")
     w.here = {"from": "Someone gives us a recording of a talk.", "job": "We find the best lines in the talk, and make a post from each.",
               "person": ["Write down what the speaker says, with the time.", "Mark the lines that teach something.", "Make one post from each line."],
               "back": "The result goes back: the lines we picked, and the posts we made.", "example": "Meera gives a talk about starting a home store.",
@@ -158,8 +163,8 @@ return [{ json: ctx }];
            "settings.content (per_10_min, min_score, filler_words, strong_words, use_model). Table mkt_brand_rules. CORE SUB 50.", "model",
            [["Ask for brand rules", "List the brand rules", "Score each line", "Do we ask the AI?", "Ask the AI", "Pick the moments"], [N, N, N, N, "Skip: rules only", N]], grid=True,
            like="You take a pen and mark the lines worth sharing.", card=["Lines picked: {out.moments|count}. Left out for a brand rule: {out.risky_skipped|count}.", "The first, at {out.moment.time}: \"{out.moment.quote}\"", "Its title: {out.moment.title}."])
-    w.step("MAKE THE POSTS", ["Each line becomes one post, one after another.", "The owner answers each one before we start the next.", "Each post gets its own day, from tomorrow on.", "The bottom row is for a talk with no good lines."],
-           "MKT1 SUB 11 once per moment, CORE SUB 62.", "write", [["Did we find any?", "Draft each post", "Build result", "Write run log", "Return"], [N, "Skip: no moments", N, N, N]], grid=True,
+    w.step("MAKE THE POSTS", ["Each line becomes one post, and the owner gets a card for each.", "Each post gets its own day, from tomorrow on.", "If there is no good line, or no words, the owner hears why."],
+           "MKT1 SUB 11 once per moment, CORE SUB 61, CORE SUB 62.", "write", [["Did we find any?", "Draft each post", "Build result", "Tell the owner", "Write run log", "Return"], [N, "Skip: no moments", N, N, N, N]], grid=True,
            like="You write one post for each line you marked.", card=["Posts made: {out.result.drafts|count}.", "The first one: {out.result.drafts.0.title}. The owner said: {out.result.drafts.0.decision}."])
     return w
 
@@ -193,11 +198,13 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
     approved_by: ok ? (a.by || 'owner') : '', plan_date: ctx.moment.plan_date, brand_result: bc.result || '', created_at: ctx.now } };
   ctx.post_saved = { key: ctx.post_draft.key, n: ctx.moment.n, time: ctx.moment.time, title: ctx.moment.title, quote: ctx.moment.quote, by: ctx.moment.by,
     text: ctx.post_draft.text, brand: bc.result || '', brand_issues: bc.issues || [], decision: a.decision || '' };
+  ctx.alert = a.decision === 'timed_out' ? { kind: 'info', title: 'No answer about a post', text: `"${ctx.moment.title}" is saved, but it will not go out. To use it, open the post list, set its status to approved, and write your name in approved_by.` } : { skip: true };
   return { json: ctx }; });
 """)
     run_sub(w, "Save the post", "CORE_SUB_63")
+    run_sub(w, "Tell the owner", "CORE_SUB_61")
     code(w, "Return", "return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });", notes="Ending. ctx.post_saved.")
-    w.chain("Start", "Write the draft", "Check the brand rules", "Prepare the question", "Ask the owner", "List what to save", "Save the post", "Return")
+    w.chain("Start", "Write the draft", "Check the brand rules", "Prepare the question", "Ask the owner", "List what to save", "Save the post", "Tell the owner", "Return")
     w.here = {"from": "The talk desk gives us one good line from a talk.", "job": "We make one post from it, and ask the owner.",
               "person": ["Put the line in a post, with the name and the time.", "Check it against the brand rules.", "Ask the owner, and save the post."],
               "back": "The result goes back: the post, and what the owner said.", "example": "A line from the talk by Meera becomes a post.", "people": "The owner says yes or no to each post. Nothing goes out from here."}
@@ -205,8 +212,8 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
     w.step("WRITE THE POST", ["The post has a title, the exact words, the name and the time.", "We do not change the words of the speaker.", "Then we check it against the brand rules."],
            "settings.content.template, settings.content.channel. MKT3 SUB 10 (brand check).", "logic", [["Start", "Write the draft", "Check the brand rules"]],
            like="You copy the line onto a card, word for word.", comes_in=["A line from the talk, said at {in.moment.time}."], card=["The post starts: \"{out.post_draft.text|line:1}\"", "It is for {out.post_draft.channel}. Brand check: {out.brand_check.result|say:pass=nothing to fix;*=something to fix}."])
-    w.step("ASK THE OWNER AND SAVE IT", ["The owner sees the post, and each brand problem next to it.", "The owner can say yes, say no, or change the words.", "We save the post with the answer and a day to post it.", "Another workflow posts it later, but only after a yes."],
-           "CORE SUB 55 (approval). Table mkt_posts: status approved, rejected or waiting.", "write", [["Prepare the question", "Ask the owner", "List what to save", "Save the post", "Return"]],
+    w.step("ASK THE OWNER AND SAVE IT", ["The owner sees the post, and each brand problem next to it.", "The owner can say yes, say no, or change the words.", "We save the post with the answer and a day to post it.", "Another workflow posts it later, but only after a yes.", "With no answer, the post stays in the list, and the owner hears it."],
+           "CORE SUB 55 (approval), CORE SUB 61 (alert). Table mkt_posts: status approved, rejected or waiting.", "write", [["Prepare the question", "Ask the owner", "List what to save", "Save the post", "Tell the owner", "Return"]],
            like="You show the card to your boss, and put it in the folder.", card=["The answer: {out.post_saved.decision}.", "Saved for {rows_added.0.row.plan_date|day}, as: {rows_added.0.row.status}."])
     return w
 

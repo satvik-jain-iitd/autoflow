@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND POST IT\n**Like a person:** You show the answer to your boss, and then put it online.\n**What happens:**\n- The owner reads the reply and says yes or no.\n- After a yes, it goes on Google, if Google is set up here.\n- In a test run, or without Google, we only save the reply.\n- After a no, the bottom row saves it and nothing is posted.\n\n**For the builder:** CORE SUB 55. ALT: Google Business Profile, OAuth2 'AutoFlow Google Business', settings.feedback.gbp_location. Table sup_reviews (CORE SUB 63).",
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND POST IT\n**Like a person:** You show the answer to your boss, and then put it online.\n**What happens:**\n- The owner reads the reply and says yes or no.\n- After a yes, it goes on Google, if Google is set up here.\n- If the reply cannot go online, we save it and tell the owner.\n- After a no, the bottom row saves it and nothing is posted.\n\n**For the builder:** CORE SUB 55. ALT: Google Business Profile, OAuth2 'AutoFlow Google Business', settings.feedback.gbp_location. Table sup_reviews (CORE SUB 63). CORE SUB 61 (alert).",
         "width": 2020,
         "height": 860,
         "color": 3
@@ -308,14 +308,14 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Prepare the post').first().json); let posted = false; try { const g = $('Post on Google').first(); posted = !!g && !(g.json || {}).error; } catch (e) { posted = false; }\nctx.store_request = { action: 'insert', table: 'reviews', data: { record_key: ctx.review.review_id + '-' + Date.parse(ctx.now).toString(36), review_id: ctx.review.review_id, rating: String(ctx.review.rating),\n  text: ctx.review.text, reply_draft: ctx.post.comment, reply_status: posted ? 'posted' : 'approved_not_posted', approved_by: (ctx.approval || {}).by || '', posted_at: posted ? ctx.now : '' } };\nctx.result = { review_id: ctx.review.review_id, approval: (ctx.approval || {}).decision, reply_status: posted ? 'posted' : 'approved_not_posted', text: ctx.test_mode ? ctx.post.comment : undefined };\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Prepare the post').first().json); let posted = false; try { const g = $('Post on Google').first(); posted = !!g && !(g.json || {}).error; } catch (e) { posted = false; }\nctx.store_request = { action: 'insert', table: 'reviews', data: { record_key: ctx.review.review_id + '-' + Date.parse(ctx.now).toString(36), review_id: ctx.review.review_id, rating: String(ctx.review.rating),\n  text: ctx.review.text, reply_draft: ctx.post.comment, reply_status: posted ? 'posted' : 'approved_not_posted', approved_by: (ctx.approval || {}).by || '', posted_at: posted ? ctx.now : '' } };\n// The owner said yes and thinks the reply is online. When it is not, a person puts it there.\nctx.alert = posted || ctx.settings.dry_run ? { skip: true } : { kind: 'info', title: 'A review reply is not online yet', text: `${ctx.post.live ? 'Google did not take our reply' : 'No Google page is set up here'}, so please post it yourself. ` +\n  `It answers the review of ${ctx.review.rating} stars by ${ctx.review.reviewer}:\\n\\n${ctx.post.comment}` };\nctx.result = { review_id: ctx.review.review_id, approval: (ctx.approval || {}).decision, reply_status: posted ? 'posted' : 'approved_not_posted', text: ctx.test_mode ? ctx.post.comment : undefined };\nreturn [{ json: ctx }];\n"
       },
       "id": "9e9c25b2-9b7b-4926-bcca-da35c0a30282",
       "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3220,
+        3000,
         355.5
       ]
     },
@@ -337,10 +337,34 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3440,
+        3220,
         355.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "3d629204-41b8-9651-580f-bdda6e6a9784",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3440,
+        355.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
     },
     {
@@ -579,6 +603,17 @@
       "main": [
         [
           {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
             "node": "Return",
             "type": "main",
             "index": 0
@@ -591,7 +626,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:SUP5_MAIN_03@@"
   },
   "pinData": {},
   "meta": {
@@ -609,6 +645,7 @@
       "calls": [
         "CORE_SUB_54",
         "CORE_SUB_55",
+        "CORE_SUB_61",
         "CORE_SUB_63"
       ]
     }

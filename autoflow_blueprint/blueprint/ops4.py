@@ -94,7 +94,7 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
 """)
     run_sub(w, "List the jobs", "CORE_SUB_63")
     code(w, "Ask who works", r"""
-return $input.all().map((item) => { const ctx = item.json; ctx._jobs = ((ctx.store_result || {}).rows || []).filter(j => ['open', 'planned', ''].includes(j.status || ''));
+return $input.all().map((item) => { const ctx = item.json; ctx._jobs = ((ctx.store_result || {}).rows || []).filter(j => ['open', 'planned', '', 'not_placed', 'not_done'].includes(j.status || '')); // the last two: a job that got a new day
   ctx.store_request = { action: 'list', table: 'staff', limit: 1000 }; return { json: ctx }; });
 """)
     run_sub(w, "List who works", "CORE_SUB_63")
@@ -148,21 +148,29 @@ const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0
 ctx.result = { status: 'planned', date: ctx.plan_date, assigned: ctx.plan.assigned, unassigned: ctx.plan.unassigned, days: ctx.plan.days,
   notices: outs.map(o => (o.sent || {}).status || '').filter(Boolean).length };
 ctx.path = `plan:${ctx.plan.assigned.length}:${ctx.plan.unassigned.length}`; ctx.record_id = ctx.plan_date;
+// A worker or a customer whose message did not go out knows nothing about the visit. The planner calls them.
+const lost = outs.filter(o => o._notice && !['sent', 'dry_run'].includes((o.sent || {}).status || ''));
+ctx.alert = lost.length ? { kind: 'info', title: `Plan for ${ctx.plan_date}: ${lost.length} message(s) did not go out`, text: 'Please call them:\n' + lost.map(o => { const n = o._notice; const f = n.fields || {};
+  return `- ${n.name || 'no name'} (${n.to || 'no email and no phone'}): ` + (n.template_key === 'ops4_day_sheet' ? 'the jobs of the day' : `visit between ${f.from} and ${f.to}`); }).join('\n') } : { skip: true };
 delete ctx._jobs; delete ctx._staff; delete ctx._notice; delete ctx.draft; delete ctx.outbound; delete ctx.sent; delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
+    run_sub(w, "Tell the planner", "CORE_SUB_61")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
     code(w, "Note the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'not_approved', date: ctx.plan_date, decision: (ctx.approval || {}).decision || '', assigned: ctx.plan.assigned, unassigned: ctx.plan.unassigned };
+  // After a no, the planner makes another plan. With no answer at all, somebody must hear that the day has no plan.
+  ctx.alert = ctx.result.decision === 'rejected' ? { skip: true } : { kind: 'info', urgent: true, title: `No plan yet for ${ctx.plan_date}`, text: `Nobody said yes or no to the plan, so no worker and no customer got a message. ${ctx.plan.assigned.length + ctx.plan.unassigned.length} jobs wait. Please look at that day now.` };
   delete ctx._jobs; delete ctx._staff; return { json: ctx }; });
 """)
+    run_sub(w, "Tell the planner (no)", "CORE_SUB_61")
     code(w, "Return (no)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending when the plan is not approved. Nothing saved or sent.")
     w.chain("Start", "Choose the day", "List the jobs", "Ask who works", "List who works", "Make the plan", "Ask the planner", "Did they say yes?")
     w.link("Did they say yes?", "List what to save", 0)
     w.link("Did they say yes?", "Note the answer", 1)
-    w.chain("Note the answer", "Return (no)")
-    w.chain("List what to save", "Save the plan", "Take each person", "Write the message", "Prepare the message", "Send the message", "Build result", "Write run log", "Return")
+    w.chain("Note the answer", "Tell the planner (no)", "Return (no)")
+    w.chain("List what to save", "Save the plan", "Take each person", "Write the message", "Prepare the message", "Send the message", "Build result", "Tell the planner", "Write run log", "Return")
     w.here = {"from": "The evening run asks us to plan the next day.", "job": "We decide who goes where tomorrow, and tell them all.",
               "person": ["Look at the jobs of tomorrow, and who is at work.", "Give each job to a person who can do it and is close by.", "Show the plan to the planner, then send it out."],
               "back": "The result goes back: who does what, and which jobs have no place.", "example": "Four jobs are waiting for Monday, and one of them nobody can do.",
@@ -170,18 +178,18 @@ return $input.all().map((item) => { const ctx = item.json; ctx.result = { status
     w.example = {"case": "ops4_plan", "call": 0}
     N = None
     w.step("MAKE THE PLAN",
-           ["The most important jobs come first.", "The person must know the work, and must not be on leave.", "They must get there in the time we told the customer.", "We pick the person with the shortest way.", "Each person keeps a little time free, for urgent jobs."],
+           ["We take the open jobs of that day, also the ones that got a new day.", "The most important jobs come first.", "The person must know the work, and must not be on leave.", "They must get there in the time we told the customer.", "We pick the person with the shortest way.", "Each person keeps a little time free, for urgent jobs."],
            "Tables ops_jobs, ops_staff. settings.dispatch: travel_minutes (by PIN), buffer_minutes, urgent_room_minutes, max_jobs.", "logic",
            [["Start", "Choose the day", "List the jobs", "Ask who works", "List who works", "Make the plan"]],
            like="You lay the job cards on the table, next to the names.", comes_in=["The evening run, on {in.now|when}."],
            card=["The plan is for {out.plan_date|day}. Jobs with a person: {out.plan.assigned|count}. With no person: {out.plan.unassigned|count}.",
                  "The first job goes to {out.plan.assigned.0.name}, from {out.plan.assigned.0.start} to {out.plan.assigned.0.end}.", "Why one has no person: \"{out.plan.unassigned.0.reason}\""])
-    w.step("GET A YES", ["The planner sees the plan, and the jobs that have no place.", "One yes is enough for the plan and all its messages.", "After a no, nothing is saved, and nobody gets a message."],
-           "settings.dispatch.dispatcher. CORE SUB 55 (approval).", "logic", [["Ask the planner", "Did they say yes?", N, N], [N, N, "Note the answer", "Return (no)"]], grid=True,
+    w.step("GET A YES", ["The planner sees the plan, and the jobs that have no place.", "One yes is enough for the plan and all its messages.", "After a no, nothing is saved, and nobody gets a message.", "With no answer, the planner hears that the day has no plan."],
+           "settings.dispatch.dispatcher. CORE SUB 55 (approval), CORE SUB 61 (alert).", "logic", [["Ask the planner", "Did they say yes?", N, N, N], [N, N, "Note the answer", "Tell the planner (no)", "Return (no)"]], grid=True,
            like="You show the table to the person who plans the day.", card=["The planner's answer: {out.approval.decision}."])
-    w.step("SAVE IT, TELL THEM ALL", ["Each job gets its person and its time.", "Each worker gets a list of jobs for the day.", "Each customer hears between which hours we come."],
+    w.step("SAVE IT, TELL THEM ALL", ["Each job gets its person and its time.", "Each worker gets a list of jobs for the day.", "Each customer hears between which hours we come.", "If a message cannot go out, the planner gets the names to call."],
            "Table ops_jobs. settings.templates.ops4_day_sheet, ops4_window (CORE SUB 54). CORE SUB 56, CORE SUB 62.", "write",
-           [["List what to save", "Save the plan", "Take each person", "Write the message", "Prepare the message", "Send the message", "Build result", "Write run log", "Return"]],
+           [["List what to save", "Save the plan", "Take each person", "Write the message", "Prepare the message", "Send the message", "Build result", "Tell the planner", "Write run log", "Return"]],
            like="You give each worker a list, and call the customers.", card=["Messages written: {out.result.notices}.", "One of them says: \"{would_send.0.text|line:3}\""])
     return w
 
@@ -221,7 +229,7 @@ return $input.all().map((item) => { const ctx = item.json; const { job, done, no
 def build_ops4(base):
     s = settings_for(base, SYSTEM, TABLES, TEMPLATES, dispatch=DISPATCH)
     s["business"] = dict(base["business"], name="CoolFix Home Services", industry="Home services", city="Pune", signature="Team CoolFix")
-    evening = {"make": lambda w: schedule(w, "Each evening", "10 18 * * *", notes="18:10 every day (instance time zone): plans tomorrow."),
+    evening = {"make": lambda w: schedule(w, "Each evening", "10 18 * * *", notes="18:10 every day (time zone of the business, in the workflow settings): plans tomorrow."),
                "channel": "schedule", "what": "Each evening: tomorrow's plan", "needs": "Nothing"}
     done = {"make": lambda w: form_trigger(w, "Job done form", "ops4-done", "Job done", "Mark a job done, or say why it could not be done.",
                                            [{"fieldLabel": "Job", "requiredField": True}, {"fieldLabel": "Done", "placeholder": "yes or no", "requiredField": True}, {"fieldLabel": "Note"}]),
@@ -235,7 +243,7 @@ def build_ops4(base):
                   "story": {"job": "Each evening we plan who goes where the next day.", "person": ["Start each evening, at the same time.", "Ask the planning desk to make the plan for tomorrow."],
                             "example": "Four jobs are waiting for Monday, and one of them nobody can do.", "people": "The planner says yes before anything goes out, and looks after jobs with no place."},
                   "case": "ops4_plan", "title": "START EACH EVENING", "desk": "Run the planning desk", "like": "You sit down in the evening and think about tomorrow.",
-                  "what": ["A clock starts this workflow each evening.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 10 18 * * *.", "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "what": ["A clock starts this workflow each evening.", "It goes by the clock of the business, not of the server."], "needs": "Schedule Trigger, cron 10 18 * * *.", "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
                   "hand": {"title": "HAND OVER TO THE PLANNING DESK", "like": "You ask someone to lay out the job cards.",
                            "what": ["We start a note with the time and all the settings.", "The desk makes the plan, and sends it after a yes.", "Its result comes back here at the end."], "card": ["Jobs with a person: {out.result.assigned|count}. With no person: {out.result.unassigned|count}.", "Messages written: {out.result.notices}."]}})
     m2 = main("OPS4_MAIN_02", "OPS4 MAIN 02 Job Done", SYSTEM, "Staff mark a job done, or not done with the reason.", FOLDER, s, "OPS4_SUB_11",

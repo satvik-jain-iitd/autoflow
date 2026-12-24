@@ -188,7 +188,7 @@ ctx.result = { status: 'done', maps: outs.map(o => o.result) }; return [{ json: 
 def build_ops1(base):
     s = settings_for(base, SYSTEM, TABLES, {}, sync=SYNC)
     s["business"] = dict(base["business"], name="Kaveri Home Store", industry="Online store", signature="Team Kaveri Home Store")
-    nightly = {"make": lambda w: schedule(w, "Each night", "40 1 * * *", notes="01:40 every night (instance time zone)."),
+    nightly = {"make": lambda w: schedule(w, "Each night", "40 1 * * *", notes="01:40 every night (time zone of the business, in the workflow settings)."),
                "channel": "schedule", "what": "Each night: every map, all records", "needs": "Nothing"}
     hook = {"make": lambda w: webhook(w, "Record changed", "ops1-changed", respond="onReceived", auth=True),
             "channel": "webhook", "what": "The source tool says records changed: {map, record_keys}", "needs": "Header Auth 'AutoFlow Intake Key'"}
@@ -201,7 +201,7 @@ def build_ops1(base):
                   "story": {"job": "Each night we make sure that our customer lists say the same thing.", "person": ["Start at night, when nobody is working in the lists.", "Ask the list desk to compare each pair of lists."],
                             "example": "Imran Kulkarni has a new phone number in the sales list.", "people": "If both lists changed the same thing, a person decides. We never delete anyone from a list."},
                   "case": "ops1_night", "title": "START EACH NIGHT", "desk": "Run the list desk", "like": "You do this job when the office is quiet.",
-                  "what": ["A clock starts this workflow each night.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 40 1 * * *.",
+                  "what": ["A clock starts this workflow each night.", "It goes by the clock of the business, not of the server."], "needs": "Schedule Trigger, cron 40 1 * * *.",
                   "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
                   "hand": {"title": "HAND OVER TO THE LIST DESK", "like": "You ask someone to compare the address books.",
                            "what": ["We start a note with the time and all the settings.", "The desk compares the lists and copies what is new.", "Its result comes back here at the end."], "card": ["Pairs compared: {out.result.maps|count}.", "In the first pair, {out.result.maps.0.changes|count} things were copied."]}})

@@ -15,7 +15,7 @@ Reading is rules first (labels, dates, amounts, GSTIN), the model (CORE SUB 59) 
 the total is not found. A scan with no text goes to a person (OCR or a vision model is the ALT path).
 """
 from lib import WF, code, if_, noop, run_sub, start, schedule, form_trigger
-from sysbase import settings_for, main
+from sysbase import settings_for, main, TZ_JS
 
 SYSTEM = "FIN-2"
 FOLDER = "Blueprint / FIN-2 Bills Entered"
@@ -241,7 +241,7 @@ return [{ json: ctx }];
     w.step("SAVE THE FILES", ["Each file goes in a folder for this month.", "Then we open it and take out the words.", "A photo gives no words, and a person looks at that bill."],
            "CORE SUB 66 (save), settings.intake.files_root. Get the words: PDF only; onError continues.", "input", [["Start", "List the files", "Save the files", "Take each file", "Open the file", "Get the words"]],
            like="You put the bills in a folder and open the first one.", comes_in=["An upload with {in.raw.Files|count} file: {in.raw.Files.0.filename}."], card=["The bill starts with these words: \"{out.text|line:1}\", \"{out.text|line:2}\""])
-    w.step("SAVE EACH BILL", ["Each bill is read, checked and saved on its own.", "One bad bill does not stop the others.", "At the end we count the bills and write one line in the log book."],
+    w.step("SAVE EACH BILL", ["Each bill is read, checked and saved on its own.", "One bad bill does not stop the others.", "At the end we count the bills and write one line in the log book.", "A big bill can still wait for its yes at that moment."],
            "FIN2 SUB 11 once per bill, CORE SUB 62.", "write", [["Take each bill", "Check one bill", "Build result", "Write run log", "Return"]],
            like="You write the bills in the book, one by one.", card=["Bills entered: {out.result.bills|count}.", "The first is from {out.result.bills.0.supplier}, Rs {out.result.bills.0.total}: {out.result.bills.0.status}."])
     return w
@@ -278,7 +278,7 @@ return $input.all().map((item) => { const ctx = item.json; const b = ctx.bill; c
     if (b.total == null && d.total != null) { b.total = num(d.total); used = b.total != null || used; }
     if (used) b.read_by = 'rules + model'; }
   delete ctx.document; delete ctx.document_request; delete ctx.llm;
-  ctx.store_request = { action: 'list', table: 'suppliers', limit: 5000 };
+  ctx.store_request = { action: 'list', table: 'suppliers' };
   return { json: ctx }; });
 """)
     run_sub(w, "List suppliers", "CORE_SUB_63")
@@ -289,13 +289,13 @@ return $input.all().map((item) => { const ctx = item.json; const b = ctx.bill; c
     || rows.find(r => normName(r.name) && normName(r.name) === normName(b.supplier_name)) || null;
   ctx.supplier = s; b.supplier_key = s ? s.record_key : (b.gstin ? String(b.gstin).toUpperCase() : 'name:' + normName(b.supplier_name));
   if (s && s.name) b.supplier_name = s.name;
-  ctx.store_request = { action: 'list', table: 'bills', where: [{ field: 'supplier_key', value: b.supplier_key }], limit: 5000 };
+  ctx.store_request = { action: 'list', table: 'bills', where: [{ field: 'supplier_key', value: b.supplier_key }] };
   delete ctx.store_result; return { json: ctx }; });
 """)
     run_sub(w, "Find earlier bills", "CORE_SUB_63")
-    code(w, "Check the bill", PARSE_JS + CHECK_JS + r"""
+    code(w, "Check the bill", PARSE_JS + CHECK_JS + TZ_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const B = ctx.settings.bills || {}; const b = ctx.bill;
-  const today = String(ctx.now || new Date().toISOString()).slice(0, 10);
+  const today = localOf(Date.parse(ctx.now) || Date.now(), (ctx.settings.business || {}).timezone).ymd;
   const c = checkBill(b, ctx.supplier, (ctx.store_result || {}).rows || [], B, today); ctx.check = c;
   const key = 'BILL-' + String(ctx.now || '').replace(/[^0-9]/g, '').slice(0, 14) + '-' + String((ctx.bill_file || {}).index ?? 0).padStart(3, '0');
   ctx.bill_row = { record_key: key, supplier_key: b.supplier_key, supplier_name: b.supplier_name || '', gstin: b.gstin || '', bill_no: b.bill_no || '',
@@ -386,7 +386,7 @@ def sub12(base):
     start(w)
     code(w, "Ask for bills", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'bills', limit: 100000 }; return { json: ctx }; });")
     run_sub(w, "List bills", "CORE_SUB_63")
-    code(w, "Make the list", r"""
+    code(w, "Make the list", TZ_JS + r"""
 // Only draft and approved bills that were not exported before. A cell with a comma or a quote is quoted.
 const ctx = Object.assign({}, $input.first().json); const X = (ctx.settings.bills || {}).export || {}; const cols = X.columns || [];
 const rows = ((ctx.store_result || {}).rows || []).filter(r => ['draft', 'approved'].includes(r.status) && !r.exported_at)
@@ -394,7 +394,7 @@ const rows = ((ctx.store_result || {}).rows || []).filter(r => ['draft', 'approv
 const fmt = (k, v) => { if (/date|pay_by/.test(k) && /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) && X.date_format === 'DD-MM-YYYY') { const [y, m, d] = String(v).split('-'); return `${d}-${m}-${y}`; } return v ?? ''; };
 const cell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const csv = [cols.map(c => cell(c[0])).join(',')].concat(rows.map(r => cols.map(c => cell(fmt(c[1], r[c[1]]))).join(','))).join('\n') + '\n';
-const day = String(ctx.now || new Date().toISOString()).slice(0, 10);
+const day = localOf(Date.parse(ctx.now) || Date.now(), (ctx.settings.business || {}).timezone).ymd;
 // Bills that still wait for a yes are not in the file, so the message names them each week.
 ctx.waiting_bills = ((ctx.store_result || {}).rows || []).filter(r => r.status === 'awaiting_approval').map(r => `- ${r.supplier_name} ${r.bill_no}: Rs ${r.total}, pay by ${r.pay_by || '-'}`);
 ctx.export = { file_name: `bills-${day}.csv`, rows: rows.length, keys: rows.map(r => r.record_key), csv };
@@ -466,7 +466,7 @@ def build_fin2(base):
               notes="ALT. Credential: IMAP for the bills mailbox. Attachments arrive as binary. Off until the credential exists.")
         return "ALT: Get mailed bills"
     inbox = {"make": imap, "channel": "email", "what": "A new mail in the bills mailbox (ALT)", "needs": "IMAP credential"}
-    weekly = {"make": lambda w: schedule(w, "Each Monday", "20 11 * * 1", notes="11:20 on Mondays (instance time zone)."),
+    weekly = {"make": lambda w: schedule(w, "Each Monday", "20 11 * * 1", notes="11:20 on Mondays (time zone of the business, in the workflow settings)."),
               "channel": "schedule", "what": "Each Monday", "needs": "Nothing"}
     subs = [sub11(base), sub10(base), sub12(base)]
     m1 = main("FIN2_MAIN_01", "FIN2 MAIN 01 Bill Upload", SYSTEM,

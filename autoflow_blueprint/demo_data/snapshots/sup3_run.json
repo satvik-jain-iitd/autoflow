@@ -213,7 +213,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0xfmhsm7dd"
+       "record_key": "R-n0xfmhzk7dd"
       }
      ],
      "rows_updated": [
@@ -375,7 +375,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0xfmhsm7dd"
+       "record_key": "R-n0xfmhzk7dd"
       }
      ],
      "rows_updated": [
@@ -911,12 +911,15 @@
       "Ask a person?",
       "Ask the approver",
       "Apply the answer",
+      "Read it once more",
+      "Check it still fits",
       "Send reminder",
       "Note what happened",
       "Save on the visit",
       "Return"
      ],
      "steps_skipped": [
+      "Skip: go to send",
       "Skip: no yes needed"
      ],
      "changed": [
@@ -1100,7 +1103,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1501,9 +1504,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>[DRY RUN] SUP-3</b> Approval needed\\nTo: chitra.3@example.com (email)\\nWhy: approval rule\\n\\nHi Chitra,\\n\\nA reminder of your Dental implant visit tomorrow, Mon 8 Mar, 11:00 am, at BrightSmile Dental, FC Road, Pune.\\nPlease eat a light meal before you come and bring any X-rays you have.\\n\\nPleas ...(cut)"
+       "value": "<b>[DRY RUN] SUP-3</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -1527,6 +1530,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -1580,6 +1584,147 @@
   },
   {
    "run": 9,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 2,
+   "called_by": "SUP3_SUB_13 > Read it once more",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "bookings"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:sal_bookings"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "record_key",
+         "value": "B-DEMO-003"
+        }
+       ]
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Take each condition",
+      "MAIN: Find rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.action",
+       "how": "changed",
+       "value": "find"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 10,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
@@ -1656,6 +1801,11 @@
        "field": "_send.text",
        "how": "new",
        "value": "\"Hi Chitra,\\n\\nA reminder of your Dental implant visit tomorrow, Mon 8 Mar, 11:00 am, at BrightSmile Dental, FC Road, Pune.\\nPlease eat a light meal before you come and bring any X-rays you have.\\n\\nPlease let us know:\\nConfirm: https://n8n.example.com/webhook/sup3-answer?t=4032789a7931e6baca913d51c ...(cut)"
+      },
+      {
+       "field": "_send.html",
+       "how": "new",
+       "value": "\"Hi Chitra,\\n\\nA reminder of your Dental implant visit tomorrow, Mon 8 Mar, 11:00 am, at BrightSmile Dental, FC Road, Pune.\\nPlease eat a light meal before you come and bring any X-rays you have.\\n\\nPlease let us know:\\nConfirm: https://n8n.example.com/webhook/sup3-answer?t=4032789a7931e6baca913d51c ...(cut)"
       }
      ],
      "rows_added": [],
@@ -1707,7 +1857,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-03-07T05:30:01.250Z"
+       "value": "2027-03-07T05:30:01.500Z"
       }
      ],
      "rows_added": [],
@@ -1718,10 +1868,10 @@
    ]
   },
   {
-   "run": 10,
+   "run": 11,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 2,
+   "call": 3,
    "called_by": "SUP3_SUB_13 > Save on the visit",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -1779,7 +1929,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1823,13 +1973,28 @@
      ],
      "changed": [
       {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
        "field": "store_result.rows",
-       "how": "changed",
+       "how": "new",
        "value": "[{\"id\":1,\"record_key\":\"B-DEMO-003\",\"offer_key\":\"O-DEMO-003\",\"person_key\":\"P-DEMO-003\",\"name\":\"Chitra Shah\",\"email\":\"chitra.3@example.com\",\"phone\":\"+91 9837080310\",\"service\":\"Dental implant\",\"title\":\"Dental implant meeting\",\"start\":\"2027-03-08T05:30:00.000Z\",\"end\":\"2027-03-08T06:15:00.000Z\",\"status\": ...(cut)"
       },
       {
-       "field": "_store",
-       "how": "gone"
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "bookings"
       }
      ],
      "rows_added": [],
@@ -1872,7 +2037,7 @@
    ]
   },
   {
-   "run": 11,
+   "run": 12,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -1899,7 +2064,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0xfmhsm7dd"
+       "record_key": "R-n0xfmhzk7dd"
       }
      ],
      "rows_updated": [],
@@ -1909,10 +2074,10 @@
    ]
   },
   {
-   "run": 12,
+   "run": 13,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 3,
+   "call": 4,
    "called_by": "CORE_SUB_62 > Save run log",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -1955,7 +2120,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "R-n0xfmhsm7dd"
+       "value": "R-n0xfmhzk7dd"
       },
       {
        "field": "_store.data.system",
@@ -1990,7 +2155,7 @@
       {
        "field": "_store.data.ms",
        "how": "new",
-       "value": 1750
+       "value": 2000
       },
       {
        "field": "_store.data.used_fallback",
@@ -2010,12 +2175,12 @@
       {
        "field": "_store.data.at",
        "how": "new",
-       "value": "2027-03-07T05:30:02.250Z"
+       "value": "2027-03-07T05:30:02.500Z"
       },
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2065,7 +2230,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":2,\"record_key\":\"R-n0xfmhsm7dd\",\"system\":\"SUP-3\",\"record_id\":\"2027-03-07T05:30:00.000Z\",\"path\":\"reminders:1\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1750,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-07T05:30:02.250Z\",\"createdAt\":\"2027-03-07T05:30:02.500Z\",\" ...(cut)"
+       "value": "[{\"id\":2,\"record_key\":\"R-n0xfmhzk7dd\",\"system\":\"SUP-3\",\"record_id\":\"2027-03-07T05:30:00.000Z\",\"path\":\"reminders:1\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2000,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-07T05:30:02.500Z\",\"createdAt\":\"2027-03-07T05:30:02.750Z\",\" ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -2086,7 +2251,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0xfmhsm7dd"
+       "record_key": "R-n0xfmhzk7dd"
       }
      ],
      "rows_updated": [],
@@ -2147,26 +2312,26 @@
     "outcome_at": "",
     "updated_at": "2027-03-07T05:30:00.000Z",
     "answer_token": "4032789a7931e6baca913d51ce8751c8",
-    "updatedAt": "2027-03-07T05:30:01.500Z"
+    "updatedAt": "2027-03-07T05:30:01.750Z"
    }
   ],
   "core_run_log": [
    {
     "id": 2,
-    "record_key": "R-n0xfmhsm7dd",
+    "record_key": "R-n0xfmhzk7dd",
     "system": "SUP-3",
     "record_id": "2027-03-07T05:30:00.000Z",
     "path": "reminders:1",
     "status": "done",
     "settings_version": "1",
     "model_used": "",
-    "ms": 1750,
+    "ms": 2000,
     "used_fallback": false,
     "dry_run": true,
     "error": "",
-    "at": "2027-03-07T05:30:02.250Z",
-    "createdAt": "2027-03-07T05:30:02.500Z",
-    "updatedAt": "2027-03-07T05:30:02.500Z"
+    "at": "2027-03-07T05:30:02.500Z",
+    "createdAt": "2027-03-07T05:30:02.750Z",
+    "updatedAt": "2027-03-07T05:30:02.750Z"
    }
   ]
  },

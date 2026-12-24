@@ -14,7 +14,7 @@ Leads live in sal_leads (written by SAL-1). A new inbound message from the lead 
 stops the sequence before the next run.
 """
 from lib import WF, code, if_, noop, run_sub, start, schedule
-from sysbase import settings_for, main, TZ_JS
+from sysbase import settings_for, main, TZ_JS, look_again, apply_answer_js
 
 SYSTEM = "SAL-3"
 FOLDER = "Blueprint / SAL-3 Follow-up of Quiet Leads"
@@ -71,12 +71,10 @@ return $input.all().map((item) => { const ctx = item.json;
   ctx.draft.needs_approval = true; return { json: ctx }; });
 """)
     run_sub(w, "Ask the approver", "CORE_SUB_55")
-    code(w, "Apply the answer", r"""
-return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
-  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
-  else ctx.outbound.text = a.final_text || ctx.outbound.text;
-  return { json: ctx }; });
-""")
+    code(w, "Apply the answer", apply_answer_js("{ action: 'find', table: 'leads', where: [{ field: 'record_key', value: ctx.lead.record_key }] }"))
+    look_again(w, """!row ? 'the lead is gone from the list' : ['true', 'yes', '1', 'y'].includes(String(row.opted_out || '').trim().toLowerCase()) ? 'they asked us to stop'
+    : !((ctx.settings.followup || {}).open_statuses || ['new', 'following_up']).includes(row.status || 'new') ? 'the lead is now ' + String(row.status).replace(/_/g, ' ')
+    : Date.parse(row.last_inbound_at || '') > Date.parse(ctx.now) ? 'they wrote to us' : ''""")
     run_sub(w, "Send follow-up", "CORE_SUB_56")
     code(w, "Save the step", TZ_JS + r"""
 // Sent (or a dry run in test mode): the step moves on. A person said no: the lead is paused. No answer yet: nothing
@@ -93,6 +91,7 @@ return $input.all().map((item) => { const ctx = item.json; const L = ctx.lead; c
     data = { record_key: L.record_key, followup_step: String(L._attempt), followup_started_at: L._anchor, last_outbound_at: ctx.now,
       next_followup_at: next, status: L._final ? 'closed_no_reply' : 'following_up', stop_reason: L._final ? 'no reply' : '' };
     outcome = L._final ? 'closed' : 'sent';
+  } else if (ctx.not_needed) { outcome = 'not needed: ' + ctx.not_needed;
   } else if (decision === 'rejected') {
     data = { record_key: L.record_key, status: 'paused', stop_reason: 'not approved' }; outcome = 'paused';
   } else if (sent === 'blocked') {
@@ -116,8 +115,8 @@ return $input.all().map((item) => { const ctx = item.json; const L = ctx.lead;
          notes="Ending. Only ctx.result goes back, so the caller does not carry every lead's settings.")
     code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));",
          notes="Ending. Only ctx.result goes back.")
-    w.chain("Start", "Write follow-up", "Write the message", "Prepare the follow-up", "Ask the approver", "Apply the answer",
-            "Send follow-up", "Save the step", "Save lead", "Closed now?")
+    w.chain("Start", "Write follow-up", "Write the message", "Prepare the follow-up", "Ask the approver", "Apply the answer", "Read it once more")
+    w.chain("Check it still fits", "Send follow-up", "Save the step", "Save lead", "Closed now?")
     w.link("Closed now?", "Write the owner's note", 0)
     w.link("Closed now?", "Return", 1)
     w.chain("Write the owner's note", "Tell the owner", "Return (closed)")
@@ -142,11 +141,13 @@ return $input.all().map((item) => { const ctx = item.json; const L = ctx.lead;
            card=["The subject line is \"{out.outbound.subject}\"", "The message asks: \"{out.outbound.text|line:3}\""])
     w.step("GET A YES AND SEND IT",
            ["The owner sees the reminder first and says yes or no.",
-            "After a yes, the reminder goes to the lead by email.",
+            "After a yes, we look at the lead once more.",
+            "If the lead wrote to us in the meantime, nothing is sent.",
+            "Otherwise the reminder goes to the lead by email.",
             "After a no, or without any answer, nothing is sent to anyone."],
            "CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send).",
            "write",
-           [["Ask the approver", "Apply the answer", "Send follow-up"]],
+           [["Ask the approver", "Apply the answer", "Read it once more", "Check it still fits", "Send follow-up"]],
            like="You show the note to the owner and post it after a yes.",
            card=["It is for {out.outbound.to}.", "The owner's answer: {out.approval.decision}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     w.step("NOTE IT DOWN",
@@ -352,7 +353,7 @@ def build_sal3(base):
     biz = dict(base["business"], holidays=HOLIDAYS)
     s = settings_for(base, SYSTEM, TABLES, TEMPLATES, followup=FOLLOWUP, business=biz)
     sched = {"make": lambda w: schedule(w, "Each working morning", "40 10 * * 1-6",
-                                        notes="10:40 Monday to Saturday (instance time zone). Holidays and hours are checked "
+                                        notes="10:40 Monday to Saturday (time zone of the business, in the workflow settings). Holidays and hours are checked "
                                               "again inside, from settings.business."),
              "channel": "schedule", "what": "A schedule each working morning", "needs": "Nothing"}
     subs = [sub11(base), sub10(base)]
@@ -370,7 +371,7 @@ def build_sal3(base):
                   "case": "sal3_run", "title": "START EACH MORNING", "desk": "Run the follow-up desk",
                   "like": "You begin this job at the same time each working morning.",
                   "what": ["A clock starts this workflow each morning from Monday to Saturday.",
-                           "It uses the time zone of the n8n server, not of the business."],
+                           "It goes by the clock of the business, not of the server."],
                   "needs": "Schedule Trigger, cron 40 10 * * 1-6. Holidays and hours are checked again inside.",
                   "comes_in": ["Nothing comes in. The clock starts the run by itself."],
                   "card": ["The run started on {case.started|when}."],

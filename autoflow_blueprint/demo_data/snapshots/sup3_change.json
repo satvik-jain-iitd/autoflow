@@ -20,14 +20,17 @@
    "t": "4032789a7931e6baca913d51ce8751c8",
    "a": "change"
   },
-  "body": {}
+  "body": {
+   "go": "yes"
+  }
  },
  "output": {
   "system": "SUP-3",
   "channel": "link",
   "raw": {
    "t": "4032789a7931e6baca913d51ce8751c8",
-   "a": "change"
+   "a": "change",
+   "go": "yes"
   },
   "settings": {
    "system": "SUP-3",
@@ -80,11 +83,11 @@
    "outcome_at": "",
    "updated_at": "2027-03-07T05:30:00.000Z",
    "answer_token": "4032789a7931e6baca913d51ce8751c8",
-   "updatedAt": "2027-03-07T05:30:01.500Z"
+   "updatedAt": "2027-03-07T05:30:01.750Z"
   },
   "meaning": "change",
   "question": false,
-  "answer_status": "change_offered",
+  "answer_status": "change_asked",
   "next": "change",
   "record_id": "B-DEMO-003",
   "offer_raw": {
@@ -95,38 +98,18 @@
    "lead_key": "P-DEMO-003",
    "replaces_booking": "B-DEMO-003"
   },
-  "offer_result": {
-   "status": "offered",
-   "lead_key": "P-DEMO-003",
-   "offer_key": "O-n0xh8bs00f63",
-   "slots": [
-    {
-     "start": "2027-03-08T03:30:00.000Z",
-     "end": "2027-03-08T04:15:00.000Z"
-    },
-    {
-     "start": "2027-03-08T04:15:00.000Z",
-     "end": "2027-03-08T05:00:00.000Z"
-    },
-    {
-     "start": "2027-03-08T06:30:00.000Z",
-     "end": "2027-03-08T07:15:00.000Z"
-    }
-   ],
-   "send_status": "dry_run",
-   "text": "Hi Chitra,\n\nThank you for your interest in Dental implant. Please pick a time that suits you:\n\n- Mon 8 Mar, 9:00 am: https://n8n.example.com/webhook/sal2-pick?t=0fb86738b42c835484f3e32248c1e89a\n- Mon 8 Mar, 9:45 am: https://n8n.example.com/webhook/sal2-pick?t=f9ed025601c567fbb5522e53a50ae8da\n- Mon 8 Mar, 12:00 pm: https://n8n.example.com/webhook/sal2-pick?t=e18aefd9ff8d085b8cf8d6ab84300fda\n\nEach link books that time for you straight away. The first person to pick a time gets it. The links work for 48 hours.\n\nTeam BrightSmile Dental"
-  },
+  "offer_result": {},
   "result": {
-   "status": "change_offered",
+   "status": "change_asked",
    "meaning": "change",
    "record_key": "B-DEMO-003",
    "start": "2027-03-08T05:30:00.000Z",
-   "page": "We have sent you new times by email. Your visit on Mon 8 Mar, 11:00 am stays booked until you pick a new time.",
-   "new_offer": "O-n0xh8bs00f63",
+   "page": "Thank you. We will send you new times by email. Your visit on Mon 8 Mar, 11:00 am stays booked until you pick one.",
+   "new_offer": "",
    "alerted": false
   },
-  "page_html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>BrightSmile Dental</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>BrightSmile Dental</h2><p>We have sent you new times by email. Your visit on Mon 8 Mar, 11:00 am stays booked until you pick a new time.</p></body></html>",
-  "path": "answer:change_offered"
+  "page_html": "<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>BrightSmile Dental</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>BrightSmile Dental</h2><p>Thank you. We will send you new times by email. Your visit on Mon 8 Mar, 11:00 am stays booked until you pick one.</p></body></html>",
+  "path": "answer:change_asked"
  },
  "runs": [
   {
@@ -194,12 +177,14 @@
      "ran": true,
      "steps_that_ran": [
       "Start the note",
+      "Did they press it?",
       "Run the answer desk",
       "Answer a link?",
       "Show the page"
      ],
      "steps_skipped": [
-      "Return result"
+      "Return result",
+      "Show the button"
      ],
      "changed": [
       {
@@ -237,6 +222,11 @@
        "field": "raw.a",
        "how": "new",
        "value": "change"
+      },
+      {
+       "field": "raw.go",
+       "how": "new",
+       "value": "yes"
       },
       {
        "field": "test_mode",
@@ -421,7 +411,7 @@
       {
        "field": "visit.updatedAt",
        "how": "new",
-       "value": "2027-03-07T05:30:01.500Z"
+       "value": "2027-03-07T05:30:01.750Z"
       },
       {
        "field": "meaning",
@@ -436,7 +426,7 @@
       {
        "field": "answer_status",
        "how": "new",
-       "value": "change_offered"
+       "value": "change_asked"
       },
       {
        "field": "next",
@@ -479,37 +469,19 @@
        "value": "B-DEMO-003"
       },
       {
-       "field": "offer_result.status",
+       "field": "offer_result",
        "how": "new",
-       "value": "offered"
+       "value": {}
       },
       {
-       "field": "offer_result.lead_key",
+       "field": "result.status",
        "how": "new",
-       "value": "P-DEMO-003"
+       "value": "change_asked"
       },
       {
-       "field": "offer_result.offer_key",
+       "field": "result.meaning",
        "how": "new",
-       "value": "O-n0xh8bs00f63"
-      },
-      {
-       "field": "offer_result.slots",
-       "how": "new",
-       "value": [
-        {
-         "start": "2027-03-08T03:30:00.000Z",
-         "end": "2027-03-08T04:15:00.000Z"
-        },
-        {
-         "start": "2027-03-08T04:15:00.000Z",
-         "end": "2027-03-08T05:00:00.000Z"
-        },
-        {
-         "start": "2027-03-08T06:30:00.000Z",
-         "end": "2027-03-08T07:15:00.000Z"
-        }
-       ]
+       "value": "change"
       }
      ],
      "rows_added": [
@@ -739,7 +711,7 @@
       {
        "field": "visit.updatedAt",
        "how": "new",
-       "value": "2027-03-07T05:30:01.500Z"
+       "value": "2027-03-07T05:30:01.750Z"
       },
       {
        "field": "meaning",
@@ -838,7 +810,7 @@
       {
        "field": "answer_status",
        "how": "changed",
-       "value": "change_offered"
+       "value": "change_asked"
       },
       {
        "field": "offer_raw.name",
@@ -871,52 +843,14 @@
        "value": "B-DEMO-003"
       },
       {
-       "field": "offer_result.status",
+       "field": "offer_result",
        "how": "new",
-       "value": "offered"
-      },
-      {
-       "field": "offer_result.lead_key",
-       "how": "new",
-       "value": "P-DEMO-003"
-      },
-      {
-       "field": "offer_result.offer_key",
-       "how": "new",
-       "value": "O-n0xh8bs00f63"
-      },
-      {
-       "field": "offer_result.slots",
-       "how": "new",
-       "value": [
-        {
-         "start": "2027-03-08T03:30:00.000Z",
-         "end": "2027-03-08T04:15:00.000Z"
-        },
-        {
-         "start": "2027-03-08T04:15:00.000Z",
-         "end": "2027-03-08T05:00:00.000Z"
-        },
-        {
-         "start": "2027-03-08T06:30:00.000Z",
-         "end": "2027-03-08T07:15:00.000Z"
-        }
-       ]
-      },
-      {
-       "field": "offer_result.send_status",
-       "how": "new",
-       "value": "dry_run"
-      },
-      {
-       "field": "offer_result.text",
-       "how": "new",
-       "value": "\"Hi Chitra,\\n\\nThank you for your interest in Dental implant. Please pick a time that suits you:\\n\\n- Mon 8 Mar, 9:00 am: https://n8n.example.com/webhook/sal2-pick?t=0fb86738b42c835484f3e32248c1e89a\\n- Mon 8 Mar, 9:45 am: https://n8n.example.com/webhook/sal2-pick?t=f9ed025601c567fbb5522e53a50ae8da\\n ...(cut)"
+       "value": {}
       },
       {
        "field": "result.status",
        "how": "new",
-       "value": "change_offered"
+       "value": "change_asked"
       },
       {
        "field": "result.meaning",
@@ -936,12 +870,12 @@
       {
        "field": "result.page",
        "how": "new",
-       "value": "We have sent you new times by email. Your visit on Mon 8 Mar, 11:00 am stays booked until you pick a new time."
+       "value": "Thank you. We will send you new times by email. Your visit on Mon 8 Mar, 11:00 am stays booked until you pick one."
       },
       {
        "field": "result.new_offer",
        "how": "new",
-       "value": "O-n0xh8bs00f63"
+       "value": ""
       },
       {
        "field": "result.alerted",
@@ -951,12 +885,12 @@
       {
        "field": "page_html",
        "how": "new",
-       "value": "\"<!doctype html><html><head><meta name=\\\"viewport\\\" content=\\\"width=device-width\\\"><title>BrightSmile Dental</title></head><body style=\\\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\\\"><h2>BrightSmile Dental</h2><p>We have sent you new times by email. Your visit on Mon 8 Mar ...(cut)"
+       "value": "\"<!doctype html><html><head><meta name=\\\"viewport\\\" content=\\\"width=device-width\\\"><title>BrightSmile Dental</title></head><body style=\\\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\\\"><h2>BrightSmile Dental</h2><p>Thank you. We will send you new times by email. Your visit o ...(cut)"
       },
       {
        "field": "path",
        "how": "new",
-       "value": "answer:change_offered"
+       "value": "answer:change_asked"
       }
      ],
      "rows_added": [
@@ -1060,7 +994,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1221,7 +1155,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1763,8 +1697,7 @@
      "ran": true,
      "steps_that_ran": [
       "Start",
-      "Read request",
-      "Which calendar?"
+      "Read request"
      ],
      "steps_skipped": [],
      "changed": [
@@ -1854,7 +1787,8 @@
      "title": "LOOK AT THE CALENDAR",
      "ran": true,
      "steps_that_ran": [
-      "MAIN: Use the bookings list"
+      "MAIN: Use the bookings list",
+      "Which calendar?"
      ],
      "steps_skipped": [
       "ALT: Book in Google",
@@ -2213,7 +2147,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2439,7 +2373,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2665,7 +2599,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -3061,9 +2995,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>[DRY RUN] SUP-3</b> Approval needed\\nTo: chitra.3@example.com (email)\\nWhy: approval rule\\n\\nHi Chitra,\\n\\nThank you for your interest in Dental implant. Please pick a time that suits you:\\n\\n- Mon 8 Mar, 9:00 am: https://n8n.example.com/webhook/sal2-pick?t=0fb86738b42c835484f3e32248c1e89a\\n- Mo ...(cut)"
+       "value": "<b>[DRY RUN] SUP-3</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -3087,6 +3021,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -3214,6 +3149,11 @@
       },
       {
        "field": "_send.text",
+       "how": "new",
+       "value": "\"Hi Chitra,\\n\\nThank you for your interest in Dental implant. Please pick a time that suits you:\\n\\n- Mon 8 Mar, 9:00 am: https://n8n.example.com/webhook/sal2-pick?t=0fb86738b42c835484f3e32248c1e89a\\n- Mon 8 Mar, 9:45 am: https://n8n.example.com/webhook/sal2-pick?t=f9ed025601c567fbb5522e53a50ae8da\\n ...(cut)"
+      },
+      {
+       "field": "_send.html",
        "how": "new",
        "value": "\"Hi Chitra,\\n\\nThank you for your interest in Dental implant. Please pick a time that suits you:\\n\\n- Mon 8 Mar, 9:00 am: https://n8n.example.com/webhook/sal2-pick?t=0fb86738b42c835484f3e32248c1e89a\\n- Mon 8 Mar, 9:45 am: https://n8n.example.com/webhook/sal2-pick?t=f9ed025601c567fbb5522e53a50ae8da\\n ...(cut)"
       }
@@ -3421,7 +3361,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -3624,12 +3564,12 @@
       {
        "field": "_store.data.path",
        "how": "new",
-       "value": "answer:change_offered"
+       "value": "answer:change_asked"
       },
       {
        "field": "_store.data.status",
        "how": "new",
-       "value": "change_offered"
+       "value": "change_asked"
       },
       {
        "field": "_store.data.settings_version",
@@ -3669,7 +3609,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -3719,7 +3659,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":7,\"record_key\":\"R-n0xh8eaama3\",\"system\":\"SUP-3\",\"record_id\":\"B-DEMO-003\",\"path\":\"answer:change_offered\",\"status\":\"change_offered\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":3250,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-07T06:15:03.750Z\",\"createdAt\":\"2027-03-07T06:15:04.0 ...(cut)"
+       "value": "[{\"id\":7,\"record_key\":\"R-n0xh8eaama3\",\"system\":\"SUP-3\",\"record_id\":\"B-DEMO-003\",\"path\":\"answer:change_asked\",\"status\":\"change_asked\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":3250,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-07T06:15:03.750Z\",\"createdAt\":\"2027-03-07T06:15:04.000Z\" ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -3867,20 +3807,20 @@
   "core_run_log": [
    {
     "id": 2,
-    "record_key": "R-n0xfmhsm7dd",
+    "record_key": "R-n0xfmhzk7dd",
     "system": "SUP-3",
     "record_id": "2027-03-07T05:30:00.000Z",
     "path": "reminders:1",
     "status": "done",
     "settings_version": "1",
     "model_used": "",
-    "ms": 1750,
+    "ms": 2000,
     "used_fallback": false,
     "dry_run": true,
     "error": "",
-    "at": "2027-03-07T05:30:02.250Z",
-    "createdAt": "2027-03-07T05:30:02.500Z",
-    "updatedAt": "2027-03-07T05:30:02.500Z"
+    "at": "2027-03-07T05:30:02.500Z",
+    "createdAt": "2027-03-07T05:30:02.750Z",
+    "updatedAt": "2027-03-07T05:30:02.750Z"
    },
    {
     "id": 6,
@@ -3904,8 +3844,8 @@
     "record_key": "R-n0xh8eaama3",
     "system": "SUP-3",
     "record_id": "B-DEMO-003",
-    "path": "answer:change_offered",
-    "status": "change_offered",
+    "path": "answer:change_asked",
+    "status": "change_asked",
     "settings_version": "1",
     "model_used": "",
     "ms": 3250,
@@ -3923,7 +3863,7 @@
    "by": "telegram",
    "to": "demo-owner-chat",
    "subject": "",
-   "text": "<b>[DRY RUN] SUP-3</b> Approval needed\nTo: chitra.3@example.com (email)\nWhy: approval rule\n\nHi Chitra,\n\nThank you for your interest in Dental implant. Please pick a time that suits you:\n\n- Mon 8 Mar, 9:00 am: https://n8n.example.com/webhook/sal2-pick?t=0fb86738b42c835484f3e32248c1e89a\n- Mon 8 Mar, 9:45 am: https://n8n.example.com/webhook/sal2-pick?t=f9ed025601c567fbb5522e53a50ae8da\n- Mon 8 Mar, 12:00 pm: https://n8n.example.com/webhook/sal2-pick?t=e18aefd9ff8d085b8cf8d6ab84300fda\n\nEach link books that time for you straight away. The first person to pick a time gets it. The links work for 48 hours.\n\nTeam BrightSmile Dental\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
+   "text": "<b>[DRY RUN] SUP-3</b> Approval needed\nTo: chitra.3@example.com (email)\nWhy: approval rule\n\nHi Chitra,\n\nThank you for your interest in Dental implant. Please pick a time that suits you:\n\n- Mon 8 Mar, 9:00 am: https://n8n.example.com/webhook/sal2-pick?t=0fb86738b42c835484f3e32248c1e89a\n- Mon 8 Mar, 9:45 am: https://n8n.example.com/webhook/sal2-pick?t=f9ed025601c567fbb5522e53a50ae8da\n- Mon 8 Mar, 12:00 pm: https://n8n.example.com/webhook/sal2-pick?t=e18aefd9ff8d085b8cf8d6ab84300fda\n\nOpen the link of the time you want and press the button, and it is yours. The first person to pick a time gets it. The links work for 48 hours.\n\nTeam BrightSmile Dental\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
   }
  ]
 }

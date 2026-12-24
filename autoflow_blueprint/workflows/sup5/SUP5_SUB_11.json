@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "6ba9d4b1-69d1-ac9e-6a92-2784c8bfaeb7",
-      "name": "Note 1: ASK",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## ASK\n**What:** The rating link (its own token) and the same review link for everyone; approved unless switched off; sent.\n**Needs:** settings.feedback, settings.templates.sup5_ask",
-        "width": 2020,
-        "height": 520,
-        "color": 3
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run hands over one customer at a time.\n**The job here:** We ask one customer how it went, with one short question.\n**If a person did this job, they would:**\n1. Write one short question to the customer.\n2. Send it after a yes, and note the date.\n**What goes back:** The result goes back: asked or not.\n**Our example:** A customer of the dental clinic came to a visit yesterday.\n**People stay in charge:** A person approves each message, unless the owner switched that off.",
+        "width": 560,
+        "height": 640,
+        "color": 5
       }
     },
     {
       "id": "dcd229ad-478d-a7bb-9c0b-b655172b86c3",
-      "name": "Note 2: SAVE",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 WRITE THE QUESTION",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2280,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SAVE\n**What:** One feedback row per ask.\n**Needs:** Table sup_feedback",
-        "width": 620,
-        "height": 520,
+        "content": "## STEP 1 OF 2 \u00b7 WRITE THE QUESTION\n**Like a person:** You write a short thank-you card with one question.\n**What happens:**\n- The message asks for a score from 1 to 5.\n- It has a private link, made for this customer only.\n- It also has the link to our public reviews, and everyone gets the same one.\n**For the builder:** settings.feedback (form_path, review_link), settings.templates.sup5_ask (CORE SUB 54), settings.intake.base_url.",
+        "width": 980,
+        "height": 640,
+        "color": 1
+      }
+    },
+    {
+      "id": "9a152f2b-120e-dab0-b43d-fa94c47b7e20",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 GET A YES AND SEND IT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the card to your boss, post it, and write down the date.\n**What happens:**\n- A person reads it first, unless the owner switched that off.\n- After a yes, it goes to the customer by email.\n- We save a row, so we do not ask about the same visit twice.\n**For the builder:** settings.feedback.auto_send, CORE SUB 55, CORE SUB 56. Table sup_feedback.",
+        "width": 1580,
+        "height": 640,
         "color": 3
+      }
+    },
+    {
+      "id": "ab601707-e8eb-1b91-7a08-0ca251cbe65a",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One customer: **Rohan**, **client031@example.com**.\n**After this step:**\n- The subject line is \"**How did we do?**\"\n- The message starts: \"**Thank you for visiting us.**\"",
+        "width": 980,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "df378f95-2dd9-8211-0935-188e9a4f0d03",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Was it sent? No, this is a test run, so nothing is really sent.\n- Saved in our list: **FB-BO-031-1**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1580,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -56,12 +104,12 @@
         "stringLength": 32
       },
       "id": "21a6d3cd-2a1b-9172-bdb7-9746978c6970",
-      "name": "Make rating token",
+      "name": "Make private code",
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1080,
+        320
       ],
       "notes": "Makes a random token for a one-time link.",
       "notesInFlow": false
@@ -73,12 +121,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const X = ctx._each; const F = ctx.settings.feedback || {};\n  const base = String((ctx.settings.intake || {}).base_url || '').replace(/\\/$/, '');\n  ctx.ask = X; ctx.record_id = X.feedback_key;\n  ctx.draft_request = { template_key: 'sup5_ask', to_name: X.name, fields: { what: { booking: 'visiting us', order: 'your order', project: 'working with us' }[X.kind] || 'choosing us',\n    rating_link: `${base}/form/${F.form_path || 'sup5-rating'}?token=${ctx.token}`, review_link: F.review_link || '' } };\n  return { json: ctx }; });\n"
       },
       "id": "e80f1581-1cdd-c56b-6da8-5acd48c94263",
-      "name": "Write the ask",
+      "name": "Collect the facts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        580,
-        208
+        1260,
+        320
       ]
     },
     {
@@ -99,8 +147,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        800,
-        208
+        1440,
+        320
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -112,12 +160,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.ask.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !(((ctx.settings.feedback || {}).auto_send === true)) || (ctx.draft.risk_flags || []).length > 0; return { json: ctx }; });\n"
       },
       "id": "43904b90-2781-bd40-1797-c99cea1c1951",
-      "name": "Message to send",
+      "name": "Prepare the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1020,
-        208
+        1620,
+        320
       ]
     },
     {
@@ -151,8 +199,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1240,
-        208
+        2080,
+        320
       ]
     },
     {
@@ -169,12 +217,12 @@
         }
       },
       "id": "ba14d956-c478-0a7a-f310-b434d84428ed",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1460,
-        208
+        2300,
+        320
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -186,23 +234,23 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "6dc98a1c-094e-ceb5-2ea0-21c97bb52cdb",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        208
+        2520,
+        320
       ]
     },
     {
       "parameters": {},
       "id": "d62821ce-fbb7-8732-9961-9e65903d4228",
-      "name": "Sends by itself",
+      "name": "Skip: no yes needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1460,
-        392
+        2300,
+        504
       ],
       "notes": "Lane node: the owner switched this message to send without approval.",
       "notesInFlow": false
@@ -210,12 +258,12 @@
     {
       "parameters": {},
       "id": "69037b1f-14f8-2682-87ac-73289c12b9a3",
-      "name": "Skip approval",
+      "name": "Skip: go to send",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1680,
-        392
+        2520,
+        504
       ],
       "notes": "Lane node: carries the no-approval path along the empty row.",
       "notesInFlow": false
@@ -234,12 +282,12 @@
         }
       },
       "id": "f9a12ef1-9dd5-00d4-564b-9032e30e6fea",
-      "name": "Send",
+      "name": "Send the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1900,
-        208
+        2740,
+        320
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -251,12 +299,12 @@
         "jsCode": "// A row per ask, saved whatever happened, so the gap rule sees it. asked_at only when it went out.\nreturn $input.all().map((item) => { const ctx = item.json; const X = ctx.ask; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = { action: 'insert', table: 'feedback', data: { record_key: X.feedback_key, customer_key: X.customer_key, email: X.email, name: X.name, work_item: X.item_key,\n    kind: X.kind, completed_at: X.completed_at, asked_at: ok ? ctx.now : '', ask_status: st, token: ctx.token, review_link_sent: ok && (ctx.settings.feedback || {}).review_link ? 'yes' : '' } };\n  ctx.result = { feedback_key: X.feedback_key, email: X.email, item: X.item_key, asked: ok, review_link_in_text: !!((ctx.settings.feedback || {}).review_link) && String(ctx.draft.text).includes((ctx.settings.feedback || {}).review_link),\n    token: ctx.test_mode ? ctx.token : undefined, send_status: st };\n  return { json: ctx }; });\n"
       },
       "id": "61b4d759-2e89-a0b5-b0e8-222acec2800b",
-      "name": "Save the ask",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2360,
-        208
+        2960,
+        320
       ]
     },
     {
@@ -273,12 +321,12 @@
         }
       },
       "id": "a293a39a-dbd0-71a6-9003-50102e01ac01",
-      "name": "Save it",
+      "name": "Save the question",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2540,
-        208
+        3180,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -294,15 +342,15 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2720,
-        208
+        3400,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
     }
   ],
   "connections": {
-    "Write the ask": {
+    "Collect the facts": {
       "main": [
         [
           {
@@ -317,14 +365,14 @@
       "main": [
         [
           {
-            "node": "Message to send",
+            "node": "Prepare the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Message to send": {
+    "Prepare the message": {
       "main": [
         [
           {
@@ -339,58 +387,58 @@
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Sends by itself",
+            "node": "Skip: no yes needed",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sends by itself": {
+    "Skip: no yes needed": {
       "main": [
         [
           {
-            "node": "Skip approval",
+            "node": "Skip: go to send",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip approval": {
+    "Skip: go to send": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
@@ -401,47 +449,47 @@
       "main": [
         [
           {
-            "node": "Make rating token",
+            "node": "Make private code",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Make rating token": {
+    "Make private code": {
       "main": [
         [
           {
-            "node": "Write the ask",
+            "node": "Collect the facts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the message": {
       "main": [
         [
           {
-            "node": "Save the ask",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save the ask": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save it",
+            "node": "Save the question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save it": {
+    "Save the question": {
       "main": [
         [
           {

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "5b7ada16-176c-d0c5-a49e-e495c006ad3e",
-      "name": "Note 1: CHECK THE DAY",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,58 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## CHECK THE DAY\n**What:** Only in business hours. Otherwise the bottom row ends the run.\n**Needs:** settings.business",
-        "width": 1360,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to look for new customers to ask.\n**The job here:** We find customers whose visit or order is done, and ask each one how it went.\n**If a person did this job, they would:**\n1. Check that the office is open.\n2. Look for visits, orders and projects that are done.\n3. Send one short question to each customer.\n**What goes back:** The result goes back: who was asked, and who was left out.\n**Our example:** A customer of the dental clinic came to a visit yesterday.\n**People stay in charge:** A person approves each message, unless the owner switched that off.",
+        "width": 560,
+        "height": 640,
+        "color": 5
       }
     },
     {
       "id": "351997fe-16c2-8ab2-f576-01fdda28e319",
-      "name": "Note 2: WHO TO ASK",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 CHECK THE DAY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## WHO TO ASK\n**What:** Completed visits, orders and projects, a day old; one ask per customer; nobody asked inside the gap.\n**Needs:** Tables sal_bookings, ops_orders, ops_projects, sup_feedback; settings.feedback",
-        "width": 1700,
-        "height": 520,
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE DAY\n**Like a person:** You look at the calendar and the clock before you write to anyone.\n**What happens:**\n- We write to customers only in working hours.\n- At other times the bottom row ends the run, and nobody is asked.\n**For the builder:** settings.business (hours, timezone, holidays).",
+        "width": 1360,
+        "height": 640,
         "color": 1
       }
     },
     {
       "id": "3d713bd5-d94a-0c60-77ba-8c381c20336f",
-      "name": "Note 3: ASK",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 CHOOSE WHO TO ASK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3520,
+        2380,
         60
       ],
       "parameters": {
-        "content": "## ASK\n**What:** SUP5 SUB 11 once per customer.\n**Needs:** SUP5 SUB 11",
-        "width": 480,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 2 OF 3 \u00b7 CHOOSE WHO TO ASK\n**Like a person:** You go through yesterday's diary and pick the names.\n**What happens:**\n- We look for visits, orders and projects that are done.\n- We wait a little first, so the customer has time to see how it went.\n- Nobody is asked again too soon, or twice about the same thing.\n**For the builder:** Tables sal_bookings, ops_orders, ops_projects, sup_feedback. settings.feedback: delay_days, min_days_between_asks, max_per_run.",
+        "width": 1520,
+        "height": 640,
+        "color": 1
       }
     },
     {
       "id": "ee58ba34-3753-0e81-b448-57fe34904fc6",
-      "name": "Note 4: FINISH",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 ASK EACH ONE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4200,
+        4100,
         60
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** Result and a run-log row.\n**Needs:** Table core_run_log",
-        "width": 620,
-        "height": 520,
-        "color": 1
+        "content": "## STEP 3 OF 3 \u00b7 ASK EACH ONE\n**Like a person:** You write a card to each name on your list.\n**What happens:**\n- Each customer gets one message, one after another.\n- If there is nobody to ask, we only write the result.\n- At the end we write one line in the log book.\n**For the builder:** SUP5 SUB 11 once per customer, CORE SUB 62.",
+        "width": 1580,
+        "height": 640,
+        "color": 3
+      }
+    },
+    {
+      "id": "32d6b7d5-253e-0f28-b001-dd1ebb2a095d",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **8 Mar at 11:25 am**.\n**After this step:**\n- Is it working time? Yes, the office is open. The date is **8 Mar 2027**.",
+        "width": 1360,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "cbd7b725-f604-5056-0e8d-94688f74c3da",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Things that are done: **1**. Customers to ask today: **1**.\n- The first is **Rohan**, about a **booking**.",
+        "width": 1520,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "b7367f15-a4e9-1913-3f56-9284c07ea6f6",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4100,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Messages written: **1**.\n- Was the first one sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1580,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -74,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -91,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        320
       ]
     },
     {
@@ -126,8 +174,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        208
+        1340,
+        320
       ]
     },
     {
@@ -137,12 +185,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'not now', reason: ctx.not_now }; ctx.path = 'ask:not now'; ctx.record_id = ctx.today_local; delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "8f136ad4-906f-2bd6-8c5d-6afc8849b784",
-      "name": "Not now: Build result",
+      "name": "Build result (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        392
+        1560,
+        504
       ]
     },
     {
@@ -159,12 +207,12 @@
         }
       },
       "id": "7670a92a-addf-d604-444b-b1f3d7add7b6",
-      "name": "Not now: Write run log",
+      "name": "Write run log (not now)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1020,
-        392
+        1780,
+        504
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -176,12 +224,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "ce06eaec-0eb1-ad55-39f9-21efcab6c1a6",
-      "name": "Not now: Return",
+      "name": "Return (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        392
+        2000,
+        504
       ],
       "notes": "Ending outside working time.",
       "notesInFlow": false
@@ -204,8 +252,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1700,
-        208
+        2460,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -221,8 +269,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1880,
-        208
+        2640,
+        320
       ]
     },
     {
@@ -243,8 +291,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2060,
-        208
+        2820,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -260,8 +308,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2240,
-        208
+        3000,
+        320
       ]
     },
     {
@@ -282,8 +330,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2420,
-        208
+        3180,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -295,12 +343,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'feedback', limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "8c291dd4-d2af-3ab2-f5ee-b108e47a418f",
-      "name": "Ask for feedback rows",
+      "name": "Ask for old answers",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2600,
-        208
+        3360,
+        320
       ]
     },
     {
@@ -317,12 +365,12 @@
         }
       },
       "id": "5f697bfe-81e7-d315-a203-5773fc832f25",
-      "name": "List feedback",
+      "name": "List old answers",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2780,
-        208
+        3540,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -334,12 +382,12 @@
         "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Completed items: visits attended, orders delivered, projects closed. One ask per customer: the newest item. Never a\n// customer asked inside min_days_between_asks (any row in sup_feedback with asked_at counts).\nconst ctx = Object.assign({}, $input.first().json); const F = ctx.settings.feedback || {}; const now = Date.parse(ctx.now);\nconst low = (x) => String(x || '').trim().toLowerCase();\nconst bookings = ($('List bookings').first().json.store_result || {}).rows || [];\nconst orders = ($('List orders').first().json.store_result || {}).rows || [];\nconst projects = ($('List projects').first().json.store_result || {}).rows || [];\nconst fb = (ctx.store_result || {}).rows || [];\nconst items = [];\nfor (const b of bookings) if (b.outcome === 'attended' && b.email) items.push({ kind: 'booking', item_key: b.record_key, email: low(b.email), name: b.name || '', customer_key: b.person_key || low(b.email), completed_at: b.outcome_at || b.end });\nfor (const o of orders) if (o.status === 'delivered' && o.customer_email) items.push({ kind: 'order', item_key: o.record_key, email: low(o.customer_email), name: o.customer_name || '', customer_key: low(o.customer_email), completed_at: o.delivered_at });\nfor (const p of projects) if (p.status === 'closed') { const em = low(String(p.customer_key || '').replace(/^CU-/, '')); if (em) items.push({ kind: 'project', item_key: p.record_key, email: em, name: String(p.name || '').split(':')[0], customer_key: p.customer_key, completed_at: p.closed_at || p.created_at }); }\nconst askedItems = new Set(fb.map(r => r.work_item));\nconst lastAsk = {}; for (const r of fb) if (r.asked_at) { const e = low(r.email); if (!lastAsk[e] || r.asked_at > lastAsk[e]) lastAsk[e] = r.asked_at; }\nconst gap = (F.min_days_between_asks || 60) * 864e5; const waitMs = (F.delay_days ?? 1) * 864e5;\nconst best = {}; const skipped = { too_soon: 0, asked_recently: 0, already_asked: 0 };\nfor (const x of items) {\n  if (askedItems.has(x.item_key)) { skipped.already_asked++; continue; }\n  if (!x.completed_at || now - Date.parse(x.completed_at) < waitMs) { skipped.too_soon++; continue; }\n  if (lastAsk[x.email] && now - Date.parse(lastAsk[x.email]) < gap) { skipped.asked_recently++; continue; }\n  if (!best[x.email] || x.completed_at > best[x.email].completed_at) best[x.email] = x;\n}\nctx.to_ask = Object.values(best).slice(0, F.max_per_run || 100).map(x => Object.assign(x, { feedback_key: 'FB-' + x.item_key }));\nctx.summary = { items: items.length, to_ask: ctx.to_ask.length, skipped };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "1361a958-2a88-f47d-4efe-754e6a7208ee",
-      "name": "Who to ask",
+      "name": "Choose who to ask",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2960,
-        208
+        3720,
+        320
       ]
     },
     {
@@ -369,12 +417,12 @@
         "options": {}
       },
       "id": "8979de41-70a9-dc06-e8ef-c6fd67553d01",
-      "name": "Anyone?",
+      "name": "Anyone to ask?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3140,
-        208
+        4180,
+        320
       ]
     },
     {
@@ -384,12 +432,12 @@
         "jsCode": "const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.to_ask.map((X) => ({ json: Object.assign({}, slim, { _each: X }) }));\n"
       },
       "id": "a41d857b-cc34-9efa-0a4a-794f88d4795e",
-      "name": "One item per customer",
+      "name": "Take each customer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3600,
-        208
+        4400,
+        320
       ]
     },
     {
@@ -410,8 +458,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3820,
-        208
+        4620,
+        320
       ],
       "notes": "Calls SUP5 SUB 11 Ask One. The installer fills in its id.",
       "notesInFlow": false
@@ -419,12 +467,12 @@
     {
       "parameters": {},
       "id": "c2eec1ce-8c7b-838a-fd0d-5b15c08024bf",
-      "name": "Nobody to ask",
+      "name": "Skip: nobody to ask",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        3820,
-        392
+        4400,
+        504
       ],
       "notes": "Lane node: nobody due today.",
       "notesInFlow": false
@@ -433,15 +481,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Who to ask').first().json);\nlet asked = []; try { asked = $('Ask one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { asked = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { asked }); ctx.path = 'ask:' + asked.length; ctx.record_id = ctx.today_local; delete ctx.to_ask;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Choose who to ask').first().json);\nlet asked = []; try { asked = $('Ask one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { asked = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { asked }); ctx.path = 'ask:' + asked.length; ctx.record_id = ctx.today_local; delete ctx.to_ask;\nreturn [{ json: ctx }];\n"
       },
       "id": "51092971-5e26-4bdf-6ab8-f41568233016",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4280,
-        208
+        5060,
+        320
       ]
     },
     {
@@ -462,8 +510,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4460,
-        208
+        5280,
+        320
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -479,8 +527,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4640,
-        208
+        5500,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -520,29 +568,29 @@
         ],
         [
           {
-            "node": "Not now: Build result",
+            "node": "Build result (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Build result": {
+    "Build result (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Write run log",
+            "node": "Write run log (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Write run log": {
+    "Write run log (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Return",
+            "node": "Return (not now)",
             "type": "main",
             "index": 0
           }
@@ -597,65 +645,65 @@
       "main": [
         [
           {
-            "node": "Ask for feedback rows",
+            "node": "Ask for old answers",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for feedback rows": {
+    "Ask for old answers": {
       "main": [
         [
           {
-            "node": "List feedback",
+            "node": "List old answers",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List feedback": {
+    "List old answers": {
       "main": [
         [
           {
-            "node": "Who to ask",
+            "node": "Choose who to ask",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Who to ask": {
+    "Choose who to ask": {
       "main": [
         [
           {
-            "node": "Anyone?",
+            "node": "Anyone to ask?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Anyone?": {
+    "Anyone to ask?": {
       "main": [
         [
           {
-            "node": "One item per customer",
+            "node": "Take each customer",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Nobody to ask",
+            "node": "Skip: nobody to ask",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per customer": {
+    "Take each customer": {
       "main": [
         [
           {
@@ -677,7 +725,7 @@
         ]
       ]
     },
-    "Nobody to ask": {
+    "Skip: nobody to ask": {
       "main": [
         [
           {

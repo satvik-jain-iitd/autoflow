@@ -106,18 +106,18 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
     travel_km: Number(r.travel_km || r['Travel km'] || 0), customer_state: String(r.customer_state || r.State || '').trim() };
   ctx.store_request = { action: 'list', table: 'price_list', limit: 10000 }; return { json: ctx }; });
 """)
-    run_sub(w, "Price list", "CORE_SUB_63")
+    run_sub(w, "List the prices", "CORE_SUB_63")
     code(w, "Ask for quotes", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx._list = (ctx.store_result || {}).rows || [];
   ctx.store_request = { action: 'list', table: 'quotes', limit: 100000 }; return { json: ctx }; });
 """)
-    run_sub(w, "All quotes", "CORE_SUB_63")
+    run_sub(w, "List earlier quotes", "CORE_SUB_63")
     code(w, "Ask for the lead", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx._quotes = (ctx.store_result || {}).rows || [];
   ctx.store_request = { action: 'find', table: 'leads', where: [{ field: 'email', value: ctx.req.email || '__none__' }] }; return { json: ctx }; });
 """)
-    run_sub(w, "The lead", "CORE_SUB_63")
-    code(w, "Price the quote", PRICE_JS + r"""
+    run_sub(w, "Find the lead", "CORE_SUB_63")
+    code(w, "Work out the price", PRICE_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const Q = ctx.settings.quotes || {}; const lead = ((ctx.store_result || {}).rows || [])[0] || null;
   const q = priceQuote(ctx.req, ctx._list, Q); ctx.quote = q;
   if (q.ok) {
@@ -138,23 +138,23 @@ return $input.all().map((item) => { const ctx = item.json; const Q = ctx.setting
   delete ctx._list; delete ctx.store_result; delete ctx.store_request;
   return { json: ctx }; });
 """)
-    if_(w, "All items on the list?", "={{ $json.quote.ok }}")
-    code(w, "Missing items", r"""
+    if_(w, "Every price found?", "={{ $json.quote.ok }}")
+    code(w, "Note the missing items", r"""
 return $input.all().map((item) => { const ctx = item.json; const Q = ctx.settings.quotes || {};
   ctx.alert = { kind: 'info', title: `Quote for ${ctx.req.name || ctx.req.email} not made`, text: `Not on the price list: ${ctx.quote.missing.join(', ')}. Add them to the price list (or type the price) and make the quote again. Nothing was sent.` };
   ctx.result = { status: 'stopped', why: 'not on the price list', missing: ctx.quote.missing }; return { json: ctx }; });
 """)
     run_sub(w, "Tell the owner", "CORE_SUB_61")
     run_sub(w, "Make the document", "CORE_SUB_64")
-    token(w, "Make a token", notes="One-time token for the accept link and the quote page.")
-    code(w, "Ask for the pay link", r"""
+    token(w, "Make private code", notes="One-time token for the accept link and the quote page.")
+    code(w, "Plan the payment", r"""
 return $input.all().map((item) => { const ctx = item.json; const Q = ctx.settings.quotes || {}; const q = ctx.quote; q.token = ctx.token;
   const adv = Math.round(q.totals.total * Number(Q.advance_pct || 0) / 100); q.advance = adv;
   ctx.payment_request = adv > 0 ? { amount: (adv / 100).toFixed(2), ref: q.record_key, description: `Advance for quote ${q.quote_no}`, customer: { name: ctx.req.name, email: ctx.req.email } } : { amount: 0 };
   return { json: ctx }; });
 """)
-    run_sub(w, "Pay link", "CORE_SUB_65")
-    code(w, "Ask for the message", PRICE_JS + r"""
+    run_sub(w, "Get payment link", "CORE_SUB_65")
+    code(w, "Collect the facts", PRICE_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const q = ctx.quote; const base = String((ctx.settings.intake || {}).base_url || '').replace(/\/$/, '');
   const p = ctx.payment || {};
   ctx.draft_request = { template_key: 'sal4_quote', to_name: ctx.req.name, optional_fields: ['pay_line'], fields: { quote_no: q.quote_no, version: String(q.version), service: ctx.req.service,
@@ -163,7 +163,7 @@ return $input.all().map((item) => { const ctx = item.json; const q = ctx.quote; 
   return { json: ctx }; });
 """)
     run_sub(w, "Write the message", "CORE_SUB_54")
-    code(w, "Message to approve", PRICE_JS + r"""
+    code(w, "Prepare the approval", PRICE_JS + r"""
 // The approver sees the totals, the margin and every flag. A discount over the limit names the owner as the one who decides.
 return $input.all().map((item) => { const ctx = item.json; const q = ctx.quote; const Q = ctx.settings.quotes || {}; const t = q.totals;
   const owner = q.flags.some(f => /discount/.test(f));
@@ -174,14 +174,14 @@ return $input.all().map((item) => { const ctx = item.json; const q = ctx.quote; 
   ctx.outbound = { channel: 'email', to: ctx.req.email, subject: ctx.draft.subject, text: ctx.draft.text };
   return { json: ctx }; });
 """)
-    run_sub(w, "Approve", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); } else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
-    run_sub(w, "Send", "CORE_SUB_56")
-    code(w, "Save the quote", PRICE_JS + r"""
+    run_sub(w, "Send the quote", "CORE_SUB_56")
+    code(w, "List what to save", PRICE_JS + r"""
 // The new version is saved; the one before it is marked superseded; the lead is marked quoted.
 const ctx = Object.assign({}, $input.first().json); const q = ctx.quote; const t = q.totals; const a = ctx.approval || {}; const st = (ctx.sent || {}).status || '';
 const sent = a.decision === 'approved' && (st === 'sent' || (ctx.test_mode === true && st === 'dry_run'));
@@ -200,31 +200,72 @@ ctx.result = { status: 'done', quote: q.record_key, quote_no: q.quote_no, versio
 delete ctx._quotes;
 return writes.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Save", "CORE_SUB_63", each=True)
-    for prefix in ("", "Owner: "):
-        code(w, f"{prefix}Build result", "return [{ json: Object.assign({}, $input.first().json, { path: 'quote:' + ($input.first().json.result || {}).status, "
+    run_sub(w, "Save the quote", "CORE_SUB_63", each=True)
+    for end in ("", " (stopped)"):
+        code(w, f"Build result{end}", "return [{ json: Object.assign({}, $input.first().json, { path: 'quote:' + ($input.first().json.result || {}).status, "
              "record_id: (($input.first().json.quote || {}).record_key || ''), store_request: undefined, store_result: undefined, document: undefined }) }];")
-        run_sub(w, f"{prefix}Write run log", "CORE_SUB_62")
-        code(w, f"{prefix}Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the request", "Price list", "Ask for quotes", "All quotes", "Ask for the lead", "The lead", "Price the quote", "All items on the list?")
-    w.link("All items on the list?", "Make the document", 0)
-    w.link("All items on the list?", "Missing items", 1)
-    w.chain("Missing items", "Tell the owner", "Owner: Build result", "Owner: Write run log", "Owner: Return")
-    w.chain("Make the document", "Make a token", "Ask for the pay link", "Pay link", "Ask for the message", "Write the message", "Message to approve",
-            "Approve", "Approved?", "Send", "Save the quote", "Save", "Build result", "Write run log", "Return")
-    w.step("READ", "The request (items and quantities), the price list, earlier quotes and the lead.", "Tables sal_price_list, sal_quotes, sal_leads",
-           "input", [["Start", "Read the request", "Price list", "Ask for quotes", "All quotes", "Ask for the lead", "The lead"]])
-    w.step("PRICE", "Only from the price list, in paise: minimums, bundles, discount, rush, travel, GST per item, round off; number and "
-                    "version. An item not on the list stops the quote and the owner is told (bottom row).", "settings.quotes", "logic",
-           [["Price the quote", "All items on the list?", N, N, N, N, N],
-            [N, N, "Missing items", "Tell the owner", "Owner: Build result", "Owner: Write run log", "Owner: Return"]], grid=True)
-    w.step("DOCUMENT AND LINKS", "The quote on the letterhead (CORE SUB 64), a one-time token, the advance pay link (CORE SUB 65).",
-           "settings.documents, settings.payments", "write", [["Make the document", "Make a token", "Ask for the pay link", "Pay link"]])
-    w.step("APPROVE AND SEND", "The message with the view and accept links (CORE SUB 54); a person approves with totals, margin and flags "
-                               "(CORE SUB 55); sent (CORE SUB 56).", "settings.templates.sal4_quote", "write",
-           [["Ask for the message", "Write the message", "Message to approve", "Approve", "Approved?", "Send"]])
-    w.step("SAVE AND FINISH", "The new version saved, the old one superseded, the lead marked quoted; result and a run-log row.",
-           "Tables sal_quotes, sal_leads, core_run_log", "write", [["Save the quote", "Save", "Build result", "Write run log", "Return"]])
+        run_sub(w, f"Write run log{end}", "CORE_SUB_62")
+        code(w, f"Return{end}", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
+    w.chain("Start", "Read the request", "List the prices", "Ask for quotes", "List earlier quotes", "Ask for the lead", "Find the lead", "Work out the price", "Every price found?")
+    w.link("Every price found?", "Make the document", 0)
+    w.link("Every price found?", "Note the missing items", 1)
+    w.chain("Note the missing items", "Tell the owner", "Build result (stopped)", "Write run log (stopped)", "Return (stopped)")
+    w.chain("Make the document", "Make private code", "Plan the payment", "Get payment link", "Collect the facts", "Write the message", "Prepare the approval",
+            "Ask the approver", "Apply the answer", "Send the quote", "List what to save", "Save the quote", "Build result", "Write run log", "Return")
+    w.here = {"from": "The owner fills in a form about what one customer needs.",
+              "job": "We work out the price from the list, and send a clear quote after a yes.",
+              "person": ["Read which items the customer needs, and the quantity of each.", "Look up each price in the price list, and never guess one.",
+                         "Write the quote on the company's letter paper.", "Show it to the approver, then send it and keep a copy."],
+              "back": "The result goes back: the quote number, the total and what was saved.",
+              "example": "Kiran Rao wants six posts for social media.",
+              "people": "A person says yes before each quote goes out."}
+    w.example = {"case": "sal4_quote", "call": 0}
+    w.step("READ THE REQUEST",
+           ["We read who the quote is for, and which items the customer needs.",
+            "After that, we open the price list and the earlier quotes.",
+            "We also look for this customer in the list of leads."],
+           "Tables sal_price_list, sal_quotes, sal_leads (CORE SUB 63).",
+           "input",
+           [["Start", "Read the request", "List the prices", "Ask for quotes", "List earlier quotes", "Ask for the lead", "Find the lead"]],
+           like="You read the order slip and put the price list next to it.",
+           comes_in=["A form for {in.raw.Name}, {in.raw.Email}.", "Items: {in.raw.Items}."],
+           card=["We read {out.req.items.0.qty} of {out.req.items.0.item}, for the state of {out.req.customer_state}."])
+    w.step("WORK OUT THE PRICE",
+           ["Each price comes from the price list, and we never guess a price.",
+            "We add the fees and the tax, and take off any discount.",
+            "Each quote gets its own number, and a changed quote gets a new version."],
+           "settings.quotes: minimums, bundles, rush_pct, per_km, discount_limit_pct, min_margin_pct. GST per item, in paise. CORE SUB 61 for the bottom row.",
+           "logic",
+           [["Work out the price", "Every price found?", N, N, N, N, N],
+            [N, N, "Note the missing items", "Tell the owner", "Build result (stopped)", "Write run log (stopped)", "Return (stopped)"]],
+           grid=True,
+           like="You take a calculator and add up the order, line by line.",
+           cases=[("If an item has no price", ["The bottom row stops the quote and tells the owner which item is missing."])],
+           card=["Quote number {out.quote.quote_no}, version {out.quote.version}. It is good until {out.quote.valid_until|day}.",
+                 "The work costs Rs {out.document_request.fields.taxable}, and the tax is Rs {out.document_request.fields.tax}.",
+                 "The total is Rs {out.document_request.fields.total}, after rounding."])
+    w.step("WRITE THE QUOTE",
+           ["The quote is laid out on the company's letter paper and saved as a file.",
+            "We make a private link, so only this customer can open the quote.",
+            "If online payment is set up, we add a link to pay a part first.",
+            "Then we write a short email with the total and the links."],
+           "CORE SUB 64 (settings.documents), Crypto token, CORE SUB 65 (settings.payments), CORE SUB 54 (settings.templates.sal4_quote).",
+           "write",
+           [["Make the document", "Make private code", "Plan the payment", "Get payment link", "Collect the facts", "Write the message"]],
+           like="You type the quote on letter paper and write a short email to go with it.",
+           card=["The file is called {out.document.file_name}.", "The subject line is \"{out.draft.subject}\"",
+                 "Is there a payment link? {out.payment.ok|say:true=Yes;false=No, online payment is not set up in the demo}."])
+    w.step("GET A YES AND SEND IT",
+           ["The approver sees the total, the profit and any warning before saying yes.",
+            "A big discount carries a warning that the owner must decide.",
+            "After a yes the email goes out, and after a no it does not.",
+            "We save the quote, and mark an older version as replaced."],
+           "CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send). Tables sal_quotes, sal_leads, core_run_log (CORE SUB 63, 62).",
+           "write",
+           [["Prepare the approval", "Ask the approver", "Apply the answer", "Send the quote", "List what to save", "Save the quote", "Build result", "Write run log", "Return"]],
+           like="You show the quote to your boss, post it, and put a copy in the folder.",
+           card=["What the approver sees: \"{out.draft.risk_flags.0}\"", "The answer: {out.approval.decision}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}.",
+                 "The quote is saved as {rows_added.0.row.record_key}, marked {out.result.saved_status|words}."])
     return w
 
 
@@ -234,20 +275,20 @@ def sub11(base):
            "accepted, the lead becomes a customer, an invoice row is made for Finance to issue, and OPS-2 onboarding starts "
            "(OPS2 SUB 10). The owner is told.", folder=FOLDER, tables=["sal_quotes", "sal_leads", "fin_invoices", "ops_onboarding"])
     start(w)
-    code(w, "Read the token", r"""
+    code(w, "Read the private code", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.accept_token = String(r.token || r.t || '').trim();
   ctx.store_request = { action: 'find', table: 'quotes', where: [{ field: 'token', value: ctx.accept_token || '__none__' }] }; return { json: ctx }; });
 """)
     run_sub(w, "Find the quote", "CORE_SUB_63")
-    code(w, "Can it be accepted?", r"""
+    code(w, "Check the quote", r"""
 return $input.all().map((item) => { const ctx = item.json; const q = ((ctx.store_result || {}).rows || [])[0] || null; ctx.q = q;
   const today = String(ctx.now || '').slice(0, 10);
   ctx.stop = !q ? 'link not valid' : q.status === 'superseded' ? `a newer version (${q.superseded_by}) replaced this quote` : q.status === 'accepted' ? 'already accepted'
     : q.status !== 'sent' ? `this quote was not sent (${q.status})` : q.valid_until < today ? `this quote expired on ${q.valid_until}` : '';
   delete ctx.store_result; return { json: ctx }; });
 """)
-    if_(w, "Accepted?", "={{ !$json.stop }}")
-    code(w, "Plan the writes", r"""
+    if_(w, "Quote still open?", "={{ !$json.stop }}")
+    code(w, "List what to save", r"""
 const ctx = Object.assign({}, $input.first().json); const q = ctx.q;
 const writes = [{ action: 'update', table: 'quotes', data: { record_key: q.record_key, status: 'accepted', accepted_at: ctx.now } },
   { action: 'insert', table: 'invoices', data: { record_key: 'INV-' + q.record_key, invoice_no: '', customer_key: q.lead_key || ('CU-' + q.lead_email), customer_name: q.lead_name,
@@ -255,34 +296,60 @@ const writes = [{ action: 'update', table: 'quotes', data: { record_key: q.recor
 if (q.lead_key) writes.push({ action: 'update', table: 'leads', data: { record_key: q.lead_key, status: 'customer' } });
 return writes.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Save", "CORE_SUB_63", each=True)
+    run_sub(w, "Save the changes", "CORE_SUB_63", each=True)
     code(w, "Ask for onboarding", r"""
 // OPS-2 starts with the same customer and service; its welcome pack waits for its own approval.
-const ctx = Object.assign({}, $('Plan the writes').first().json); const q = ctx.q;
+const ctx = Object.assign({}, $('List what to save').first().json); const q = ctx.q;
 ctx.raw = { name: q.lead_name, email: q.lead_email, service: q.service, customer_key: q.lead_key || '', source: 'SAL-4 quote ' + q.record_key };
 delete ctx.store_request; return [{ json: ctx }];
 """)
     run_sub(w, "Start onboarding", "OPS2_SUB_10")
-    code(w, "Tell the owner", r"""
+    code(w, "Write the owner's note", r"""
 return $input.all().map((item) => { const ctx = item.json; const q = ctx.q;
   ctx.alert = { kind: 'info', title: `Quote ${q.record_key} accepted`, text: `${q.lead_name} (${q.lead_email}) accepted ${q.service}: Rs ${q.total}. Invoice row INV-${q.record_key} is ready to issue. Onboarding: ${((ctx.result || {}).status) || 'started'}.` };
   ctx.result = { status: 'accepted', quote: q.record_key, invoice: 'INV-' + q.record_key, onboarding: ctx.result || null }; return { json: ctx }; });
 """)
-    run_sub(w, "Alert", "CORE_SUB_61")
+    run_sub(w, "Tell the owner", "CORE_SUB_61")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { q: undefined }) }));", notes="Ending. ctx.result.")
-    code(w, "Refused", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });")
-    code(w, "Refused: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { q: undefined }) }));", notes="Ending for a refused link. ctx.result.")
-    w.chain("Start", "Read the token", "Find the quote", "Can it be accepted?", "Accepted?")
-    w.link("Accepted?", "Plan the writes", 0)
-    w.link("Accepted?", "Refused", 1)
-    w.chain("Plan the writes", "Save", "Ask for onboarding", "Start onboarding", "Tell the owner", "Alert", "Return")
-    w.chain("Refused", "Refused: Return")
-    w.step("CHECK", "Only the latest version, sent and not expired.", "Table sal_quotes", "input",
-           [["Start", "Read the token", "Find the quote", "Can it be accepted?", "Accepted?"]])
-    w.step("ACCEPT", "Quote accepted, invoice row to issue for Finance, lead becomes a customer, OPS-2 onboarding starts; the owner is told.",
-           "Tables sal_quotes, fin_invoices, sal_leads; OPS2 SUB 10", "write",
-           [["Plan the writes", "Save", "Ask for onboarding", "Start onboarding", "Tell the owner", "Alert", "Return"],
-            ["Refused", "Refused: Return", N, N, N, N, N]], grid=True)
+    code(w, "Note the refusal", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });")
+    code(w, "Return (refused)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { q: undefined }) }));", notes="Ending for a refused link. ctx.result.")
+    w.chain("Start", "Read the private code", "Find the quote", "Check the quote", "Quote still open?")
+    w.link("Quote still open?", "List what to save", 0)
+    w.link("Quote still open?", "Note the refusal", 1)
+    w.chain("List what to save", "Save the changes", "Ask for onboarding", "Start onboarding", "Write the owner's note", "Tell the owner", "Return")
+    w.chain("Note the refusal", "Return (refused)")
+    w.here = {"from": "A customer opens the link in the quote email and accepts the quote.",
+              "job": "We check that the quote is still good, mark it accepted, and start the work.",
+              "person": ["Look up the quote that belongs to this private link.", "Check that it is the newest one and still in date.",
+                         "Mark it accepted and prepare a bill for the finance team.", "Start the welcome steps and tell the owner."],
+              "back": "The result goes back: accepted, or refused with the reason.",
+              "example": "Kiran Rao accepts the quote for six posts.",
+              "people": "The owner is told each time a quote is accepted."}
+    w.example = {"case": "sal4_accept", "call": 0}
+    w.step("CHECK THE QUOTE",
+           ["The private link belongs to one quote, so we find that quote.",
+            "It must be the newest version, already sent and still in date.",
+            "A quote that is already accepted cannot be accepted again."],
+           "Table sal_quotes (CORE SUB 63), found by its token.",
+           "input",
+           [["Start", "Read the private code", "Find the quote", "Check the quote", "Quote still open?", N, N], [N, N, N, N, N, "Note the refusal", "Return (refused)"]],
+           grid=True,
+           like="You find the paper copy and look at the date on it.",
+           cases=[("If the quote is old", ["The bottom row ends the run and gives the reason."])],
+           comes_in=["A form sent from the private link in the email."],
+           card=["The link belongs to quote {out.q.record_key}, for {out.q.lead_name}.",
+                 "It is good until {out.q.valid_until|day}, so it can be accepted."])
+    w.step("RECORD THE YES, START THE WORK",
+           ["We mark the quote as accepted, with the time.",
+            "A bill is prepared, and the finance team sends it later.",
+            "The lead is now marked as a customer.",
+            "The welcome steps for a new customer begin, and the owner gets a note."],
+           "Tables sal_quotes, fin_invoices (status to_issue), sal_leads. OPS2 SUB 10 starts onboarding. CORE SUB 61 tells the owner.",
+           "write",
+           [["List what to save", "Save the changes", "Ask for onboarding", "Start onboarding", "Write the owner's note", "Tell the owner", "Return"]],
+           like="You stamp the quote, pass it to accounts and welcome the customer.",
+           card=["The quote now says {rows_updated.0.changed.status}.", "A bill is ready to send: {out.result.invoice}, for Rs {rows_added.0.row.amount}.",
+                 "The welcome email is {out.result.onboarding.status|say:not sent=written, but not sent in a test run;sent=sent}."])
     return w
 
 
@@ -311,8 +378,24 @@ return $input.all().map((item) => { const ctx = item.json; const q = ((ctx.store
     code(w, "Return", "return $input.all().map((item) => { const ctx = item.json; ctx.page = (ctx.document || {}).html || '<p>Not found.</p>'; ctx.result = { status: 'shown' }; return { json: ctx }; });",
          notes="Ending. ctx.page is the HTML.")
     w.chain("Start", "Read the link", "Find the quote", "Ask for the page", "Make the page", "Return")
-    w.step("SHOW", "The quote from its saved lines, as a page (CORE SUB 64 inline).", "Table sal_quotes", "logic",
-           [["Start", "Read the link", "Find the quote", "Ask for the page", "Make the page", "Return"]])
+    w.here = {"from": "A customer clicks the link to see the quote.",
+              "job": "We find the saved quote and display it as a page in the browser.",
+              "person": ["Look up the quote that belongs to this private link.", "Copy the saved items and the total onto a clean page.", "Show the finished page to the customer who clicked."],
+              "back": "A finished web page goes back, with the quotation or a short apology.",
+              "example": "Kiran Rao opens the quote for six posts.",
+              "people": "Only a person with the private link can see the quote."}
+    w.example = {"case": "sal4_view", "call": 0}
+    w.step("SHOW THE QUOTE",
+           ["The private link belongs to a single quote, so we find that quote.",
+            "We use the saved items and prices, so the page matches the email.",
+            "If the link is wrong, the page says that it is not valid."],
+           "Table sal_quotes (CORE SUB 63), CORE SUB 64 with inline = true, so nothing is written.",
+           "logic",
+           [["Start", "Read the link", "Find the quote", "Ask for the page", "Make the page", "Return"]],
+           like="You take out the office copy and hold it up for the customer.",
+           comes_in=["A click on the private link in the email."],
+           card=["The page shows quote {out.document_request.fields.quote_no}, for {out.document_request.fields.service}.",
+                 "It shows {out.document_request.lines.0.qty} of {out.document_request.lines.0.item}, and a total of Rs {out.document_request.fields.total}."])
     return w
 
 
@@ -341,10 +424,58 @@ def build_sal4(base):
     m1 = main("SAL4_MAIN_01", "SAL4 MAIN 01 Make Quote", SYSTEM,
               "Prices a quote from the price list only, lays it out on the letterhead with a version number, and sends it with an "
               "accept link after a person approves; a discount over the limit waits for the owner; an item not on the list stops it.",
-              FOLDER, s, "SAL4_SUB_10", [form], "sal4-main01-test", "Body: {name, email, service, items: [{item, qty}], discount_pct, rush, travel_km, now}.")
+              FOLDER, s, "SAL4_SUB_10", [form], "sal4-main01-test", "Body: {name, email, service, items: [{item, qty}], discount_pct, rush, travel_km, now}.",
+              reader={
+                  "story": {"job": "The owner fills in a short form, and we send that customer a clear quote.",
+                            "person": ["Take the form with the customer, the items and any discount.", "Read the house rules, and stop if the owner said stop.",
+                                       "Pass the form to the quote desk, which works out the price.", "After a person approves it, the desk sends the quote to the customer."],
+                            "example": "Kiran Rao wants six posts for social media.",
+                            "people": "A person says yes before each quote goes out."},
+                  "case": "sal4_quote", "title": "TAKE THE FORM", "desk": "Run the quote desk",
+                  "like": "You take an order slip from the owner.",
+                  "what": ["The owner fills in a form after talking to a customer.", "Each item goes on its own line, with the number needed.",
+                           "The form also asks about a discount, a rush and travel."],
+                  "needs": "Form Trigger, path sal4-quote-make. Table sal_price_list must hold the prices.",
+                  "comes_in": ["A form about {in.Name}, {in.Email}.", "Items: {in.Items}."],
+                  "card": ["The form goes on as it came, for {out.Service}."],
+                  "hand": {"title": "HAND OVER TO THE QUOTE DESK", "like": "You pass the slip to the person who makes the quotes.",
+                           "what": ["We start a note that carries the request and all the settings.", "The quote desk works out the price and prepares the quotation.", "The result returns to this workflow after the desk has finished."],
+                           "card": ["The desk's result: {out.result.status}, quote {out.result.quote}.", "The total is Rs {out.result.totals.total}, with the tax inside it."]}})
     m2 = main("SAL4_MAIN_02", "SAL4 MAIN 02 Accept", SYSTEM,
               "When the customer accepts the latest valid quote: quote accepted, invoice row for Finance, the lead becomes a "
-              "customer and OPS-2 onboarding starts.", FOLDER, s, "SAL4_SUB_11", [accept], "sal4-main02-test", "Body: {token, now}.")
+              "customer and OPS-2 onboarding starts.", FOLDER, s, "SAL4_SUB_11", [accept], "sal4-main02-test", "Body: {token, now}.",
+              reader={
+                  "story": {"job": "When a customer accepts a quotation, we record it and get the work started.",
+                            "person": ["Take the form that the customer sent from the email.", "Read the house rules, and stop if the owner said stop.",
+                                       "Ask the acceptance desk to check that the quote is still good.", "The desk prepares the bill and starts the welcome steps."],
+                            "example": "Kiran Rao accepts the quote for six posts.",
+                            "people": "The owner is told each time a quote is accepted."},
+                  "case": "sal4_accept", "title": "TAKE THE CUSTOMER'S YES", "desk": "Run the acceptance desk",
+                  "like": "You take the signed quote from the customer.",
+                  "what": ["The quote email has a link to a very short form.", "The customer presses one button there to accept the quote.",
+                           "The link carries a private code that belongs to one quote."],
+                  "needs": "Form Trigger, path sal4-accept, with the hidden field token.",
+                  "comes_in": ["The short form, with the private code {in.token|clip:12}."],
+                  "card": ["The form goes on as it came, with its private code."],
+                  "hand": {"title": "HAND OVER TO THE ACCEPTANCE DESK", "like": "You pass the signed quote to the person who starts the work.",
+                           "what": ["We start a note that carries the request and all the settings.", "The desk checks the quotation and then records the acceptance.", "The result returns to this workflow after the desk has finished."],
+                           "card": ["The desk's result: {out.result.status}, for quote {out.result.quote}.", "The bill that waits for finance is {out.result.invoice}."]}})
     m3 = main("SAL4_MAIN_03", "SAL4 MAIN 03 View Quote", SYSTEM, "Shows the quote page behind the link in the message.", FOLDER, s,
-              "SAL4_SUB_12", [view], "sal4-main03-test", "Body: {query: {t}, now}.", link_reply="={{ $json.page }}")
+              "SAL4_SUB_12", [view], "sal4-main03-test", "Body: {query: {t}, now}.", link_reply="={{ $json.page }}",
+              reader={
+                  "story": {"job": "When a customer clicks the link in the email, we display the quotation.",
+                            "person": ["See which private link the person clicked in the email.", "Read the house rules, and stop if the owner said stop.",
+                                       "Find the saved quotation and display it as a clean page."],
+                            "example": "Kiran Rao opens the quote for six posts.",
+                            "people": "Only a person with the private link can see the quote."},
+                  "case": "sal4_view", "title": "TAKE THE CLICK", "desk": "Run the page desk",
+                  "like": "You hear that the customer wants to see the quote again.",
+                  "what": ["The quote email has a link to look at the quote.", "The link carries a private code that belongs to one quote."],
+                  "needs": "Webhook GET sal4-quote, open to everyone. settings.intake.base_url so the links point here.",
+                  "comes_in": ["A click on a link, with the private code {in.query.t|clip:12}."],
+                  "card": ["The click goes on as it came, with its private code."],
+                  "hand": {"title": "SHOW THE QUOTE", "like": "You find the copy and show it to the customer.",
+                           "what": ["We start a note that carries the click and all the settings.", "The page desk finds the saved quotation and prepares the page.",
+                                    "The customer who clicked sees the quotation in the browser.", "A run from the test door gets the result as data instead."],
+                           "card": ["The desk's result: {out.result.status}.", "The page shows the same quotation as the email."]}})
     return subs + [m1, m2, m3]

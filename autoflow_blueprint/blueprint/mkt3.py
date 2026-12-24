@@ -60,14 +60,14 @@ def sub10(base):
            "Returns pass or issues, each with the quoted words and an exact fix. Never publishes.",
            folder=FOLDER, tables=["mkt_brand_rules", "mkt_checks"])
     start(w)
-    code(w, "Ask for the brand sheet", r"""
+    code(w, "Ask for the rules", r"""
 // Callers set ctx.brand_request; the MAIN gives it in raw (test webhook) or as the form's Channel and Draft.
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};
   ctx.brand_request = ctx.brand_request || r.brand_request || { draft_key: 'form', channel: String(r.Channel || r.channel || ''), text: String(r.Draft || r.text || '') };
   ctx.store_request = { action: 'list', table: 'brand_rules', limit: 10000 }; return { json: ctx }; });
 """)
-    run_sub(w, "Brand sheet", "CORE_SUB_63")
-    code(w, "Check by rules", CHECK_JS + r"""
+    run_sub(w, "Open the sheet", "CORE_SUB_63")
+    code(w, "Check the draft", CHECK_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const B = ctx.settings.brand || {}; const d = ctx.brand_request || {};
   const rules = (ctx.store_result || {}).rows || []; ctx._rules_count = rules.length;
   ctx.brand_issues = checkDraft(d, rules, B);
@@ -80,10 +80,10 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.setting
       `Return JSON {"issues": [{"kind": "tone" or "claim", "quote": "exact words from the draft", "fix": "the replacement"}]}` };
   delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });
 """)
-    if_(w, "Ask the model?", "={{ $json.brand_model }}")
-    noop(w, "Rules are enough", notes="Lane node: the model is off, or the rules already found a tone or claim problem.")
-    run_sub(w, "Ask the model", "CORE_SUB_50")
-    code(w, "Result", CHECK_JS + r"""
+    if_(w, "Do we ask the AI?", "={{ $json.brand_model }}")
+    noop(w, "Skip: rules are enough", notes="Lane node: the model is off, or the rules already found a tone or claim problem.")
+    run_sub(w, "Ask the AI", "CORE_SUB_50")
+    code(w, "Join what we found", CHECK_JS + r"""
 // A model flag counts only if its quote is in the draft. The result is pass, or the issues with their exact fixes.
 return $input.all().map((item) => { const ctx = item.json; const d = ctx.brand_request || {}; let dropped = 0;
   for (const i of ((((ctx.llm || {}).data) || {}).issues) || []) { if (inDraft(i.quote, d.text) && ['tone', 'claim'].includes(i.kind)) ctx.brand_issues.push({ kind: i.kind, quote: String(i.quote).slice(0, 120), fix: String(i.fix || '').slice(0, 160), by: 'model' }); else dropped++; }
@@ -95,17 +95,24 @@ return $input.all().map((item) => { const ctx = item.json; const d = ctx.brand_r
     run_sub(w, "Save the check", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => { const ctx = item.json; ctx.result = Object.assign({ status: 'checked' }, ctx.brand_check); delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });",
          notes="Ending. ctx.brand_check (and ctx.result): result, issues [{kind, quote, fix, by}].")
-    w.chain("Start", "Ask for the brand sheet", "Brand sheet", "Check by rules", "Ask the model?")
-    w.link("Ask the model?", "Ask the model", 0)
-    w.link("Ask the model?", "Rules are enough", 1)
-    w.link("Ask the model", "Result")
-    w.link("Rules are enough", "Result")
-    w.chain("Result", "Save the check", "Return")
-    w.step("RULES", "The brand sheet: banned, required, claims, names, limits; shouting and exclamation marks.", "Table mkt_brand_rules, settings.brand",
-           "logic", [["Start", "Ask for the brand sheet", "Brand sheet", "Check by rules"]])
-    w.step("MODEL", "Tone and claims the rules did not catch (CORE SUB 50); a flag must quote the draft.", "settings.brand.use_model", "model",
-           [["Ask the model?", "Ask the model", "Result"], [N, "Rules are enough", N]], grid=True)
-    w.step("SAVE", "The check saved; pass or issues with exact fixes returned.", "Table mkt_checks", "write", [["Save the check", "Return"]])
+    w.chain("Start", "Ask for the rules", "Open the sheet", "Check the draft", "Do we ask the AI?")
+    w.link("Do we ask the AI?", "Ask the AI", 0)
+    w.link("Do we ask the AI?", "Skip: rules are enough", 1)
+    w.link("Ask the AI", "Join what we found")
+    w.link("Skip: rules are enough", "Join what we found")
+    w.chain("Join what we found", "Save the check", "Return")
+    w.here = {"from": "Someone has a draft, or another workflow made one.", "job": "We read the draft, and list what does not fit the brand.",
+              "person": ["Read the draft with the brand rules next to you.", "Mark each problem, and say how to fix it."],
+              "back": "The result goes back: all is well, or a list of problems and fixes.", "example": "Someone wants to post a text about cotton sheets on LinkedIn.",
+              "people": "A person makes the changes. This workflow only points at them, and never posts."}
+    w.example = {"case": "mkt3_check", "call": 0}
+    N = None
+    w.step("CHECK THE FIXED RULES", ["The brand sheet has words we never use, and lines that must be there.", "We also check names, length, links and tags.", "Many capital letters or many exclamation marks are a problem too.", "For each problem we note the words and the fix."],
+           "Table mkt_brand_rules, settings.brand (acronyms, shout_min_words).", "logic", [["Start", "Ask for the rules", "Open the sheet", "Check the draft"]],
+           like="You read the draft and tick off a list.", comes_in=["A draft for {in.raw.Channel}."], card=["Problems found by the fixed rules: {out.brand_issues|count}.", "Do we ask the AI too? {out.brand_model|yesno}."])
+    w.step("ASK THE AI, LIST THE FIXES", ["The AI looks for a wrong tone, or a promise with no proof.", "It must show the exact words, and we check that they are in the draft.", "If the rules found such a problem already, we do not ask the AI.", "At the end we save the list of problems."],
+           "settings.brand.use_model, tone_words. CORE SUB 50. Table mkt_checks.", "model", [["Do we ask the AI?", "Ask the AI", "Join what we found", "Save the check", "Return"], [N, "Skip: rules are enough", N, N, N]], grid=True,
+           like="You ask a friend how the text sounds.", card=["Problems in all: {out.result.issues|count}.", "The first: the words \"{out.result.issues.0.quote}\". The fix: {out.result.issues.0.fix}."])
     return w
 
 
@@ -117,5 +124,13 @@ def build_mkt3(base):
                                             {"fieldLabel": "Draft", "fieldType": "textarea", "requiredField": True}]),
             "channel": "form", "what": "Someone pastes a draft", "needs": "Table mkt_brand_rules"}
     m1 = main("MKT3_MAIN_01", "MKT3 MAIN 01 Check", SYSTEM, "Checks a pasted draft against the brand sheet and returns exact fixes. Never publishes.",
-              FOLDER, s, "MKT3_SUB_10", [form], "mkt3-main01-test", "Body: {brand_request: {draft_key, channel, text, has_image, alt_text}, now}.")
+              FOLDER, s, "MKT3_SUB_10", [form], "mkt3-main01-test", "Body: {brand_request: {draft_key, channel, text, has_image, alt_text}, now}.",
+              reader={
+                  "story": {"job": "We check a draft before it goes out, so it fits the brand.", "person": ["Take the draft from the person who wrote it.", "Ask the brand desk to check it."],
+                            "example": "Someone wants to post a text about cotton sheets on LinkedIn.", "people": "A person makes the changes. This workflow only points at them, and never posts."},
+                  "case": "mkt3_check", "title": "TAKE THE DRAFT", "desk": "Run the brand desk", "like": "You hear a friend ask: can you read this for me?",
+                  "what": ["A person puts the text in a form, and says where it will go.", "The form does not show the result, which is only in our list of checks."], "needs": "Form Trigger, path mkt3-check. Table mkt_checks.",
+                  "comes_in": ["A draft for {in.Channel}. It starts: \"{in.Draft|sentence}\""], "card": ["The form goes on as it came, for {out.Channel}."],
+                  "hand": {"title": "HAND OVER TO THE BRAND DESK", "like": "You pass the text to the person who knows the brand.",
+                           "what": ["We start a note with the draft and all the settings.", "The desk lists what to fix.", "Its result comes back here at the end."], "card": ["Problems: {out.result.issues|count}. The first fix: {out.result.issues.0.fix}."]}})
     return [sub10(base), m1]

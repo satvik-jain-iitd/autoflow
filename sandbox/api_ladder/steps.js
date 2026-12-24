@@ -71,10 +71,10 @@ const STEPS = {
   sal1: {
     what: 'SAL-1 sort: CORE SUB 53 Rule checks, Build prompt, CORE SUB 50 Build request (built Config AI settings), Read answer, Check answer',
     cases: sal1Cases,
-    rules(c) { return run(code('CORE_SUB_53', 'Rule checks'), [c.ctx])[0]; },
+    rules(c) { return run(code('CORE_SUB_53', 'Check the fixed rules'), [c.ctx])[0]; },
     needsModel(out) { return !(out.classification && out.classification.decided); },
     request(out) {
-      const p = run(code('CORE_SUB_53', 'Build prompt'), [out])[0];
+      const p = run(code('CORE_SUB_53', 'Write the AI question'), [out])[0];
       out.llm_request = p.llm_request;
       return p.llm_request;
     },
@@ -84,7 +84,7 @@ const STEPS = {
     gotFinal(fin) { return fin.intent; },
   },
   sup2: {
-    what: 'SUP-2 Messages sorted: SUP2 SUB 10 > Label by rules, the model when rules find no single topic, then Check the label',
+    what: 'SUP-2 Messages sorted: SUP2 SUB 10 > Look for clear words, the model when rules find no single topic, then Check the topic',
     cases() {
       const S = config('SUP2_MAIN_01');
       const msgs = [];
@@ -94,12 +94,12 @@ const STEPS = {
       return msgs.map((m) => ({ id: m.id, gold: m.topic, text: m.text, set: m.set,
         ctx: { settings: S, message: { subject: '', text: m.text, sender: { email: 'customer@example.com' } }, person: {} } }));
     },
-    rules(c) { return run(code('SUP2_SUB_10', 'Label by rules'), [c.ctx])[0]; },
+    rules(c) { return run(code('SUP2_SUB_10', 'Look for clear words'), [c.ctx])[0]; },
     needsModel(out) { return !out.triage.topic; },
     request(out) { return out.llm_request; },
     finish(out, llmCtx) {
       const ctx = Object.assign({}, out, { llm: llmCtx.llm, person: { record_key: 'P1' } });
-      return run(code('SUP2_SUB_10', 'Check the label'), [ctx])[0].triage;
+      return run(code('SUP2_SUB_10', 'Check the topic'), [ctx])[0].triage;
     },
     got(out) { return out.triage ? out.triage.topic : out.topic; },
   },

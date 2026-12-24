@@ -1,0 +1,2501 @@
+{
+ "case": "ops1_night",
+ "about": "At night the sales list and the books are compared. One phone number is new, one name differs, and one person is missing in the books.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": "demo_data/ops1",
+  "row": "four people of the sales list and three of the books (scenarios.json, D1)"
+ },
+ "clock": "2027-03-02T01:40:00+05:30",
+ "stand_ins": [
+  "The two chat names stand in the Config values, and the safe test switch is off, so the demo lists are really changed. The rest is the built demo shop."
+ ],
+ "input": {},
+ "output": {
+  "system": "OPS-1",
+  "channel": "schedule",
+  "raw": {},
+  "settings": {
+   "system": "OPS-1",
+   "stop_switch_on": false,
+   "test_run_on": false,
+   "test_mode_on": false,
+   "business": "Kaveri Home Store",
+   "alert_by": "telegram"
+  },
+  "test_mode": false,
+  "now": "2027-03-01T20:10:00.000Z",
+  "started_at": 1803931800250,
+  "map_name": "crm_to_books",
+  "map": {
+   "name": "crm_to_books",
+   "source": "crm",
+   "target": "books",
+   "keys": [
+    "email",
+    "phone",
+    "gstin"
+   ],
+   "create_missing": true,
+   "target_key_prefix": "BK-",
+   "fields": [
+    {
+     "field": "name",
+     "direction": "both",
+     "winner": "person"
+    },
+    {
+     "field": "phone",
+     "direction": "source_to_target"
+    },
+    {
+     "field": "email",
+     "direction": "source_to_target"
+    },
+    {
+     "field": "gstin",
+     "direction": "target_to_source"
+    },
+    {
+     "field": "address",
+     "direction": "both",
+     "winner": "newest"
+    },
+    {
+     "field": "credit_days",
+     "direction": "target_to_source"
+    }
+   ]
+  },
+  "only_keys": null,
+  "_left_keys": [
+   "CRM-001",
+   "CRM-019",
+   "CRM-031",
+   "CRM-034"
+  ],
+  "wrote": true,
+  "alerted": {
+   "channel": "telegram",
+   "skipped": false,
+   "reason": "",
+   "at": "2027-03-01T20:10:01.500Z"
+  },
+  "result": {
+   "status": "done",
+   "maps": [
+    {
+     "status": "done",
+     "map": "crm_to_books",
+     "wrote": true,
+     "changes": [
+      {
+       "side": "target",
+       "record_key": "BK-019",
+       "field": "phone",
+       "old": "9781212658",
+       "new": "9878509595",
+       "why": "source to target"
+      }
+     ],
+     "creates": [
+      "BK-CRM-034"
+     ],
+     "conflicts": [
+      {
+       "source": "CRM-031",
+       "target": "BK-031",
+       "field": "name",
+       "source_value": "Rekha Kulkarni",
+       "target_value": "Rekha Kulkarni (HUF)",
+       "why": "both changed; the map says person decides"
+      }
+     ],
+     "duplicates": [],
+     "missing_in_source": [],
+     "deletes": 0
+    }
+   ]
+  },
+  "path": "sync:1:1",
+  "record_id": "crm_to_books"
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "OPS1_MAIN_01",
+   "name": "OPS1 MAIN 01 Nightly Sync",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Run the list desk",
+   "steps": [
+    {
+     "step": 1,
+     "title": "START EACH NIGHT",
+     "ran": true,
+     "steps_that_ran": [
+      "Each night",
+      "Config",
+      "Stop switch on?"
+     ],
+     "steps_skipped": [
+      "Stop: switch is on",
+      "Test link"
+     ],
+     "changed": [
+      {
+       "field": "settings.system",
+       "how": "new",
+       "value": "OPS-1"
+      },
+      {
+       "field": "settings.stop_switch_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_run_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_mode_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.business",
+       "how": "new",
+       "value": "Kaveri Home Store"
+      },
+      {
+       "field": "settings.alert_by",
+       "how": "new",
+       "value": "telegram"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "HAND OVER TO THE LIST DESK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start the note",
+      "Run the list desk"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "system",
+       "how": "new",
+       "value": "OPS-1"
+      },
+      {
+       "field": "channel",
+       "how": "new",
+       "value": "schedule"
+      },
+      {
+       "field": "raw",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "test_mode",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "now",
+       "how": "new",
+       "value": "2027-03-01T20:10:00.000Z"
+      },
+      {
+       "field": "started_at",
+       "how": "new",
+       "value": 1803931800250
+      },
+      {
+       "field": "map_name",
+       "how": "new",
+       "value": "crm_to_books"
+      },
+      {
+       "field": "map.name",
+       "how": "new",
+       "value": "crm_to_books"
+      },
+      {
+       "field": "map.source",
+       "how": "new",
+       "value": "crm"
+      },
+      {
+       "field": "map.target",
+       "how": "new",
+       "value": "books"
+      },
+      {
+       "field": "map.keys",
+       "how": "new",
+       "value": [
+        "email",
+        "phone",
+        "gstin"
+       ]
+      },
+      {
+       "field": "map.create_missing",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "map.target_key_prefix",
+       "how": "new",
+       "value": "BK-"
+      },
+      {
+       "field": "map.fields",
+       "how": "new",
+       "value": "[{\"field\":\"name\",\"direction\":\"both\",\"winner\":\"person\"},{\"field\":\"phone\",\"direction\":\"source_to_target\"},{\"field\":\"email\",\"direction\":\"source_to_target\"},{\"field\":\"gstin\",\"direction\":\"target_to_source\"},{\"field\":\"address\",\"direction\":\"both\",\"winner\":\"newest\"},{\"field\":\"credit_days\",\"direction\":\"targe ...(cut)"
+      },
+      {
+       "field": "only_keys",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "_left_keys",
+       "how": "new",
+       "value": [
+        "CRM-001",
+        "CRM-019",
+        "CRM-031",
+        "CRM-034"
+       ]
+      },
+      {
+       "field": "wrote",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T20:10:01.500Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "result.maps",
+       "how": "new",
+       "value": "[{\"status\":\"done\",\"map\":\"crm_to_books\",\"wrote\":true,\"changes\":[{\"side\":\"target\",\"record_key\":\"BK-019\",\"field\":\"phone\",\"old\":\"9781212658\",\"new\":\"9878509595\",\"why\":\"source to target\"}],\"creates\":[\"BK-CRM-034\"],\"conflicts\":[{\"source\":\"CRM-031\",\"target\":\"BK-031\",\"field\":\"name\",\"source_value\":\"Rekha Kulk ...(cut)"
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "sync:1:1"
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "crm_to_books"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_contacts_books",
+       "record_key": "BK-CRM-034"
+      },
+      {
+       "table": "ops_sync_log",
+       "record_key": "SYNC-20270301201000-0"
+      },
+      {
+       "table": "ops_sync_log",
+       "record_key": "SYNC-20270301201000-c0"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0pqf2ja9la"
+      }
+     ],
+     "rows_updated": [
+      {
+       "table": "ops_contacts_books",
+       "record_key": "BK-019",
+       "changed": [
+        "phone",
+        "synced_at"
+       ]
+      }
+     ],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "workflow": "OPS1_SUB_11",
+   "name": "OPS1 SUB 11 All Maps",
+   "call": 0,
+   "called_by": "OPS1_MAIN_01 > Run the list desk",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "COMPARE EACH PAIR",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Take each pair",
+      "Compare one pair",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "map_name",
+       "how": "new",
+       "value": "crm_to_books"
+      },
+      {
+       "field": "map.name",
+       "how": "new",
+       "value": "crm_to_books"
+      },
+      {
+       "field": "map.source",
+       "how": "new",
+       "value": "crm"
+      },
+      {
+       "field": "map.target",
+       "how": "new",
+       "value": "books"
+      },
+      {
+       "field": "map.keys",
+       "how": "new",
+       "value": [
+        "email",
+        "phone",
+        "gstin"
+       ]
+      },
+      {
+       "field": "map.create_missing",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "map.target_key_prefix",
+       "how": "new",
+       "value": "BK-"
+      },
+      {
+       "field": "map.fields",
+       "how": "new",
+       "value": "[{\"field\":\"name\",\"direction\":\"both\",\"winner\":\"person\"},{\"field\":\"phone\",\"direction\":\"source_to_target\"},{\"field\":\"email\",\"direction\":\"source_to_target\"},{\"field\":\"gstin\",\"direction\":\"target_to_source\"},{\"field\":\"address\",\"direction\":\"both\",\"winner\":\"newest\"},{\"field\":\"credit_days\",\"direction\":\"targe ...(cut)"
+      },
+      {
+       "field": "only_keys",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "_left_keys",
+       "how": "new",
+       "value": [
+        "CRM-001",
+        "CRM-019",
+        "CRM-031",
+        "CRM-034"
+       ]
+      },
+      {
+       "field": "wrote",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T20:10:01.500Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "result.maps",
+       "how": "new",
+       "value": "[{\"status\":\"done\",\"map\":\"crm_to_books\",\"wrote\":true,\"changes\":[{\"side\":\"target\",\"record_key\":\"BK-019\",\"field\":\"phone\",\"old\":\"9781212658\",\"new\":\"9878509595\",\"why\":\"source to target\"}],\"creates\":[\"BK-CRM-034\"],\"conflicts\":[{\"source\":\"CRM-031\",\"target\":\"BK-031\",\"field\":\"name\",\"source_value\":\"Rekha Kulk ...(cut)"
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "sync:1:1"
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "crm_to_books"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_contacts_books",
+       "record_key": "BK-CRM-034"
+      },
+      {
+       "table": "ops_sync_log",
+       "record_key": "SYNC-20270301201000-0"
+      },
+      {
+       "table": "ops_sync_log",
+       "record_key": "SYNC-20270301201000-c0"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0pqf2ja9la"
+      }
+     ],
+     "rows_updated": [
+      {
+       "table": "ops_contacts_books",
+       "record_key": "BK-019",
+       "changed": [
+        "phone",
+        "synced_at"
+       ]
+      }
+     ],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "workflow": "OPS1_SUB_10",
+   "name": "OPS1 SUB 10 Sync One Map",
+   "call": 0,
+   "called_by": "OPS1_SUB_11 > Compare one pair",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "PUT THE LISTS SIDE BY SIDE",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Choose two lists",
+      "Open the first",
+      "Ask for the second",
+      "Open the second",
+      "Prepare to match",
+      "Match the people"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "map.name",
+       "how": "new",
+       "value": "crm_to_books"
+      },
+      {
+       "field": "map.source",
+       "how": "new",
+       "value": "crm"
+      },
+      {
+       "field": "map.target",
+       "how": "new",
+       "value": "books"
+      },
+      {
+       "field": "map.keys",
+       "how": "new",
+       "value": [
+        "email",
+        "phone",
+        "gstin"
+       ]
+      },
+      {
+       "field": "map.create_missing",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "map.target_key_prefix",
+       "how": "new",
+       "value": "BK-"
+      },
+      {
+       "field": "map.fields",
+       "how": "new",
+       "value": "[{\"field\":\"name\",\"direction\":\"both\",\"winner\":\"person\"},{\"field\":\"phone\",\"direction\":\"source_to_target\"},{\"field\":\"email\",\"direction\":\"source_to_target\"},{\"field\":\"gstin\",\"direction\":\"target_to_source\"},{\"field\":\"address\",\"direction\":\"both\",\"winner\":\"newest\"},{\"field\":\"credit_days\",\"direction\":\"targe ...(cut)"
+      },
+      {
+       "field": "only_keys",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "_src",
+       "how": "new",
+       "value": "[{\"id\":1,\"record_key\":\"CRM-001\",\"name\":\"Asha Iyer\",\"email\":\"asha0@example.com\",\"phone\":\"9882373836\",\"gstin\":\"27AABDL1001B1ZF\",\"address\":\"60 MG Road, Aurangabad\",\"credit_days\":\"30\",\"updated_at\":\"2027-03-01T10:00:00.000Z\",\"synced_at\":\"\"},{\"id\":2,\"record_key\":\"CRM-019\",\"name\":\"Imran Kulkarni\",\"email\":\" ...(cut)"
+      },
+      {
+       "field": "_tgt",
+       "how": "new",
+       "value": "[{\"id\":5,\"record_key\":\"BK-001\",\"source_key\":\"CRM-001\",\"name\":\"Asha Iyer\",\"email\":\"asha0@example.com\",\"phone\":\"9882373836\",\"gstin\":\"27AABDL1001B1ZF\",\"address\":\"60 MG Road, Aurangabad\",\"credit_days\":\"30\",\"updated_at\":\"2027-03-01T10:00:00.000Z\",\"synced_at\":\"\"},{\"id\":6,\"record_key\":\"BK-019\",\"source_key\" ...(cut)"
+      },
+      {
+       "field": "_left_keys",
+       "how": "new",
+       "value": [
+        "CRM-001",
+        "CRM-019",
+        "CRM-031",
+        "CRM-034"
+       ]
+      },
+      {
+       "field": "matches",
+       "how": "new",
+       "value": "[{\"left_key\":\"CRM-001\",\"status\":\"sure\",\"right_keys\":[\"BK-001\"],\"score\":100,\"reason\":\"same email\"},{\"left_key\":\"CRM-019\",\"status\":\"sure\",\"right_keys\":[\"BK-019\"],\"score\":100,\"reason\":\"same email\"},{\"left_key\":\"CRM-031\",\"status\":\"sure\",\"right_keys\":[\"BK-031\"],\"score\":100,\"reason\":\"same email\"},{\"left_k ...(cut)"
+      },
+      {
+       "field": "match_summary.sure",
+       "how": "new",
+       "value": 3
+      },
+      {
+       "field": "match_summary.maybe",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "match_summary.unmatched",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "match_summary.right_unused",
+       "how": "new",
+       "value": 0
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "COPY WHAT IS NEW",
+     "ran": true,
+     "steps_that_ran": [
+      "List what to change",
+      "Save the changes",
+      "List the odd ones",
+      "Tell the team",
+      "Build result",
+      "Write run log",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_src",
+       "how": "gone"
+      },
+      {
+       "field": "_tgt",
+       "how": "gone"
+      },
+      {
+       "field": "matches",
+       "how": "gone"
+      },
+      {
+       "field": "match_summary",
+       "how": "gone"
+      },
+      {
+       "field": "wrote",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T20:10:01.500Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "result.map",
+       "how": "new",
+       "value": "crm_to_books"
+      },
+      {
+       "field": "result.wrote",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "result.changes",
+       "how": "new",
+       "value": [
+        {
+         "side": "target",
+         "record_key": "BK-019",
+         "field": "phone",
+         "old": "9781212658",
+         "new": "9878509595",
+         "why": "source to target"
+        }
+       ]
+      },
+      {
+       "field": "result.creates",
+       "how": "new",
+       "value": [
+        "BK-CRM-034"
+       ]
+      },
+      {
+       "field": "result.conflicts",
+       "how": "new",
+       "value": [
+        {
+         "source": "CRM-031",
+         "target": "BK-031",
+         "field": "name",
+         "source_value": "Rekha Kulkarni",
+         "target_value": "Rekha Kulkarni (HUF)",
+         "why": "both changed; the map says person decides"
+        }
+       ]
+      },
+      {
+       "field": "result.duplicates",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "result.missing_in_source",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "result.deletes",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "sync:1:1"
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "crm_to_books"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_contacts_books",
+       "record_key": "BK-CRM-034"
+      },
+      {
+       "table": "ops_sync_log",
+       "record_key": "SYNC-20270301201000-0"
+      },
+      {
+       "table": "ops_sync_log",
+       "record_key": "SYNC-20270301201000-c0"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0pqf2ja9la"
+      }
+     ],
+     "rows_updated": [
+      {
+       "table": "ops_contacts_books",
+       "record_key": "BK-019",
+       "changed": [
+        "phone",
+        "synced_at"
+       ]
+      }
+     ],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 0,
+   "called_by": "OPS1_SUB_10 > Open the first",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "crm"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_contacts_crm"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":1,\"record_key\":\"CRM-001\",\"name\":\"Asha Iyer\",\"email\":\"asha0@example.com\",\"phone\":\"9882373836\",\"gstin\":\"27AABDL1001B1ZF\",\"address\":\"60 MG Road, Aurangabad\",\"credit_days\":\"30\",\"updated_at\":\"2027-03-01T10:00:00.000Z\",\"synced_at\":\"\"},{\"id\":2,\"record_key\":\"CRM-019\",\"name\":\"Imran Kulkarni\",\"email\":\" ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 4
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "crm"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 1,
+   "called_by": "OPS1_SUB_10 > Open the second",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "books"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_contacts_books"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.rows",
+       "how": "changed",
+       "value": "[{\"id\":5,\"record_key\":\"BK-001\",\"source_key\":\"CRM-001\",\"name\":\"Asha Iyer\",\"email\":\"asha0@example.com\",\"phone\":\"9882373836\",\"gstin\":\"27AABDL1001B1ZF\",\"address\":\"60 MG Road, Aurangabad\",\"credit_days\":\"30\",\"updated_at\":\"2027-03-01T10:00:00.000Z\",\"synced_at\":\"\"},{\"id\":6,\"record_key\":\"BK-019\",\"source_key\" ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "changed",
+       "value": 3
+      },
+      {
+       "field": "store_result.table",
+       "how": "changed",
+       "value": "books"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "workflow": "CORE_SUB_70",
+   "name": "CORE SUB 70 Match Records",
+   "call": 0,
+   "called_by": "OPS1_SUB_10 > Match the people",
+   "ended_at": "Match the lists",
+   "steps": [
+    {
+     "step": 1,
+     "title": "MATCH THE TWO LISTS",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Match the lists"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "match_request",
+       "how": "gone"
+      },
+      {
+       "field": "matches",
+       "how": "new",
+       "value": "[{\"left_key\":\"CRM-001\",\"status\":\"sure\",\"right_keys\":[\"BK-001\"],\"score\":100,\"reason\":\"same email\"},{\"left_key\":\"CRM-019\",\"status\":\"sure\",\"right_keys\":[\"BK-019\"],\"score\":100,\"reason\":\"same email\"},{\"left_key\":\"CRM-031\",\"status\":\"sure\",\"right_keys\":[\"BK-031\"],\"score\":100,\"reason\":\"same email\"},{\"left_k ...(cut)"
+      },
+      {
+       "field": "match_summary.sure",
+       "how": "new",
+       "value": 3
+      },
+      {
+       "field": "match_summary.maybe",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "match_summary.unmatched",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "match_summary.right_unused",
+       "how": "new",
+       "value": 0
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 2,
+   "called_by": "OPS1_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "books"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_contacts_books"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "BK-019"
+      },
+      {
+       "field": "_store.data.synced_at",
+       "how": "new",
+       "value": "2027-03-01T20:10:00.000Z"
+      },
+      {
+       "field": "_store.data.phone",
+       "how": "new",
+       "value": "9878509595"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Update row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add the row",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":6,\"record_key\":\"BK-019\",\"source_key\":\"CRM-019\",\"name\":\"Imran Kulkarni\",\"email\":\"imran18@example.com\",\"phone\":\"9878509595\",\"gstin\":\"27AABXP1019K1ZD\",\"address\":\"24 MG Road, Thane\",\"credit_days\":\"30\",\"updated_at\":\"2027-03-01T10:00:00.000Z\",\"synced_at\":\"2027-03-01T20:10:00.000Z\",\"updatedAt\":\"2027 ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "books"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [
+      {
+       "table": "ops_contacts_books",
+       "record_key": "BK-019",
+       "changed": [
+        "phone",
+        "synced_at"
+       ]
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 3,
+   "called_by": "OPS1_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "books"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_contacts_books"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "BK-CRM-034"
+      },
+      {
+       "field": "_store.data.source_key",
+       "how": "new",
+       "value": "CRM-034"
+      },
+      {
+       "field": "_store.data.synced_at",
+       "how": "new",
+       "value": "2027-03-01T20:10:00.000Z"
+      },
+      {
+       "field": "_store.data.name",
+       "how": "new",
+       "value": "Umesh Rao"
+      },
+      {
+       "field": "_store.data.phone",
+       "how": "new",
+       "value": "9827951833"
+      },
+      {
+       "field": "_store.data.email",
+       "how": "new",
+       "value": "umesh33@example.com"
+      },
+      {
+       "field": "_store.data.address",
+       "how": "new",
+       "value": "45 MG Road, Thane"
+      },
+      {
+       "field": "_store.data.gstin",
+       "how": "new",
+       "value": "27AABSP1034E1Z1"
+      },
+      {
+       "field": "_store.data.updated_at",
+       "how": "new",
+       "value": "2027-03-01T20:10:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":8,\"record_key\":\"BK-CRM-034\",\"source_key\":\"CRM-034\",\"name\":\"Umesh Rao\",\"email\":\"umesh33@example.com\",\"phone\":\"9827951833\",\"gstin\":\"27AABSP1034E1Z1\",\"address\":\"45 MG Road, Thane\",\"updated_at\":\"2027-03-01T20:10:00.000Z\",\"synced_at\":\"2027-03-01T20:10:00.000Z\",\"createdAt\":\"2027-03-01T20:10:00.750Z ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "books"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_contacts_books",
+       "record_key": "BK-CRM-034"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 4,
+   "called_by": "OPS1_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "sync_log"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_sync_log"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "SYNC-20270301201000-0"
+      },
+      {
+       "field": "_store.data.run",
+       "how": "new",
+       "value": "SYNC-20270301201000"
+      },
+      {
+       "field": "_store.data.map",
+       "how": "new",
+       "value": "crm_to_books"
+      },
+      {
+       "field": "_store.data.side",
+       "how": "new",
+       "value": "target"
+      },
+      {
+       "field": "_store.data.target_key",
+       "how": "new",
+       "value": "BK-019"
+      },
+      {
+       "field": "_store.data.field",
+       "how": "new",
+       "value": "phone"
+      },
+      {
+       "field": "_store.data.old",
+       "how": "new",
+       "value": "9781212658"
+      },
+      {
+       "field": "_store.data.new",
+       "how": "new",
+       "value": "9878509595"
+      },
+      {
+       "field": "_store.data.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "_store.data.why",
+       "how": "new",
+       "value": "source to target"
+      },
+      {
+       "field": "_store.data.at",
+       "how": "new",
+       "value": "2027-03-01T20:10:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":9,\"record_key\":\"SYNC-20270301201000-0\",\"run\":\"SYNC-20270301201000\",\"map\":\"crm_to_books\",\"side\":\"target\",\"target_key\":\"BK-019\",\"field\":\"phone\",\"old\":\"9781212658\",\"new\":\"9878509595\",\"action\":\"update\",\"why\":\"source to target\",\"at\":\"2027-03-01T20:10:00.000Z\",\"createdAt\":\"2027-03-01T20:10:01.000Z\" ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "sync_log"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_sync_log",
+       "record_key": "SYNC-20270301201000-0"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 9,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 5,
+   "called_by": "OPS1_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "sync_log"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_sync_log"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "SYNC-20270301201000-c0"
+      },
+      {
+       "field": "_store.data.run",
+       "how": "new",
+       "value": "SYNC-20270301201000"
+      },
+      {
+       "field": "_store.data.map",
+       "how": "new",
+       "value": "crm_to_books"
+      },
+      {
+       "field": "_store.data.side",
+       "how": "new",
+       "value": "target"
+      },
+      {
+       "field": "_store.data.target_key",
+       "how": "new",
+       "value": "BK-CRM-034"
+      },
+      {
+       "field": "_store.data.field",
+       "how": "new",
+       "value": "*"
+      },
+      {
+       "field": "_store.data.old",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.new",
+       "how": "new",
+       "value": "CRM-034"
+      },
+      {
+       "field": "_store.data.action",
+       "how": "new",
+       "value": "create"
+      },
+      {
+       "field": "_store.data.why",
+       "how": "new",
+       "value": "no match in the target"
+      },
+      {
+       "field": "_store.data.at",
+       "how": "new",
+       "value": "2027-03-01T20:10:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":10,\"record_key\":\"SYNC-20270301201000-c0\",\"run\":\"SYNC-20270301201000\",\"map\":\"crm_to_books\",\"side\":\"target\",\"target_key\":\"BK-CRM-034\",\"field\":\"*\",\"old\":\"\",\"new\":\"CRM-034\",\"action\":\"create\",\"why\":\"no match in the target\",\"at\":\"2027-03-01T20:10:00.000Z\",\"createdAt\":\"2027-03-01T20:10:01.250Z\",\"upd ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "sync_log"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_sync_log",
+       "record_key": "SYNC-20270301201000-c0"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 10,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "OPS1_SUB_10 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>OPS-1</b> Sync crm_to_books: 1 conflicts, 0 duplicates, 0 missing\n- conflict CRM-031 / BK-031: name is \"Rekha Kulkarni\" here and \"Rekha Kulkarni (HUF)\" there (both changed; the map says person decides)"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "OPS-1 Sync crm_to_books: 1 conflicts, 0 duplicates, 0 missing\n- conflict CRM-031 / BK-031: name is \"Rekha Kulkarni\" here and \"Rekha Kulkarni (HUF)\" there (both changed; the map says person decides)"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "OPS-1: Sync crm_to_books: 1 conflicts, 0 duplicates, 0 missing"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T20:10:01.500Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 11,
+   "workflow": "CORE_SUB_62",
+   "name": "CORE SUB 62 Write Run Log",
+   "call": 0,
+   "called_by": "OPS1_SUB_10 > Write run log",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE IN THE LOG BOOK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Build log row",
+      "Save run log",
+      "Decision to log?",
+      "Skip: no decision",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "Build decision row",
+      "Save decision"
+     ],
+     "changed": [],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0pqf2ja9la"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 12,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 6,
+   "called_by": "CORE_SUB_62 > Save run log",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "run_log"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:core_run_log"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "R-n0pqf2ja9la"
+      },
+      {
+       "field": "_store.data.system",
+       "how": "new",
+       "value": "OPS-1"
+      },
+      {
+       "field": "_store.data.record_id",
+       "how": "new",
+       "value": "crm_to_books"
+      },
+      {
+       "field": "_store.data.path",
+       "how": "new",
+       "value": "sync:1:1"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "_store.data.settings_version",
+       "how": "new",
+       "value": "1"
+      },
+      {
+       "field": "_store.data.model_used",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.ms",
+       "how": "new",
+       "value": 1750
+      },
+      {
+       "field": "_store.data.used_fallback",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.dry_run",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.error",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.at",
+       "how": "new",
+       "value": "2027-03-01T20:10:02.250Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":11,\"record_key\":\"R-n0pqf2ja9la\",\"system\":\"OPS-1\",\"record_id\":\"crm_to_books\",\"path\":\"sync:1:1\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1750,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-01T20:10:02.250Z\",\"createdAt\":\"2027-03-01T20:10:02.500Z\",\"updatedAt\":\"2 ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "run_log"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0pqf2ja9la"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {
+  "ops_contacts_crm": [
+   {
+    "id": 1,
+    "record_key": "CRM-001",
+    "name": "Asha Iyer",
+    "email": "asha0@example.com",
+    "phone": "9882373836",
+    "gstin": "27AABDL1001B1ZF",
+    "address": "60 MG Road, Aurangabad",
+    "credit_days": "30",
+    "updated_at": "2027-03-01T10:00:00.000Z",
+    "synced_at": ""
+   },
+   {
+    "id": 2,
+    "record_key": "CRM-019",
+    "name": "Imran Kulkarni",
+    "email": "imran18@example.com",
+    "phone": "9878509595",
+    "gstin": "27AABXP1019K1ZD",
+    "address": "24 MG Road, Thane",
+    "credit_days": "30",
+    "updated_at": "2027-03-01T10:00:00.000Z",
+    "synced_at": ""
+   },
+   {
+    "id": 3,
+    "record_key": "CRM-031",
+    "name": "Rekha Kulkarni",
+    "email": "rekha30@example.com",
+    "phone": "9898038785",
+    "gstin": "27AABPL1031B1ZK",
+    "address": "44 MG Road, Pune",
+    "credit_days": "30",
+    "updated_at": "2027-03-01T10:00:00.000Z",
+    "synced_at": ""
+   },
+   {
+    "id": 4,
+    "record_key": "CRM-034",
+    "name": "Umesh Rao",
+    "email": "umesh33@example.com",
+    "phone": "9827951833",
+    "gstin": "27AABSP1034E1Z1",
+    "address": "45 MG Road, Thane",
+    "credit_days": "30",
+    "updated_at": "2027-03-01T10:00:00.000Z",
+    "synced_at": ""
+   }
+  ],
+  "ops_contacts_books": [
+   {
+    "id": 5,
+    "record_key": "BK-001",
+    "source_key": "CRM-001",
+    "name": "Asha Iyer",
+    "email": "asha0@example.com",
+    "phone": "9882373836",
+    "gstin": "27AABDL1001B1ZF",
+    "address": "60 MG Road, Aurangabad",
+    "credit_days": "30",
+    "updated_at": "2027-03-01T10:00:00.000Z",
+    "synced_at": ""
+   },
+   {
+    "id": 6,
+    "record_key": "BK-019",
+    "source_key": "CRM-019",
+    "name": "Imran Kulkarni",
+    "email": "imran18@example.com",
+    "phone": "9878509595",
+    "gstin": "27AABXP1019K1ZD",
+    "address": "24 MG Road, Thane",
+    "credit_days": "30",
+    "updated_at": "2027-03-01T10:00:00.000Z",
+    "synced_at": "2027-03-01T20:10:00.000Z",
+    "updatedAt": "2027-03-01T20:10:00.500Z"
+   },
+   {
+    "id": 7,
+    "record_key": "BK-031",
+    "source_key": "CRM-031",
+    "name": "Rekha Kulkarni (HUF)",
+    "email": "rekha30@example.com",
+    "phone": "9898038785",
+    "gstin": "27AABPL1031B1ZK",
+    "address": "44 MG Road, Pune",
+    "credit_days": "30",
+    "updated_at": "2027-03-01T10:00:00.000Z",
+    "synced_at": ""
+   },
+   {
+    "id": 8,
+    "record_key": "BK-CRM-034",
+    "source_key": "CRM-034",
+    "name": "Umesh Rao",
+    "email": "umesh33@example.com",
+    "phone": "9827951833",
+    "gstin": "27AABSP1034E1Z1",
+    "address": "45 MG Road, Thane",
+    "updated_at": "2027-03-01T20:10:00.000Z",
+    "synced_at": "2027-03-01T20:10:00.000Z",
+    "createdAt": "2027-03-01T20:10:00.750Z",
+    "updatedAt": "2027-03-01T20:10:00.750Z"
+   }
+  ],
+  "ops_sync_log": [
+   {
+    "id": 9,
+    "record_key": "SYNC-20270301201000-0",
+    "run": "SYNC-20270301201000",
+    "map": "crm_to_books",
+    "side": "target",
+    "target_key": "BK-019",
+    "field": "phone",
+    "old": "9781212658",
+    "new": "9878509595",
+    "action": "update",
+    "why": "source to target",
+    "at": "2027-03-01T20:10:00.000Z",
+    "createdAt": "2027-03-01T20:10:01.000Z",
+    "updatedAt": "2027-03-01T20:10:01.000Z"
+   },
+   {
+    "id": 10,
+    "record_key": "SYNC-20270301201000-c0",
+    "run": "SYNC-20270301201000",
+    "map": "crm_to_books",
+    "side": "target",
+    "target_key": "BK-CRM-034",
+    "field": "*",
+    "old": "",
+    "new": "CRM-034",
+    "action": "create",
+    "why": "no match in the target",
+    "at": "2027-03-01T20:10:00.000Z",
+    "createdAt": "2027-03-01T20:10:01.250Z",
+    "updatedAt": "2027-03-01T20:10:01.250Z"
+   }
+  ],
+  "core_run_log": [
+   {
+    "id": 11,
+    "record_key": "R-n0pqf2ja9la",
+    "system": "OPS-1",
+    "record_id": "crm_to_books",
+    "path": "sync:1:1",
+    "status": "done",
+    "settings_version": "1",
+    "model_used": "",
+    "ms": 1750,
+    "used_fallback": false,
+    "dry_run": false,
+    "error": "",
+    "at": "2027-03-01T20:10:02.250Z",
+    "createdAt": "2027-03-01T20:10:02.500Z",
+    "updatedAt": "2027-03-01T20:10:02.500Z"
+   }
+  ]
+ },
+ "would_send": [
+  {
+   "by": "telegram",
+   "to": "demo-team-chat",
+   "subject": "",
+   "text": "<b>OPS-1</b> Sync crm_to_books: 1 conflicts, 0 duplicates, 0 missing\n- conflict CRM-031 / BK-031: name is \"Rekha Kulkarni\" here and \"Rekha Kulkarni (HUF)\" there (both changed; the map says person decides)"
+  }
+ ]
+}

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "396b01ec-482a-1f9a-60e0-0e03abf9d678",
-      "name": "Note 1: COMPARE WITH CHECKLIST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## COMPARE WITH CHECKLIST\n**What:** Marks each item received or missing. Lists files that match nothing.\n**Needs:** ctx.checklist_request",
-        "width": 440,
-        "height": 360,
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow hands over a list of needed papers and the files that came.\n**The job here:** We tick off what has come and name what is still missing.\n**What goes back:** The note goes back with each paper marked as received or missing.\n**Our example:** A client's four June papers, of which three have come.",
+        "width": 560,
+        "height": 580,
+        "color": 5
+      }
+    },
+    {
+      "id": "8c78bc1c-a40b-0111-cd77-391fd781e20a",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 TICK OFF THE LIST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 TICK OFF THE LIST\n**Like a person:** You hold the list in one hand and tick off each paper.\n**What happens:**\n- A file that already names its paper is ticked off at once.\n- For other files we look for the paper's words in the file name.\n- Every word must be there as a whole word.\n- Files that fit no paper are listed apart.\n- The list is complete only when every paper has come.\n**For the builder:** ctx.checklist_request {items: [{key, label, keywords}], received: [{name, item_key}]}. Sets ctx.checklist {items, missing, received, unmatched, complete}.",
+        "width": 480,
+        "height": 580,
         "color": 1
+      }
+    },
+    {
+      "id": "af734a08-8f3e-4e62-f109-5b2664a1a06b",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        800
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A list of **4** papers, and **3** files that came.\n**After this step:**\n- Still missing: **Sales invoices**.\n- Files that fit no paper: **0**.\n- Is the list complete? **no**.",
+        "width": 480,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        229
+        900,
+        454
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        229
+        1080,
+        454
       ]
     }
   ],

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "5c1e50d3-98a6-573b-5ca5-267c4049b581",
-      "name": "Note 1: FILL",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## FILL\n**What:** The template with the record's fields and a lines table, on the letterhead; every value escaped.\n**Needs:** ctx.document_request, settings.documents",
-        "width": 620,
-        "height": 740,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow needs a paper, such as a quote or an order to a supplier.\n**The job here:** We fill in the paper and save it as a file.\n**What goes back:** The note goes back with the name of the file and where it is.\n**Our example:** A quote for a customer of the demo shop.",
+        "width": 560,
+        "height": 860,
+        "color": 5
       }
     },
     {
       "id": "256f1e34-fb72-bbac-184e-35a81476b82d",
-      "name": "Note 2: FILE",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 FILL IN THE PAPER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## FILE\n**What:** PDF through Gotenberg when settings.documents.pdf_url is set, else the HTML file; saved on the n8n machine. Test mode writes nothing.\n**Needs:** settings.documents.pdf_url, settings.intake.files_root",
+        "content": "## STEP 1 OF 2 \u00b7 FILL IN THE PAPER\n**Like a person:** You take an empty form and fill in each line.\n**What happens:**\n- We take the fixed paper of the business, with its name on top.\n- We put in the names, the lines and the amounts.\n- Each number comes from the list, and we add up nothing here.\n- If a field has no value, we note which one is missing.\n**For the builder:** ctx.document_request {template_key, fields, lines, columns, file_name, folder, inline}, settings.documents (templates, letterhead). Sets ctx.document.",
+        "width": 620,
+        "height": 860,
+        "color": 1
+      }
+    },
+    {
+      "id": "a0c65593-8b1a-72b8-5302-656a26c3a50f",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SAVE THE FILE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 SAVE THE FILE\n**Like a person:** You put the paper in the right folder.\n**What happens:**\n- The top row makes a PDF, if the business has a tool for it.\n- The next row keeps a web page, which prints well from any browser.\n- In a test, or for a page on the screen, no file is saved.\n**For the builder:** settings.documents.pdf_url (Gotenberg), settings.intake.files_root inside N8N_RESTRICT_FILE_ACCESS_TO. 3 tries for the PDF.",
         "width": 700,
-        "height": 740,
+        "height": 860,
         "color": 3
+      }
+    },
+    {
+      "id": "4d41cca9-260b-931b-6b9e-28eede626715",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1080
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A paper to fill in. Lines with things to buy: **1**.\n**After this step:**\n- Fields with no value: **0**.\n- The file will be called **Q-2703-0001-v1.html**.",
+        "width": 620,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "c40f632a-da26-9f1a-6a65-73acb733dac5",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1080
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The file: **Q-2703-0001-v1.html**. It is **a web page**.\n- Is it complete? **yes**.",
+        "width": 700,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        229
+        900,
+        366
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "// Fills an HTML template with record fields and a table of lines. Every value is escaped; numbers come from the record.\nconst esc = (x) => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\"/g, '&quot;');\nconst fillDoc = (tpl, fields, lines, cols) => {\n  const table = lines && lines.length ? '<table class=\"lines\"><thead><tr>' + cols.map(c => `<th>${esc(c[0])}</th>`).join('') + '</tr></thead><tbody>' +\n    lines.map(l => '<tr>' + cols.map(c => `<td${/amount|rate|price|qty|tax/i.test(c[1]) ? ' class=\"num\"' : ''}>${esc(l[c[1]])}</td>`).join('') + '</tr>').join('') + '</tbody></table>' : '';\n  const missing = [];\n  const html = String(tpl || '').replace(/\\{\\{lines\\}\\}/g, table).replace(/\\{([a-z0-9_]+)\\}/g, (m, k) => { if (fields[k] === undefined) { missing.push(k); return ''; } return esc(fields[k]).replace(/\\n/g, '<br>'); });\n  return { html, missing };\n};\nconst PAGE = (body, L) => `<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>body{font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#222;margin:32px}` +\n  `h1{font-size:18px;margin:0}.head{border-bottom:2px solid #333;padding-bottom:8px;margin-bottom:16px}.small{color:#555;font-size:11px}` +\n  `table.lines{width:100%;border-collapse:collapse;margin:12px 0}table.lines th,table.lines td{border:1px solid #bbb;padding:4px 6px;text-align:left}` +\n  `td.num{text-align:right}.totals td{padding:2px 6px}.totals td.num{text-align:right}</style></head><body>` +\n  `<div class=\"head\"><h1>${esc(L.name)}</h1><div class=\"small\">${esc(L.address || '')}${L.gstin ? ' &middot; GSTIN ' + esc(L.gstin) : ''}${L.phone ? ' &middot; ' + esc(L.phone) : ''}</div></div>${body}</body></html>`;\n\n// ctx.document_request = { template_key, fields: {...}, lines: [...], columns: [[label, field], ...], file_name, folder }\nreturn $input.all().map((item) => { const ctx = item.json; const D = (ctx.settings || {}).documents || {}; const r = ctx.document_request || {};\n  const tpl = (D.templates || {})[r.template_key]; if (!tpl) throw new Error('CORE SUB 64: no template ' + r.template_key);\n  const f = fillDoc(tpl, r.fields || {}, r.lines || [], r.columns || []); const L = Object.assign({ name: ((ctx.settings || {}).business || {}).name || '' }, D.letterhead || {});\n  const html = PAGE(f.html, L); const name = String(r.file_name || r.template_key).replace(/[^A-Za-z0-9._-]+/g, '_');\n  const root = String((ctx.settings.intake || {}).files_root || '/home/node/.n8n-files/autoflow').replace(/\\/$/, '');\n  // inline: the caller wants the HTML back (a page shown in the browser), nothing written.\n  const inline = ctx.test_mode === true || r.inline === true; const pdf = !!D.pdf_url && !inline;\n  ctx.document = { ok: f.missing.length === 0, missing_fields: f.missing, kind: pdf ? 'pdf' : 'html', file_name: name + (pdf ? '.pdf' : '.html'),\n    path: `${root}/${String(r.folder || 'documents').replace(/[^A-Za-z0-9/_-]+/g, '_')}/${name}${pdf ? '.pdf' : '.html'}`, html: inline ? html : undefined, chars: html.length };\n  ctx._doc_route = inline ? 'test' : pdf ? 'pdf' : 'html';\n  return { json: ctx, binary: { data: { data: Buffer.from(html, 'utf8').toString('base64'), mimeType: 'text/html', fileName: 'index.html', fileExtension: 'html' } } }; });\n"
       },
       "id": "907579c1-0896-981e-fe31-71fcf8f0e2a6",
-      "name": "Fill the template",
+      "name": "Fill in the paper",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        229
+        1080,
+        366
       ]
     },
     {
@@ -89,7 +137,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "pdf"
+              "outputKey": "Make a PDF"
             },
             {
               "conditions": {
@@ -113,7 +161,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "html"
+              "outputKey": "Keep the page"
             },
             {
               "conditions": {
@@ -137,19 +185,19 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "test"
+              "outputKey": "Do not save it"
             }
           ]
         },
         "options": {}
       },
       "id": "11dea3f9-bcd5-eecd-ae2a-7c80d262a1cd",
-      "name": "PDF, HTML or test?",
+      "name": "Which kind of file?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        500,
-        229
+        1260,
+        366
       ]
     },
     {
@@ -178,12 +226,12 @@
         }
       },
       "id": "1ef798ba-a848-fc60-31e9-f163b59da331",
-      "name": "PDF service (Gotenberg)",
+      "name": "Make a PDF",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        229
+        1720,
+        366
       ],
       "notes": "Gotenberg (a small Docker service) turns index.html into a PDF. Runs only when settings.documents.pdf_url is set; the service itself needs a yes before it is installed anywhere.",
       "notesInFlow": false,
@@ -194,12 +242,12 @@
     {
       "parameters": {},
       "id": "e5653f50-24c7-f2cc-8778-beb6c7cdbab4",
-      "name": "HTML file",
+      "name": "Skip: keep the page",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        960,
-        413
+        1720,
+        550
       ],
       "notes": "Lane node: no PDF service set; the HTML file is the document (it prints to PDF from any browser).",
       "notesInFlow": false
@@ -212,12 +260,12 @@
         "options": {}
       },
       "id": "4d48faae-b9a4-cfaa-9da9-9908c8c98ec5",
-      "name": "Write the file",
+      "name": "Save the file",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        1180,
-        229
+        1940,
+        366
       ],
       "notes": "Saves the document on the n8n machine, inside N8N_RESTRICT_FILE_ACCESS_TO.",
       "notesInFlow": false
@@ -225,12 +273,12 @@
     {
       "parameters": {},
       "id": "167b33ff-8e6f-fe08-81fe-b579525be72c",
-      "name": "Test: not written",
+      "name": "Skip: do not save",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        960,
-        597
+        1720,
+        734
       ],
       "notes": "Lane node: in test mode, or when the caller asks for the page (inline), the HTML comes back in ctx.document.html and nothing is written.",
       "notesInFlow": false
@@ -239,15 +287,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const starts = $('Fill the template').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); delete ctx._doc_route; return { json: ctx }; });\n"
+        "jsCode": "const starts = $('Fill in the paper').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); delete ctx._doc_route; return { json: ctx }; });\n"
       },
       "id": "b3631481-b419-d4a0-42c3-f96fc30a1049",
       "name": "Return",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1400,
-        229
+        2160,
+        366
       ],
       "notes": "Ending. ctx.document: ok, kind, file_name, path (and html in test mode).",
       "notesInFlow": false
@@ -258,72 +306,72 @@
       "main": [
         [
           {
-            "node": "Fill the template",
+            "node": "Fill in the paper",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fill the template": {
+    "Fill in the paper": {
       "main": [
         [
           {
-            "node": "PDF, HTML or test?",
+            "node": "Which kind of file?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "PDF, HTML or test?": {
+    "Which kind of file?": {
       "main": [
         [
           {
-            "node": "PDF service (Gotenberg)",
+            "node": "Make a PDF",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "HTML file",
+            "node": "Skip: keep the page",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Test: not written",
+            "node": "Skip: do not save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "PDF service (Gotenberg)": {
+    "Make a PDF": {
       "main": [
         [
           {
-            "node": "Write the file",
+            "node": "Save the file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "HTML file": {
+    "Skip: keep the page": {
       "main": [
         [
           {
-            "node": "Write the file",
+            "node": "Save the file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Write the file": {
+    "Save the file": {
       "main": [
         [
           {
@@ -334,7 +382,7 @@
         ]
       ]
     },
-    "Test: not written": {
+    "Skip: do not save": {
       "main": [
         [
           {

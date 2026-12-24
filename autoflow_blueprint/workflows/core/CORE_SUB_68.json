@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "a31a94b7-ea94-9624-6ba2-d838b86a4d01",
-      "name": "Note 1: ROUTE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## ROUTE\n**What:** Given segments (test), the local Whisper service, the ALT API, or none.\n**Needs:** settings.transcribe",
-        "width": 620,
-        "height": 920,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow has a sound file or a video.\n**The job here:** We write down what is said, with the time of each line.\n**What goes back:** The note goes back with the lines, or with the reason why there are none.\n**Our example:** A talk by Meera about starting a home store.",
+        "width": 560,
+        "height": 1080,
+        "color": 5
       }
     },
     {
       "id": "e774f9a1-e40f-0d83-0ce8-7a9d361364d3",
-      "name": "Note 2: TRANSCRIBE",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 CHOOSE HOW TO LISTEN",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRANSCRIBE\n**What:** One call per file; the answer becomes segments with time stamps.\n**Needs:** settings.transcribe.url; ALT key",
-        "width": 480,
-        "height": 920,
+        "content": "## STEP 1 OF 2 \u00b7 CHOOSE HOW TO LISTEN\n**Like a person:** You look for the best way to hear the talk.\n**What happens:**\n- We look if someone wrote down the words already.\n- If not, we look which tool the business has for this.\n**For the builder:** ctx.transcribe_request {segments, language}, settings.transcribe.",
+        "width": 620,
+        "height": 1080,
+        "color": 1
+      }
+    },
+    {
+      "id": "1acdc384-b176-da79-6c2e-26ae21f4d37c",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 WRITE DOWN THE WORDS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 WRITE DOWN THE WORDS\n**Like a person:** You play the sound and type what you hear.\n**What happens:**\n- Only one of the four rows runs.\n- The first row is for words that someone wrote down already.\n- The second row uses a tool on our own computer, and the third one outside.\n- The last row is for a business with no such tool, so there are no words.\n- At the end each line has a start time and an end time.\n**For the builder:** settings.transcribe (url, or provider 'api' with api_url and api_model). ALT: Header Auth 'AutoFlow Whisper Key'. 10 minutes for one file. Sets ctx.transcript.",
+        "width": 700,
+        "height": 1080,
         "color": 6
+      }
+    },
+    {
+      "id": "c0211f88-1c81-e127-328d-bb0d00893158",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1300
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A sound file with the name \"**Starting a home store**\".\n**After this step:**\n- The way we use: **our own tool**.",
+        "width": 620,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "a44bd5c0-d038-8457-e576-0448fdcb8afb",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1300
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Lines written down: **24**. Length: **12** minutes.\n- The first line: \"**Hi everyone, welcome back to the Kaveri shop talk, I am Meera.**\"\n- The words here come from the demo data. No sound was played.",
+        "width": 700,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        391
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const T = (ctx.settings || {}).transcribe || {}; const r = ctx.transcribe_request || {};\n  ctx._tr_route = Array.isArray(r.segments) ? 'given' : T.provider === 'api' && T.api_url ? 'api' : T.url ? 'service' : 'none';\n  return { json: ctx, binary: item.binary }; });\n"
       },
       "id": "d3875b98-20af-d22c-7de6-0b3b7976a84a",
-      "name": "Which way?",
+      "name": "Pick a way",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        391
       ]
     },
     {
@@ -89,7 +137,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "given"
+              "outputKey": "We have the words"
             },
             {
               "conditions": {
@@ -113,7 +161,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "service"
+              "outputKey": "Our own tool"
             },
             {
               "conditions": {
@@ -137,7 +185,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "api"
+              "outputKey": "A tool with a key"
             },
             {
               "conditions": {
@@ -161,30 +209,30 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "none"
+              "outputKey": "No tool is set"
             }
           ]
         },
         "options": {}
       },
       "id": "648263be-d595-afbe-4ff3-7e8456cfc8eb",
-      "name": "Route",
+      "name": "Which way is it?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        500,
-        208
+        1260,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "4d68f883-7363-787a-4d3b-79bce1210d00",
-      "name": "Segments given",
+      "name": "Skip: words given",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        960,
-        229
+        1720,
+        391
       ],
       "notes": "Lane node: test mode or another tool sent the segments.",
       "notesInFlow": false
@@ -213,12 +261,12 @@
         }
       },
       "id": "d0730a4f-4196-1b25-15b9-c787fb1db071",
-      "name": "Whisper service",
+      "name": "MAIN: Use our own tool",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        413
+        1720,
+        575
       ],
       "notes": "A local Whisper server (whisper.cpp or faster-whisper) with an OpenAI-style /inference or /v1/audio/transcriptions. Needs a yes before install.",
       "notesInFlow": false,
@@ -254,12 +302,12 @@
         }
       },
       "id": "0cada67c-bf58-350a-259c-b6008b6235af",
-      "name": "ALT: Whisper API",
+      "name": "ALT: Use tool with key",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        597
+        1720,
+        759
       ],
       "notes": "ALT. Groq or OpenAI Whisper. Credential: Header Auth 'AutoFlow Whisper Key'.",
       "notesInFlow": false,
@@ -272,27 +320,27 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._tr_error = 'no transcription service: set settings.transcribe.url (a local Whisper, needs a yes) or the ALT API'; return { json: ctx }; });\n"
       },
       "id": "8b6bd87a-4217-7925-4b06-506696c587d2",
-      "name": "No service",
+      "name": "Stop: no tool set",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        781
+        1720,
+        943
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// One shape for every route: segments with start and end in seconds, the full text and the length in minutes.\nconst starts = $('Which way?').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {}; const r = ctx.transcribe_request || {};\n  let segs = Array.isArray(r.segments) ? r.segments : Array.isArray(o.segments) ? o.segments : [];\n  segs = segs.map(s => ({ start: Number(s.start || 0), end: Number(s.end || s.start || 0), text: String(s.text || '').trim() })).filter(s => s.text);\n  const err = o._tr_error || item.json._tr_error || (o.error ? String(o.error.message || o.error) : '') || (!segs.length && !o._tr_error ? 'no speech found' : '');\n  ctx.transcript = { ok: segs.length > 0, error: segs.length ? '' : err, segments: segs, text: segs.map(s => s.text).join(' '),\n    minutes: segs.length ? Math.round((segs[segs.length - 1].end - segs[0].start) / 6) / 10 : 0 };\n  delete ctx._tr_route; delete ctx.transcribe_request; return { json: ctx }; });\n"
+        "jsCode": "// One shape for every route: segments with start and end in seconds, the full text and the length in minutes.\nconst starts = $('Pick a way').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {}; const r = ctx.transcribe_request || {};\n  let segs = Array.isArray(r.segments) ? r.segments : Array.isArray(o.segments) ? o.segments : [];\n  segs = segs.map(s => ({ start: Number(s.start || 0), end: Number(s.end || s.start || 0), text: String(s.text || '').trim() })).filter(s => s.text);\n  const err = o._tr_error || item.json._tr_error || (o.error ? String(o.error.message || o.error) : '') || (!segs.length && !o._tr_error ? 'no speech found' : '');\n  ctx.transcript = { ok: segs.length > 0, error: segs.length ? '' : err, segments: segs, text: segs.map(s => s.text).join(' '),\n    minutes: segs.length ? Math.round((segs[segs.length - 1].end - segs[0].start) / 6) / 10 : 0 };\n  delete ctx._tr_route; delete ctx.transcribe_request; return { json: ctx }; });\n"
       },
       "id": "4ded3ae8-f763-6378-08fc-3597619e68be",
-      "name": "Segments",
+      "name": "Tidy the lines",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1180,
-        229
+        2160,
+        391
       ]
     }
   ],
@@ -301,94 +349,94 @@
       "main": [
         [
           {
-            "node": "Which way?",
+            "node": "Pick a way",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Which way?": {
+    "Pick a way": {
       "main": [
         [
           {
-            "node": "Route",
+            "node": "Which way is it?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Route": {
+    "Which way is it?": {
       "main": [
         [
           {
-            "node": "Segments given",
+            "node": "Skip: words given",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Whisper service",
+            "node": "MAIN: Use our own tool",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Whisper API",
+            "node": "ALT: Use tool with key",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No service",
+            "node": "Stop: no tool set",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Segments given": {
+    "Skip: words given": {
       "main": [
         [
           {
-            "node": "Segments",
+            "node": "Tidy the lines",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Whisper service": {
+    "MAIN: Use our own tool": {
       "main": [
         [
           {
-            "node": "Segments",
+            "node": "Tidy the lines",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ALT: Whisper API": {
+    "ALT: Use tool with key": {
       "main": [
         [
           {
-            "node": "Segments",
+            "node": "Tidy the lines",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No service": {
+    "Stop: no tool set": {
       "main": [
         [
           {
-            "node": "Segments",
+            "node": "Tidy the lines",
             "type": "main",
             "index": 0
           }

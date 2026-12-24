@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "72a79fdd-79c7-ccf6-c3c4-b4227d28fed9",
-      "name": "Note 1: READ REQUEST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## READ REQUEST\n**What:** Checks the request and finds the table id in settings.store.tables. Then picks the store.\n**Needs:** ctx.store_request, settings.store",
-        "width": 620,
-        "height": 1260,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Any workflow that needs something from a list hands over one small request.\n**The job here:** We find, add, update or list rows in whichever list the request names.\n**What goes back:** The note goes back together with the rows that were found or written.\n**Our example:** The request to add Arjun as a new lead to the leads list.",
+        "width": 560,
+        "height": 1440,
+        "color": 5
       }
     },
     {
       "id": "44ffc5be-28cf-dbf0-7c0b-d19af8cc362c",
-      "name": "Note 2: MAIN: N8N DATA TABLES",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 READ THE REQUEST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## MAIN: N8N DATA TABLES\n**What:** Find, insert, update or list rows in an n8n Data Table. Shown in the demo. The top row only carries the ALT path to the next box.\n**Needs:** Data Tables created by install.py",
-        "width": 1140,
-        "height": 1260,
-        "color": 3
+        "content": "## STEP 1 OF 3 \u00b7 READ THE REQUEST\n**Like a person:** You read the request slip, which names a list and the job to do.\n**What happens:**\n- Every request names one list and one of four possible jobs.\n- The four jobs are to find, add, update, or list rows.\n- We check the request carefully, so a bad one fails here with a clear message.\n- After that, we work out where this business keeps its lists.\n**For the builder:** ctx.store_request {action: find | insert | update | list, table, where: [{field, value}], data, limit}. settings.store {type: datatable | supabase | google_sheets | http_api, tables: {name: id}}. insert and update need data.record_key.",
+        "width": 620,
+        "height": 1440,
+        "color": 1
       }
     },
     {
       "id": "ed8fb2db-43a5-ea94-d342-f4808bd734e3",
-      "name": "Note 3: ALT: SUPABASE, SHEETS, ANY API",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 USE N8N'S OWN TABLES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2220,
+        1640,
         60
       ],
       "parameters": {
-        "content": "## ALT: SUPABASE, SHEETS, ANY API\n**What:** Same four actions on Supabase (REST), Google Sheets or your own API.\n**Needs:** ALT credentials, settings.store.supabase / google_sheets / http_api",
+        "content": "## STEP 2 OF 3 \u00b7 USE N8N'S OWN TABLES\n**Like a person:** You open the right drawer and do the one job on the slip.\n**What happens:**\n- Each of the four jobs has its own row here, and only one row runs.\n- Finding looks for the rows that match, one condition at a time.\n- Add writes a new row, and update changes the row with the same key.\n- List gives back every row of the list that was named.\n- The top row only carries a request past this box to the next one.\n**For the builder:** n8n Data Tables created by install.py (ids in settings.store.tables). Every table has a record_key column. This is the way shown in the demo.",
         "width": 1140,
-        "height": 1260,
+        "height": 1440,
         "color": 3
+      }
+    },
+    {
+      "id": "a07c5d5b-69b8-71cf-e77a-9517af97ebec",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 USE ANOTHER STORE INSTEAD",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2980,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 USE ANOTHER STORE INSTEAD\n**Like a person:** You do the very same job inside the client's own filing system.\n**What happens:**\n- Some clients keep their lists in Supabase, in Google Sheets, or in another tool.\n- This box can do the same four jobs in any of those places.\n- It is already built, but someone must set it up and test it first.\n**For the builder:** ALT credentials: Header Auth 'AutoFlow Supabase Key', Google Sheets OAuth2, Header Auth 'AutoFlow Store API Key'. settings.store.supabase.url, google_sheets.document_id, http_api.base_url.",
+        "width": 1140,
+        "height": 1440,
+        "color": 3
+      }
+    },
+    {
+      "id": "13706fdb-beb1-7064-9a3d-fa14efe07d3c",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1660
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A request to **add a row**, in the **leads** list.\n- The row is for **Arjun Reddy**.\n**After this step:**\n- The lists are kept in **n8n's own tables**.\n- Job to do: **add**.",
+        "width": 620,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "4f0a5867-2578-4fb2-9506-3ec1d358b70f",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1660
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- A row is added to **sal_leads**: **Arjun Reddy**, **arjun.reddy50@example.com**.\n- Rows handed back: **1**.",
+        "width": 1140,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "6b57caa1-f2f4-e37d-09ba-6c424ae84964",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2980,
+        1660
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- This box did not run for our example. The demo keeps its lists in n8n's own tables.",
+        "width": 1140,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        229
+        900,
+        387
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -75,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        229
+        1080,
+        387
       ]
     },
     {
@@ -110,8 +174,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        500,
-        229
+        1260,
+        387
       ],
       "notes": "True = an ALT store (Supabase, Google Sheets or your own API). False = n8n Data Tables, the default.",
       "notesInFlow": false
@@ -119,12 +183,12 @@
     {
       "parameters": {},
       "id": "45c756a5-ce7f-a041-aa6c-b850a16e9ee0",
-      "name": "ALT: Other store",
+      "name": "ALT: Use another store",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        960,
-        208
+        1720,
+        387
       ],
       "notes": "Carries the ALT path past the Data Tables box.",
       "notesInFlow": false
@@ -155,7 +219,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "supabase"
+              "outputKey": "In Supabase"
             },
             {
               "conditions": {
@@ -179,7 +243,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "http_api"
+              "outputKey": "In another tool"
             },
             {
               "conditions": {
@@ -203,7 +267,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "google_sheets"
+              "outputKey": "In Google Sheets"
             }
           ]
         },
@@ -214,8 +278,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2300,
-        208
+        3060,
+        387
       ]
     },
     {
@@ -244,7 +308,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "find"
+              "outputKey": "Find rows"
             },
             {
               "conditions": {
@@ -268,7 +332,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "insert"
+              "outputKey": "Add a row"
             },
             {
               "conditions": {
@@ -292,7 +356,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "update"
+              "outputKey": "Update a row"
             },
             {
               "conditions": {
@@ -316,7 +380,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "list"
+              "outputKey": "List the rows"
             }
           ]
         },
@@ -327,8 +391,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        960,
-        392
+        1720,
+        571
       ]
     },
     {
@@ -338,12 +402,12 @@
         "jsCode": "const s = $input.first().json._store;\nreturn s.where.filter(c => c && c.field && c.value !== '' && c.value != null).map(c => ({ json: { field: c.field, value: String(c.value) } }));\n"
       },
       "id": "43b2284d-a301-04a6-12c7-da4a9a08dd70",
-      "name": "MAIN: One item per condition",
+      "name": "MAIN: Take each condition",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1180,
-        392
+        1940,
+        571
       ]
     },
     {
@@ -373,8 +437,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
       "position": [
-        1400,
-        392
+        2160,
+        571
       ],
       "notes": "n8n Data Table. Table id comes from settings.store.tables.",
       "notesInFlow": false,
@@ -387,12 +451,12 @@
         "jsCode": "const s = $input.first().json._store;\nreturn [{ json: Object.assign({}, s.data) }];\n"
       },
       "id": "ace14100-be33-2c7c-19e5-bfc2990017be",
-      "name": "MAIN: Row to write",
+      "name": "MAIN: Build the row",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1180,
-        576
+        1940,
+        755
       ]
     },
     {
@@ -415,12 +479,12 @@
         "options": {}
       },
       "id": "9a7bbaaf-7252-1a17-8695-fb60fa654df1",
-      "name": "MAIN: Insert row",
+      "name": "MAIN: Add the row",
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
       "position": [
-        1620,
-        576
+        2380,
+        755
       ],
       "notes": "n8n Data Table. Every table has a record_key column.",
       "notesInFlow": false
@@ -459,8 +523,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
       "position": [
-        1620,
-        760
+        2380,
+        939
       ],
       "notes": "n8n Data Table. Every table has a record_key column.",
       "notesInFlow": false
@@ -472,12 +536,12 @@
         "jsCode": "const s = $input.first().json._store;\nreturn [{ json: { list: true } }];\n"
       },
       "id": "7b54f6a0-a89a-08c8-6967-f7b318f16672",
-      "name": "MAIN: Table to list",
+      "name": "MAIN: Pick the list",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1180,
-        944
+        1940,
+        1123
       ]
     },
     {
@@ -497,8 +561,8 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1,
       "position": [
-        1620,
-        944
+        2380,
+        1123
       ],
       "notes": "n8n Data Table. Table id comes from settings.store.tables.",
       "notesInFlow": false,
@@ -511,12 +575,12 @@
         "jsCode": "// PostgREST: /rest/v1/<table>. Table names in Supabase = settings.store.tables keys.\nreturn $input.all().map((item) => {\n  const s = item.json._store; const base = s.supabase_url.replace(/\\/$/, '') + '/rest/v1/' + encodeURIComponent(s.table);\n  let method = 'GET', url = base + '?select=*&limit=' + s.limit, body = null;\n  if (s.action === 'find' && s.where[0]) url = base + `?select=*&${encodeURIComponent(s.where[0].field)}=eq.${encodeURIComponent(s.where[0].value)}`;\n  if (s.action === 'insert') { method = 'POST'; url = base; body = s.data; }\n  if (s.action === 'update') { method = 'PATCH'; url = base + '?record_key=eq.' + encodeURIComponent(s.data.record_key); body = s.data; }\n  return { json: { method, url, body: body ? JSON.stringify(body) : '' } };\n});\n"
       },
       "id": "156d3bd8-b06b-9113-403f-7dd591c2c2bb",
-      "name": "ALT: Supabase request",
+      "name": "ALT: Build Supabase request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2520,
-        208
+        3280,
+        387
       ]
     },
     {
@@ -551,8 +615,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2740,
-        208
+        3500,
+        387
       ],
       "notes": "ALT. Credential: Header Auth 'AutoFlow Supabase Key' (apikey). Also set Authorization: Bearer <same key> if RLS needs it.",
       "notesInFlow": false,
@@ -568,12 +632,12 @@
         "jsCode": "const s = $input.first().json._store; const c = s.where[0] || {};\nconst base = { _action: s.action, field: c.field || 'record_key', value: String(c.value || '') };\nreturn [{ json: s.action === 'insert' || s.action === 'update' ? Object.assign({ _action: s.action }, s.data) : base }];\n"
       },
       "id": "2ab272be-ee42-8148-9c93-ccca3ead897d",
-      "name": "ALT: Sheets request",
+      "name": "ALT: Build Sheets request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2520,
-        576
+        3280,
+        755
       ]
     },
     {
@@ -602,7 +666,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "find"
+              "outputKey": "Find rows"
             },
             {
               "conditions": {
@@ -626,7 +690,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "insert"
+              "outputKey": "Add a row"
             },
             {
               "conditions": {
@@ -650,7 +714,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "list"
+              "outputKey": "List the rows"
             },
             {
               "conditions": {
@@ -674,7 +738,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "update"
+              "outputKey": "Update a row"
             }
           ]
         },
@@ -685,8 +749,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2740,
-        576
+        3500,
+        755
       ]
     },
     {
@@ -713,12 +777,12 @@
         }
       },
       "id": "972f02c6-bf15-362a-e393-f40ec919436d",
-      "name": "ALT: Sheets find",
+      "name": "ALT: Find in Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2960,
-        576
+        3720,
+        755
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
       "notesInFlow": false,
@@ -749,12 +813,12 @@
         }
       },
       "id": "6357e8e9-5cbb-1ad5-2091-3708e46432c2",
-      "name": "ALT: Sheets add",
+      "name": "ALT: Add to Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2960,
-        760
+        3720,
+        939
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
       "notesInFlow": false,
@@ -787,12 +851,12 @@
         }
       },
       "id": "45301e6b-45af-4f8b-6d6f-dcc16b262fb2",
-      "name": "ALT: Sheets update",
+      "name": "ALT: Update in Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2960,
-        1128
+        3720,
+        1307
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
       "notesInFlow": false,
@@ -815,12 +879,12 @@
         "options": {}
       },
       "id": "dd101f56-a85b-8dc8-dcd1-94c1b70b3691",
-      "name": "ALT: Sheets list",
+      "name": "ALT: List Sheets",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2960,
-        944
+        3720,
+        1123
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
       "notesInFlow": false,
@@ -841,12 +905,12 @@
         "jsonBody": "={{ JSON.stringify({ action: $json._store.action, table: $json._store.table, where: $json._store.where, data: $json._store.data, limit: $json._store.limit }) }}"
       },
       "id": "9bef4fbe-2269-5dc6-a823-f1e9bab5e81e",
-      "name": "ALT: Call store API",
+      "name": "ALT: Ask other tool",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2520,
-        392
+        3280,
+        571
       ],
       "notes": "ALT. Any API that takes {action, table, where, data} and returns {rows: [...]}. Use for a CRM bridge.",
       "notesInFlow": false,
@@ -865,8 +929,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1840,
-        392
+        2600,
+        571
       ],
       "notes": "Ending. Puts the rows on ctx.store_result.",
       "notesInFlow": false
@@ -882,8 +946,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3180,
-        208
+        3940,
+        387
       ],
       "notes": "Ending. Puts the rows on ctx.store_result.",
       "notesInFlow": false
@@ -914,7 +978,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "insert"
+              "outputKey": "Add a row"
             },
             {
               "conditions": {
@@ -938,19 +1002,19 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "update"
+              "outputKey": "Update a row"
             }
           ]
         },
         "options": {}
       },
       "id": "baad88b4-7bf4-599b-3b02-e99db5cd8154",
-      "name": "MAIN: Insert or update?",
+      "name": "MAIN: Add or update?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1400,
-        576
+        2160,
+        755
       ]
     }
   ],
@@ -981,7 +1045,7 @@
       "main": [
         [
           {
-            "node": "ALT: Other store",
+            "node": "ALT: Use another store",
             "type": "main",
             "index": 0
           }
@@ -999,35 +1063,35 @@
       "main": [
         [
           {
-            "node": "MAIN: One item per condition",
+            "node": "MAIN: Take each condition",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "MAIN: Row to write",
+            "node": "MAIN: Build the row",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "MAIN: Row to write",
+            "node": "MAIN: Build the row",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "MAIN: Table to list",
+            "node": "MAIN: Pick the list",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "MAIN: One item per condition": {
+    "MAIN: Take each condition": {
       "main": [
         [
           {
@@ -1049,22 +1113,22 @@
         ]
       ]
     },
-    "MAIN: Row to write": {
+    "MAIN: Build the row": {
       "main": [
         [
           {
-            "node": "MAIN: Insert or update?",
+            "node": "MAIN: Add or update?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "MAIN: Insert or update?": {
+    "MAIN: Add or update?": {
       "main": [
         [
           {
-            "node": "MAIN: Insert row",
+            "node": "MAIN: Add the row",
             "type": "main",
             "index": 0
           }
@@ -1078,7 +1142,7 @@
         ]
       ]
     },
-    "MAIN: Insert row": {
+    "MAIN: Add the row": {
       "main": [
         [
           {
@@ -1100,7 +1164,7 @@
         ]
       ]
     },
-    "MAIN: Table to list": {
+    "MAIN: Pick the list": {
       "main": [
         [
           {
@@ -1122,7 +1186,7 @@
         ]
       ]
     },
-    "ALT: Other store": {
+    "ALT: Use another store": {
       "main": [
         [
           {
@@ -1137,28 +1201,28 @@
       "main": [
         [
           {
-            "node": "ALT: Supabase request",
+            "node": "ALT: Build Supabase request",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Call store API",
+            "node": "ALT: Ask other tool",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Sheets request",
+            "node": "ALT: Build Sheets request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ALT: Supabase request": {
+    "ALT: Build Supabase request": {
       "main": [
         [
           {
@@ -1180,7 +1244,7 @@
         ]
       ]
     },
-    "ALT: Call store API": {
+    "ALT: Ask other tool": {
       "main": [
         [
           {
@@ -1191,7 +1255,7 @@
         ]
       ]
     },
-    "ALT: Sheets request": {
+    "ALT: Build Sheets request": {
       "main": [
         [
           {
@@ -1206,35 +1270,35 @@
       "main": [
         [
           {
-            "node": "ALT: Sheets find",
+            "node": "ALT: Find in Sheets",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Sheets add",
+            "node": "ALT: Add to Sheets",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Sheets list",
+            "node": "ALT: List Sheets",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Sheets update",
+            "node": "ALT: Update in Sheets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ALT: Sheets find": {
+    "ALT: Find in Sheets": {
       "main": [
         [
           {
@@ -1245,7 +1309,7 @@
         ]
       ]
     },
-    "ALT: Sheets add": {
+    "ALT: Add to Sheets": {
       "main": [
         [
           {
@@ -1256,7 +1320,7 @@
         ]
       ]
     },
-    "ALT: Sheets list": {
+    "ALT: List Sheets": {
       "main": [
         [
           {
@@ -1267,7 +1331,7 @@
         ]
       ]
     },
-    "ALT: Sheets update": {
+    "ALT: Update in Sheets": {
       "main": [
         [
           {

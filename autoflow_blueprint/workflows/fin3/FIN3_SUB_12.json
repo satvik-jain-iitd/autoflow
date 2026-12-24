@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "42fc7661-6cf1-ca89-2421-d567bc9daf5a",
-      "name": "Note 1: FIND THE REQUEST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,74 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## FIND THE REQUEST\n**What:** The token in the link finds the request. An unknown or closed link ends in the bottom row.\n**Needs:** Table fin_doc_requests (CORE SUB 63)",
-        "width": 1800,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A client uploads papers with the private link.\n**The job here:** We check each paper, tick the list, and tell the client what is missing.\n**If a person did this job, they would:**\n1. Find out which client this is, and save the files.\n2. Look at each file: is it the right paper, for the right month?\n3. Tick the list, and write to the client.\n**What goes back:** The result goes back: which files are good, and what is still missing.\n**Our example:** Khan Logistics uploads four files, but one is for May.\n**People stay in charge:** A person looks at each file we are not sure about, and approves each email.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "d20dcd1f-1b29-54ed-d59e-25f9c6cedb8a",
-      "name": "Note 2: SAVE AND READ",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 OPEN THE FILES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SAVE AND READ\n**What:** CORE SUB 66 saves the files (a folder per client and period); each file is read back for its text.\n**Needs:** settings.intake.files_root",
-        "width": 800,
-        "height": 520,
+        "content": "## STEP 1 OF 3 \u00b7 OPEN THE FILES\n**Like a person:** You open the envelope and see who sent it.\n**What happens:**\n- The private link tells us which client and which month.\n- We save the files in a folder, and take out the words.\n- If the link is wrong or closed, the bottom row ends the run.\n**For the builder:** Table fin_doc_requests, by token. CORE SUB 66 (save), settings.intake.files_root. PDF words only; onError continues.",
+        "width": 2020,
+        "height": 680,
         "color": 4
       }
     },
     {
       "id": "be76409a-30fc-480b-13b6-909f5aa53fd2",
-      "name": "Note 3: CHECK",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 CHECK EACH PAPER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3060,
+        3040,
         60
       ],
       "parameters": {
-        "content": "## CHECK\n**What:** Each file: which item (name, then text), readable, not locked, dates inside the period. Unsure goes to a person. The checklist rows are updated.\n**Needs:** settings.doc_chase, Table fin_doc_items",
+        "content": "## STEP 2 OF 3 \u00b7 CHECK EACH PAPER\n**Like a person:** You look at each paper, and tick it on the list.\n**What happens:**\n- The name and the words tell us which paper it is.\n- We look at the dates, to see if the month is right.\n- A photo or a locked file does not count.\n- If we are not sure, a person looks at it.\n- Then we tick the list.\n**For the builder:** settings.doc_chase: checklists.keywords, min_text_chars. Tables fin_doc_items, fin_doc_requests.",
         "width": 980,
-        "height": 520,
+        "height": 680,
         "color": 1
       }
     },
     {
       "id": "6c3ba278-c4e0-089a-f6ab-7081756c6b1e",
-      "name": "Note 4: RECEIPT",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 TELL THE CLIENT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4240,
+        4220,
         60
       ],
       "parameters": {
-        "content": "## RECEIPT\n**What:** What arrived, what has a problem and what is still needed; approved unless switched off; a person is told about files to check.\n**Needs:** settings.templates.fin3_receipt, settings.alert",
-        "width": 1800,
-        "height": 520,
+        "content": "## STEP 3 OF 3 \u00b7 TELL THE CLIENT\n**Like a person:** You call the client and say what you still need.\n**What happens:**\n- We say thank you, and name what came.\n- We say what is wrong with a file, and what is still missing.\n- A person reads the email first, unless the owner switched that off.\n- The team hears when a file needs a look, or when all is in.\n**For the builder:** settings.templates.fin3_receipt (CORE SUB 54), settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56, CORE SUB 61.",
+        "width": 2460,
+        "height": 680,
         "color": 3
       }
     },
     {
       "id": "a2ae9627-969f-1869-4ae6-a7756e67e679",
-      "name": "Note 5: FINISH",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        6240,
-        60
+        820,
+        900
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** Result and a run-log row.\n**Needs:** Table core_run_log",
-        "width": 620,
-        "height": 520,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- An upload with **4** files. The first is **bank statement.pdf**.\n**After this step:**\n- The first file starts with: \"**HDFC Bank Statement of Account.**\"",
+        "width": 2020,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "c6b866c1-dbbf-fa9a-4b65-90352779e453",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Files looked at: **4**. The first is **bank statement.pdf**: **not good**.\n- Why: \"**wrong period: its dates are in May 2027, not June 2027**\"\n- Is the list complete? **no**.",
+        "width": 980,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "3cbf90c0-801d-04d6-a2b7-80bac006f4c5",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4220,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The email says: \"**Thank you. We received: Sales invoices, Purchase invoices, GSTR-2B.**\"\n- Was it sent? **Yes**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2460,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -90,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -103,12 +135,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.upload_token = String(r.token || r.t || '').trim();\n  ctx.store_request = { action: 'find', table: 'requests', where: [{ field: 'token', value: ctx.upload_token || '__none__' }] };\n  return { json: ctx, binary: item.binary }; });\n"
       },
       "id": "679c204b-5202-c32b-274f-24d32a77a2bf",
-      "name": "Read upload",
+      "name": "Read the link",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        370
       ]
     },
     {
@@ -129,8 +161,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        580,
-        208
+        1340,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -139,15 +171,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// The binary files stay on the first item (CORE SUB 63 does not carry them), so they are taken from 'Read upload'.\nconst up = $('Read upload').first();\nreturn $input.all().map((item) => { const ctx = item.json; const R = ((ctx.store_result || {}).rows || [])[0] || null;\n  ctx.request = R; ctx.stop = !R ? 'invalid link' : R.status === 'closed' ? 'request closed' : '';\n  const raw = ctx.raw || {};\n  ctx.intake_request = { action: 'save', folder: `FIN-3/${(R || {}).client_key || 'unknown'}/${String((R || {}).period || '').replace(/\\s+/g, '')}`,\n    files: (raw.files || []).map(f => ({ name: f.name, size: f.size, mime: f.mime, text: f.text || '' })) };\n  ctx._test_meta = (raw.files || []).map(f => ({ name: f.name, locked: !!f.locked, error: f.error || '' }));\n  delete ctx.store_result;\n  return { json: ctx, binary: up.binary }; });\n"
+        "jsCode": "// The binary files stay on the first item (CORE SUB 63 does not carry them), so they are taken from 'Read the link'.\nconst up = $('Read the link').first();\nreturn $input.all().map((item) => { const ctx = item.json; const R = ((ctx.store_result || {}).rows || [])[0] || null;\n  ctx.request = R; ctx.stop = !R ? 'invalid link' : R.status === 'closed' ? 'request closed' : '';\n  const raw = ctx.raw || {};\n  ctx.intake_request = { action: 'save', folder: `FIN-3/${(R || {}).client_key || 'unknown'}/${String((R || {}).period || '').replace(/\\s+/g, '')}`,\n    files: (raw.files || []).map(f => ({ name: f.name, size: f.size, mime: f.mime, text: f.text || '' })) };\n  ctx._test_meta = (raw.files || []).map(f => ({ name: f.name, locked: !!f.locked, error: f.error || '' }));\n  delete ctx.store_result;\n  return { json: ctx, binary: up.binary }; });\n"
       },
       "id": "8eedaae4-fbb0-f4d7-55d6-44524eb9b068",
-      "name": "Request open?",
+      "name": "Check the request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        208
+        1560,
+        370
       ]
     },
     {
@@ -177,12 +209,12 @@
         "options": {}
       },
       "id": "a0f39e3b-337c-cf13-a904-8ca386e96ea6",
-      "name": "Link valid?",
+      "name": "Is the link good?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1020,
-        208
+        1780,
+        370
       ]
     },
     {
@@ -203,8 +235,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2140,
-        208
+        2000,
+        370
       ],
       "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
       "notesInFlow": false
@@ -216,12 +248,12 @@
         "jsCode": "// Files written to disk are read back to get their text; test files carry their text in the request.\nconst ctx = $input.first().json; const files = (ctx.intake || {}).files || [];\nconst meta = Object.fromEntries((ctx._test_meta || []).map(m => [String(m.name).replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120), m]));\nif (!files.length) return [{ json: { _none: true, path: '', name: '' } }];\nreturn files.map((f) => ({ json: Object.assign({ path: f.path, name: f.name, mime: f.mime || '', size: f.size || 0, text: f.text || '' }, meta[f.name] || {}) }));\n"
       },
       "id": "cb0cc807-231b-ffff-2891-619588b8722d",
-      "name": "One item per file",
+      "name": "Take each file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2320,
-        208
+        2220,
+        370
       ]
     },
     {
@@ -233,12 +265,12 @@
         }
       },
       "id": "ef1660af-03b6-ce87-7710-e661b80db255",
-      "name": "Read file back",
+      "name": "Open the file",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        2500,
-        208
+        2440,
+        370
       ],
       "notes": "Reads each saved file back so its text can be checked. A test file (test://) gives an error item, which is fine.",
       "notesInFlow": false,
@@ -251,12 +283,12 @@
         "options": {}
       },
       "id": "46df06f4-d1f4-00aa-09a3-12c7e4cf843f",
-      "name": "Take the text",
+      "name": "Get the words",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        2680,
-        208
+        2660,
+        370
       ],
       "notes": "PDF text. A locked PDF, a photo or a scan gives an error item, which the check marks.",
       "notesInFlow": false,
@@ -266,15 +298,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];\n// period: 'YYYY-MM' (monthly) or 'FY YYYY-YY' (yearly, April to March). Returns { from, to, label } as YYYY-MM-DD.\nconst periodRange = (p) => { let m;\n  if ((m = String(p).match(/^(\\d{4})-(\\d{2})$/))) { const y = +m[1], mo = +m[2]; const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();\n    return { from: `${m[1]}-${m[2]}-01`, to: `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}`, label: `${MONTHS_LONG[mo - 1]} ${y}` }; }\n  if ((m = String(p).match(/^FY (\\d{4})-(\\d{2})$/))) { const y = +m[1]; return { from: `${y}-04-01`, to: `${y + 1}-03-31`, label: `the year April ${y} to March ${y + 1}` }; }\n  return null; };\n\n// Reads the dates in a file's text and decides: which checklist item it is, and whether it is right (period, readable,\n// not locked). Unsure -> a person reviews it.\nconst MON3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];\nconst datesIn = (text) => { const t = String(text || '').toLowerCase(); const out = []; let m;\n  const push = (y, mo, d) => { if (y < 100) y += 2000; if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y > 1990 && y < 2100) out.push(`${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`); };\n  const re1 = /\\b(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{2,4})\\b/g; while ((m = re1.exec(t))) push(+m[3], +m[2], +m[1]);\n  const re2 = /\\b(\\d{4})-(\\d{2})-(\\d{2})\\b/g; while ((m = re2.exec(t))) push(+m[1], +m[2], +m[3]);\n  const re3 = /\\b(\\d{1,2})[\\s-](jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\\s,-]+(\\d{4})\\b/g; while ((m = re3.exec(t))) push(+m[3], MON3.indexOf(m[2]) + 1, +m[1]);\n  const re4 = /\\b(january|february|march|april|may|june|july|august|september|october|november|december)[ ,]+(\\d{4})\\b/g; while ((m = re4.exec(t))) push(+m[2], MON3.indexOf(m[1].slice(0, 3)) + 1, 15);\n  return out; };\nconst words = (x) => ' ' + String(x || '').toLowerCase().replace(/[_./(),:;-]+/g, ' ').replace(/\\s+/g, ' ') + ' ';\nconst whichItem = (items, name, text) => {\n  const kw = (k) => words(k).trim(); // the same cleaning for keywords and text: 'Form No. 16' and 'form no 16' match\n  const byName = items.filter(it => (it.keywords || [it.label]).some(k => words(name).includes(' ' + kw(k) + ' ')));\n  if (byName.length === 1) return { key: byName[0].key, how: 'name' };\n  const pool = byName.length > 1 ? byName : items;\n  const byText = pool.filter(it => (it.keywords || [it.label]).some(k => words(text).includes(' ' + kw(k) + ' ')));\n  if (byText.length === 1) return { key: byText[0].key, how: 'text' };\n  return { key: '', how: byText.length > 1 || byName.length > 1 ? 'more than one item fits' : 'no item fits' }; };\nconst checkFile = (f, items, period, minChars) => {\n  const r = periodRange(period); const text = String(f.text || ''); const res = { name: f.name, path: f.path || '', item_key: '', status: '', reason: '' };\n  const it = whichItem(items, f.name, text); res.item_key = it.key;\n  if (f.locked || /password|encrypt/i.test(String(f.error || ''))) { res.status = 'flagged'; res.reason = 'locked: it needs a password'; return res; }\n  if (f.error || text.replace(/\\s+/g, '').length < (minChars || 40)) { res.status = 'flagged'; res.reason = 'unreadable: no text could be read (a photo or a scan)'; return res; }\n  if (!it.key) { res.status = 'review'; res.reason = 'not sure which document this is (' + it.how + ')'; return res; }\n  const ds = datesIn(text); if (!ds.length || !r) { res.status = 'review'; res.reason = 'no date found to check the period'; return res; }\n  const inside = ds.filter(d => d >= r.from && d <= r.to).length;\n  if (inside === 0) { const months = Array.from(new Set(ds.map(d => d.slice(0, 7)))).sort(); res.status = 'flagged';\n    res.reason = `wrong period: its dates are in ${months.map(x => MONTHS_LONG[+x.slice(5) - 1].slice(0, 3) + ' ' + x.slice(0, 4)).join(', ')}, not ${r.label}`; return res; }\n  if (inside / ds.length < 0.5) { res.status = 'review'; res.reason = 'some dates are outside ' + r.label; return res; }\n  res.status = 'received'; return res; };\n\n// One result per file. The file name comes from the item before the read, because the PDF reader drops it.\nconst ctx = $('Save the files').first().json; const s = ctx.settings; const D = s.doc_chase || {}; const R = ctx.request;\nconst items = ((D.checklists || {})[R.client_type] || []);\nlet base = []; try { base = $('One item per file').all().map(x => x.json); } catch (e) { base = []; }\n// Every node on the way keeps one item per file in the same order, so item i is file i. A test file keeps its own text.\nconst outs = $input.all().map(x => x.json);\nconst files = base.map((b, i) => [b, outs[i] || {}]).filter(([b]) => !b._none).map(([b, o]) => {\n  if (String(b.path || '').startsWith('test://')) return b;\n  return Object.assign({}, b, { text: typeof o.text === 'string' ? o.text : '', error: o.error ? String(o.error.message || o.error) : (typeof o.text === 'string' ? '' : 'no text') }); });\nconst checks = files.map(f => checkFile(f, items, R.period, D.min_text_chars));\nctx.file_checks = checks;\nctx.checklist_request = { items: items.map(x => ({ key: x.key, label: x.label })), received: checks.filter(c => c.status === 'received').map(c => ({ name: c.name, item_key: c.item_key })) };\nreturn [{ json: ctx }];\n"
+        "jsCode": "const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];\n// period: 'YYYY-MM' (monthly) or 'FY YYYY-YY' (yearly, April to March). Returns { from, to, label } as YYYY-MM-DD.\nconst periodRange = (p) => { let m;\n  if ((m = String(p).match(/^(\\d{4})-(\\d{2})$/))) { const y = +m[1], mo = +m[2]; const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();\n    return { from: `${m[1]}-${m[2]}-01`, to: `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}`, label: `${MONTHS_LONG[mo - 1]} ${y}` }; }\n  if ((m = String(p).match(/^FY (\\d{4})-(\\d{2})$/))) { const y = +m[1]; return { from: `${y}-04-01`, to: `${y + 1}-03-31`, label: `the year April ${y} to March ${y + 1}` }; }\n  return null; };\n\n// Reads the dates in a file's text and decides: which checklist item it is, and whether it is right (period, readable,\n// not locked). Unsure -> a person reviews it.\nconst MON3 = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];\nconst datesIn = (text) => { const t = String(text || '').toLowerCase(); const out = []; let m;\n  const push = (y, mo, d) => { if (y < 100) y += 2000; if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y > 1990 && y < 2100) out.push(`${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`); };\n  const re1 = /\\b(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{2,4})\\b/g; while ((m = re1.exec(t))) push(+m[3], +m[2], +m[1]);\n  const re2 = /\\b(\\d{4})-(\\d{2})-(\\d{2})\\b/g; while ((m = re2.exec(t))) push(+m[1], +m[2], +m[3]);\n  const re3 = /\\b(\\d{1,2})[\\s-](jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[\\s,-]+(\\d{4})\\b/g; while ((m = re3.exec(t))) push(+m[3], MON3.indexOf(m[2]) + 1, +m[1]);\n  const re4 = /\\b(january|february|march|april|may|june|july|august|september|october|november|december)[ ,]+(\\d{4})\\b/g; while ((m = re4.exec(t))) push(+m[2], MON3.indexOf(m[1].slice(0, 3)) + 1, 15);\n  return out; };\nconst words = (x) => ' ' + String(x || '').toLowerCase().replace(/[_./(),:;-]+/g, ' ').replace(/\\s+/g, ' ') + ' ';\nconst whichItem = (items, name, text) => {\n  const kw = (k) => words(k).trim(); // the same cleaning for keywords and text: 'Form No. 16' and 'form no 16' match\n  const byName = items.filter(it => (it.keywords || [it.label]).some(k => words(name).includes(' ' + kw(k) + ' ')));\n  if (byName.length === 1) return { key: byName[0].key, how: 'name' };\n  const pool = byName.length > 1 ? byName : items;\n  const byText = pool.filter(it => (it.keywords || [it.label]).some(k => words(text).includes(' ' + kw(k) + ' ')));\n  if (byText.length === 1) return { key: byText[0].key, how: 'text' };\n  return { key: '', how: byText.length > 1 || byName.length > 1 ? 'more than one item fits' : 'no item fits' }; };\nconst checkFile = (f, items, period, minChars) => {\n  const r = periodRange(period); const text = String(f.text || ''); const res = { name: f.name, path: f.path || '', item_key: '', status: '', reason: '' };\n  const it = whichItem(items, f.name, text); res.item_key = it.key;\n  if (f.locked || /password|encrypt/i.test(String(f.error || ''))) { res.status = 'flagged'; res.reason = 'locked: it needs a password'; return res; }\n  if (f.error || text.replace(/\\s+/g, '').length < (minChars || 40)) { res.status = 'flagged'; res.reason = 'unreadable: no text could be read (a photo or a scan)'; return res; }\n  if (!it.key) { res.status = 'review'; res.reason = 'not sure which document this is (' + it.how + ')'; return res; }\n  const ds = datesIn(text); if (!ds.length || !r) { res.status = 'review'; res.reason = 'no date found to check the period'; return res; }\n  const inside = ds.filter(d => d >= r.from && d <= r.to).length;\n  if (inside === 0) { const months = Array.from(new Set(ds.map(d => d.slice(0, 7)))).sort(); res.status = 'flagged';\n    res.reason = `wrong period: its dates are in ${months.map(x => MONTHS_LONG[+x.slice(5) - 1].slice(0, 3) + ' ' + x.slice(0, 4)).join(', ')}, not ${r.label}`; return res; }\n  if (inside / ds.length < 0.5) { res.status = 'review'; res.reason = 'some dates are outside ' + r.label; return res; }\n  res.status = 'received'; return res; };\n\n// One result per file. The file name comes from the item before the read, because the PDF reader drops it.\nconst ctx = $('Save the files').first().json; const s = ctx.settings; const D = s.doc_chase || {}; const R = ctx.request;\nconst items = ((D.checklists || {})[R.client_type] || []);\nlet base = []; try { base = $('Take each file').all().map(x => x.json); } catch (e) { base = []; }\n// Every node on the way keeps one item per file in the same order, so item i is file i. A test file keeps its own text.\nconst outs = $input.all().map(x => x.json);\nconst files = base.map((b, i) => [b, outs[i] || {}]).filter(([b]) => !b._none).map(([b, o]) => {\n  if (String(b.path || '').startsWith('test://')) return b;\n  return Object.assign({}, b, { text: typeof o.text === 'string' ? o.text : '', error: o.error ? String(o.error.message || o.error) : (typeof o.text === 'string' ? '' : 'no text') }); });\nconst checks = files.map(f => checkFile(f, items, R.period, D.min_text_chars));\nctx.file_checks = checks;\nctx.checklist_request = { items: items.map(x => ({ key: x.key, label: x.label })), received: checks.filter(c => c.status === 'received').map(c => ({ name: c.name, item_key: c.item_key })) };\nreturn [{ json: ctx }];\n"
       },
       "id": "0622d526-467d-25d1-f5c8-76139370383b",
       "name": "Check each file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3140,
-        229
+        3120,
+        370
       ]
     },
     {
@@ -284,12 +316,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'items', where: [{ field: 'request_key', value: ctx.request.record_key }], limit: 1000 }; return { json: ctx }; });\n"
       },
       "id": "9bf6ba0b-7773-4cf2-b1f3-1bcbf849e13b",
-      "name": "Ask for item rows",
+      "name": "Ask for the checklist",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3320,
-        229
+        3300,
+        370
       ]
     },
     {
@@ -306,12 +338,12 @@
         }
       },
       "id": "69b8c77c-efc8-3117-5722-9fba079383c1",
-      "name": "List item rows",
+      "name": "Open the list",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3500,
-        229
+        3480,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -323,12 +355,12 @@
         "jsCode": "// Received beats review beats flagged beats missing. An item already received stays received.\nconst ctx = Object.assign({}, $input.first().json); const rows = (ctx.store_result || {}).rows || []; const rank = { missing: 0, flagged: 1, review: 2, received: 3 };\nconst ups = [];\nfor (const row of rows) {\n  const mine = (ctx.file_checks || []).filter(c => c.item_key === row.item);\n  let best = { status: row.status || 'missing' };\n  for (const c of mine) if (rank[c.status] > rank[best.status] || (c.status === 'flagged' && best.status === 'missing')) best = c;\n  if (best.status !== (row.status || 'missing') || (best.name && best.status !== 'received' && row.status !== 'received'))\n    ups.push({ action: 'update', table: 'items', data: { record_key: row.record_key, status: best.status, file_ref: best.path || row.file_ref || '',\n      received_at: best.status === 'received' || best.status === 'review' ? ctx.now : (row.received_at || ''), check_result: best.reason || (best.status === 'received' ? 'ok' : row.check_result || '') } });\n}\nconst after = rows.map(r => { const u = ups.find(x => x.data.record_key === r.record_key); return Object.assign({}, r, u ? u.data : {}); });\nctx.items_after = after.map(r => ({ item: r.item, label: r.label, status: r.status, check_result: r.check_result }));\nctx.complete = after.length > 0 && after.every(r => r.status === 'received' || r.status === 'review');\nctx.needs_person = (ctx.file_checks || []).filter(c => c.status === 'review' || (c.status === 'flagged' && !c.item_key));\nups.push({ action: 'update', table: 'requests', data: { record_key: ctx.request.record_key, status: ctx.complete ? 'complete' : 'open', completed_at: ctx.complete ? ctx.now : '', updated_at: ctx.now } });\ndelete ctx.store_result;\nreturn ups.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "cf0864c5-bb87-4ba7-a15a-921d91ab8271",
-      "name": "Update the checklist",
+      "name": "Tick what came",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3680,
-        229
+        3660,
+        370
       ]
     },
     {
@@ -349,8 +381,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3860,
-        229
+        3840,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -359,15 +391,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];\n// period: 'YYYY-MM' (monthly) or 'FY YYYY-YY' (yearly, April to March). Returns { from, to, label } as YYYY-MM-DD.\nconst periodRange = (p) => { let m;\n  if ((m = String(p).match(/^(\\d{4})-(\\d{2})$/))) { const y = +m[1], mo = +m[2]; const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();\n    return { from: `${m[1]}-${m[2]}-01`, to: `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}`, label: `${MONTHS_LONG[mo - 1]} ${y}` }; }\n  if ((m = String(p).match(/^FY (\\d{4})-(\\d{2})$/))) { const y = +m[1]; return { from: `${y}-04-01`, to: `${y + 1}-03-31`, label: `the year April ${y} to March ${y + 1}` }; }\n  return null; };\n\nconst ctx = Object.assign({}, $('Update the checklist').first().json); const R = ctx.request; const pr = periodRange(R.period);\nconst label = (k) => ((ctx.items_after || []).find(x => x.item === k) || {}).label || k;\nconst got = (ctx.file_checks || []).filter(c => c.status === 'received' || c.status === 'review').map(c => (c.item_key ? label(c.item_key) : c.name) + (c.status === 'review' ? ' (we will check it)' : ''));\nconst bad = (ctx.file_checks || []).filter(c => c.status === 'flagged').map(c => `- ${c.name}: ${c.reason}`);\nconst missing = (ctx.items_after || []).filter(x => x.status === 'missing' || x.status === 'flagged').map(x => `- ${x.label}`);\nctx.draft_request = { template_key: 'fin3_receipt', to_name: R.client_name, optional_fields: ['problem_lines', 'missing_lines'], fields: {\n  period_label: pr ? pr.label : R.period, received_list: got.length ? got.join(', ') : 'no file we could use',\n  problem_lines: bad.length ? `\\n\\nThere is a problem with:\\n${bad.join('\\n')}` : '',\n  missing_lines: missing.length ? `\\n\\nStill needed:\\n${missing.join('\\n')}\\n\\nYou can upload them with the same link.` : '\\n\\nThat is everything we need for now. Thank you!' } };\nctx.alert = ctx.needs_person.length ? { kind: 'info', title: 'Please check uploaded files', text: `${R.client_name} (${R.period}):\\n` + ctx.needs_person.map(c => `- ${c.name}: ${c.reason}`).join('\\n') }\n  : ctx.complete ? { kind: 'info', title: 'All documents in', text: `${R.client_name}: everything for ${R.period} is in.` } : { skip: true };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];\n// period: 'YYYY-MM' (monthly) or 'FY YYYY-YY' (yearly, April to March). Returns { from, to, label } as YYYY-MM-DD.\nconst periodRange = (p) => { let m;\n  if ((m = String(p).match(/^(\\d{4})-(\\d{2})$/))) { const y = +m[1], mo = +m[2]; const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();\n    return { from: `${m[1]}-${m[2]}-01`, to: `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}`, label: `${MONTHS_LONG[mo - 1]} ${y}` }; }\n  if ((m = String(p).match(/^FY (\\d{4})-(\\d{2})$/))) { const y = +m[1]; return { from: `${y}-04-01`, to: `${y + 1}-03-31`, label: `the year April ${y} to March ${y + 1}` }; }\n  return null; };\n\nconst ctx = Object.assign({}, $('Tick what came').first().json); const R = ctx.request; const pr = periodRange(R.period);\nconst label = (k) => ((ctx.items_after || []).find(x => x.item === k) || {}).label || k;\nconst got = (ctx.file_checks || []).filter(c => c.status === 'received' || c.status === 'review').map(c => (c.item_key ? label(c.item_key) : c.name) + (c.status === 'review' ? ' (we will check it)' : ''));\nconst bad = (ctx.file_checks || []).filter(c => c.status === 'flagged').map(c => `- ${c.name}: ${c.reason}`);\nconst missing = (ctx.items_after || []).filter(x => x.status === 'missing' || x.status === 'flagged').map(x => `- ${x.label}`);\nctx.draft_request = { template_key: 'fin3_receipt', to_name: R.client_name, optional_fields: ['problem_lines', 'missing_lines'], fields: {\n  period_label: pr ? pr.label : R.period, received_list: got.length ? got.join(', ') : 'no file we could use',\n  problem_lines: bad.length ? `\\n\\nThere is a problem with:\\n${bad.join('\\n')}` : '',\n  missing_lines: missing.length ? `\\n\\nStill needed:\\n${missing.join('\\n')}\\n\\nYou can upload them with the same link.` : '\\n\\nThat is everything we need for now. Thank you!' } };\nctx.alert = ctx.needs_person.length ? { kind: 'info', title: 'Please check uploaded files', text: `${R.client_name} (${R.period}):\\n` + ctx.needs_person.map(c => `- ${c.name}: ${c.reason}`).join('\\n') }\n  : ctx.complete ? { kind: 'info', title: 'All documents in', text: `${R.client_name}: everything for ${R.period} is in.` } : { skip: true };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "f92a3116-12a2-a268-4cd4-05b958270cb0",
-      "name": "Write receipt",
+      "name": "List what is missing",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4320,
-        208
+        4300,
+        370
       ]
     },
     {
@@ -388,8 +420,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4540,
-        208
+        4520,
+        370
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -401,12 +433,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.request.client_email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !(((ctx.settings.doc_chase || {}).auto_send) === true) || (ctx.draft.risk_flags || []).length > 0;\n  return { json: ctx }; });\n"
       },
       "id": "9f8b458c-c0f5-f524-16e0-cd7a487a5b2d",
-      "name": "Message to send",
+      "name": "Prepare the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4760,
-        208
+        4740,
+        370
       ]
     },
     {
@@ -440,8 +472,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4980,
-        208
+        4960,
+        370
       ]
     },
     {
@@ -458,12 +490,12 @@
         }
       },
       "id": "19e9fba6-2470-137f-8e70-de3cfaa4beca",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5200,
-        208
+        5180,
+        370
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -475,23 +507,23 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "0a80bcc4-c16a-4dfe-0f5a-3ba0fb0c381a",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5420,
-        208
+        5400,
+        370
       ]
     },
     {
       "parameters": {},
       "id": "ce3c946b-ff46-8ff7-7c3a-7d11e1b2b519",
-      "name": "Sends by itself",
+      "name": "Skip: no yes needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        5200,
-        392
+        5180,
+        554
       ],
       "notes": "Lane node: the owner switched these messages to send without approval.",
       "notesInFlow": false
@@ -499,12 +531,12 @@
     {
       "parameters": {},
       "id": "adc1d733-5758-aa62-7441-0652c4c3e39e",
-      "name": "Skip approval",
+      "name": "Skip: go to send",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        5420,
-        392
+        5400,
+        554
       ],
       "notes": "Lane node: carries the no-approval path along the empty row to the send step.",
       "notesInFlow": false
@@ -523,12 +555,12 @@
         }
       },
       "id": "05edbacc-f150-1ae0-fd50-ac7090052780",
-      "name": "Send",
+      "name": "Send the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5640,
-        208
+        5620,
+        370
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -547,12 +579,12 @@
         }
       },
       "id": "db5caf89-d3ba-d8c7-a314-45ed2c8855b9",
-      "name": "Tell a person",
+      "name": "Tell the team",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5860,
-        208
+        5840,
+        370
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -568,8 +600,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6320,
-        208
+        6060,
+        370
       ]
     },
     {
@@ -590,8 +622,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6500,
-        208
+        6280,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -607,8 +639,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6680,
-        208
+        6500,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -620,12 +652,12 @@
         "jsCode": "const ctx = Object.assign({}, $input.first().json);\nctx.result = ctx.stop ? { status: ctx.stop } : { status: ctx.complete ? 'complete' : 'open', request_key: ctx.request.record_key,\n  files: (ctx.file_checks || []).map(c => ({ name: c.name, item: c.item_key, status: c.status, reason: c.reason })), items: ctx.items_after,\n  receipt_status: (ctx.sent || {}).status || '', text: ctx.test_mode ? (ctx.draft || {}).text : undefined };\nctx.path = 'upload:' + ctx.result.status; ctx.record_id = (ctx.request || {}).record_key || '';\ndelete ctx.intake; delete ctx.checklist_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "e86045e5-8088-126b-0925-33b22c086fc7",
-      "name": "Stop: Build result",
+      "name": "Build result (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        392
+        2000,
+        554
       ]
     },
     {
@@ -642,12 +674,12 @@
         }
       },
       "id": "371f896d-1a57-7b08-62a6-4f3f821fa0ab",
-      "name": "Stop: Write run log",
+      "name": "Write run log (stop)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1460,
-        392
+        2220,
+        554
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -659,19 +691,19 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "9ab1f2c1-894e-f94e-fa65-756cdd816d92",
-      "name": "Stop: Return",
+      "name": "Return (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        392
+        2440,
+        554
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
     }
   ],
   "connections": {
-    "Write receipt": {
+    "List what is missing": {
       "main": [
         [
           {
@@ -686,14 +718,14 @@
       "main": [
         [
           {
-            "node": "Message to send",
+            "node": "Prepare the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Message to send": {
+    "Prepare the message": {
       "main": [
         [
           {
@@ -708,58 +740,58 @@
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Sends by itself",
+            "node": "Skip: no yes needed",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sends by itself": {
+    "Skip: no yes needed": {
       "main": [
         [
           {
-            "node": "Skip approval",
+            "node": "Skip: go to send",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip approval": {
+    "Skip: go to send": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
@@ -770,14 +802,14 @@
       "main": [
         [
           {
-            "node": "Read upload",
+            "node": "Read the link",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read upload": {
+    "Read the link": {
       "main": [
         [
           {
@@ -792,25 +824,25 @@
       "main": [
         [
           {
-            "node": "Request open?",
+            "node": "Check the request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Request open?": {
+    "Check the request": {
       "main": [
         [
           {
-            "node": "Link valid?",
+            "node": "Is the link good?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Link valid?": {
+    "Is the link good?": {
       "main": [
         [
           {
@@ -821,29 +853,29 @@
         ],
         [
           {
-            "node": "Stop: Build result",
+            "node": "Build result (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Build result": {
+    "Build result (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Write run log",
+            "node": "Write run log (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Write run log": {
+    "Write run log (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Return",
+            "node": "Return (stop)",
             "type": "main",
             "index": 0
           }
@@ -854,36 +886,36 @@
       "main": [
         [
           {
-            "node": "One item per file",
+            "node": "Take each file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per file": {
+    "Take each file": {
       "main": [
         [
           {
-            "node": "Read file back",
+            "node": "Open the file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read file back": {
+    "Open the file": {
       "main": [
         [
           {
-            "node": "Take the text",
+            "node": "Get the words",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Take the text": {
+    "Get the words": {
       "main": [
         [
           {
@@ -898,36 +930,36 @@
       "main": [
         [
           {
-            "node": "Ask for item rows",
+            "node": "Ask for the checklist",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for item rows": {
+    "Ask for the checklist": {
       "main": [
         [
           {
-            "node": "List item rows",
+            "node": "Open the list",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List item rows": {
+    "Open the list": {
       "main": [
         [
           {
-            "node": "Update the checklist",
+            "node": "Tick what came",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Update the checklist": {
+    "Tick what came": {
       "main": [
         [
           {
@@ -942,25 +974,25 @@
       "main": [
         [
           {
-            "node": "Write receipt",
+            "node": "List what is missing",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the message": {
       "main": [
         [
           {
-            "node": "Tell a person",
+            "node": "Tell the team",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Tell a person": {
+    "Tell the team": {
       "main": [
         [
           {

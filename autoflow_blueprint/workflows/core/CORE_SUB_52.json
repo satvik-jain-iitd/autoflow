@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "c42954db-b05e-5abd-994d-059f201758d4",
-      "name": "Note 1: FIND THE PERSON",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## FIND THE PERSON\n**What:** Looks the sender up by email, then phone, then handle.\n**Needs:** ctx.message, ctx.match_request",
-        "width": 620,
-        "height": 360,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The enquiry desk hands over one tidy message with the sender's details.\n**The job here:** We find the sender in the people list, or add them, and save the message.\n**What goes back:** The note goes back and says if the person is new or known.\n**Our example:** Arjun writes for the first time, so a new row is made.",
+        "width": 560,
+        "height": 600,
+        "color": 5
       }
     },
     {
       "id": "857cc205-5b33-56bf-e9be-e5ccdcb0e9f9",
-      "name": "Note 2: SAVE THE PERSON",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 FIND THE PERSON",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SAVE THE PERSON\n**What:** New person: adds them. Known person: updates last contact. Flags follow-up or customer.\n**Needs:** Table named in match_request.people_table",
-        "width": 440,
-        "height": 360,
-        "color": 3
+        "content": "## STEP 1 OF 3 \u00b7 FIND THE PERSON\n**Like a person:** You look in the people list to see if this person wrote before.\n**What happens:**\n- We search by email address first, then by phone number, then by chat name.\n- The first match wins, and one person is never listed twice.\n**For the builder:** ctx.message.sender, ctx.match_request {people_table, messages_table, follow_up_days}. Calls CORE SUB 63 (find).",
+        "width": 620,
+        "height": 600,
+        "color": 1
       }
     },
     {
       "id": "70564184-dc96-5a19-9504-1f8a34394105",
-      "name": "Note 3: SAVE THE MESSAGE",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 SAVE THE PERSON",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1520,
+        1640,
         60
       ],
       "parameters": {
-        "content": "## SAVE THE MESSAGE\n**What:** Adds one row for this message, linked to the person.\n**Needs:** Table named in match_request.messages_table",
-        "width": 620,
-        "height": 360,
+        "content": "## STEP 2 OF 3 \u00b7 SAVE THE PERSON\n**Like a person:** You add a new person, or update the row of a person you know.\n**What happens:**\n- A new person gets a new row with their name and contact details.\n- A known person keeps the row, and we update the last contact date.\n- We note if this is a customer, or someone who wrote again soon.\n**For the builder:** Table ctx.match_request.people_table (SAL-1: sal_leads). Sets ctx.person {record_key, is_new, is_customer, is_follow_up, service_interest, status, owner, earlier_messages}. Calls CORE SUB 63 (insert or update).",
+        "width": 480,
+        "height": 600,
         "color": 3
+      }
+    },
+    {
+      "id": "4c5bc53d-5dc3-5d69-cbac-0e498c044c7e",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 SAVE THE MESSAGE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 SAVE THE MESSAGE\n**Like a person:** You file the message under the person's name, so nothing gets lost.\n**What happens:**\n- The message gets its own row, linked to the person's row.\n- The row starts with the status received, and later steps fill in the rest.\n**For the builder:** Table ctx.match_request.messages_table (SAL-1: sal1_enquiries), key = ctx.record_id. Calls CORE SUB 63 (insert). Removes store_request and store_result.",
+        "width": 620,
+        "height": 600,
+        "color": 3
+      }
+    },
+    {
+      "id": "9225cd7b-e7cb-a1d3-443f-2a84b0e2980f",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        820
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A tidy message from **Arjun Reddy**, **arjun.reddy50@example.com**.\n**After this step:**\n- We searched the **leads** list for **arjun.reddy50@example.com**.\n- Rows found: **0**.",
+        "width": 620,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "d1c4e395-4ad5-a9bf-faac-079236de7427",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        820
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Is **Arjun** new to us? **yes**.\n- Already a customer? **no**. Wrote again soon? **no**.\n- A row is written for **Arjun Reddy**, with the status **new**.",
+        "width": 480,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "c4589640-cf45-703b-98da-fa17d32d7344",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        820
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- A row is added for the message, with the status **received**.\n- It is linked to the person's row, **P-261202-28AQ2**.",
+        "width": 620,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        467
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -75,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        467
       ]
     },
     {
@@ -97,8 +161,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        467
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -110,12 +174,12 @@
         "jsCode": "return $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message; const s = m.sender; const mr = ctx.match_request;\n  const rows = (ctx.store_result || {}).rows || []; const found = rows[0];\n  const now = new Date().toISOString();\n  let person;\n  if (found) {\n    const last = found.last_contact_at ? new Date(found.last_contact_at) : null;\n    const days = last ? (Date.now() - last.getTime()) / 864e5 : 999;\n    person = Object.assign({}, found, { last_contact_at: now, last_inbound_at: now, message_count: Number(found.message_count || 0) + 1,\n      name: found.name || s.name, phone: found.phone || s.phone, phone_digits: found.phone_digits || s.phone_digits, handle: found.handle || s.handle });\n    ctx.person = { record_key: found.record_key, is_new: false, is_customer: found.status === 'customer',\n      is_follow_up: found.status !== 'customer' && days <= mr.follow_up_days, service_interest: found.service_interest || '',\n      status: found.status || 'new', owner: found.owner || '', earlier_messages: Number(found.message_count || 0) };\n  } else {\n    const key = 'P-' + now.slice(2, 10).replace(/-/g, '') + '-' + Math.random().toString(36).slice(2, 7).toUpperCase();\n    person = { record_key: key, name: s.name, email: s.email, phone: s.phone, phone_digits: s.phone_digits, handle: s.handle,\n      status: 'new', owner: '', service_interest: m.service_selected || '', first_contact_at: now, last_contact_at: now,\n      last_inbound_at: now, last_outbound_at: '', message_count: 1, follow_up_attempts: 0, source_channel: m.channel };\n    ctx.person = { record_key: key, is_new: true, is_customer: false, is_follow_up: false, service_interest: person.service_interest,\n      status: 'new', owner: '', earlier_messages: 0 };\n  }\n  ctx.store_request = { action: found ? 'update' : 'insert', table: mr.people_table, data: person };\n  return { json: ctx };\n});\n"
       },
       "id": "a61d2ad0-d4bd-9891-42b8-f4c34f1af704",
-      "name": "New or existing?",
+      "name": "Sort new or known",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        229
+        1720,
+        467
       ]
     },
     {
@@ -136,8 +200,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1140,
-        229
+        1900,
+        467
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -149,12 +213,12 @@
         "jsCode": "return $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message;\n  ctx.store_request = { action: 'insert', table: ctx.match_request.messages_table, data: {\n    record_key: ctx.record_id, person_key: ctx.person.record_key, external_id: m.external_id || '', channel: m.channel,\n    received_at: m.received_at, sender_email: m.sender.email, subject: m.subject, message: m.text,\n    status: 'received', intent: '', urgency: '', service: '', missing_fields: '', reply_text: '', reply_status: '',\n    approved_by: '', replied_at: '', seconds_to_first_reply: '' } };\n  return { json: ctx };\n});\n"
       },
       "id": "d6178d3b-4764-3476-b1e1-cdcb90edc14d",
-      "name": "Message row",
+      "name": "Build the message row",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1600,
-        208
+        2400,
+        467
       ]
     },
     {
@@ -175,8 +239,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1780,
-        208
+        2580,
+        467
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -192,8 +256,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1960,
-        208
+        2760,
+        467
       ]
     }
   ],
@@ -224,14 +288,14 @@
       "main": [
         [
           {
-            "node": "New or existing?",
+            "node": "Sort new or known",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "New or existing?": {
+    "Sort new or known": {
       "main": [
         [
           {
@@ -246,14 +310,14 @@
       "main": [
         [
           {
-            "node": "Message row",
+            "node": "Build the message row",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Message row": {
+    "Build the message row": {
       "main": [
         [
           {

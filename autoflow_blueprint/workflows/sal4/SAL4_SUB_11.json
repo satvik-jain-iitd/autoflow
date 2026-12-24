@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "2a153750-8aec-d961-da73-41a327220517",
-      "name": "Note 1: CHECK",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## CHECK\n**What:** Only the latest version, sent and not expired.\n**Needs:** Table sal_quotes",
-        "width": 980,
-        "height": 520,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer opens the link in the quote email and accepts the quote.\n**The job here:** We check that the quote is still good, mark it accepted, and start the work.\n**If a person did this job, they would:**\n1. Look up the quote that belongs to this private link.\n2. Check that it is the newest one and still in date.\n3. Mark it accepted and prepare a bill for the finance team.\n4. Start the welcome steps and tell the owner.\n**What goes back:** The result goes back: accepted, or refused with the reason.\n**Our example:** Kiran Rao accepts the quote for six posts.\n**People stay in charge:** The owner is told each time a quote is accepted.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "69311601-ef77-1a5c-f234-72bfd0d4d051",
-      "name": "Note 2: ACCEPT",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 CHECK THE QUOTE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ACCEPT\n**What:** Quote accepted, invoice row to issue for Finance, lead becomes a customer, OPS-2 onboarding starts; the owner is told.\n**Needs:** Tables sal_quotes, fin_invoices, sal_leads; OPS2 SUB 10",
+        "content": "## STEP 1 OF 2 \u00b7 CHECK THE QUOTE\n**Like a person:** You find the paper copy and look at the date on it.\n**What happens:**\n- The private link belongs to one quote, so we find that quote.\n- It must be the newest version, already sent and still in date.\n- A quote that is already accepted cannot be accepted again.\n**If the quote is old:** The bottom row ends the run and gives the reason.\n**For the builder:** Table sal_quotes (CORE SUB 63), found by its token.",
         "width": 1580,
-        "height": 520,
+        "height": 660,
+        "color": 4
+      }
+    },
+    {
+      "id": "b4be955b-f10d-d1b5-75e4-71d0500b4f6b",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 RECORD THE YES, START THE WORK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2600,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 RECORD THE YES, START THE WORK\n**Like a person:** You stamp the quote, pass it to accounts and welcome the customer.\n**What happens:**\n- We mark the quote as accepted, with the time.\n- A bill is prepared, and the finance team sends it later.\n- The lead is now marked as a customer.\n- The welcome steps for a new customer begin, and the owner gets a note.\n**For the builder:** Tables sal_quotes, fin_invoices (status to_issue), sal_leads. OPS2 SUB 10 starts onboarding. CORE SUB 61 tells the owner.",
+        "width": 1340,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "4da00bd8-e3a1-3472-ca81-4494f37024eb",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form sent from the private link in the email.\n**After this step:**\n- The link belongs to quote **Q-2703-0001-v1**, for **Kiran Rao**.\n- It is good until **16 Mar 2027**, so it can be accepted.",
+        "width": 1580,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "af52aace-eda1-5787-c8ae-d6d0f74a4faf",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2600,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The quote now says **accepted**.\n- A bill is ready to send: **INV-Q-2703-0001-v1**, for Rs **10616.00**.\n- The welcome email is written, but not sent in a test run.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1340,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.accept_token = String(r.token || r.t || '').trim();\n  ctx.store_request = { action: 'find', table: 'quotes', where: [{ field: 'token', value: ctx.accept_token || '__none__' }] }; return { json: ctx }; });\n"
       },
       "id": "221b6265-aaf3-1d48-17c9-b0e15b9e6b5a",
-      "name": "Read the token",
+      "name": "Read the private code",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1120,
+        345
       ]
     },
     {
@@ -81,8 +129,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1340,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const q = ((ctx.store_result || {}).rows || [])[0] || null; ctx.q = q;\n  const today = String(ctx.now || '').slice(0, 10);\n  ctx.stop = !q ? 'link not valid' : q.status === 'superseded' ? `a newer version (${q.superseded_by}) replaced this quote` : q.status === 'accepted' ? 'already accepted'\n    : q.status !== 'sent' ? `this quote was not sent (${q.status})` : q.valid_until < today ? `this quote expired on ${q.valid_until}` : '';\n  delete ctx.store_result; return { json: ctx }; });\n"
       },
       "id": "6419909b-27df-baea-2fe7-a6fd8ec30d6b",
-      "name": "Can it be accepted?",
+      "name": "Check the quote",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1560,
+        345
       ]
     },
     {
@@ -129,12 +177,12 @@
         "options": {}
       },
       "id": "b3f56a32-eac6-a5f0-cbb9-9588ec92ebe2",
-      "name": "Accepted?",
+      "name": "Quote still open?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        860,
-        208
+        1780,
+        345
       ]
     },
     {
@@ -144,12 +192,12 @@
         "jsCode": "const ctx = Object.assign({}, $input.first().json); const q = ctx.q;\nconst writes = [{ action: 'update', table: 'quotes', data: { record_key: q.record_key, status: 'accepted', accepted_at: ctx.now } },\n  { action: 'insert', table: 'invoices', data: { record_key: 'INV-' + q.record_key, invoice_no: '', customer_key: q.lead_key || ('CU-' + q.lead_email), customer_name: q.lead_name,\n    customer_email: q.lead_email, customer_type: 'business', amount: q.total, taxable: q.taxable, currency: 'INR', issue_date: '', due_date: '', status: 'to_issue', paid_amount: '0', updated_at: ctx.now } }];\nif (q.lead_key) writes.push({ action: 'update', table: 'leads', data: { record_key: q.lead_key, status: 'customer' } });\nreturn writes.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "9d37c9b9-a525-b6be-5030-f68263c8edb0",
-      "name": "Plan the writes",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2680,
+        345
       ]
     },
     {
@@ -166,12 +214,12 @@
         }
       },
       "id": "8652504d-76dc-403f-6113-573f4f2591c3",
-      "name": "Save",
+      "name": "Save the changes",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1540,
-        208
+        2860,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -180,15 +228,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// OPS-2 starts with the same customer and service; its welcome pack waits for its own approval.\nconst ctx = Object.assign({}, $('Plan the writes').first().json); const q = ctx.q;\nctx.raw = { name: q.lead_name, email: q.lead_email, service: q.service, customer_key: q.lead_key || '', source: 'SAL-4 quote ' + q.record_key };\ndelete ctx.store_request; return [{ json: ctx }];\n"
+        "jsCode": "// OPS-2 starts with the same customer and service; its welcome pack waits for its own approval.\nconst ctx = Object.assign({}, $('List what to save').first().json); const q = ctx.q;\nctx.raw = { name: q.lead_name, email: q.lead_email, service: q.service, customer_key: q.lead_key || '', source: 'SAL-4 quote ' + q.record_key };\ndelete ctx.store_request; return [{ json: ctx }];\n"
       },
       "id": "52d380c3-0fb9-6a60-9676-e4b8ba390e76",
       "name": "Ask for onboarding",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
-        208
+        3040,
+        345
       ]
     },
     {
@@ -209,8 +257,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        208
+        3220,
+        345
       ],
       "notes": "Calls OPS2 SUB 10 Start Onboarding. The installer fills in its id.",
       "notesInFlow": false
@@ -222,12 +270,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const q = ctx.q;\n  ctx.alert = { kind: 'info', title: `Quote ${q.record_key} accepted`, text: `${q.lead_name} (${q.lead_email}) accepted ${q.service}: Rs ${q.total}. Invoice row INV-${q.record_key} is ready to issue. Onboarding: ${((ctx.result || {}).status) || 'started'}.` };\n  ctx.result = { status: 'accepted', quote: q.record_key, invoice: 'INV-' + q.record_key, onboarding: ctx.result || null }; return { json: ctx }; });\n"
       },
       "id": "743dcb30-c67e-a151-af98-0a536e0480db",
-      "name": "Tell the owner",
+      "name": "Write the owner's note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2200,
-        208
+        3400,
+        345
       ]
     },
     {
@@ -244,12 +292,12 @@
         }
       },
       "id": "0daa92be-53ae-9846-a903-d8399d7f74bf",
-      "name": "Alert",
+      "name": "Tell the owner",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2420,
-        208
+        3580,
+        345
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -265,8 +313,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
-        208
+        3760,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -278,12 +326,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });\n"
       },
       "id": "aad8a192-3e0c-9a8d-6f0b-93fa9e5faa2a",
-      "name": "Refused",
+      "name": "Note the refusal",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        392
+        2000,
+        529
       ]
     },
     {
@@ -293,12 +341,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { q: undefined }) }));\n"
       },
       "id": "79b9febf-38f6-5480-8d3d-9dd5dde2a813",
-      "name": "Refused: Return",
+      "name": "Return (refused)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        392
+        2220,
+        529
       ],
       "notes": "Ending for a refused link. ctx.result.",
       "notesInFlow": false
@@ -309,14 +357,14 @@
       "main": [
         [
           {
-            "node": "Read the token",
+            "node": "Read the private code",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read the token": {
+    "Read the private code": {
       "main": [
         [
           {
@@ -331,54 +379,54 @@
       "main": [
         [
           {
-            "node": "Can it be accepted?",
+            "node": "Check the quote",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Can it be accepted?": {
+    "Check the quote": {
       "main": [
         [
           {
-            "node": "Accepted?",
+            "node": "Quote still open?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Accepted?": {
+    "Quote still open?": {
       "main": [
         [
           {
-            "node": "Plan the writes",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Refused",
+            "node": "Note the refusal",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan the writes": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the changes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the changes": {
       "main": [
         [
           {
@@ -404,6 +452,17 @@
       "main": [
         [
           {
+            "node": "Write the owner's note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the owner's note": {
+      "main": [
+        [
+          {
             "node": "Tell the owner",
             "type": "main",
             "index": 0
@@ -415,17 +474,6 @@
       "main": [
         [
           {
-            "node": "Alert",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Alert": {
-      "main": [
-        [
-          {
             "node": "Return",
             "type": "main",
             "index": 0
@@ -433,11 +481,11 @@
         ]
       ]
     },
-    "Refused": {
+    "Note the refusal": {
       "main": [
         [
           {
-            "node": "Refused: Return",
+            "node": "Return (refused)",
             "type": "main",
             "index": 0
           }

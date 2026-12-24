@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Invitations for the shortlist and regrets for everyone else, each approved.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops5-main03-test. Body: {role, shortlist: [keys], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** The boss names the people we want to meet, and all others get a kind no.\n**If a person did this job, they would:**\n1. Take the names from the boss.\n2. Ask the letter desk to write to each person.\n**Our example:** The boss wants to meet Aditi Jadhav.\n**People stay in charge:** The boss picks the people, and a person approves each message.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Invitations for the shortlist and regrets for everyone else, each approved.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops5-main03-test. Body: {role, shortlist: [keys], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "aa920f69-df4b-26c5-6b1e-28b00b1e385c",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE NAMES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The manager names the shortlist. The test webhook replays a dataset row.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE NAMES\n**Like a person:** You hear from your boss who should come.\n**What happens:**\n- The boss types the job and the people in a form.\n- Everyone who is not in the form should get a kind no.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path ops5-decide. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "f275853a-4153-ad8b-92cc-c93372f18761",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE LETTER DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE LETTER DESK\n**Like a person:** You ask someone to write the letters.\n**What happens:**\n- We start a note with the names and all the settings.\n- The desk writes to a person after a yes.\n- Known problem: if many people wait, only the first one gets a message.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "6d7bc0d4-3491-1862-bac9-fe13f65971ee",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs OPS5 SUB 12 Decision. The test webhook gets the result back.\n**Needs:** OPS5 SUB 12 Decision id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form for the job **Accountant**.\n**After this step:**\n- The form goes on as it came: **CAND-c01@example.com-accountant**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "b05ad1d2-aa02-46e1-9d0e-22f264d2b4f4",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Invited: **1**. A kind no: **0**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -93,8 +109,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "Public form. Path: ops5-decide",
       "notesInFlow": false,
@@ -110,12 +126,12 @@
         "authentication": "headerAuth"
       },
       "id": "9385cc09-2ea1-756b-277e-4ae6fca9545b",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        575
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops5-main03-test",
       "notesInFlow": false,
@@ -124,7 +140,7 @@
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"OPS-5\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Mehta and Co, Chartered Accountants\",\n      \"industry\": \"Accounting firm\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team Mehta and Co\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"candidates\": \"@@TABLE:ops_candidates@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"ops5_received\": \"Hi {name},\\n\\nThank you for applying for {role}. We have your application and will get back to you within two weeks, whatever the decision.\\n\\n{signature}\",\n      \"ops5_received_subject\": \"Your application for {role}\",\n      \"ops5_invite\": \"Hi {name},\\n\\nThank you for applying for {role}. We would like to meet you. Please reply with two times that suit you next week.\\n\\n{signature}\",\n      \"ops5_invite_subject\": \"Next step for {role}\",\n      \"ops5_regret\": \"Hi {name},\\n\\nThank you for applying for {role}. We have decided to go ahead with other candidates this time. We wish you the best.\\n\\n{signature}\",\n      \"ops5_regret_subject\": \"Your application for {role}\"\n    },\n    \"hiring\": {\n      \"retention_days\": 180,\n      \"shortlist_size\": 6,\n      \"hiring_manager\": \"Satvik\",\n      \"roles\": {\n        \"Accountant\": {\n          \"must\": [\n            {\n              \"key\": \"location\",\n              \"label\": \"Lives in or near Pune\",\n              \"type\": \"location\",\n              \"values\": [\n                \"pune\",\n                \"pimpri\",\n                \"chinchwad\",\n                \"hinjewadi\",\n                \"wakad\",\n                \"kothrud\",\n                \"hadapsar\"\n              ]\n            },\n            {\n              \"key\": \"notice\",\n              \"label\": \"Notice period 30 days or less\",\n              \"type\": \"notice_max_days\",\n              \"value\": 30\n            },\n            {\n              \"key\": \"years\",\n              \"label\": \"2 or more years in accounts\",\n              \"type\": \"years_min\",\n              \"value\": 2\n            },\n            {\n              \"key\": \"tally\",\n              \"label\": \"Knows Tally\",\n              \"type\": \"certificate\",\n              \"words\": [\n                \"tally\"\n              ]\n            }\n          ],\n          \"nice\": [\n            {\n              \"key\": \"gst\",\n              \"label\": \"Files GST returns\",\n              \"weight\": 3,\n              \"words\": [\n                \"gstr\",\n                \"gst return\",\n                \"gst filing\",\n                \"filed gst\"\n              ]\n            },\n            {\n              \"key\": \"tds\",\n              \"label\": \"Handles TDS\",\n              \"weight\": 2,\n              \"words\": [\n                \"tds\"\n              ]\n            },\n            {\n              \"key\": \"recon\",\n              \"label\": \"Bank reconciliation\",\n              \"weight\": 2,\n              \"words\": [\n                \"bank reconciliation\",\n                \"reconciled bank\",\n                \"brs\"\n              ]\n            },\n            {\n              \"key\": \"excel\",\n              \"label\": \"Advanced Excel\",\n              \"weight\": 1,\n              \"words\": [\n                \"vlookup\",\n                \"pivot\",\n                \"advanced excel\",\n                \"xlookup\"\n              ]\n            },\n            {\n              \"key\": \"audit\",\n              \"label\": \"Supported an audit\",\n              \"weight\": 2,\n              \"words\": [\n                \"audit\"\n              ]\n            },\n            {\n              \"key\": \"payroll\",\n              \"label\": \"Runs payroll\",\n              \"weight\": 1,\n              \"words\": [\n                \"payroll\",\n                \"pf and esi\",\n                \"salary processing\"\n              ]\n            }\n          ]\n        },\n        \"Digital marketing executive\": {\n          \"must\": [\n            {\n              \"key\": \"location\",\n              \"label\": \"Lives in or near Pune\",\n              \"type\": \"location\",\n              \"values\": [\n                \"pune\",\n                \"pimpri\",\n                \"chinchwad\",\n                \"hinjewadi\",\n                \"wakad\",\n                \"kothrud\",\n                \"baner\"\n              ]\n            },\n            {\n              \"key\": \"notice\",\n              \"label\": \"Notice period 60 days or less\",\n              \"type\": \"notice_max_days\",\n              \"value\": 60\n            },\n            {\n              \"key\": \"years\",\n              \"label\": \"1 or more years in marketing\",\n              \"type\": \"years_min\",\n              \"value\": 1\n            },\n            {\n              \"key\": \"gads\",\n              \"label\": \"Google Ads certificate\",\n              \"type\": \"certificate\",\n              \"words\": [\n                \"google ads certified\",\n                \"google ads certification\",\n                \"google ads certificate\"\n              ]\n            }\n          ],\n          \"nice\": [\n            {\n              \"key\": \"meta\",\n              \"label\": \"Runs Meta ads\",\n              \"weight\": 3,\n              \"words\": [\n                \"meta ads\",\n                \"facebook ads\",\n                \"instagram ads\"\n              ]\n            },\n            {\n              \"key\": \"seo\",\n              \"label\": \"SEO results\",\n              \"weight\": 2,\n              \"words\": [\n                \"seo\"\n              ]\n            },\n            {\n              \"key\": \"ga4\",\n              \"label\": \"Uses GA4 analytics\",\n              \"weight\": 2,\n              \"words\": [\n                \"ga4\",\n                \"google analytics\"\n              ]\n            },\n            {\n              \"key\": \"content\",\n              \"label\": \"Writes content\",\n              \"weight\": 1,\n              \"words\": [\n                \"content calendar\",\n                \"copywriting\",\n                \"blog posts\",\n                \"wrote content\"\n              ]\n            },\n            {\n              \"key\": \"budget\",\n              \"label\": \"Managed an ad budget\",\n              \"weight\": 2,\n              \"words\": [\n                \"budget of\",\n                \"ad spend\",\n                \"managed spend\",\n                \"monthly budget\"\n              ]\n            },\n            {\n              \"key\": \"roas\",\n              \"label\": \"Improved ROAS or CPL\",\n              \"weight\": 2,\n              \"words\": [\n                \"roas\",\n                \"cost per lead\",\n                \"cpl\"\n              ]\n            }\n          ]\n        }\n      },\n      \"_doc\": \"Per role: must-haves (location, notice_max_days, years_min, certificate) and nice-to-haves (weight and the words that prove them). retention_days: after this, personal data is erased once a person says yes.\"\n    }\n  }\n}",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"OPS-5\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Mehta and Co, Chartered Accountants\",\n      \"industry\": \"Accounting firm\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team Mehta and Co\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"candidates\": \"@@TABLE:ops_candidates@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"ops5_received\": \"Hi {name},\\n\\nThank you for applying for {role}. We have your application and will get back to you within two weeks, whatever the decision.\\n\\n{signature}\",\n      \"ops5_received_subject\": \"Your application for {role}\",\n      \"ops5_invite\": \"Hi {name},\\n\\nThank you for applying for {role}. We would like to meet you. Please reply with two times that suit you next week.\\n\\n{signature}\",\n      \"ops5_invite_subject\": \"Next step for {role}\",\n      \"ops5_regret\": \"Hi {name},\\n\\nThank you for applying for {role}. We have decided to go ahead with other candidates this time. We wish you the best.\\n\\n{signature}\",\n      \"ops5_regret_subject\": \"Your application for {role}\"\n    },\n    \"hiring\": {\n      \"retention_days\": 180,\n      \"shortlist_size\": 6,\n      \"hiring_manager\": \"Satvik\",\n      \"roles\": {\n        \"Accountant\": {\n          \"must\": [\n            {\n              \"key\": \"location\",\n              \"label\": \"Lives in or near Pune\",\n              \"type\": \"location\",\n              \"values\": [\n                \"pune\",\n                \"pimpri\",\n                \"chinchwad\",\n                \"hinjewadi\",\n                \"wakad\",\n                \"kothrud\",\n                \"hadapsar\"\n              ]\n            },\n            {\n              \"key\": \"notice\",\n              \"label\": \"Notice period 30 days or less\",\n              \"type\": \"notice_max_days\",\n              \"value\": 30\n            },\n            {\n              \"key\": \"years\",\n              \"label\": \"2 or more years in accounts\",\n              \"type\": \"years_min\",\n              \"value\": 2\n            },\n            {\n              \"key\": \"tally\",\n              \"label\": \"Knows Tally\",\n              \"type\": \"certificate\",\n              \"words\": [\n                \"tally\"\n              ]\n            }\n          ],\n          \"nice\": [\n            {\n              \"key\": \"gst\",\n              \"label\": \"Files GST returns\",\n              \"weight\": 3,\n              \"words\": [\n                \"gstr\",\n                \"gst return\",\n                \"gst filing\",\n                \"filed gst\"\n              ]\n            },\n            {\n              \"key\": \"tds\",\n              \"label\": \"Handles TDS\",\n              \"weight\": 2,\n              \"words\": [\n                \"tds\"\n              ]\n            },\n            {\n              \"key\": \"recon\",\n              \"label\": \"Bank reconciliation\",\n              \"weight\": 2,\n              \"words\": [\n                \"bank reconciliation\",\n                \"reconciled bank\",\n                \"brs\"\n              ]\n            },\n            {\n              \"key\": \"excel\",\n              \"label\": \"Advanced Excel\",\n              \"weight\": 1,\n              \"words\": [\n                \"vlookup\",\n                \"pivot\",\n                \"advanced excel\",\n                \"xlookup\"\n              ]\n            },\n            {\n              \"key\": \"audit\",\n              \"label\": \"Supported an audit\",\n              \"weight\": 2,\n              \"words\": [\n                \"audit\"\n              ]\n            },\n            {\n              \"key\": \"payroll\",\n              \"label\": \"Runs payroll\",\n              \"weight\": 1,\n              \"words\": [\n                \"payroll\",\n                \"pf and esi\",\n                \"salary processing\"\n              ]\n            }\n          ]\n        },\n        \"Digital marketing executive\": {\n          \"must\": [\n            {\n              \"key\": \"location\",\n              \"label\": \"Lives in or near Pune\",\n              \"type\": \"location\",\n              \"values\": [\n                \"pune\",\n                \"pimpri\",\n                \"chinchwad\",\n                \"hinjewadi\",\n                \"wakad\",\n                \"kothrud\",\n                \"baner\"\n              ]\n            },\n            {\n              \"key\": \"notice\",\n              \"label\": \"Notice period 60 days or less\",\n              \"type\": \"notice_max_days\",\n              \"value\": 60\n            },\n            {\n              \"key\": \"years\",\n              \"label\": \"1 or more years in marketing\",\n              \"type\": \"years_min\",\n              \"value\": 1\n            },\n            {\n              \"key\": \"gads\",\n              \"label\": \"Google Ads certificate\",\n              \"type\": \"certificate\",\n              \"words\": [\n                \"google ads certified\",\n                \"google ads certification\",\n                \"google ads certificate\"\n              ]\n            }\n          ],\n          \"nice\": [\n            {\n              \"key\": \"meta\",\n              \"label\": \"Runs Meta ads\",\n              \"weight\": 3,\n              \"words\": [\n                \"meta ads\",\n                \"facebook ads\",\n                \"instagram ads\"\n              ]\n            },\n            {\n              \"key\": \"seo\",\n              \"label\": \"SEO results\",\n              \"weight\": 2,\n              \"words\": [\n                \"seo\"\n              ]\n            },\n            {\n              \"key\": \"ga4\",\n              \"label\": \"Uses GA4 analytics\",\n              \"weight\": 2,\n              \"words\": [\n                \"ga4\",\n                \"google analytics\"\n              ]\n            },\n            {\n              \"key\": \"content\",\n              \"label\": \"Writes content\",\n              \"weight\": 1,\n              \"words\": [\n                \"content calendar\",\n                \"copywriting\",\n                \"blog posts\",\n                \"wrote content\"\n              ]\n            },\n            {\n              \"key\": \"budget\",\n              \"label\": \"Managed an ad budget\",\n              \"weight\": 2,\n              \"words\": [\n                \"budget of\",\n                \"ad spend\",\n                \"managed spend\",\n                \"monthly budget\"\n              ]\n            },\n            {\n              \"key\": \"roas\",\n              \"label\": \"Improved ROAS or CPL\",\n              \"weight\": 2,\n              \"words\": [\n                \"roas\",\n                \"cost per lead\",\n                \"cpl\"\n              ]\n            }\n          ]\n        }\n      },\n      \"_doc\": \"Per role: must-haves (location, notice_max_days, years_min, certificate) and nice-to-haves (weight and the words that prove them). retention_days: after this, personal data is erased once a person says yes.\"\n    }\n  }\n}",
         "includeOtherFields": true,
         "include": "all",
         "options": {}
@@ -134,8 +150,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -167,38 +183,38 @@
         "options": {}
       },
       "id": "55417f27-6119-d235-0c38-eeaad09cf8f0",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "16602253-39df-4baf-64a3-5f7cead732b6",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Decision form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Decision form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "22efed42-2903-c991-e38c-d757be80ce5a",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        391
       ]
     },
     {
@@ -215,12 +231,12 @@
         }
       },
       "id": "5cd9ed6c-b379-fb79-b4a8-3baa6015fce0",
-      "name": "Run OPS5 SUB 12 Decision",
+      "name": "Run the letter desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        391
       ],
       "notes": "Calls OPS5 SUB 12 Decision. The installer fills in its id.",
       "notesInFlow": false
@@ -238,7 +254,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -253,36 +269,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run OPS5 SUB 12 Decision",
+            "node": "Run the letter desk",
             "type": "main",
             "index": 0
           }

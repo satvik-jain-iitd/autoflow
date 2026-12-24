@@ -181,7 +181,7 @@ def sub10(base):
            "and enters each bill on its own (FIN2 SUB 11). Returns one line per bill.", folder=FOLDER,
            tables=["fin_bills", "core_run_log"])
     start(w)
-    code(w, "Read upload", r"""
+    code(w, "List the files", r"""
 // Test mode: raw.files = [{ name, text }]. Live: the files are binary on this item.
 return $input.all().map((item) => { const ctx = item.json; const raw = ctx.raw || {};
   ctx.intake_request = { action: 'save', folder: `FIN-2/${String(ctx.now || new Date().toISOString()).slice(0, 7)}`,
@@ -189,21 +189,21 @@ return $input.all().map((item) => { const ctx = item.json; const raw = ctx.raw |
   return { json: ctx, binary: item.binary }; });
 """)
     run_sub(w, "Save the files", "CORE_SUB_66")
-    code(w, "One item per file", r"""
+    code(w, "Take each file", r"""
 // Files written to disk are read back to get their text; test files carry their text in the request.
 const ctx = $input.first().json; const files = (ctx.intake || {}).files || [];
 if (!files.length) return [{ json: { _none: true, path: '', name: '' } }];
 return files.map((f) => ({ json: { path: f.path, name: f.name, mime: f.mime || '', size: f.size || 0, text: f.text || '' } }));
 """)
-    w.add("Read file back", "n8n-nodes-base.readWriteFile", 1.1,
+    w.add("Open the file", "n8n-nodes-base.readWriteFile", 1.1,
           {"operation": "read", "fileSelector": "={{ $json.path }}", "options": {"dataPropertyName": "data"}},
           notes="Reads each saved file back so its text can be taken. A test file (test://) gives an error item, which is fine.",
           onError="continueRegularOutput")
-    w.add("Take the text", "n8n-nodes-base.extractFromFile", 1, {"operation": "pdf", "binaryPropertyName": "data", "options": {}},
+    w.add("Get the words", "n8n-nodes-base.extractFromFile", 1, {"operation": "pdf", "binaryPropertyName": "data", "options": {}},
           notes="PDF text. A photo or a scan gives no text: that bill goes to a person.", onError="continueRegularOutput")
-    code(w, "One bill each", r"""
+    code(w, "Take each bill", r"""
 // Every node on the way keeps one item per file in the same order, so item i is file i. A test file keeps its own text.
-const ctx = $('Save the files').first().json; let base = []; try { base = $('One item per file').all().map(x => x.json); } catch (e) { base = []; }
+const ctx = $('Save the files').first().json; let base = []; try { base = $('Take each file').all().map(x => x.json); } catch (e) { base = []; }
 const outs = $input.all().map(x => x.json);
 const files = base.map((b, i) => [b, outs[i] || {}]).filter(([b]) => !b._none).map(([b, o]) =>
   String(b.path || '').startsWith('test://') ? b : Object.assign({}, b, { text: typeof o.text === 'string' ? o.text : '' }));
@@ -211,7 +211,7 @@ const files = base.map((b, i) => [b, outs[i] || {}]).filter(([b]) => !b._none).m
 if (!files.length) return [{ json: Object.assign({}, ctx, { bill_file: null }) }];
 return files.map((f, i) => ({ json: Object.assign({}, ctx, { bill_file: { name: f.name, path: f.path, text: f.text, index: i } }) }));
 """)
-    run_sub(w, "Enter each bill", "FIN2_SUB_11", each=True)
+    run_sub(w, "Check one bill", "FIN2_SUB_11", each=True)
     code(w, "Build result", r"""
 const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});
 const bills = outs.map(o => o.result || {}).filter(r => r.bill_key || r.status);
@@ -224,13 +224,18 @@ return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.bills.")
-    w.chain("Start", "Read upload", "Save the files", "One item per file", "Read file back", "Take the text", "One bill each",
-            "Enter each bill", "Build result", "Write run log", "Return")
-    w.step("SAVE AND READ", "Saves the files (CORE SUB 66), reads each one back and takes the PDF text.",
-           "settings.intake, CORE SUB 66", "input",
-           [["Start", "Read upload", "Save the files", "One item per file", "Read file back", "Take the text"]])
-    w.step("ENTER AND FINISH", "One bill at a time through FIN2 SUB 11; one result line per bill and a run-log row.",
-           "FIN2 SUB 11, Table core_run_log", "write", [["One bill each", "Enter each bill", "Build result", "Write run log", "Return"]])
+    w.chain("Start", "List the files", "Save the files", "Take each file", "Open the file", "Get the words", "Take each bill",
+            "Check one bill", "Build result", "Write run log", "Return")
+    w.here = {"from": "Someone uploads bills, or bills come in by email.", "job": "We save the files, and enter each bill in our list.",
+              "person": ["Save each file in a folder.", "Get the words out of each file.", "Enter the bills, one after another."], "back": "The result goes back: one line for each bill, and how it went.",
+              "example": "Deccan Cotton Mills sends a bill for Rs 63,158.", "people": "A person says yes to big bills, and looks at each bill that has a problem."}
+    w.example = {"case": "fin2_upload", "call": 0}
+    w.step("SAVE THE FILES", ["Each file goes in a folder for this month.", "Then we open it and take out the words.", "A photo gives no words, and a person looks at that bill."],
+           "CORE SUB 66 (save), settings.intake.files_root. Get the words: PDF only; onError continues.", "input", [["Start", "List the files", "Save the files", "Take each file", "Open the file", "Get the words"]],
+           like="You put the bills in a folder and open the first one.", comes_in=["An upload with {in.raw.Files|count} file: {in.raw.Files.0.filename}."], card=["The bill starts with these words: \"{out.text|line:1}\", \"{out.text|line:2}\""])
+    w.step("SAVE EACH BILL", ["Each bill is read, checked and saved on its own.", "One bad bill does not stop the others.", "At the end we count the bills and write one line in the log book."],
+           "FIN2 SUB 11 once per bill, CORE SUB 62.", "write", [["Take each bill", "Check one bill", "Build result", "Write run log", "Return"]],
+           like="You write the bills in the book, one by one.", card=["Bills entered: {out.result.bills|count}.", "The first is from {out.result.bills.0.supplier}, Rs {out.result.bills.0.total}: {out.result.bills.0.status}."])
     return w
 
 
@@ -241,7 +246,7 @@ def sub11(base):
            "above the limit and saves it as a draft. Anything that fails a check goes to a person.", folder=FOLDER,
            tables=["fin_bills", "fin_suppliers"])
     start(w)
-    code(w, "Read with rules", PARSE_JS + r"""
+    code(w, "Read by fixed rules", PARSE_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const B = ctx.settings.bills || {}; const f = ctx.bill_file || {};
   const bill = readBill(f.text || '', B.own_gstins); bill.file_ref = f.path || f.name || ''; bill.file_name = f.name || '';
   ctx.bill = bill; bill.read_by = 'rules';
@@ -253,10 +258,10 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.setting
              { name: 'total', description: 'the grand total in rupees, a number', required: true }] };
   return { json: ctx }; });
 """)
-    if_(w, "All found by rules?", "={{ !$json.need_model }}")
-    noop(w, "Skip the model", notes="Lane node: the rules found the bill number, the date and the total.")
-    run_sub(w, "Read with the model", "CORE_SUB_59")
-    code(w, "Merge and find supplier", PARSE_JS + r"""
+    if_(w, "Did we find everything?", "={{ !$json.need_model }}")
+    noop(w, "Skip: no AI needed", notes="Lane node: the rules found the bill number, the date and the total.")
+    run_sub(w, "Ask the AI", "CORE_SUB_59")
+    code(w, "Join what we found", PARSE_JS + r"""
 // The rules win; the model only fills a field the rules did not find, and that bill is marked read by the model.
 return $input.all().map((item) => { const ctx = item.json; const b = ctx.bill; const d = ((ctx.document || {}).fields) || {};
   if (ctx.need_model) { let used = false;
@@ -269,7 +274,7 @@ return $input.all().map((item) => { const ctx = item.json; const b = ctx.bill; c
   return { json: ctx }; });
 """)
     run_sub(w, "List suppliers", "CORE_SUB_63")
-    code(w, "Which supplier?", PARSE_JS + r"""
+    code(w, "Find the supplier", PARSE_JS + r"""
 // The supplier is found by GSTIN, else by name. Its key also finds earlier bills for the duplicate check.
 return $input.all().map((item) => { const ctx = item.json; const b = ctx.bill; const rows = (ctx.store_result || {}).rows || [];
   const s = rows.find(r => b.gstin && String(r.gstin || '').toUpperCase() === String(b.gstin).toUpperCase())
@@ -279,7 +284,7 @@ return $input.all().map((item) => { const ctx = item.json; const b = ctx.bill; c
   ctx.store_request = { action: 'list', table: 'bills', where: [{ field: 'supplier_key', value: b.supplier_key }], limit: 5000 };
   delete ctx.store_result; return { json: ctx }; });
 """)
-    run_sub(w, "Earlier bills", "CORE_SUB_63")
+    run_sub(w, "Find earlier bills", "CORE_SUB_63")
     code(w, "Check the bill", PARSE_JS + CHECK_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const B = ctx.settings.bills || {}; const b = ctx.bill;
   const today = String(ctx.now || new Date().toISOString()).slice(0, 10);
@@ -296,10 +301,10 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.setting
   ctx.outbound = { to: B.approver || '', channel: 'approval' };
   return { json: ctx }; });
 """)
-    if_(w, "Needs the approver?", "={{ $json.check.status === 'awaiting_approval' }}")
-    noop(w, "No approval needed", notes="Lane node: under the limit, or it already goes to a person for a failed check.")
-    run_sub(w, "Approve", "CORE_SUB_55")
-    code(w, "Read the decision", r"""
+    if_(w, "Is it a big bill?", "={{ $json.check.status === 'awaiting_approval' }}")
+    noop(w, "Skip: no yes needed", notes="Lane node: under the limit, or it already goes to a person for a failed check.")
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 // Approved only by the approver's answer. No answer keeps it waiting; a rejection is kept as rejected.
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const row = ctx.bill_row;
   if (row.status === 'awaiting_approval') { if (a.decision === 'approved') { row.status = 'approved'; row.approved_by = a.by || 'approver'; }
@@ -308,7 +313,7 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
   return { json: ctx }; });
 """)
     run_sub(w, "Save the bill", "CORE_SUB_63")
-    code(w, "Tell a person?", r"""
+    code(w, "Write to the team", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.bill_row; const B = ctx.settings.bills || {};
   const person = ['needs_review', 'duplicate', 'not_a_bill', 'credit_note', 'challan'].includes(r.status);
   ctx.alert = person ? { kind: 'info', urgent: false, title: `Bill to check: ${r.supplier_name || r.file_ref} ${r.bill_no}`.trim(),
@@ -316,7 +321,7 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.bill_ro
     to_chat_id: B.alert_chat_id || '' } : { skip: true };
   return { json: ctx }; });
 """)
-    run_sub(w, "Alert", "CORE_SUB_61")
+    run_sub(w, "Tell the team", "CORE_SUB_61")
     code(w, "Build result", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.bill_row;
   ctx.result = { bill_key: r.record_key, file: (ctx.bill_file || {}).name || '', status: r.status, supplier: r.supplier_name, bill_no: r.bill_no,
@@ -326,29 +331,38 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.bill_ro
   return { json: ctx }; });
 """)
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read with rules", "All found by rules?")
-    w.link("All found by rules?", "Skip the model", 0)
-    w.link("All found by rules?", "Read with the model", 1)
-    w.link("Skip the model", "Merge and find supplier")
-    w.link("Read with the model", "Merge and find supplier")
-    w.chain("Merge and find supplier", "List suppliers", "Which supplier?", "Earlier bills", "Check the bill", "Needs the approver?")
-    w.link("Needs the approver?", "Approve", 0)
-    w.link("Needs the approver?", "No approval needed", 1)
-    w.link("Approve", "Read the decision")
-    w.link("No approval needed", "Read the decision")
-    w.chain("Read the decision", "Save the bill", "Tell a person?", "Alert", "Build result", "Return")
-    w.step("READ", "Labels, dates, amounts and the GSTIN by rules. The model (CORE SUB 59) only for a missing bill number, "
-                   "date or total.", "settings.bills.own_gstins, CORE SUB 59", "model",
-           [["Start", "Read with rules", "All found by rules?", "Skip the model", "Merge and find supplier"],
-            [N, N, N, "Read with the model", N]], grid=True)
-    w.step("CHECK", "Supplier by GSTIN or name; duplicate (same supplier and bill number); GSTIN check digit; tax sums; date; "
-                    "usual account; pay date (MSME 45 or 15 days).", "Tables fin_suppliers, fin_bills, settings.bills", "logic",
-           [["List suppliers", "Which supplier?", "Earlier bills", "Check the bill"]])
-    w.step("APPROVE AND SAVE", "Above the limit and clean: the approver decides (CORE SUB 55). The bill is saved; a failed "
-                               "check alerts a person.", "settings.bills.approval_limit, Table fin_bills", "write",
-           [["Needs the approver?", "No approval needed", "Read the decision", "Save the bill", "Tell a person?", "Alert"],
-            [N, "Approve", N, N, N, N]], grid=True)
-    w.step("FINISH", "One result line for this bill.", "Nothing", "logic", [["Build result", "Return"]])
+    w.chain("Start", "Read by fixed rules", "Did we find everything?")
+    w.link("Did we find everything?", "Skip: no AI needed", 0)
+    w.link("Did we find everything?", "Ask the AI", 1)
+    w.link("Skip: no AI needed", "Join what we found")
+    w.link("Ask the AI", "Join what we found")
+    w.chain("Join what we found", "List suppliers", "Find the supplier", "Find earlier bills", "Check the bill", "Is it a big bill?")
+    w.link("Is it a big bill?", "Ask the approver", 0)
+    w.link("Is it a big bill?", "Skip: no yes needed", 1)
+    w.link("Ask the approver", "Apply the answer")
+    w.link("Skip: no yes needed", "Apply the answer")
+    w.chain("Apply the answer", "Save the bill", "Write to the team", "Tell the team", "Build result", "Return")
+    w.here = {"from": "Bills come in, and we get one bill at a time.", "job": "We read one bill, check it, and put it in our list of bills.",
+              "person": ["Read the bill: who sent it, the number, the date and the total.", "Check it, and see if we have it already.", "Ask for a yes if it is big, and put it in the list."],
+              "back": "The result goes back: saved, or waiting for a person to look at it.", "example": "Deccan Cotton Mills sends a bill for Rs 63,158.",
+              "people": "A person says yes to big bills, and looks at each bill that has a problem. No money is paid out here."}
+    w.example = {"case": "fin2_upload", "call": 0}
+    w.step("READ THE BILL",
+           ["We look for the supplier, the number, the date, the tax and the total.", "Fixed rules do this work, and most bills need no more.", "If something is missing, the AI reads the bill too.", "A photo has no words to read, so a person enters that bill."],
+           "settings.bills.own_gstins. CORE SUB 59 (Extract), only when bill_no, bill_date or total is not found.", "model",
+           [["Start", "Read by fixed rules", "Did we find everything?", "Skip: no AI needed", N, "Join what we found"], [N, N, N, "Ask the AI", N, N]], grid=True,
+           like="You pick up the bill and read it from top to bottom.", comes_in=["The file {in.bill_file.name}, with the words from it."],
+           card=["Who sent it: {out.bill.supplier_name}. Bill number {out.bill.bill_no}, from {out.bill.bill_date|day}.", "The total: Rs {out.bill.total}."])
+    w.step("CHECK THE BILL",
+           ["We look up the supplier in our list.", "If we have this bill already, we mark it as a copy.", "We add up the numbers and check the tax number.", "We pick the usual account, and the day to pay by.", "Small suppliers must be paid sooner, so their day comes earlier."],
+           "Tables fin_suppliers, fin_bills. settings.bills: tolerance, max_age_days, accounts, msme_days_*, default_terms_days.", "logic",
+           [["List suppliers", "Find the supplier", "Find earlier bills", "Check the bill"]],
+           like="You add up the bill and look for it in the old folder.", card=["Problems found: {out.check.flags|count}.", "The account: {out.bill_row.account}. We should pay by {out.bill_row.pay_by|day}.", "Is it above the limit? {out.check.over_limit|yesno}."])
+    w.step("GET A YES AND SAVE IT",
+           ["A big bill with no problem goes to a person for a yes.", "We save each bill in our list, whatever the answer is.", "If there is a problem, the team gets a message.", "A person pays the bill later, not this workflow."],
+           "settings.bills: approval_limit, approver. CORE SUB 55 (approval), CORE SUB 61 (alert). Table fin_bills.", "write",
+           [["Is it a big bill?", "Ask the approver", N, "Apply the answer", "Save the bill", "Write to the team", "Tell the team", "Build result", "Return"], [N, "Skip: no yes needed", N, N, N, N, N, N, N]], grid=True,
+           like="You show a big bill to your boss, and put it in the folder.", card=["The state of the bill now: {out.result.status}.", "Saved in our list: {rows_added.0.row.supplier_name}, Rs {rows_added.0.row.total}."])
     return w
 
 
@@ -360,7 +374,7 @@ def sub12(base):
     start(w)
     code(w, "Ask for bills", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'bills', limit: 100000 }; return { json: ctx }; });")
     run_sub(w, "List bills", "CORE_SUB_63")
-    code(w, "Make the CSV", r"""
+    code(w, "Make the list", r"""
 // Only draft and approved bills that were not exported before. A cell with a comma or a quote is quoted.
 const ctx = Object.assign({}, $input.first().json); const X = (ctx.settings.bills || {}).export || {}; const cols = X.columns || [];
 const rows = ((ctx.store_result || {}).rows || []).filter(r => ['draft', 'approved'].includes(r.status) && !r.exported_at)
@@ -375,20 +389,20 @@ ctx.export.path = `${root}/FIN-2/exports/bills-${day}.csv`; ctx.write_file = row
 delete ctx.store_result;
 return [{ json: ctx, binary: { data: { data: Buffer.from(csv, 'utf8').toString('base64'), mimeType: 'text/csv', fileName: ctx.export.file_name, fileExtension: 'csv' } } }];
 """)
-    if_(w, "Write the file?", "={{ $json.write_file }}")
-    noop(w, "Test or dry run", notes="Lane node: in test mode or dry run the CSV is only returned, not written.")
-    w.add("Write CSV", "n8n-nodes-base.readWriteFile", 1.1,
+    if_(w, "Save it for real?", "={{ $json.write_file }}")
+    noop(w, "Skip: test run", notes="Lane node: in test mode or dry run the CSV is only returned, not written.")
+    w.add("Save the file", "n8n-nodes-base.readWriteFile", 1.1,
           {"operation": "write", "fileName": "={{ $json.export.path }}", "dataPropertyName": "data", "options": {}},
           notes="Writes the CSV on the n8n machine (inside N8N_RESTRICT_FILE_ACCESS_TO).")
-    code(w, "Mark exported", r"""
-const ctx = Object.assign({}, $('Make the CSV').first().json); const writes = !ctx.settings.dry_run || ctx.test_mode === true;
+    code(w, "Mark the bills", r"""
+const ctx = Object.assign({}, $('Make the list').first().json); const writes = !ctx.settings.dry_run || ctx.test_mode === true;
 const list = writes && ctx.export.keys.length ? ctx.export.keys.map(k => ({ action: 'update', table: 'bills', data: { record_key: k, exported_at: ctx.now } }))
   : [{ action: 'find', table: 'bills', where: [{ field: 'record_key', value: '__none__' }] }];
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Save marks", "CORE_SUB_63", each=True)
+    run_sub(w, "Save the marks", "CORE_SUB_63", each=True)
     code(w, "Build result", r"""
-const ctx = Object.assign({}, $('Make the CSV').first().json);
+const ctx = Object.assign({}, $('Make the list').first().json);
 ctx.alert = ctx.export.rows ? { kind: 'info', title: `${ctx.export.rows} bills ready to import`, text: `File: ${ctx.write_file ? ctx.export.path : ctx.export.file_name + ' (test: not written)'}` } : { skip: true };
 ctx.result = { status: 'done', rows: ctx.export.rows, file: ctx.write_file ? ctx.export.path : '', csv: ctx.export.csv };
 ctx.path = 'export:' + ctx.export.rows; ctx.record_id = ctx.export.file_name; delete ctx.export; delete ctx.write_file; delete ctx.store_request;
@@ -397,18 +411,23 @@ return [{ json: ctx }];
     run_sub(w, "Tell the owner", "CORE_SUB_61")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Ask for bills", "List bills", "Make the CSV", "Write the file?")
-    w.link("Write the file?", "Write CSV", 0)
-    w.link("Write the file?", "Test or dry run", 1)
-    w.link("Write CSV", "Mark exported")
-    w.link("Test or dry run", "Mark exported")
-    w.chain("Mark exported", "Save marks", "Build result", "Tell the owner", "Write run log", "Return")
-    w.step("MAKE THE CSV", "Draft and approved bills not exported yet, in the books' column layout.", "Table fin_bills, settings.bills.export",
-           "logic", [["Start", "Ask for bills", "List bills", "Make the CSV"]])
-    w.step("WRITE AND MARK", "Writes the file (not in a test), marks the bills exported, tells the owner.",
-           "settings.intake.files_root, Table fin_bills", "write",
-           [["Write the file?", "Write CSV", "Mark exported", "Save marks", "Build result", "Tell the owner", "Write run log", "Return"],
-            [N, "Test or dry run", N, N, N, N, N, N]], grid=True)
+    w.chain("Start", "Ask for bills", "List bills", "Make the list", "Save it for real?")
+    w.link("Save it for real?", "Save the file", 0)
+    w.link("Save it for real?", "Skip: test run", 1)
+    w.link("Save the file", "Mark the bills")
+    w.link("Skip: test run", "Mark the bills")
+    w.chain("Mark the bills", "Save the marks", "Build result", "Tell the owner", "Write run log", "Return")
+    w.here = {"from": "The Monday run asks for a list of the new bills.", "job": "We make one file with the new bills, for the person who keeps the books.",
+              "person": ["Collect the bills that are not in a list yet.", "Write them in one file, and mark them.", "Tell the owner that the file is ready."], "back": "The result goes back: how many bills, and where the file is.",
+              "example": "The bill of Deccan Cotton Mills is in the list this week.", "people": "A person puts the file in the books. This workflow does not do that."}
+    w.example = {"case": "fin2_export", "call": 0}
+    w.step("MAKE THE LIST", ["We take the bills that are ready and not in a list yet.", "Bills that wait for a person stay out.", "The file has the same columns as the books of the business."],
+           "Table fin_bills: status draft or approved, exported_at empty. settings.bills.export (columns, date_format).", "logic", [["Start", "Ask for bills", "List bills", "Make the list"]],
+           like="You take the new bills out of the folder and list them.", comes_in=["The Monday run, on {in.now|when}."], card=["Bills in the list: {out.export.rows}. The file is {out.export.file_name}.", "The first line of the file: \"{out.export.csv|line:1}\""])
+    w.step("SAVE IT, TELL THE OWNER", ["We save the file in a folder on the server.", "We mark each bill, so it is not in the next list.", "The owner gets a message that the file is ready.", "In a test run no file is saved, and no bill is marked."],
+           "settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO), settings.dry_run. Table fin_bills: exported_at. CORE SUB 61, CORE SUB 62.", "write",
+           [["Save it for real?", "Save the file", N, "Mark the bills", "Save the marks", "Build result", "Tell the owner", "Write run log", "Return"], [N, "Skip: test run", N, N, N, N, N, N, N]], grid=True,
+           like="You hand the list to your boss and tick the bills.", card=["Bills in the file: {out.result.rows}.", "Bills marked, so they are not listed again: {rows_updated|count}."])
     return w
 
 
@@ -425,10 +444,10 @@ def build_fin2(base):
               "channel": "form", "what": "Someone uploads bills", "needs": "settings.intake"}
 
     def imap(w):
-        w.add("ALT: Bills mailbox (IMAP)", "n8n-nodes-base.emailReadImap", 2,
+        w.add("ALT: Get mailed bills", "n8n-nodes-base.emailReadImap", 2,
               {"mailbox": "INBOX", "postProcessAction": "read", "format": "resolved", "options": {"customEmailConfig": '["UNSEEN"]'}},
               notes="ALT. Credential: IMAP for the bills mailbox. Attachments arrive as binary. Off until the credential exists.")
-        return "ALT: Bills mailbox (IMAP)"
+        return "ALT: Get mailed bills"
     inbox = {"make": imap, "channel": "email", "what": "A new mail in the bills mailbox (ALT)", "needs": "IMAP credential"}
     weekly = {"make": lambda w: schedule(w, "Each Monday", "20 11 * * 1", notes="11:20 on Mondays (instance time zone)."),
               "channel": "schedule", "what": "Each Monday", "needs": "Nothing"}
@@ -436,11 +455,34 @@ def build_fin2(base):
     m1 = main("FIN2_MAIN_01", "FIN2 MAIN 01 Bill Upload", SYSTEM,
               "When someone uploads supplier bills, reads and checks each one (GSTIN, sums, duplicate, date), codes it and "
               "saves it as a draft with a pay date; above the limit the approver decides; a failed check goes to a person.",
-              FOLDER, s, "FIN2_SUB_10", [upload], "fin2-main01-test", "Body: {files: [{name, text}], now}.")
+              FOLDER, s, "FIN2_SUB_10", [upload], "fin2-main01-test", "Body: {files: [{name, text}], now}.",
+              reader={
+                  "story": {"job": "When someone uploads a bill, we read it, check it and put it in our list.", "person": ["Take the bills from the upload form.", "Ask the bill desk to enter each one."],
+                            "example": "Deccan Cotton Mills sends a bill for Rs 63,158.", "people": "A person says yes to big bills, and looks at each bill that has a problem. No money is paid out here."},
+                  "case": "fin2_upload", "title": "TAKE THE BILLS", "desk": "Run the bill desk", "like": "You pick up the bills from the tray.",
+                  "what": ["Someone in the office uploads one or more bills in a form.", "A bill can be a file or a photo."], "needs": "Form Trigger, path fin2-bills. settings.intake.",
+                  "comes_in": ["The file {in.Files.0.filename}."], "card": ["The file goes on as it came: {out.Files.0.filename}."],
+                  "hand": {"title": "HAND OVER TO THE BILL DESK", "like": "You pass the bills to the person who enters them.", "what": ["We start a note with the files and all the settings.", "The desk reads, checks and saves each bill.", "Its result comes back here at the end."],
+                           "card": ["Bills entered: {out.result.bills|count}. The first is from {out.result.bills.0.supplier}.", "Its state now: {out.result.bills.0.status}. We should pay by {out.result.bills.0.pay_by|day}."]}})
     m2 = main("FIN2_MAIN_02", "FIN2 MAIN 02 Bills Inbox", SYSTEM,
               "ALT path: reads bills that arrive in the bills mailbox and enters them like the upload form. Stays off until "
-              "the IMAP credential is added.", FOLDER, s, "FIN2_SUB_10", [inbox], "fin2-main02-test", "Body: {files: [{name, text}], now}.")
+              "the IMAP credential is added.", FOLDER, s, "FIN2_SUB_10", [inbox], "fin2-main02-test", "Body: {files: [{name, text}], now}.",
+              reader={
+                  "story": {"job": "When a bill comes by email, we check it and put it in our list.", "person": ["Take the bills from the mailbox.", "Ask the bill desk to enter each one."],
+                            "example": "Metro Movers Transport is new to us, and sends a bill for Rs 3,859.", "people": "A person looks at each bill from a new supplier. No money is paid out here."},
+                  "case": "fin2_inbox", "title": "TAKE THE BILLS FROM THE MAIL", "desk": "Run the bill desk", "like": "You open the mailbox and take out the bills.",
+                  "what": ["This is a second way in, for bills that come by email.", "It stays off until the mailbox is linked."], "needs": "ALT: IMAP credential for the bills mailbox. Unread mails, attachments as binary.",
+                  "comes_in": ["An email with the subject \"{in.subject}\""], "card": ["The email goes on as it came, with its file."],
+                  "hand": {"title": "HAND OVER TO THE BILL DESK", "like": "You pass the bills to the person who enters them.", "what": ["We start a note with the files and all the settings.", "The desk reads, checks and saves each bill.", "Its result comes back here at the end."],
+                           "card": ["Bills entered: {out.result.bills|count}. The first is from {out.result.bills.0.supplier}.", "Its state now: {out.result.bills.0.status|say:needs_review=a person must look at it;*=saved}. Why: \"{out.result.bills.0.flags.0}\""]}})
     m3 = main("FIN2_MAIN_03", "FIN2 MAIN 03 Export", SYSTEM,
               "Each Monday makes one CSV of the draft and approved bills not yet exported, in the books' layout, for a "
-              "person to import and post.", FOLDER, s, "FIN2_SUB_12", [weekly], "fin2-main03-test", "Body: {now}.")
+              "person to import and post.", FOLDER, s, "FIN2_SUB_12", [weekly], "fin2-main03-test", "Body: {now}.",
+              reader={
+                  "story": {"job": "Each Monday we make one file with the new bills, for the books.", "person": ["Start each Monday, at the same time.", "Ask the list desk to make the file and tell the owner."],
+                            "example": "The bill of Deccan Cotton Mills is in the list this week.", "people": "A person puts the file in the books. This workflow does not do that."},
+                  "case": "fin2_export", "title": "START EACH MONDAY", "desk": "Run the list desk", "like": "You begin the week with the folder of new bills.",
+                  "what": ["A clock starts this workflow every Monday, late in the morning."], "needs": "Schedule Trigger, cron 20 11 * * 1.", "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE LIST DESK", "like": "You ask someone to write the list.",
+                           "what": ["We start a note with the time and all the settings.", "The desk makes the file and marks the bills.", "Its result comes back here at the end."], "card": ["Bills in the file: {out.result.rows}."]}})
     return subs + [m1, m2, m3]

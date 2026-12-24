@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "783b721b-5706-86f5-7c65-1ecd0665c8f2",
-      "name": "Note 1: READ THE ANSWER",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## READ THE ANSWER\n**What:** Finds the visit by the link's token, or the person's next booked visit for a reply in words. Fixed word rules: change, cancel, confirm; anything else goes to a person.\n**Needs:** Table sal_bookings (CORE SUB 63)",
-        "width": 980,
-        "height": 1080,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer answers a reminder, with a click or in words.\n**The job here:** We read the answer and do what the customer asks.\n**If a person did this job, they would:**\n1. Find the visit, and see what the customer wants.\n2. Do it: note the yes, offer new times, or cancel.\n**What goes back:** The result goes back, with a short page for the person who clicked.\n**Our example:** Chitra Shah clicks the link to change the time.\n**People stay in charge:** If we are not sure what the customer means, a person takes over.",
+        "width": 560,
+        "height": 1260,
+        "color": 5
       }
     },
     {
       "id": "c716a4a1-03dc-6518-164b-cf1a2d810c35",
-      "name": "Note 2: ACT",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 READ THE ANSWER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ACT\n**What:** Confirm: saved. Change: new times offered (SAL2 SUB 10), the visit stays until a new one is booked. Cancel: slot freed, team told. Unclear: a person is told. Each path ends in its own row.\n**Needs:** settings.booking, settings.alert",
-        "width": 1800,
-        "height": 1080,
+        "content": "## STEP 1 OF 2 \u00b7 READ THE ANSWER\n**Like a person:** You read the answer and open the diary at that visit.\n**What happens:**\n- A click tells us what they want, and which visit it is.\n- For an answer in words, we look for the next visit of this person.\n- Fixed words tell us if they come, cancel or want a new time.\n- If the words are not clear, we do not guess.\n**For the builder:** Table sal_bookings (CORE SUB 63), by answer_token, or by email or phone. Word rules are in the Code step.",
+        "width": 800,
+        "height": 1260,
+        "color": 1
+      }
+    },
+    {
+      "id": "30472cf2-d2b9-5732-bd9d-998262ea4331",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 CHANGE THE DIARY",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 CHANGE THE DIARY\n**Like a person:** You change the diary the way they asked.\n**What happens:**\n- I will come: we note the yes on the visit.\n- Change: we send new times, and the old visit stays until they pick one.\n- Cancel: the time is free again, and the team is told.\n- Not clear: a person in the team gets the message.\n- Nothing to do: the link is wrong, or the visit is over or cancelled.\n- Each answer has its own row, and only one row runs.\n**For the builder:** Table sal_bookings. SAL2 SUB 10 offers new times (replaces_booking). CORE SUB 61 (alert), CORE SUB 62.",
+        "width": 2020,
+        "height": 1260,
         "color": 3
+      }
+    },
+    {
+      "id": "346dc236-0e3f-aaba-800d-7eb951687739",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1480
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A click on a link that says: **change**.\n**After this step:**\n- It is the visit of **Chitra Shah**, on **8 Mar at 11:00 am**.\n- They want to: **change**.",
+        "width": 800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "85f0cbf4-6ea0-017e-8eb1-c3661e9b3228",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        1480
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The answer was: **change**. New times were sent for approval.\n- The old visit is still **booked**, until a new time is picked.\n- The page says: \"**We have sent you new times by email.**\"\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2020,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        229
+        900,
+        395
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "// raw = { t, a } from a link, or { from, text } from a reply in words (WhatsApp or email, forwarded to this webhook).\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.answer = { token: String(r.t || '').trim(), action: String(r.a || '').trim().toLowerCase(), from: String(r.from || r.email || r.phone || '').trim().toLowerCase(),\n    text: String(r.text || r.message || '').trim() };\n  ctx.store_request = ctx.answer.token ? { action: 'find', table: 'bookings', where: [{ field: 'answer_token', value: ctx.answer.token }] }\n    : { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 };\n  return { json: ctx }; });\n"
       },
       "id": "17239d11-5e5a-09cb-9556-4dd81b797403",
-      "name": "Read answer",
+      "name": "Read the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        229
+        1080,
+        395
       ]
     },
     {
@@ -81,8 +129,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        229
+        1260,
+        395
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "const readWords = (text) => {\n  const t = ' ' + String(text || '').toLowerCase().replace(/[\u2019']/g, \"'\").replace(/\\s+/g, ' ') + ' ';\n  const has = (re) => re.test(t);\n  const CHANGE = /(reschedul|re-schedul|\\bchange (the |my )?(time|date|day|slot|appointment|visit)|another (time|day|date|slot)|different (time|day|date|slot)|\\bmove (it|my|the)|\\bpostpone|\\bprepone|\\bshift (it|my|the)|\\bkisi aur (din|time)|\\b(time|date|din) badal|\\blater (time|date|slot)|\\bnew (time|slot|date))/;\n  const CANCEL = /(\\bcancel|\\bcall (it )?off|\\bcan'?t (come|make it|attend)|\\bcannot (come|make it|attend)|\\bwon'?t (be able|come|make it)|\\bunable to (come|attend|make it)|\\bnot (be )?coming|\\bnahi aa (paunga|paungi|payenge|sakta|sakti|sakte)|\\bnahi aana|\\bdon'?t need (it|the appointment)|\\bno longer need)/;\n  const CONFIRM = /(\\byes\\b|\\byep\\b|\\byeah\\b|\\bconfirm|\\bok\\b|\\bokay\\b|\\bsure\\b|\\bsee you\\b|\\bwill be there\\b|\\bi'?ll be there\\b|\\bwill come\\b|\\bi am coming\\b|\\bi'?m coming\\b|\\bhaan\\b|\\bhan ji\\b|\\bji haan\\b|\\btheek hai\\b|\\bthik hai\\b|\\bdone\\b|\\bperfect\\b|\ud83d\udc4d)/;\n  const NEG_CHANGE = /\\bno (need to )?change\\b/;\n  let meaning = 'unclear';\n  if (has(CHANGE) && !has(NEG_CHANGE)) meaning = 'change';\n  else if (has(CANCEL)) meaning = 'cancel';\n  else if (has(CONFIRM)) meaning = 'confirm';\n  return { meaning, question: meaning === 'confirm' && t.includes('?') };\n};\n\n// A link says what it means. Words go through the fixed rules. A reply is matched to the person's next booked visit.\nconst digits = (x) => String(x || '').replace(/\\D/g, '').slice(-10);\nreturn $input.all().map((item) => { const ctx = item.json; const A = ctx.answer; const rows = (ctx.store_result || {}).rows || [];\n  let B = null;\n  if (A.token) B = rows[0] || null;\n  else if (A.from) B = rows.filter(r => r.status === 'booked' && Date.parse(r.start) > Date.parse(ctx.now) &&\n      ((r.email && r.email.toLowerCase() === A.from) || (digits(r.phone) && digits(r.phone) === digits(A.from))))\n    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0] || null;\n  let meaning = 'unclear', question = false;\n  if (A.token) meaning = ['confirm', 'change', 'cancel'].includes(A.action) ? A.action : 'unclear';\n  else ({ meaning, question } = readWords(A.text));\n  let status = '';\n  if (!B) status = A.token ? 'invalid' : 'to_person';\n  else if (B.status === 'cancelled') status = 'already_cancelled';\n  else if (Date.parse(B.end || B.start) < Date.parse(ctx.now)) status = 'past';\n  else if (meaning === 'unclear') status = 'to_person';\n  ctx.visit = B; ctx.meaning = meaning; ctx.question = question; ctx.answer_status = status;\n  ctx.next = status ? (status === 'to_person' ? 'person' : 'stop') : meaning;\n  ctx.record_id = (B || {}).record_key || '';\n  delete ctx.store_result;\n  return { json: ctx }; });\n"
       },
       "id": "89c4354d-a221-95c3-a9e3-aa24217b934c",
-      "name": "Find the meaning",
+      "name": "Find out the meaning",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        229
+        1440,
+        395
       ]
     },
     {
@@ -128,7 +176,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "confirm"
+              "outputKey": "I will come"
             },
             {
               "conditions": {
@@ -152,7 +200,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "change"
+              "outputKey": "Change the time"
             },
             {
               "conditions": {
@@ -176,7 +224,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "cancel"
+              "outputKey": "Please cancel"
             },
             {
               "conditions": {
@@ -200,7 +248,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "person"
+              "outputKey": "Not clear"
             },
             {
               "conditions": {
@@ -224,7 +272,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "stop"
+              "outputKey": "Skip: nothing to do"
             }
           ]
         },
@@ -235,8 +283,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        860,
-        229
+        1900,
+        395
       ]
     },
     {
@@ -246,12 +294,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: ctx.visit.record_key, confirmed_at: ctx.now, updated_at: ctx.now } };\n  ctx.answer_status = 'confirmed'; return { json: ctx }; });\n"
       },
       "id": "dc508ef9-f818-cc5e-e403-1d2add1237b1",
-      "name": "Save confirmation",
+      "name": "Mark as coming",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2120,
+        395
       ]
     },
     {
@@ -268,12 +316,12 @@
         }
       },
       "id": "5bf09be5-fe25-78ff-1687-0b123708f5bd",
-      "name": "Save confirmed",
+      "name": "Save the yes",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1540,
-        208
+        2340,
+        395
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -289,8 +337,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        392
+        2120,
+        579
       ]
     },
     {
@@ -307,12 +355,12 @@
         }
       },
       "id": "7a1746d1-af1f-0f76-1891-a665941495ce",
-      "name": "Count the change",
+      "name": "Save the change",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1540,
-        392
+        2340,
+        579
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -324,12 +372,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  return { json: { system: ctx.system, channel: 'change', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at, raw: ctx.offer_raw } }; });\n"
       },
       "id": "f01a3ed7-daef-025e-2407-54874f368c43",
-      "name": "Offer request",
+      "name": "Prepare the request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
-        392
+        2560,
+        579
       ]
     },
     {
@@ -350,8 +398,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        392
+        2780,
+        579
       ],
       "notes": "Calls SAL2 SUB 10 Offer Slots. The installer fills in its id.",
       "notesInFlow": false
@@ -367,8 +415,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2200,
-        392
+        3000,
+        579
       ]
     },
     {
@@ -378,12 +426,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit;\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: B.record_key, status: 'cancelled', outcome: 'cancelled', outcome_at: ctx.now, updated_at: ctx.now } };\n  ctx.answer_status = 'cancelled';\n  ctx.alert = { kind: 'info', title: 'Visit cancelled, slot free', text: `${B.name} (${B.service}) cancelled ${B.start}. The slot is free again.` };\n  return { json: ctx }; });\n"
       },
       "id": "8a2f8846-e2dd-c6e2-9a36-0afa6e8c08ec",
-      "name": "Cancel the visit",
+      "name": "Mark as cancelled",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        576
+        2120,
+        763
       ]
     },
     {
@@ -400,12 +448,12 @@
         }
       },
       "id": "966b1e0a-fc14-92c5-203f-7e86b1c66f7c",
-      "name": "Save cancelled",
+      "name": "Save the cancel",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1540,
-        576
+        2340,
+        763
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -428,8 +476,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1760,
-        576
+        2560,
+        763
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -441,12 +489,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit || {}; const A = ctx.answer;\n  ctx.alert = { kind: 'info', title: 'Reply needs a person', text: `${B.name || A.from || 'Someone'}${B.start ? ' (visit ' + B.start + ')' : ' (no booked visit found)'}: \"${A.text.slice(0, 300) || A.action}\"` };\n  ctx.alert_sent = true; return { json: ctx }; });\n"
       },
       "id": "b313f5a8-adef-3267-2a90-d446fa10316e",
-      "name": "Hand to a person",
+      "name": "Write to the team",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        760
+        2120,
+        947
       ]
     },
     {
@@ -463,12 +511,12 @@
         }
       },
       "id": "c48306a5-4612-4e74-b120-0fb36eba12ad",
-      "name": "Tell a person",
+      "name": "Call the team",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1540,
-        760
+        2340,
+        947
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -480,12 +528,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $input.first().json); const s = ctx.settings || {}; const tz = (s.business || {}).timezone;\nconst biz = (s.business || {}).name || 'us'; const B = ctx.visit || {}; const when = B.start ? fmtTime(B.start, tz) : '';\nconst status = ctx.answer_status;\nconst page = { confirmed: `Thank you. Your visit on ${when} is confirmed.`,\n  change_offered: `We have sent you new times by email. Your visit on ${when} stays booked until you pick a new time.`,\n  change_not_offered: `We will contact you to find a new time. Your visit on ${when} stays booked for now.`,\n  cancelled: `Your visit on ${when} is cancelled. We hope to see you another time.`,\n  already_cancelled: `This visit was already cancelled.`, past: `This visit has already taken place.`,\n  to_person: `Thank you. A member of our team will get back to you.`, invalid: `This link is not valid. Please contact ${biz}.` }[status] || '';\nctx.result = { status, meaning: ctx.meaning || '', record_key: B.record_key || '', start: B.start || '', page,\n  new_offer: ((ctx.offer_result || {}).offer_key) || '', alerted: !!ctx.alert_sent };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'answer:' + status; ctx.record_id = B.record_key || ctx.record_id || '';\nreturn [{ json: ctx }];\n"
       },
       "id": "26802317-014b-9df2-5b6d-6c6dc2453e87",
-      "name": "Confirm: Build result",
+      "name": "Build result (confirm)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
-        208
+        3220,
+        395
       ]
     },
     {
@@ -502,12 +550,12 @@
         }
       },
       "id": "3a0b909f-dc3c-bd47-ee80-b975e6deaab5",
-      "name": "Confirm: Write run log",
+      "name": "Write run log (confirm)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2640,
-        208
+        3440,
+        395
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -519,12 +567,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "6fd32fe3-72ee-7d24-da29-82b81402b630",
-      "name": "Confirm: Return",
+      "name": "Return (confirm)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2860,
-        208
+        3660,
+        395
       ],
       "notes": "Ending. ctx.result and ctx.page_html.",
       "notesInFlow": false
@@ -536,12 +584,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $input.first().json); const s = ctx.settings || {}; const tz = (s.business || {}).timezone;\nconst biz = (s.business || {}).name || 'us'; const B = ctx.visit || {}; const when = B.start ? fmtTime(B.start, tz) : '';\nconst status = ctx.answer_status;\nconst page = { confirmed: `Thank you. Your visit on ${when} is confirmed.`,\n  change_offered: `We have sent you new times by email. Your visit on ${when} stays booked until you pick a new time.`,\n  change_not_offered: `We will contact you to find a new time. Your visit on ${when} stays booked for now.`,\n  cancelled: `Your visit on ${when} is cancelled. We hope to see you another time.`,\n  already_cancelled: `This visit was already cancelled.`, past: `This visit has already taken place.`,\n  to_person: `Thank you. A member of our team will get back to you.`, invalid: `This link is not valid. Please contact ${biz}.` }[status] || '';\nctx.result = { status, meaning: ctx.meaning || '', record_key: B.record_key || '', start: B.start || '', page,\n  new_offer: ((ctx.offer_result || {}).offer_key) || '', alerted: !!ctx.alert_sent };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'answer:' + status; ctx.record_id = B.record_key || ctx.record_id || '';\nreturn [{ json: ctx }];\n"
       },
       "id": "6f76476b-1ed2-1796-de41-21f870557209",
-      "name": "Change: Build result",
+      "name": "Build result (change)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
-        392
+        3220,
+        579
       ]
     },
     {
@@ -558,12 +606,12 @@
         }
       },
       "id": "8752f050-c8d3-d26e-1844-e619d0d6327e",
-      "name": "Change: Write run log",
+      "name": "Write run log (change)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2640,
-        392
+        3440,
+        579
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -575,12 +623,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "ffbcf352-7c06-fa6f-d767-deec8d684bed",
-      "name": "Change: Return",
+      "name": "Return (change)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2860,
-        392
+        3660,
+        579
       ],
       "notes": "Ending. ctx.result and ctx.page_html.",
       "notesInFlow": false
@@ -592,12 +640,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $input.first().json); const s = ctx.settings || {}; const tz = (s.business || {}).timezone;\nconst biz = (s.business || {}).name || 'us'; const B = ctx.visit || {}; const when = B.start ? fmtTime(B.start, tz) : '';\nconst status = ctx.answer_status;\nconst page = { confirmed: `Thank you. Your visit on ${when} is confirmed.`,\n  change_offered: `We have sent you new times by email. Your visit on ${when} stays booked until you pick a new time.`,\n  change_not_offered: `We will contact you to find a new time. Your visit on ${when} stays booked for now.`,\n  cancelled: `Your visit on ${when} is cancelled. We hope to see you another time.`,\n  already_cancelled: `This visit was already cancelled.`, past: `This visit has already taken place.`,\n  to_person: `Thank you. A member of our team will get back to you.`, invalid: `This link is not valid. Please contact ${biz}.` }[status] || '';\nctx.result = { status, meaning: ctx.meaning || '', record_key: B.record_key || '', start: B.start || '', page,\n  new_offer: ((ctx.offer_result || {}).offer_key) || '', alerted: !!ctx.alert_sent };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'answer:' + status; ctx.record_id = B.record_key || ctx.record_id || '';\nreturn [{ json: ctx }];\n"
       },
       "id": "a8e50851-28ac-2edd-81db-5425adf6640d",
-      "name": "Cancel: Build result",
+      "name": "Build result (cancel)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
-        576
+        3220,
+        763
       ]
     },
     {
@@ -614,12 +662,12 @@
         }
       },
       "id": "3ee4b332-52b9-54f0-2933-1ade33a3bb22",
-      "name": "Cancel: Write run log",
+      "name": "Write run log (cancel)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2640,
-        576
+        3440,
+        763
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -631,12 +679,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "4f09447a-da70-6988-fc0d-c8d9d9c6f040",
-      "name": "Cancel: Return",
+      "name": "Return (cancel)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2860,
-        576
+        3660,
+        763
       ],
       "notes": "Ending. ctx.result and ctx.page_html.",
       "notesInFlow": false
@@ -648,12 +696,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $input.first().json); const s = ctx.settings || {}; const tz = (s.business || {}).timezone;\nconst biz = (s.business || {}).name || 'us'; const B = ctx.visit || {}; const when = B.start ? fmtTime(B.start, tz) : '';\nconst status = ctx.answer_status;\nconst page = { confirmed: `Thank you. Your visit on ${when} is confirmed.`,\n  change_offered: `We have sent you new times by email. Your visit on ${when} stays booked until you pick a new time.`,\n  change_not_offered: `We will contact you to find a new time. Your visit on ${when} stays booked for now.`,\n  cancelled: `Your visit on ${when} is cancelled. We hope to see you another time.`,\n  already_cancelled: `This visit was already cancelled.`, past: `This visit has already taken place.`,\n  to_person: `Thank you. A member of our team will get back to you.`, invalid: `This link is not valid. Please contact ${biz}.` }[status] || '';\nctx.result = { status, meaning: ctx.meaning || '', record_key: B.record_key || '', start: B.start || '', page,\n  new_offer: ((ctx.offer_result || {}).offer_key) || '', alerted: !!ctx.alert_sent };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'answer:' + status; ctx.record_id = B.record_key || ctx.record_id || '';\nreturn [{ json: ctx }];\n"
       },
       "id": "b67f425a-38e3-bff5-c2d6-1c9cad5bd6c5",
-      "name": "Person: Build result",
+      "name": "Build result (person)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
-        760
+        3220,
+        947
       ]
     },
     {
@@ -670,12 +718,12 @@
         }
       },
       "id": "b582e5b8-1310-9317-8cdc-bc03a7b48726",
-      "name": "Person: Write run log",
+      "name": "Write run log (person)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2640,
-        760
+        3440,
+        947
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -687,12 +735,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "7ef1cce9-868c-b71d-1265-15f84b0c65fb",
-      "name": "Person: Return",
+      "name": "Return (person)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2860,
-        760
+        3660,
+        947
       ],
       "notes": "Ending. ctx.result and ctx.page_html.",
       "notesInFlow": false
@@ -704,12 +752,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $input.first().json); const s = ctx.settings || {}; const tz = (s.business || {}).timezone;\nconst biz = (s.business || {}).name || 'us'; const B = ctx.visit || {}; const when = B.start ? fmtTime(B.start, tz) : '';\nconst status = ctx.answer_status;\nconst page = { confirmed: `Thank you. Your visit on ${when} is confirmed.`,\n  change_offered: `We have sent you new times by email. Your visit on ${when} stays booked until you pick a new time.`,\n  change_not_offered: `We will contact you to find a new time. Your visit on ${when} stays booked for now.`,\n  cancelled: `Your visit on ${when} is cancelled. We hope to see you another time.`,\n  already_cancelled: `This visit was already cancelled.`, past: `This visit has already taken place.`,\n  to_person: `Thank you. A member of our team will get back to you.`, invalid: `This link is not valid. Please contact ${biz}.` }[status] || '';\nctx.result = { status, meaning: ctx.meaning || '', record_key: B.record_key || '', start: B.start || '', page,\n  new_offer: ((ctx.offer_result || {}).offer_key) || '', alerted: !!ctx.alert_sent };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'answer:' + status; ctx.record_id = B.record_key || ctx.record_id || '';\nreturn [{ json: ctx }];\n"
       },
       "id": "46bd8c7c-6c4b-d245-febe-3e72c09979de",
-      "name": "Stop: Build result",
+      "name": "Build result (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
-        944
+        3220,
+        1131
       ]
     },
     {
@@ -726,12 +774,12 @@
         }
       },
       "id": "6f4892ab-de42-c52b-df89-12ed8fe05839",
-      "name": "Stop: Write run log",
+      "name": "Write run log (stop)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2640,
-        944
+        3440,
+        1131
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -743,12 +791,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "fb5e65aa-685a-023c-ea0e-51baa9ec2d42",
-      "name": "Stop: Return",
+      "name": "Return (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2860,
-        944
+        3660,
+        1131
       ],
       "notes": "Ending. ctx.result and ctx.page_html.",
       "notesInFlow": false
@@ -756,12 +804,12 @@
     {
       "parameters": {},
       "id": "6f6f0878-7692-205c-e309-30739cf8475f",
-      "name": "Nothing to do",
+      "name": "Skip: nothing to do",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1320,
-        944
+        2120,
+        1131
       ],
       "notes": "Lane node: an unknown link, a cancelled or past visit. Carries the path along the empty row.",
       "notesInFlow": false
@@ -772,14 +820,14 @@
       "main": [
         [
           {
-            "node": "Read answer",
+            "node": "Read the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read answer": {
+    "Read the answer": {
       "main": [
         [
           {
@@ -794,14 +842,14 @@
       "main": [
         [
           {
-            "node": "Find the meaning",
+            "node": "Find out the meaning",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Find the meaning": {
+    "Find out the meaning": {
       "main": [
         [
           {
@@ -816,7 +864,7 @@
       "main": [
         [
           {
-            "node": "Save confirmation",
+            "node": "Mark as coming",
             "type": "main",
             "index": 0
           }
@@ -830,76 +878,76 @@
         ],
         [
           {
-            "node": "Cancel the visit",
+            "node": "Mark as cancelled",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Hand to a person",
+            "node": "Write to the team",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Nothing to do",
+            "node": "Skip: nothing to do",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Nothing to do": {
+    "Skip: nothing to do": {
       "main": [
         [
           {
-            "node": "Stop: Build result",
+            "node": "Build result (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save confirmation": {
+    "Mark as coming": {
       "main": [
         [
           {
-            "node": "Save confirmed",
+            "node": "Save the yes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save confirmed": {
+    "Save the yes": {
       "main": [
         [
           {
-            "node": "Confirm: Build result",
+            "node": "Build result (confirm)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Confirm: Build result": {
+    "Build result (confirm)": {
       "main": [
         [
           {
-            "node": "Confirm: Write run log",
+            "node": "Write run log (confirm)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Confirm: Write run log": {
+    "Write run log (confirm)": {
       "main": [
         [
           {
-            "node": "Confirm: Return",
+            "node": "Return (confirm)",
             "type": "main",
             "index": 0
           }
@@ -910,25 +958,25 @@
       "main": [
         [
           {
-            "node": "Count the change",
+            "node": "Save the change",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Count the change": {
+    "Save the change": {
       "main": [
         [
           {
-            "node": "Offer request",
+            "node": "Prepare the request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Offer request": {
+    "Prepare the request": {
       "main": [
         [
           {
@@ -954,47 +1002,47 @@
       "main": [
         [
           {
-            "node": "Change: Build result",
+            "node": "Build result (change)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Change: Build result": {
+    "Build result (change)": {
       "main": [
         [
           {
-            "node": "Change: Write run log",
+            "node": "Write run log (change)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Change: Write run log": {
+    "Write run log (change)": {
       "main": [
         [
           {
-            "node": "Change: Return",
+            "node": "Return (change)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Cancel the visit": {
+    "Mark as cancelled": {
       "main": [
         [
           {
-            "node": "Save cancelled",
+            "node": "Save the cancel",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save cancelled": {
+    "Save the cancel": {
       "main": [
         [
           {
@@ -1009,95 +1057,95 @@
       "main": [
         [
           {
-            "node": "Cancel: Build result",
+            "node": "Build result (cancel)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Cancel: Build result": {
+    "Build result (cancel)": {
       "main": [
         [
           {
-            "node": "Cancel: Write run log",
+            "node": "Write run log (cancel)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Cancel: Write run log": {
+    "Write run log (cancel)": {
       "main": [
         [
           {
-            "node": "Cancel: Return",
+            "node": "Return (cancel)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Hand to a person": {
+    "Write to the team": {
       "main": [
         [
           {
-            "node": "Tell a person",
+            "node": "Call the team",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Tell a person": {
+    "Call the team": {
       "main": [
         [
           {
-            "node": "Person: Build result",
+            "node": "Build result (person)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Person: Build result": {
+    "Build result (person)": {
       "main": [
         [
           {
-            "node": "Person: Write run log",
+            "node": "Write run log (person)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Person: Write run log": {
+    "Write run log (person)": {
       "main": [
         [
           {
-            "node": "Person: Return",
+            "node": "Return (person)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Build result": {
+    "Build result (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Write run log",
+            "node": "Write run log (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Write run log": {
+    "Write run log (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Return",
+            "node": "Return (stop)",
             "type": "main",
             "index": 0
           }

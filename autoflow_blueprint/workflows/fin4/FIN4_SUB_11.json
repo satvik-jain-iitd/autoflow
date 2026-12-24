@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "6290290e-24e8-35a7-de63-6df2236ae0fb",
-      "name": "Note 1: DECIDE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## DECIDE\n**What:** Confirm against invoices (paid or part paid) or mark not a customer payment.\n**Needs:** Tables fin_payments, fin_invoices",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A person fills in a form about one payment on the list.\n**The job here:** We write down what the person decided.\n**If a person did this job, they would:**\n1. Find the payment in our list.\n2. Put it on the invoice that the person named.\n**What goes back:** The result goes back: done, or what was wrong in the form.\n**Our example:** A payment from Jyoti Electricals fits two invoices, so a person picks one.\n**People stay in charge:** A person always decides this. This workflow only writes it down.",
+        "width": 560,
+        "height": 500,
+        "color": 5
+      }
+    },
+    {
+      "id": "fef758f7-671c-a4f2-8b86-dd723131768c",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 WRITE DOWN THE ANSWER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN THE ANSWER\n**Like a person:** You ask a colleague, and write the answer on the statement.\n**What happens:**\n- The person names one or more invoices for this payment.\n- Those invoices are marked as paid, or as paid in part.\n- The person can also say that it is not from a customer.\n- If an invoice number is wrong, nothing is saved.\n- We also save who decided.\n**For the builder:** Tables fin_payments (match_status, person_status), fin_invoices (paid_amount, status).",
         "width": 1520,
-        "height": 340,
+        "height": 500,
         "color": 3
+      }
+    },
+    {
+      "id": "35ca0885-4d9f-c268-ffe1-823e51429478",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        720
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The form says: this payment is for invoice **INV-2904**.\n**After this step:**\n- The result: **confirmed**. It was decided by **Meera**.\n- The invoice is now: **paid**.",
+        "width": 1520,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        370
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "b7d6c7ba-5cb0-23c8-2507-a101a7f33c31",
-      "name": "The line",
+      "name": "Find the line",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -82,8 +114,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        370
       ]
     },
     {
@@ -100,12 +132,12 @@
         }
       },
       "id": "aafb2215-8d19-da91-c457-c77343c86d98",
-      "name": "Invoices",
+      "name": "List invoices",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -117,12 +149,12 @@
         "jsCode": "// The person's invoices get the line's amount in order of their balance; the last one takes what is left.\nconst ctx = Object.assign({}, $input.first().json); const L = ctx._line; const d = ctx.decision; const inv = (ctx.store_result || {}).rows || [];\nconst num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? n : 0; }; const r2 = (x) => Math.round(x * 100) / 100;\nconst writes = []; let status = '';\nif (!L) status = 'no such line';\nelse if (d.not_ours) { status = 'not a customer payment'; writes.push({ action: 'update', table: 'payments', data: { record_key: L.record_key, match_status: 'not_customer', person_status: 'done by ' + d.by } }); }\nelse { const pick = d.invoices.map(no => inv.find(I => String(I.invoice_no).toUpperCase() === no.toUpperCase() || I.record_key === no)).filter(Boolean);\n  if (!pick.length || pick.length !== d.invoices.length) status = 'invoice not found';\n  else { let rest = num(L.amount) + num(L.tds) + num(L.fee);\n    pick.forEach((I, i) => { const bal = r2(num(I.amount) - num(I.paid_amount)); const take = i === pick.length - 1 ? rest : Math.min(bal, rest); rest = r2(rest - take);\n      const paid = r2(num(I.paid_amount) + take); writes.push({ action: 'update', table: 'invoices', data: { record_key: I.record_key, paid_amount: String(paid),\n        status: num(I.amount) - paid <= 1 ? 'paid' : 'part_paid', paid_at: ctx.now, payment_refs: [I.payment_refs, L.record_key].filter(Boolean).join(','), updated_at: ctx.now } }); });\n    writes.push({ action: 'update', table: 'payments', data: { record_key: L.record_key, match_status: 'confirmed', invoice_keys: pick.map(I => I.record_key).join(','), person_status: 'done by ' + d.by } });\n    status = 'confirmed'; } }\nctx.result = { status, line: d.line, invoices: d.invoices };\nconst list = writes.length ? writes : [{ action: 'find', table: 'payments', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.store_result; delete ctx._line;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "a36a0155-a485-4981-4853-ee1dccdd02d1",
-      "name": "Plan",
+      "name": "Match the line",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        370
       ]
     },
     {
@@ -139,12 +171,12 @@
         }
       },
       "id": "adc8743b-5277-00c1-04cf-d4e1121c7a6b",
-      "name": "Save",
+      "name": "Save the answer",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1220,
-        208
+        1980,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -153,15 +185,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: Object.assign({}, $('Plan').first().json, { store_request: undefined }) }];\n"
+        "jsCode": "return [{ json: Object.assign({}, $('Match the line').first().json, { store_request: undefined }) }];\n"
       },
       "id": "776924df-2d70-44b1-d888-cfd2e90b60ac",
       "name": "Return",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1400,
-        208
+        2160,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -183,14 +215,14 @@
       "main": [
         [
           {
-            "node": "The line",
+            "node": "Find the line",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "The line": {
+    "Find the line": {
       "main": [
         [
           {
@@ -205,36 +237,36 @@
       "main": [
         [
           {
-            "node": "Invoices",
+            "node": "List invoices",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Invoices": {
+    "List invoices": {
       "main": [
         [
           {
-            "node": "Plan",
+            "node": "Match the line",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan": {
+    "Match the line": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the answer": {
       "main": [
         [
           {

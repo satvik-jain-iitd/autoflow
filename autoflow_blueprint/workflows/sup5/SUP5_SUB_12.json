@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "0cdf8f86-533c-ea11-6282-43813c6339d1",
-      "name": "Note 1: READ",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## READ\n**What:** The token finds the ask; a theme from the comment's words; low score -> a ticket. A bad link, no score or a second rating ends in the bottom row.\n**Needs:** Table sup_feedback, settings.feedback.themes",
-        "width": 1800,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer answers our question with a score.\n**The job here:** We save the score, and an unhappy customer goes to the owner.\n**If a person did this job, they would:**\n1. Read the score and what the customer wrote.\n2. Save it, and tell the owner if the score is low.\n**What goes back:** The result goes back: the score, and the ticket if there is one.\n**Our example:** A customer of the dental clinic gives a low score.\n**People stay in charge:** A person calls each unhappy customer. This workflow does not answer them.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "85be9a73-9c53-44f8-46b2-d7f942125a93",
-      "name": "Note 2: SAVE AND TELL",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 READ THE SCORE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SAVE AND TELL\n**What:** The rating on the ask; a ticket in sup_tickets (SUP-2 watches its reply-by time); the owner is told.\n**Needs:** Tables sup_feedback, sup_tickets, settings.alert",
+        "content": "## STEP 1 OF 2 \u00b7 READ THE SCORE\n**Like a person:** You open the card and read what the customer wrote.\n**What happens:**\n- The private link tells us which customer this is.\n- The words show what it is about, such as staff or waiting time.\n- A wrong link, no score or a second answer ends in the bottom row.\n**For the builder:** Table sup_feedback, by token. settings.feedback: themes, low_score_line.",
+        "width": 1800,
+        "height": 660,
+        "color": 1
+      }
+    },
+    {
+      "id": "e5e15e54-ea63-bafa-babd-ac5ff160943e",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SAVE IT, TELL THE OWNER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 SAVE IT, TELL THE OWNER\n**Like a person:** You write the score in the book, and call the owner if it is bad.\n**What happens:**\n- We save the score and the words.\n- A low score opens a support ticket, with a time to answer by.\n- The owner gets a message and should call the customer.\n- A good score is only saved.\n**For the builder:** Tables sup_feedback, sup_tickets. CORE SUB 61 (alert), CORE SUB 62.",
         "width": 1340,
-        "height": 520,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "fa04b142-0032-f636-8bcf-bc17aaf847b8",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form with the score **2**: \"**Waited 40 minutes and nobody updated me**\"\n**After this step:**\n- It is from **Rohan**, about **waiting time**.\n- Is it a low score? **yes**.",
+        "width": 1800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "3002909f-d094-2664-92d1-e19c9d212e59",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Saved: a score of **2**.\n- The ticket is with **Meera**, to be answered by **9 Mar at 6:10 pm**.",
+        "width": 1340,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -59,8 +107,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        345
       ]
     },
     {
@@ -77,12 +125,12 @@
         }
       },
       "id": "20066ea3-14d9-04e4-4d48-e45c92f12bc9",
-      "name": "Find the ask",
+      "name": "Find the question",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        580,
-        208
+        1340,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "// Theme: the first theme whose words are in the comment. Low score: open a ticket (SUP-2's table) and tell the owner.\nreturn $input.all().map((item) => { const ctx = item.json; const F = ctx.settings.feedback || {}; const T = ctx.settings.triage || {}; const R = ctx.rating;\n  const row = ((ctx.store_result || {}).rows || [])[0] || null;\n  ctx.fb = row; ctx.stop = !row ? 'invalid link' : !(R.score >= 1 && R.score <= 5) ? 'no score' : row.score ? 'already rated' : '';\n  if (!ctx.stop) {\n    const theme = Object.entries(F.themes || {}).find(([k, re]) => new RegExp(re, 'i').test(R.comment));\n    ctx.theme = theme ? theme[0] : (R.comment ? 'other' : '');\n    ctx.low = R.score <= (F.low_score_line || 3);\n    const owner = F.complaint_owner || ((T.routing || {}).complaint || [])[0] || '';\n    const tk = 'FBT-' + row.record_key;\n    ctx.ticket = ctx.low ? { record_key: tk, ticket_key: tk, person_key: row.customer_key, channel: 'feedback', received_at: ctx.now, sender_email: row.email, subject: `Low rating ${R.score}/5`,\n      message: R.comment || `(no comment) rating ${R.score}/5 for ${row.work_item}`, status: 'open', topic: 'complaint', intent: 'complaint', urgency: 'normal', owner,\n      reply_by: new Date(Date.parse(ctx.now) + 24 * 3600e3).toISOString(), thread_count: '1', decided_by: 'rules', updated_at: ctx.now } : null;\n    const ups = [{ action: 'update', table: 'feedback', data: { record_key: row.record_key, score: String(R.score), comment: R.comment, theme: ctx.theme, answered_at: ctx.now, ticket_key: ctx.low ? tk : '' } }];\n    if (ctx.low) ups.push({ action: 'insert', table: 'tickets', data: ctx.ticket });\n    ctx._ups = ups;\n    ctx.alert = ctx.low ? { kind: 'info', title: `Low rating: ${R.score}/5`, text: `${row.name || row.email} (${row.kind} ${row.work_item}): \"${R.comment.slice(0, 300) || 'no comment'}\". Ticket ${tk} for ${owner || 'the team'}; please call within a day.` } : { skip: true };\n  }\n  delete ctx.store_result;\n  return { json: ctx }; });\n"
       },
       "id": "63171c77-e2fe-7e10-eb6d-9f202f1303f2",
-      "name": "Theme and score",
+      "name": "Look at the score",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        208
+        1560,
+        345
       ]
     },
     {
@@ -129,12 +177,12 @@
         "options": {}
       },
       "id": "a07c79f0-0a21-94c5-2c4e-2b3a7d9e99f7",
-      "name": "Valid?",
+      "name": "Is the answer good?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1020,
-        208
+        1780,
+        345
       ]
     },
     {
@@ -144,12 +192,12 @@
         "jsCode": "const ctx = $input.first().json; return ctx._ups.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "1c94c955-0dad-73bb-e2c0-83bf01dbc419",
-      "name": "Rows to save",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2140,
-        208
+        2900,
+        345
       ]
     },
     {
@@ -166,12 +214,12 @@
         }
       },
       "id": "fef2f9de-7e89-2d3f-2751-b098c35134f3",
-      "name": "Save",
+      "name": "Save the score",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2320,
-        208
+        3080,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -180,15 +228,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: $('Theme and score').first().json }];\n"
+        "jsCode": "return [{ json: $('Look at the score').first().json }];\n"
       },
       "id": "5e0a3229-38fb-e81b-da6e-d53c599fba81",
-      "name": "One item",
+      "name": "Take one note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2500,
-        208
+        3260,
+        345
       ],
       "notes": "Back to one item after the saves.",
       "notesInFlow": false
@@ -211,8 +259,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2680,
-        208
+        3440,
+        345
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -228,8 +276,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2860,
-        208
+        3620,
+        345
       ]
     },
     {
@@ -250,8 +298,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3040,
-        208
+        3800,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -267,8 +315,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3220,
-        208
+        3980,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -280,12 +328,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = ctx.stop ? { status: ctx.stop } : { status: 'saved', score: ctx.rating.score, theme: ctx.theme, low: ctx.low, ticket: ctx.ticket ? ctx.ticket.ticket_key : '' }; ctx.path = 'rating:' + ctx.result.status; delete ctx._ups; delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "f42aeb43-2dd6-2fa6-0c64-ce35eb0880e4",
-      "name": "Stop: Build result",
+      "name": "Build result (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        392
+        2000,
+        529
       ]
     },
     {
@@ -302,12 +350,12 @@
         }
       },
       "id": "6818fe0a-5938-83ed-2595-f7a7c2a0873d",
-      "name": "Stop: Write run log",
+      "name": "Write run log (stop)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1460,
-        392
+        2220,
+        529
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -319,12 +367,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "7336e86e-dac1-c8b9-f97b-e103b1cf63cf",
-      "name": "Stop: Return",
+      "name": "Return (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        392
+        2440,
+        529
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -346,98 +394,98 @@
       "main": [
         [
           {
-            "node": "Find the ask",
+            "node": "Find the question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Find the ask": {
+    "Find the question": {
       "main": [
         [
           {
-            "node": "Theme and score",
+            "node": "Look at the score",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Theme and score": {
+    "Look at the score": {
       "main": [
         [
           {
-            "node": "Valid?",
+            "node": "Is the answer good?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Valid?": {
+    "Is the answer good?": {
       "main": [
         [
           {
-            "node": "Rows to save",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Stop: Build result",
+            "node": "Build result (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Build result": {
+    "Build result (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Write run log",
+            "node": "Write run log (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Write run log": {
+    "Write run log (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Return",
+            "node": "Return (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rows to save": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the score",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the score": {
       "main": [
         [
           {
-            "node": "One item",
+            "node": "Take one note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item": {
+    "Take one note": {
       "main": [
         [
           {

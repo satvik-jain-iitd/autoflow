@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** The owner adds a win, launch, event or case study for the newsletter.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook mkt4-main02-test. Body: {kind, title, text, link, date, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** The owner tells us news for the next newsletter.\n**If a person did this job, they would:**\n1. Take the news from the owner.\n2. Ask the news list desk to save it.\n**Our example:** The owner tells us about new bath towels.\n**People stay in charge:** The owner writes the news. We change nothing in it.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** The owner adds a win, launch, event or case study for the newsletter.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook mkt4-main02-test. Body: {kind, title, text, link, date, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "b760b961-5f93-1674-bd65-9905da8dc93d",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE NEWS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The owner adds an update. The test webhook replays a dataset row.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE NEWS\n**Like a person:** You hear something new from your boss.\n**What happens:**\n- The owner fills in a short form.\n- It can be a win, a launch, an event or a customer story.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path mkt4-update. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "24ace3d2-de55-0178-20af-560ffa3dd272",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE LIST DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE LIST DESK\n**Like a person:** You ask someone to pin it on the board.\n**What happens:**\n- We start a note with the news and all the settings.\n- The desk saves it in the list.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "b530af7f-0f1d-8b95-a784-a6a79229e6d0",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs MKT4_SUB_11. The test webhook gets the result back.\n**Needs:** MKT4_SUB_11 id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form with the title \"**Bamboo bath towels**\".\n**After this step:**\n- The form goes on as it came: a **launch**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "fd263ce3-ed69-27bd-2bb7-f2507533ce1c",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The result: **saved**.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -104,8 +120,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "Public form. Path: mkt4-update",
       "notesInFlow": false,
@@ -121,12 +137,12 @@
         "authentication": "headerAuth"
       },
       "id": "6ab1e2a1-9fa4-4f3f-f998-4a0d235ed545",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        575
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: mkt4-main02-test",
       "notesInFlow": false,
@@ -135,7 +151,7 @@
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"MKT-4\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Kaveri Home Store\",\n      \"industry\": \"Home furnishing shop\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team Kaveri Home Store\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"posts\": \"@@TABLE:mkt_posts@@\",\n        \"updates\": \"@@TABLE:mkt_updates@@\",\n        \"tickets\": \"@@TABLE:sup_tickets@@\",\n        \"newsletters\": \"@@TABLE:mkt_newsletters@@\",\n        \"brand_rules\": \"@@TABLE:mkt_brand_rules@@\",\n        \"checks\": \"@@TABLE:mkt_checks@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {},\n    \"newsletter\": {\n      \"items\": 3,\n      \"cta\": \"Visit us on FC Road, or reply to this email to ask anything.\",\n      \"owner_email\": \"owner@example.com\",\n      \"_doc\": \"items: short items after the main story. cta: the one call to action. owner_email: the draft goes here (demo value, replace). The workflow never sends to the subscriber list.\"\n    },\n    \"brand\": {\n      \"tone_words\": [\n        \"warm\",\n        \"plain\",\n        \"confident\",\n        \"no hype\"\n      ],\n      \"regulated\": false,\n      \"use_model\": false,\n      \"shout_min_words\": 2,\n      \"acronyms\": [\n        \"GST\",\n        \"PDF\",\n        \"FAQ\",\n        \"UPI\",\n        \"COD\",\n        \"EMI\",\n        \"AC\",\n        \"LED\",\n        \"SEO\",\n        \"ROI\",\n        \"DIY\",\n        \"USA\",\n        \"UK\",\n        \"OK\",\n        \"T&C\"\n      ],\n      \"_doc\": \"tone_words: the voice. The brand sheet (table mkt_brand_rules) holds banned words, required lines, claims, names, limits per channel. use_model: also ask the model about tone and claims (every flagged word must be in the draft). regulated: health, finance or law: every claim word is flagged.\"\n    }\n  }\n}",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"MKT-4\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Kaveri Home Store\",\n      \"industry\": \"Home furnishing shop\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team Kaveri Home Store\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"posts\": \"@@TABLE:mkt_posts@@\",\n        \"updates\": \"@@TABLE:mkt_updates@@\",\n        \"tickets\": \"@@TABLE:sup_tickets@@\",\n        \"newsletters\": \"@@TABLE:mkt_newsletters@@\",\n        \"brand_rules\": \"@@TABLE:mkt_brand_rules@@\",\n        \"checks\": \"@@TABLE:mkt_checks@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {},\n    \"newsletter\": {\n      \"items\": 3,\n      \"cta\": \"Visit us on FC Road, or reply to this email to ask anything.\",\n      \"owner_email\": \"owner@example.com\",\n      \"_doc\": \"items: short items after the main story. cta: the one call to action. owner_email: the draft goes here (demo value, replace). The workflow never sends to the subscriber list.\"\n    },\n    \"brand\": {\n      \"tone_words\": [\n        \"warm\",\n        \"plain\",\n        \"confident\",\n        \"no hype\"\n      ],\n      \"regulated\": false,\n      \"use_model\": false,\n      \"shout_min_words\": 2,\n      \"acronyms\": [\n        \"GST\",\n        \"PDF\",\n        \"FAQ\",\n        \"UPI\",\n        \"COD\",\n        \"EMI\",\n        \"AC\",\n        \"LED\",\n        \"SEO\",\n        \"ROI\",\n        \"DIY\",\n        \"USA\",\n        \"UK\",\n        \"OK\",\n        \"T&C\"\n      ],\n      \"_doc\": \"tone_words: the voice. The brand sheet (table mkt_brand_rules) holds banned words, required lines, claims, names, limits per channel. use_model: also ask the model about tone and claims (every flagged word must be in the draft). regulated: health, finance or law: every claim word is flagged.\"\n    }\n  }\n}",
         "includeOtherFields": true,
         "include": "all",
         "options": {}
@@ -145,8 +161,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -178,38 +194,38 @@
         "options": {}
       },
       "id": "b0a4e22f-8a5e-09a6-c47d-c6c9cbe48598",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "48053d75-3aac-8c33-6303-a05e8f0e0fae",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Update form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Update form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "965ded9a-87c5-6c83-1979-c10b568c2baa",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        391
       ]
     },
     {
@@ -226,12 +242,12 @@
         }
       },
       "id": "8155b9bc-d3eb-80ad-c69e-ac3dedcdabef",
-      "name": "Run MKT4_SUB_11",
+      "name": "Run the list desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        391
       ],
       "notes": "Calls MKT4_SUB_11. The installer fills in its id.",
       "notesInFlow": false
@@ -249,7 +265,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -264,36 +280,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run MKT4_SUB_11",
+            "node": "Run the list desk",
             "type": "main",
             "index": 0
           }

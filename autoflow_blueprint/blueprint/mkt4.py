@@ -54,17 +54,17 @@ def sub10(base):
            "(a broken one is taken out and listed), runs the brand check, and sends the draft to the owner. Never to the list.",
            folder=FOLDER, tables=["mkt_posts", "mkt_updates", "sup_tickets", "mkt_newsletters"])
     start(w)
-    code(w, "Which month?", TZ_JS + r"""
+    code(w, "Pick the month", TZ_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const tz = (ctx.settings.business || {}).timezone; const l = localOf(Date.parse(ctx.now), tz);
   ctx.period = { from: String(r.from || new Date(Date.UTC(l.y, l.m - 1, 1)).toISOString().slice(0, 10)), to: String(r.to || new Date(Date.UTC(l.y, l.m, 0)).toISOString().slice(0, 10)) };
   ctx.store_request = { action: 'list', table: 'posts', limit: 100000 }; return { json: ctx }; });
 """)
-    run_sub(w, "Posts", "CORE_SUB_63")
+    run_sub(w, "List the posts", "CORE_SUB_63")
     code(w, "Ask for updates", "return $input.all().map((item) => { const ctx = item.json; ctx._posts = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'updates', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Updates", "CORE_SUB_63")
+    run_sub(w, "List the updates", "CORE_SUB_63")
     code(w, "Ask for questions", "return $input.all().map((item) => { const ctx = item.json; ctx._updates = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'tickets', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Questions", "CORE_SUB_63")
-    code(w, "Draft", DRAFT_JS + r"""
+    run_sub(w, "List the questions", "CORE_SUB_63")
+    code(w, "Write the draft", DRAFT_JS + r"""
 const ctx = Object.assign({}, $input.first().json); const N = ctx.settings.newsletter || {};
 ctx.nl = draftNewsletter(ctx._posts, ctx._updates, (ctx.store_result || {}).rows || [], ctx.period, N, ctx.settings.business || {});
 delete ctx._posts; delete ctx._updates; delete ctx.store_result; delete ctx.store_request;
@@ -73,15 +73,15 @@ const links = ctx.nl.ok ? ctx.nl.links : [];
 if (!links.length) return [{ json: Object.assign({}, ctx, { _link: null }) }];
 return links.map(l => ({ json: Object.assign({}, ctx, { _link: l }) }));
 """)
-    if_(w, "Check on the web?", "={{ !!$json._link && $json.test_mode !== true }}")
-    w.add("Open the link", "n8n-nodes-base.httpRequest", 4.2,
+    if_(w, "Can we try them?", "={{ !!$json._link && $json.test_mode !== true }}")
+    w.add("Open each link", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "GET", "url": "={{ $json._link }}", "options": {"timeout": 15000, "redirect": {"redirect": {"maxRedirects": 5}},
                                                                      "response": {"response": {"fullResponse": True, "neverError": True}}}},
           notes="Opens each link once. A status of 400 or more, or no answer, is a broken link.", onError="continueRegularOutput")
-    noop(w, "Test: link status given", notes="Lane node: test mode (raw.link_status) or no link to check.")
+    noop(w, "Skip: links not tried", notes="Lane node: test mode (raw.link_status) or no link to check.")
     code(w, "Fix the links", r"""
 // A broken link is taken out of the draft and listed for the owner. Nothing else changes.
-const base = $('Draft').all().map(x => x.json); const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, base[0]);
+const base = $('Write the draft').all().map(x => x.json); const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, base[0]);
 const given = (ctx.raw || {}).link_status || {};
 const status = base.map((b, i) => { if (!b._link) return null; const o = outs[i] || {}; const code = ctx.test_mode === true ? Number(given[b._link] ?? 200) : Number(o.statusCode || 0);
   return { link: b._link, status: code, ok: code >= 200 && code < 400 }; }).filter(Boolean);
@@ -91,8 +91,8 @@ ctx.nl.links_checked = status; ctx.nl.broken = broken; delete ctx._link;
 ctx.brand_request = { draft_key: 'NL-' + ctx.period.from, channel: 'email', text: ctx.nl.text || '' };
 return [{ json: ctx }];
 """)
-    run_sub(w, "Brand check", "MKT3_SUB_10")
-    code(w, "Draft to the owner", r"""
+    run_sub(w, "Check the brand rules", "MKT3_SUB_10")
+    code(w, "Prepare the email", r"""
 return $input.all().map((item) => { const ctx = item.json; const N = ctx.settings.newsletter || {}; const nl = ctx.nl; const bc = ctx.brand_check || {};
   ctx.outbound = nl.ok ? { channel: 'email', to: N.owner_email || '', subject: `Newsletter draft: ${nl.subjects[0]}`,
     text: `Subject options:\n${nl.subjects.map(s => '- ' + s).join('\n')}\n\nBrand check: ${bc.result || '-'}${(bc.issues || []).length ? '\n' + bc.issues.map(i => `- ${i.kind}: ${i.quote} -> ${i.fix}`).join('\n') : ''}` +
@@ -100,7 +100,7 @@ return $input.all().map((item) => { const ctx = item.json; const N = ctx.setting
   return { json: ctx }; });
 """)
     run_sub(w, "Send to the owner", "CORE_SUB_56")
-    code(w, "Save the draft", r"""
+    code(w, "List what to save", r"""
 return $input.all().map((item) => { const ctx = item.json; const nl = ctx.nl; const bc = ctx.brand_check || {};
   ctx.store_request = { action: 'insert', table: 'newsletters', data: { record_key: 'NL-' + ctx.period.from, period: `${ctx.period.from} to ${ctx.period.to}`,
     sources: JSON.stringify({ main: nl.main, items: nl.items, faq: nl.faq }), draft: String(nl.text || '').slice(0, 8000), subject_options: (nl.subjects || []).join(' | '),
@@ -109,22 +109,29 @@ return $input.all().map((item) => { const ctx = item.json; const nl = ctx.nl; co
     links: nl.links_checked, broken: nl.broken, brand: bc.result, brand_issues: bc.issues, sent_to: ctx.outbound.to || '', text: nl.text };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save", "CORE_SUB_63")
+    run_sub(w, "Save the draft", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; delete ctx.brand_request; return { json: ctx }; });", notes="Ending. ctx.result.")
-    w.chain("Start", "Which month?", "Posts", "Ask for updates", "Updates", "Ask for questions", "Questions", "Draft", "Check on the web?")
-    w.link("Check on the web?", "Open the link", 0)
-    w.link("Check on the web?", "Test: link status given", 1)
-    w.link("Open the link", "Fix the links")
-    w.link("Test: link status given", "Fix the links")
-    w.chain("Fix the links", "Brand check", "Draft to the owner", "Send to the owner", "Save the draft", "Save", "Return")
-    w.step("GATHER AND DRAFT", "The month's posts, updates and support questions; main story, items, question, call to action, subjects.",
-           "Tables mkt_posts, mkt_updates, sup_tickets, settings.newsletter", "input",
-           [["Start", "Which month?", "Posts", "Ask for updates", "Updates", "Ask for questions", "Questions", "Draft"]])
-    w.step("LINKS", "Every link opened once; a broken one is taken out and listed.", "Nothing", "logic",
-           [["Check on the web?", "Open the link", "Fix the links"], [N, "Test: link status given", N]], grid=True)
-    w.step("CHECK AND SEND TO THE OWNER", "Brand check (MKT3 SUB 10); the draft with subject options to the owner only; saved.",
-           "MKT3 SUB 10, settings.newsletter.owner_email, Table mkt_newsletters", "write",
-           [["Brand check", "Draft to the owner", "Send to the owner", "Save the draft", "Save", "Return"]])
+    w.chain("Start", "Pick the month", "List the posts", "Ask for updates", "List the updates", "Ask for questions", "List the questions", "Write the draft", "Can we try them?")
+    w.link("Can we try them?", "Open each link", 0)
+    w.link("Can we try them?", "Skip: links not tried", 1)
+    w.link("Open each link", "Fix the links")
+    w.link("Skip: links not tried", "Fix the links")
+    w.chain("Fix the links", "Check the brand rules", "Prepare the email", "Send to the owner", "List what to save", "Save the draft", "Return")
+    w.here = {"from": "On the first day of the month, the clock asks for a newsletter.", "job": "We write a draft from the news of last month, and send it to the owner.",
+              "person": ["Collect the news of the month.", "Write a draft, and try each link.", "Send it to the owner to read."],
+              "back": "The result goes back: the draft, and the links that did not work.", "example": "The newsletter for April has new bath towels on top.",
+              "people": "The owner reads the draft, and sends it to the customers by hand."}
+    w.example = {"case": "mkt4_draft", "call": 0}
+    N = None
+    w.step("COLLECT THE NEWS", ["We take three lists: posts, news from the owner, and questions from customers.", "The month is the one that just ended."],
+           "Tables mkt_posts, mkt_updates, sup_tickets.", "input", [["Start", "Pick the month", "List the posts", "Ask for updates", "List the updates", "Ask for questions", "List the questions"]],
+           like="You go through your notes of last month.", comes_in=["The run of the month, on {in.now|when}."], card=["The month: from {out.period.from|day} to {out.period.to|day}."])
+    w.step("WRITE IT, TRY THE LINKS", ["The top story is a launch, a win or a customer story.", "Then come a few short items, and the question people asked most.", "If there is no news, we write nothing.", "We open each link, and take out the ones that do not work."],
+           "settings.newsletter (items, cta). HTTP GET on each link, 15 seconds.", "logic", [["Write the draft", "Can we try them?", "Open each link", "Fix the links"], [N, N, "Skip: links not tried", N]], grid=True,
+           like="You write a first draft and click on every link.", card=["The top story: {out.nl.subjects.0}. Short items: {out.nl.items|count}.", "The question people asked most: \"{out.nl.faq}\"", "Links tried: {out.nl.links_checked|count}. Taken out: {out.nl.broken|count}."])
+    w.step("SEND IT TO THE OWNER", ["We check the draft against the brand rules.", "The owner gets the draft, three ideas for the title, and what to fix.", "We save the draft in our list.", "It never goes to the customers from here."],
+           "MKT3 SUB 10, settings.newsletter.owner_email, CORE SUB 56. Table mkt_newsletters.", "write", [["Check the brand rules", "Prepare the email", "Send to the owner", "List what to save", "Save the draft", "Return"]],
+           like="You hand the draft to your boss.", card=["Sent to {out.result.sent_to}. Brand problems to fix: {out.result.brand_issues|count}.", "The first fix: {out.result.brand_issues.0.fix}."])
     return w
 
 
@@ -138,10 +145,15 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
     title: String(r.title || r.Title || ''), text: String(r.text || r.Text || ''), link: String(r.link || r.Link || '') } };
   ctx.result = { status: 'saved' }; return { json: ctx }; });
 """)
-    run_sub(w, "Save", "CORE_SUB_63")
+    run_sub(w, "Save the news", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending.")
-    w.chain("Start", "Read the form", "Save", "Return")
-    w.step("SAVE", "One update for the month's newsletter.", "Table mkt_updates", "write", [["Start", "Read the form", "Save", "Return"]])
+    w.chain("Start", "Read the form", "Save the news", "Return")
+    w.here = {"from": "The owner has news for the next newsletter.", "job": "We save the news, so it is not forgotten.", "person": ["Read what the owner wrote.", "Write it in the list for the newsletter."],
+              "back": "The result goes back: the news is saved.", "example": "The owner tells us about new bath towels.", "people": "The owner writes the news. We change nothing in it."}
+    w.example = {"case": "mkt4_update", "call": 0}
+    w.step("SAVE THE NEWS", ["We save what it is, the title, the text and the link.", "If there is no date in the form, we take today."],
+           "Table mkt_updates.", "write", [["Start", "Read the form", "Save the news", "Return"]],
+           like="You pin a note on the board.", comes_in=["News from the owner: {in.raw.Title}."], card=["Saved as a {rows_added.0.row.kind}, for {rows_added.0.row.date|day}: {rows_added.0.row.title}."])
     return w
 
 
@@ -157,7 +169,23 @@ def build_mkt4(base):
     m1 = main("MKT4_MAIN_01", "MKT4 MAIN 01 Monthly Draft", SYSTEM,
               "On the 1st of each month drafts the newsletter from last month's posts, updates and common questions only, "
               "checks every link and the brand rules, and sends the draft to the owner. Never sends to the list.",
-              FOLDER, s, "MKT4_SUB_10", [monthly], "mkt4-main01-test", "Body: {from, to, link_status, now}.")
+              FOLDER, s, "MKT4_SUB_10", [monthly], "mkt4-main01-test", "Body: {from, to, link_status, now}.",
+              reader={
+                  "story": {"job": "Once a month we write a first draft of the newsletter.", "person": ["Start on the first day of the month.", "Ask the news desk to write the draft."],
+                            "example": "The newsletter for April has new bath towels on top.", "people": "The owner reads the draft, and sends it to the customers by hand."},
+                  "case": "mkt4_draft", "title": "START EACH MONTH", "desk": "Run the news desk", "like": "You see on the calendar that a new month has begun.",
+                  "what": ["A clock starts this workflow on the first day of each month.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 40 9 1 * *.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE NEWS DESK", "like": "You ask someone to write the first draft.",
+                           "what": ["We start a note with the time and all the settings.", "The desk writes the draft and sends it to the owner.", "Its result comes back here at the end."], "card": ["The top story: {out.result.subjects.0}. Links taken out: {out.result.broken|count}."]}})
     m2 = main("MKT4_MAIN_02", "MKT4 MAIN 02 Add an Update", SYSTEM, "The owner adds a win, launch, event or case study for the newsletter.",
-              FOLDER, s, "MKT4_SUB_11", [form], "mkt4-main02-test", "Body: {kind, title, text, link, date, now}.")
+              FOLDER, s, "MKT4_SUB_11", [form], "mkt4-main02-test", "Body: {kind, title, text, link, date, now}.",
+              reader={
+                  "story": {"job": "The owner tells us news for the next newsletter.", "person": ["Take the news from the owner.", "Ask the news list desk to save it."],
+                            "example": "The owner tells us about new bath towels.", "people": "The owner writes the news. We change nothing in it."},
+                  "case": "mkt4_update", "title": "TAKE THE NEWS", "desk": "Run the list desk", "like": "You hear something new from your boss.",
+                  "what": ["The owner fills in a short form.", "It can be a win, a launch, an event or a customer story."], "needs": "Form Trigger, path mkt4-update.",
+                  "comes_in": ["A form with the title \"{in.Title}\"."], "card": ["The form goes on as it came: a {out.Kind}."],
+                  "hand": {"title": "HAND OVER TO THE LIST DESK", "like": "You ask someone to pin it on the board.",
+                           "what": ["We start a note with the news and all the settings.", "The desk saves it in the list.", "Its result comes back here at the end."], "card": ["The result: {out.result.status}."]}})
     return [sub10(base), sub11(base), m1, m2]

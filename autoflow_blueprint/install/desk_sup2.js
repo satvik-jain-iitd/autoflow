@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// desk_sup2.js - node replay of SUP-2's labelling: the exact Code-node JavaScript from the built SUP2 SUB 10 ('Label by
-// rules', 'Check the label') with the model called directly at settings.ai (the same request CORE SUB 50 sends).
+// desk_sup2.js - node replay of SUP-2's labelling: the exact Code-node JavaScript from the built SUP2 SUB 10 ('Look for
+// clear words', 'Check the topic') with the model called directly at settings.ai (the same request CORE SUB 50 sends).
 // A cheap inner loop; the n8n replay (replay_sup2.py) is the proof.   node install/desk_sup2.js [A|B]
 'use strict';
 const fs = require('fs'); const path = require('path');
@@ -16,7 +16,7 @@ const msgs = set === 'B' || set === 'C' ? JSON.parse(fs.readFileSync(path.join(r
 (async () => {
   let ok = 0, urgMiss = 0, falseUrg = 0, byModel = 0; const wrong = [];
   for (const m of msgs) {
-    let ctx = run(js('Label by rules'), { settings: S, message: { subject: '', text: m.text, sender: { email: m.email } }, person: {} });
+    let ctx = run(js('Look for clear words'), { settings: S, message: { subject: '', text: m.text, sender: { email: m.email } }, person: {} });
     if (!ctx.triage.topic) {
       byModel++;
       const r = ctx.llm_request; const sys = r.system + '\nReply with one JSON object only. No text before or after it.';
@@ -26,7 +26,7 @@ const msgs = set === 'B' || set === 'C' ? JSON.parse(fs.readFileSync(path.join(r
       let data = {}; try { data = JSON.parse(res.choices[0].message.content); } catch (e) { data = {}; }
       ctx.llm = { ok: true, data, model_used: res.model };
     }
-    ctx = run(js('Check the label'), ctx);
+    ctx = run(js('Check the topic'), ctx);
     const t = ctx.triage; const good = t.topic === m.topic; ok += good;
     if (m.urgent && t.urgency !== 'high') urgMiss++; if (!m.urgent && t.urgency === 'high') falseUrg++;
     if (!good || m.urgent !== (t.urgency === 'high')) wrong.push(`${m.id} want ${m.topic}${m.urgent ? '+U' : ''} got ${t.topic}${t.urgency === 'high' ? '+U' : ''} (${t.decided_by}): ${m.text.slice(0, 70)}`);

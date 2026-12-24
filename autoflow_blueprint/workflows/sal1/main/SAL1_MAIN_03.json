@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Posts yesterday's SAL-1 numbers to the team at 9:00.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** Run it by hand once from the editor.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 520,
+        "content": "## START HERE\n**The job:** Each morning we count yesterday's enquiries and post the numbers to the team.\n**If a person did this job, they would:**\n1. Look at the clock, and start at the same time each morning.\n2. Read the list of enquiries from the last day.\n3. Count them by status and by kind of message.\n4. Post the numbers where the whole team can see them.\n**Our example:** The four demo enquiries of 2 December, counted the next morning.\n**People stay in charge:** Nobody has to approve this, since it only counts and reports.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Posts yesterday's SAL-1 numbers to the team at 9:00.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** Run it by hand once from the editor.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "c14ec37f-1a96-30f8-d957-e46eb424fe0a",
-      "name": "Note 2: EVERY MORNING",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 START EACH MORNING",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## EVERY MORNING\n**What:** Runs at 9:00 instance time.\n**Needs:** Instance time zone",
-        "width": 260,
-        "height": 520,
+        "content": "## STEP 1 OF 2 \u00b7 START EACH MORNING\n**Like a person:** You begin this job at the same time each morning, before the day gets busy.\n**What happens:**\n- A clock starts this workflow once a day, in the morning.\n- It uses the time zone of the n8n server, not of the business.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n**For the builder:** Schedule Trigger, cron 0 9 * * * (instance time zone). Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "ee361928-077d-4e4b-6c55-73f12df20c70",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 COUNT AND TELL THE TEAM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1080,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads settings. Stops if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 520,
-        "color": 1
+        "content": "## STEP 2 OF 2 \u00b7 COUNT AND TELL THE TEAM\n**Like a person:** You count yesterday's enquiries and tell the team the numbers.\n**What happens:**\n- We read every enquiry row and keep those of the last day.\n- We count them by status and by kind of message.\n- We count the ones still waiting for a yes.\n- We work out the usual time to a first reply.\n- The numbers go to the team as one short post.\n**For the builder:** CORE SUB 63 (list enquiries, limit 5000), CORE SUB 61 (alert). Counts rows whose received_at is in the last 24 hours.",
+        "width": 800,
+        "height": 700,
+        "color": 3
       }
     },
     {
       "id": "42a559e1-cdcf-ca29-441d-8c746f53a005",
-      "name": "Note 4: COUNT AND POST",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1900,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## COUNT AND POST\n**What:** Reads enquiries, counts the last 24 hours, posts to the team.\n**Needs:** CORE SUB 63, CORE SUB 61",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n**After this step:**\n- The run started on **3 Dec at 9:00 am**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "fcc2a297-b0dd-64d4-c168-8a571975ad94",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The post starts: \"**[DRY RUN] SAL-1 Daily scorecard**\"\n- Then: \"**Enquiries in the last 24 hours: 4**\"\n- Its third line: \"**By status: {\"dry_run\":3,\"sent_to_support\":1}**\"\n- There, \"dry_run\" means a test reply, and \"sent_to_support\" means the support team has it.\n- It went to the team by **telegram**.",
         "width": 800,
-        "height": 520,
-        "color": 3
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -81,8 +97,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "Runs on cron 0 9 * * * (instance time zone).",
       "notesInFlow": false
@@ -90,7 +106,7 @@
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-1\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"leads\": \"@@TABLE:sal_leads@@\",\n        \"enquiries\": \"@@TABLE:sal1_enquiries@@\",\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"classify\": {\n      \"intents\": [\n        \"new_enquiry\",\n        \"pricing_question\",\n        \"advice_question\",\n        \"existing_customer\",\n        \"spam\",\n        \"other\"\n      ],\n      \"extra_spam_patterns\": []\n    },\n    \"templates\": {\n      \"default\": \"Hi {name},\\n\\nThank you for contacting {business}. We have your message and will reply within one working day.{ask}\\n\\n{signature}\",\n      \"subject\": \"We have your enquiry\"\n    }\n  }\n}",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-1\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"leads\": \"@@TABLE:sal_leads@@\",\n        \"enquiries\": \"@@TABLE:sal1_enquiries@@\",\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"classify\": {\n      \"intents\": [\n        \"new_enquiry\",\n        \"pricing_question\",\n        \"advice_question\",\n        \"existing_customer\",\n        \"spam\",\n        \"other\"\n      ],\n      \"extra_spam_patterns\": []\n    },\n    \"templates\": {\n      \"default\": \"Hi {name},\\n\\nThank you for contacting {business}. We have your message and will reply within one working day.{ask}\\n\\n{signature}\",\n      \"subject\": \"We have your enquiry\"\n    }\n  }\n}",
         "includeOtherFields": true,
         "include": "all",
         "options": {}
@@ -100,8 +116,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1160,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -133,23 +149,23 @@
         "options": {}
       },
       "id": "c98cd789-3869-6354-f565-71f78813fef3",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
         1340,
-        208
+        391
       ]
     },
     {
       "parameters": {},
       "id": "9b2f1f8f-f45c-62ed-3c43-e32fd8726a6e",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1520,
-        392
+        1560,
+        575
       ]
     },
     {
@@ -163,8 +179,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1980,
-        208
+        2020,
+        391
       ]
     },
     {
@@ -185,8 +201,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2160,
-        208
+        2200,
+        391
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -202,8 +218,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2340,
-        208
+        2380,
+        391
       ]
     },
     {
@@ -224,8 +240,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2520,
-        208
+        2560,
+        391
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -247,18 +263,18 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }

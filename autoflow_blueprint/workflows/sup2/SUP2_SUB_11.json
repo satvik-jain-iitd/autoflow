@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "8e2fef12-55e6-6957-6c7a-2508ef42336e",
-      "name": "Note 1: WHO IS LATE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## WHO IS LATE\n**What:** Open tickets with no reply: due soon (warn) or past their reply-by time (missed). Each once.\n**Needs:** Table sup_tickets, settings.triage.warn_minutes_before",
-        "width": 980,
-        "height": 340,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A clock asks us to look at the open tickets.\n**The job here:** We warn the team before an answer is late, and again when it is late.\n**If a person did this job, they would:**\n1. Go through the open tickets and look at the time to answer by.\n2. Tell the team which ones are late or nearly late.\n**What goes back:** The result goes back: which tickets are nearly late, and which are late.\n**Our example:** The ticket about the charger that caught fire has no answer yet.\n**People stay in charge:** This workflow only warns the team. People still write the answers.",
+        "width": 560,
+        "height": 480,
+        "color": 5
       }
     },
     {
       "id": "b564dcc5-a5f1-3dff-973a-0f19deaf506f",
-      "name": "Note 2: ALERT AND FINISH",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 CHECK WHO IS LATE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ALERT AND FINISH\n**What:** One alert listing them; result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
+        "content": "## STEP 1 OF 2 \u00b7 CHECK WHO IS LATE\n**Like a person:** You go down the pile and look at the clock.\n**What happens:**\n- We take the open tickets that have no answer yet.\n- A ticket close to its time gets one warning.\n- A ticket past its time gets one alert.\n- We mark the ticket, so nobody is warned twice about the same thing.\n**For the builder:** Table sup_tickets (reply_by, first_reply_at, alerted_at). settings.triage.warn_minutes_before.",
         "width": 980,
-        "height": 340,
+        "height": 480,
+        "color": 1
+      }
+    },
+    {
+      "id": "0e742ec4-ff0e-7d19-1061-b8d385a08ec1",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 TELL THE TEAM",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 TELL THE TEAM\n**Like a person:** You call out the names of the people who must answer now.\n**What happens:**\n- One message lists all the late tickets and their owners.\n- If no ticket is late, no message goes out.\n- At the end we write one line in the log book.\n**For the builder:** settings.alert (CORE SUB 61), CORE SUB 62.",
+        "width": 980,
+        "height": 480,
         "color": 3
+      }
+    },
+    {
+      "id": "dd56cc1b-1cee-8d73-0b66-b75b7ea0aba5",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The clock rang at **1 Mar at 12:15 pm**.\n**After this step:**\n- Nearly late: **0**. Late: **1**.\n- The late one is with **Meera**, and was due at **1 Mar at 12:05 pm**.",
+        "width": 980,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "d6a269b3-f642-b44b-ada2-7106d3b7a063",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The message to the team starts: \"**[DRY RUN] URGENT SUP-2 1 reply-by time(s) missed**\"\n- It went by **telegram**.",
+        "width": 980,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -59,8 +107,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -77,12 +125,12 @@
         }
       },
       "id": "22a442f9-c1b5-21d6-78d1-fc8678024fd5",
-      "name": "Open tickets",
+      "name": "List open tickets",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "// warn: reply-by inside warn_minutes_before and no warning yet. missed: reply-by passed and no 'missed' alert yet.\nconst ctx = Object.assign({}, $input.first().json); const T = ctx.settings.triage || {}; const now = Date.parse(ctx.now);\nconst rows = ((ctx.store_result || {}).rows || []).filter(r => r.record_key === r.ticket_key && !r.first_reply_at && r.reply_by);\nconst warn = [], missed = [];\nfor (const r of rows) { const due = Date.parse(r.reply_by); const flags = String(r.alerted_at || '');\n  if (due < now && !flags.includes('missed')) missed.push(r);\n  else if (due >= now && due - now <= (T.warn_minutes_before || 30) * 60e3 && !flags.includes('warned')) warn.push(r); }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst ups = writes ? warn.map(r => ({ action: 'update', table: 'tickets', data: { record_key: r.record_key, alerted_at: (r.alerted_at ? r.alerted_at + ',' : '') + 'warned ' + ctx.now } }))\n  .concat(missed.map(r => ({ action: 'update', table: 'tickets', data: { record_key: r.record_key, alerted_at: (r.alerted_at ? r.alerted_at + ',' : '') + 'missed ' + ctx.now } }))) : [];\nctx.late = { warn: warn.map(r => ({ ticket_key: r.ticket_key, owner: r.owner, reply_by: r.reply_by })), missed: missed.map(r => ({ ticket_key: r.ticket_key, owner: r.owner, reply_by: r.reply_by })) };\nctx.alert = (warn.length || missed.length) ? { kind: 'info', urgent: missed.length > 0, title: missed.length ? `${missed.length} reply-by time(s) missed` : 'Reply-by time coming up',\n  text: missed.map(r => `MISSED ${r.ticket_key} (${r.owner}, was due ${r.reply_by})`).concat(warn.map(r => `Soon: ${r.ticket_key} (${r.owner}, due ${r.reply_by})`)).join('\\n') } : { skip: true };\nconst list = ups.length ? ups : [{ action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.store_result;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "ebf57d35-e288-f3a6-ef67-d2bdeb5cec7a",
-      "name": "Who is late?",
+      "name": "Check who is late",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -120,8 +168,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -133,12 +181,12 @@
         "jsCode": "return [{ json: $input.first().json }];\n"
       },
       "id": "df88f76d-f87d-1af0-b2a5-090180e7e1b5",
-      "name": "One alert",
+      "name": "Take one alert",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2080,
+        345
       ],
       "notes": "Back to one item after the per-row saves.",
       "notesInFlow": false
@@ -161,8 +209,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1500,
-        208
+        2260,
+        345
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -178,8 +226,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        208
+        2440,
+        345
       ]
     },
     {
@@ -200,8 +248,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1860,
-        208
+        2620,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -217,8 +265,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2040,
-        208
+        2800,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -240,25 +288,25 @@
       "main": [
         [
           {
-            "node": "Open tickets",
+            "node": "List open tickets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Open tickets": {
+    "List open tickets": {
       "main": [
         [
           {
-            "node": "Who is late?",
+            "node": "Check who is late",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Who is late?": {
+    "Check who is late": {
       "main": [
         [
           {
@@ -273,14 +321,14 @@
       "main": [
         [
           {
-            "node": "One alert",
+            "node": "Take one alert",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One alert": {
+    "Take one alert": {
       "main": [
         [
           {

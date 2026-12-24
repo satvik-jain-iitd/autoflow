@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "7dd27360-8f5a-6306-30b3-d864a68f8289",
-      "name": "Note 1: CHECK THE DAY",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,58 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## CHECK THE DAY\n**What:** Only on a working day, in business hours. Otherwise the bottom row ends the run.\n**Needs:** settings.business",
-        "width": 1360,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to look at the open files.\n**The job here:** We find who still has to send us something, and remind each of them.\n**If a person did this job, they would:**\n1. Check that the office is open.\n2. Find the files with something missing.\n3. Remind each customer who is due.\n**What goes back:** The result goes back: who was reminded.\n**Our example:** Arjun Nair has not sent the logo yet.\n**People stay in charge:** A person approves each email. After the last reminder the owner takes over.",
+        "width": 560,
+        "height": 640,
+        "color": 5
       }
     },
     {
       "id": "7ec1a807-797d-5a62-f7c3-07bfda16c7a0",
-      "name": "Note 2: WHO IS DUE",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 CHECK THE DAY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## WHO IS DUE\n**What:** Customers still missing intake items. CORE SUB 57: a reminder on the set days after the welcome.\n**Needs:** Table ops_onboarding, settings.onboarding.reminder_days",
-        "width": 980,
-        "height": 520,
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE DAY\n**Like a person:** You look at the calendar before you write to anyone.\n**What happens:**\n- We write to customers only in working hours.\n- At other times the run ends in the bottom row, and nobody hears from us.\n**For the builder:** settings.business: hours, timezone, holidays.",
+        "width": 1360,
+        "height": 640,
         "color": 1
       }
     },
     {
       "id": "89f4e8da-19a8-ad57-0fcf-5a876ba39056",
-      "name": "Note 3: REMIND",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 FIND WHO TO REMIND",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2800,
+        2380,
         60
       ],
       "parameters": {
-        "content": "## REMIND\n**What:** OPS2 SUB 14 once per due customer.\n**Needs:** OPS2 SUB 14",
-        "width": 480,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 2 OF 3 \u00b7 FIND WHO TO REMIND\n**Like a person:** You go through the files, and look for empty places.\n**What happens:**\n- We take the customers who still have to send something.\n- The settings say how many days we wait before each reminder.\n**For the builder:** Table ops_onboarding (waiting_intake). settings.onboarding.reminder_days. CORE SUB 57 (calendar days).",
+        "width": 800,
+        "height": 640,
+        "color": 1
       }
     },
     {
       "id": "4258e9dd-f872-531d-7746-da59e6170f64",
-      "name": "Note 4: FINISH",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 REMIND EACH ONE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3480,
+        3380,
         60
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** The owner hears about customers who got every reminder and are still not complete. Result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
+        "content": "## STEP 3 OF 3 \u00b7 REMIND EACH ONE\n**Like a person:** You write to each customer on your list.\n**What happens:**\n- Each customer gets a reminder, one after another.\n- After the last reminder, the owner hears about it and calls them.\n- At the end we write one line in the log book.\n**For the builder:** OPS2 SUB 14 once per customer. CORE SUB 61, CORE SUB 62.",
+        "width": 1800,
+        "height": 640,
+        "color": 3
+      }
+    },
+    {
+      "id": "9bd7466d-f695-51b4-d86a-35788f701bc3",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **15 Sep at 11:15 am**.\n**After this step:**\n- Is it working time? Yes, the office is open. The date is **15 Sep 2027**.",
+        "width": 1360,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "29f5b3e8-a908-e309-c5dd-95cfa5759d54",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Customers to remind today: **1**. The first is **Arjun Nair**.",
         "width": 800,
-        "height": 520,
-        "color": 1
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "8d7204bb-13dc-dccc-e587-c4d240fc0afc",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3380,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Reminders written: **1**. Customers with no reminders left: **0**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1800,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -74,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -91,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        320
       ]
     },
     {
@@ -126,8 +174,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        208
+        1340,
+        320
       ]
     },
     {
@@ -137,12 +185,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = Object.assign({}, item.json);\n  ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'remind:not now'; ctx.record_id = ctx.today_local;\n  delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "ceac8561-ceea-ba0e-94b6-c7f3a6c0591e",
-      "name": "Not now: Build result",
+      "name": "Build result (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        392
+        1560,
+        504
       ]
     },
     {
@@ -159,12 +207,12 @@
         }
       },
       "id": "e2c70094-828d-14b6-2971-79ba93d51e80",
-      "name": "Not now: Write run log",
+      "name": "Write run log (not now)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1020,
-        392
+        1780,
+        504
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -176,12 +224,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "338cd2ab-617a-5cb9-e73a-6f6dacaceaef",
-      "name": "Not now: Return",
+      "name": "Return (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        392
+        2000,
+        504
       ],
       "notes": "Ending outside working time.",
       "notesInFlow": false
@@ -200,12 +248,12 @@
         }
       },
       "id": "f60d8839-d52c-d414-13c1-cbdb1cbe0a85",
-      "name": "List waiting customers",
+      "name": "List open files",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1700,
-        208
+        2460,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -217,12 +265,12 @@
         "jsCode": "// Works out what is still missing and the status. Customer part: every required intake item. Owner part: every owner check.\n// ready = both parts complete. project_open = customer part complete, owner part not yet.\nconst statusOf = (row, cfg) => {\n  const svc = ((cfg || {}).services || {})[row.service] || { intake: [] };\n  let got = {}; try { got = JSON.parse(row.received || '{}') || {}; } catch (e) { got = {}; }\n  const ticks = String(row.owner_checks || '').split(',').map(x => x.trim()).filter(Boolean);\n  const missing = svc.intake.filter(x => x.required && !(got[x.key] && String(got[x.key]).trim())).map(x => ({ key: x.key, label: x.label }));\n  const owner_missing = ((cfg || {}).owner_checks || []).filter(c => !ticks.includes(c.key)).map(c => ({ key: c.key, label: c.label }));\n  const customer_done = missing.length === 0;\n  return { missing, owner_missing, customer_done, ready: customer_done && owner_missing.length === 0 };\n};\n\nconst ctx = Object.assign({}, $input.first().json); const O = ctx.settings.onboarding || {};\nconst items = ((ctx.store_result || {}).rows || []).filter(B => B.welcome_sent_at).map(B => Object.assign({}, B, { reminder_count: Number(B.reminder_count || 0),\n  _missing: statusOf(B, O).missing })).filter(B => B._missing.length);\nctx.due_request = { mode: 'calendar_days', items, days: O.reminder_days || [2, 4, 7, 10], anchor_field: 'welcome_sent_at', attempts_field: 'reminder_count',\n  last_field: 'last_reminder_at', inbound_field: '_none', business: ctx.settings.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "e276a64e-f090-9e52-5c83-6b02783f0a27",
-      "name": "Prepare",
+      "name": "Find what is missing",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1880,
-        208
+        2640,
+        320
       ]
     },
     {
@@ -239,12 +287,12 @@
         }
       },
       "id": "16cb6dc3-81cd-fb95-db95-816462aaa3ec",
-      "name": "Who is due?",
+      "name": "Check who is due",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2060,
-        208
+        2820,
+        320
       ],
       "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
       "notesInFlow": false
@@ -260,8 +308,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2240,
-        208
+        3000,
+        320
       ]
     },
     {
@@ -295,8 +343,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2420,
-        208
+        3460,
+        320
       ]
     },
     {
@@ -306,12 +354,12 @@
         "jsCode": "const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.due_list.map((B) => ({ json: Object.assign({}, slim, { _each: B }) }));\n"
       },
       "id": "cdd00bdc-c399-d68a-997a-fc8475a5b9cd",
-      "name": "One item per customer",
+      "name": "Take each customer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
-        208
+        3680,
+        320
       ]
     },
     {
@@ -332,8 +380,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3100,
-        208
+        3900,
+        320
       ],
       "notes": "Calls OPS2 SUB 14 Send One Reminder. The installer fills in its id.",
       "notesInFlow": false
@@ -341,12 +389,12 @@
     {
       "parameters": {},
       "id": "70f60079-3714-979e-bc5a-4aeb8082249d",
-      "name": "Nobody due",
+      "name": "Skip: nobody due",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        3100,
-        392
+        3680,
+        504
       ],
       "notes": "Lane node: no reminder due today.",
       "notesInFlow": false
@@ -362,8 +410,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3560,
-        229
+        4340,
+        320
       ]
     },
     {
@@ -384,8 +432,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3740,
-        229
+        4560,
+        320
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -408,8 +456,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3920,
-        229
+        4780,
+        320
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -425,8 +473,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4100,
-        229
+        5000,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -459,65 +507,65 @@
       "main": [
         [
           {
-            "node": "List waiting customers",
+            "node": "List open files",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Not now: Build result",
+            "node": "Build result (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Build result": {
+    "Build result (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Write run log",
+            "node": "Write run log (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Write run log": {
+    "Write run log (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Return",
+            "node": "Return (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List waiting customers": {
+    "List open files": {
       "main": [
         [
           {
-            "node": "Prepare",
+            "node": "Find what is missing",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prepare": {
+    "Find what is missing": {
       "main": [
         [
           {
-            "node": "Who is due?",
+            "node": "Check who is due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Who is due?": {
+    "Check who is due": {
       "main": [
         [
           {
@@ -543,21 +591,21 @@
       "main": [
         [
           {
-            "node": "One item per customer",
+            "node": "Take each customer",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Nobody due",
+            "node": "Skip: nobody due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per customer": {
+    "Take each customer": {
       "main": [
         [
           {
@@ -579,7 +627,7 @@
         ]
       ]
     },
-    "Nobody due": {
+    "Skip: nobody due": {
       "main": [
         [
           {

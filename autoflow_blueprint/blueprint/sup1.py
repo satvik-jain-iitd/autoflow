@@ -137,23 +137,24 @@ return $input.all().map((item) => { const ctx = item.json; const m = ctx.message
     code(w, "Ask for tasks", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'tasks', limit: 100000 }; return { json: ctx }; });")
     run_sub(w, "List tasks", "CORE_SUB_63")
     code(w, "Find the item", FIND_JS)
-    code(w, "Decide", DECIDE_JS)
-    switch(w, "Answer, ask or owner?", "={{ $json.next }}", ["answer", "ask", "owner"], fallback=False)
-    noop(w, "Ask which one", notes="Lane node: several open items and no number. The fixed question goes the same way as an answer.")
+    code(w, "Choose what to do", DECIDE_JS)
+    switch(w, "What to do?", "={{ $json.next }}", ["answer", "ask", "owner"], fallback=False,
+           labels={"answer": "Answer the customer", "ask": "Skip: ask which one", "owner": "Tell the owner"})
+    noop(w, "Skip: ask which one", notes="Lane node: several open items and no number. The fixed question goes the same way as an answer.")
     run_sub(w, "Write the message", "CORE_SUB_54")
-    code(w, "Message to send", r"""
+    code(w, "Prepare the message", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.outbound = { channel: 'email', to: ctx.q.email, subject: ctx.draft.subject, text: ctx.draft.text }; ctx.draft.needs_approval = true; return { json: ctx }; });
 """)
-    run_sub(w, "Approve", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
   else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
-    run_sub(w, "Send", "CORE_SUB_56")
-    code(w, "Save on the ticket", r"""
+    run_sub(w, "Send the message", "CORE_SUB_56")
+    code(w, "List what to save", r"""
 // Answered: first reply time on the ticket; a delivered or cancelled order closes it. Asked: the ticket stays open.
 return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || ''; const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
   const closes = ctx.next === 'answer' && ctx.pick && ctx.pick.kind === 'order' && ['delivered', 'cancelled'].includes(ctx.pick.row.status);
@@ -163,39 +164,70 @@ return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent 
     send_status: st, facts: ctx.answer_facts || null, text: ctx.test_mode ? ctx.draft.text : undefined };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save it", "CORE_SUB_63")
-    code(w, "Note for the owner", r"""
+    run_sub(w, "Save on the ticket", "CORE_SUB_63")
+    code(w, "Write the owner's note", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.alert = { kind: 'info', title: `Status question for ${ctx.q.owner || 'the team'}`, text: `${ctx.q.name || ctx.q.email} (ticket ${ctx.q.ticket_key || 'none'}): ${ctx.owner_note}. They asked: "${String(ctx.q.text).slice(0, 300)}"` };
   ctx.result = { action: 'owner', item: ctx.pick ? ctx.pick.key : '', kind: ctx.pick ? ctx.pick.kind : '', why: ctx.owner_note, items: ctx.items.map(x => x.key), send_status: '', facts: null };
   return { json: ctx }; });
 """)
     run_sub(w, "Tell the owner", "CORE_SUB_61")
-    for prefix in ("", "Owner: "):
-        code(w, f"{prefix}Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'status:' + ctx.result.action; "
+    for end in ("", " (owner)"):
+        code(w, f"Build result{end}", "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'status:' + ctx.result.action; "
              "delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });")
-        run_sub(w, f"{prefix}Write run log", "CORE_SUB_62")
-        code(w, f"{prefix}Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
+        run_sub(w, f"Write run log{end}", "CORE_SUB_62")
+        code(w, f"Return{end}", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
     w.chain("Start", "Read the question", "List orders", "Ask for bookings", "List bookings", "Ask for projects", "List projects",
-            "Ask for tasks", "List tasks", "Find the item", "Decide", "Answer, ask or owner?")
-    w.link("Answer, ask or owner?", "Write the message", 0)
-    w.link("Answer, ask or owner?", "Ask which one", 1)
-    w.link("Ask which one", "Write the message")
-    w.link("Answer, ask or owner?", "Note for the owner", 2)
-    w.chain("Write the message", "Message to send", "Approve", "Approved?", "Send", "Save on the ticket", "Save it", "Build result", "Write run log", "Return")
-    w.chain("Note for the owner", "Tell the owner", "Owner: Build result", "Owner: Write run log", "Owner: Return")
+            "Ask for tasks", "List tasks", "Find the item", "Choose what to do", "What to do?")
+    w.link("What to do?", "Write the message", 0)
+    w.link("What to do?", "Skip: ask which one", 1)
+    w.link("Skip: ask which one", "Write the message")
+    w.link("What to do?", "Write the owner's note", 2)
+    w.chain("Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save on the ticket", "Build result", "Write run log", "Return")
+    w.chain("Write the owner's note", "Tell the owner", "Build result (owner)", "Write run log (owner)", "Return (owner)")
     N = None
-    w.step("READ", "The question, and every order, booking, project and task (CORE SUB 63).",
-           "Tables ops_orders, sal_bookings, ops_projects, ops_tasks", "input",
-           [["Start", "Read the question", "List orders", "Ask for bookings", "List bookings", "Ask for projects", "List projects", "Ask for tasks", "List tasks"]])
-    w.step("FIND AND DECIDE", "Only the customer's own items. A number picks one; one open item is the one; several: ask; "
-           "none, stale, or late with no new date: the owner.", "settings.status", "logic",
-           [["Find the item", "Decide", "Answer, ask or owner?", N], [N, N, N, "Ask which one"]], grid=True)
-    w.step("ANSWER OR HAND OVER", "Top row: the template filled from the record only (CORE SUB 54), approved (CORE SUB 55), sent "
-           "(CORE SUB 56); the ticket gets its first reply time. Bottom row: the ticket's owner gets a note with the reason.",
-           "settings.templates.sup1_*, settings.alert, Table sup_tickets", "write",
-           [["Write the message", "Message to send", "Approve", "Approved?", "Send", "Save on the ticket", "Save it", "Build result", "Write run log", "Return"],
-            ["Note for the owner", "Tell the owner", N, N, N, N, N, "Owner: Build result", "Owner: Write run log", "Owner: Return"]], grid=True)
+    w.here = {"from": "A customer asks where an order, a booking or a project is.",
+              "job": "We look it up in the records and tell the customer how it stands.",
+              "person": ["Read the question and open the lists of orders and bookings.", "Find the one that belongs to this customer, and never guess.",
+                         "Answer from the record, or pass it to the owner."],
+              "back": "The result goes back: answered, asked which one, or passed on.",
+              "example": "A customer of an online store asks where an order is.",
+              "people": "A person says yes before each answer goes out."}
+    w.example = {"case": "sup1_order", "call": 0}
+    w.step("READ THE QUESTION, OPEN THE LISTS",
+           ["We read who is asking, and what they want to know.",
+            "Then we open the lists of orders, bookings, projects and tasks."],
+           "Tables ops_orders, sal_bookings, ops_projects, ops_tasks (CORE SUB 63).",
+           "input",
+           [["Start", "Read the question", "List orders", "Ask for bookings", "List bookings", "Ask for projects", "List projects", "Ask for tasks", "List tasks"]],
+           like="You read the message and take out the order book.",
+           comes_in=["A message from {in.raw.email}: \"{in.raw.text}\""],
+           card=["We know who asks: {out.q.name}.", "The lists are open. The question is on ticket {out.q.ticket_key}."])
+    w.step("FIND THE RIGHT ONE",
+           ["We look only at things that belong to this customer.",
+            "If the message has an order number, we take that order.",
+            "If only one thing is open, it must be that one.",
+            "If more are open and there is no number, we ask which one.",
+            "If the record is old, or gives no new date, the owner must answer."],
+           "settings.status: number_patterns, open_order_statuses, stale_hours, order_words.",
+           "logic",
+           [["Find the item", "Choose what to do", "What to do?", N], [N, N, N, "Skip: ask which one"]],
+           grid=True,
+           like="You run your finger down the list until you find their order.",
+           card=["We found order {out.pick.key}. The reason: {out.find_reason}.", "The record says: {out.pick.row.status|words}. What we do now: {out.next|say:answer=answer the customer;ask=ask which one;owner=tell the owner}."])
+    w.step("ANSWER, OR TELL THE OWNER",
+           ["The top row fills in a fixed message with facts from the record.",
+            "A person reads it first, and it goes out after a yes.",
+            "We write the time of the answer on the ticket.",
+            "A delivered or cancelled order also closes the ticket.",
+            "The bottom row sends the question to the owner, with the reason."],
+           "settings.templates.sup1_* (CORE SUB 54), CORE SUB 55, 56, table sup_tickets (CORE SUB 63), CORE SUB 61 for the owner, CORE SUB 62.",
+           "write",
+           [["Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save on the ticket", "Build result", "Write run log", "Return"],
+            ["Write the owner's note", "Tell the owner", N, N, N, N, N, "Build result (owner)", "Write run log (owner)", "Return (owner)"]],
+           grid=True,
+           like="You write back what the book says, or you ask your boss.",
+           card=["The answer: \"{out.draft.text|line:2}\"", "The next line: \"{out.draft.text|line:3}\"", "Did a person say yes? {out.approval.decision}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -209,5 +241,19 @@ def build_sup1(base):
     m1 = main("SUP1_MAIN_01", "SUP1 MAIN 01 Status Question", SYSTEM,
               "Answers a 'where is my order / booking / project' question from the record, asks which one when there are "
               "several, and passes it to the owner when the record has no answer.", FOLDER, s, "SUP1_SUB_10", [hook],
-              "sup1-main01-test", "Body: {name, email, text, ticket_key, owner, now}.")
+              "sup1-main01-test", "Body: {name, email, text, ticket_key, owner, now}.",
+              reader={
+                  "story": {"job": "When a customer asks where something is, we answer from the record.",
+                            "person": ["Take the question from the support ticket.", "Pass it to the desk that looks things up.", "The desk answers after a yes, or tells the owner."],
+                            "example": "A customer of an online store asks where an order is.",
+                            "people": "A person says yes before each answer goes out."},
+                  "case": "sup1_order", "title": "TAKE THE QUESTION", "desk": "Run the look-up desk",
+                  "like": "You take a question from the support counter.",
+                  "what": ["Another tool sends us a ticket with the question.", "Our own support inbox does not need this door. It goes to the desk directly."],
+                  "needs": "Webhook POST sup1-status, Header Auth 'AutoFlow Intake Key'. SUP2 calls SUP1 SUB 10 directly.",
+                  "comes_in": ["A ticket from {in.body.email}: \"{in.body.text}\""],
+                  "card": ["The ticket goes on as it came, with number {out.body.ticket_key}."],
+                  "hand": {"title": "HAND OVER TO THE LOOK-UP DESK", "like": "You pass the question to the person with the order book.",
+                           "what": ["We start a note with the question and all the settings.", "The desk finds the order and writes the answer.", "Its result comes back here at the end."],
+                           "card": ["The desk's result: {out.result.action}, about {out.result.kind} {out.result.item}.", "The record says {out.result.facts.status|words}."]}})
     return subs + [m1]

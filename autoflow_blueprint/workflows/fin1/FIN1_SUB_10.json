@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "9a5e58d4-532e-5c45-5fc3-0c62bd6dae23",
-      "name": "Note 1: CHECK THE DAY",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,58 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## CHECK THE DAY\n**What:** Only on a working day, in business hours, not on a holiday. Otherwise the bottom row ends the run.\n**Needs:** settings.business",
-        "width": 1360,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to look at the open invoices.\n**The job here:** We find who is due for a reminder today, and write to each of them.\n**If a person did this job, they would:**\n1. Check that the office is open.\n2. Look at each open invoice, and leave out the paid ones.\n3. Send a reminder to each customer who is due for one.\n**What goes back:** The result goes back: who was reminded, and who was left out.\n**Our example:** Sunita Kumar owes Rs 11,800, and it was due three days ago.\n**People stay in charge:** A person approves each reminder. For very late invoices the owner makes a call.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "c3887099-74da-9c61-e239-bdd066b78272",
-      "name": "Note 2: WHO IS DUE",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 CHECK THE DAY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## WHO IS DUE\n**What:** Open invoices. Paid, disputed or promised ones get no note. CORE SUB 57: the stage due today; an invoice found late gets today's stage, not an old one.\n**Needs:** Table fin_invoices, settings.chase",
-        "width": 980,
-        "height": 520,
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE DAY\n**Like a person:** You look at the calendar before you write to anyone.\n**What happens:**\n- We write to people only in working hours.\n- At other times the run ends in the bottom row, and nobody hears from us.\n**For the builder:** settings.business: hours, timezone, holidays.",
+        "width": 1360,
+        "height": 680,
         "color": 1
       }
     },
     {
       "id": "e69f283b-28d0-c978-98c3-fdf591d9cb44",
-      "name": "Note 3: CHASE",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 CHOOSE WHO TO REMIND",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2800,
+        2380,
         60
       ],
       "parameters": {
-        "content": "## CHASE\n**What:** FIN1 SUB 11 once per due invoice, one after another.\n**Needs:** FIN1 SUB 11",
-        "width": 480,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 2 OF 3 \u00b7 CHOOSE WHO TO REMIND\n**Like a person:** You go through the unpaid bills in the folder.\n**What happens:**\n- We leave out invoices that are paid or in a dispute.\n- If a customer named a day to pay, we wait for that day.\n- The first note goes out a few days before the due date.\n- Then we write on the due date, and a few times after it.\n**For the builder:** Table fin_invoices, status open. settings.chase: days, max_per_run. CORE SUB 57 (calendar days).",
+        "width": 800,
+        "height": 680,
+        "color": 1
       }
     },
     {
       "id": "ad9bab73-926b-2416-7bf4-a5959329972d",
-      "name": "Note 4: SAVE AND FINISH",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 REMIND EACH ONE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3480,
+        3380,
         60
       ],
       "parameters": {
-        "content": "## SAVE AND FINISH\n**What:** Paid, disputed and no-email invoices get their new status; a new dispute tells the owner. Then the result and a run-log row.\n**Needs:** Tables fin_invoices, core_run_log, settings.alert",
-        "width": 1340,
-        "height": 520,
+        "content": "## STEP 3 OF 3 \u00b7 REMIND EACH ONE\n**Like a person:** You write to each person on your list, and tidy the folder.\n**What happens:**\n- Each customer gets a reminder, one after another.\n- Then we mark the paid invoices, and those in a dispute.\n- The owner hears about each new dispute.\n- At the end we write one line in the log book.\n**For the builder:** FIN1 SUB 11 once per invoice. CORE SUB 61, CORE SUB 62. Table fin_invoices.",
+        "width": 2460,
+        "height": 680,
         "color": 3
+      }
+    },
+    {
+      "id": "e533befc-cf58-f8dd-13ed-835d52ab0a91",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **30 Sep at 10:50 am**.\n**After this step:**\n- Is it working time? Yes, the office is open. The date is **30 Sep 2027**.",
+        "width": 1360,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "04b46344-b829-4572-314b-cd769eb704a7",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Invoices due for a reminder today: **1**.\n- The first is **BSD/27-28/113**, for **Sunita Kumar**.",
+        "width": 800,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "5622396a-856c-fe29-e5bc-ec96b6e03712",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3380,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Reminders written: **1**.\n- Was the first one sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2460,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -74,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        366
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -91,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        366
       ]
     },
     {
@@ -126,8 +174,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        208
+        1340,
+        366
       ]
     },
     {
@@ -137,12 +185,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = Object.assign({}, item.json);\n  ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'chase:not now'; ctx.record_id = ctx.today_local;\n  delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "e4c6bd65-e226-fc3f-c4c6-010a8edfb6f0",
-      "name": "Not now: Build result",
+      "name": "Build result (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        392
+        1560,
+        550
       ]
     },
     {
@@ -159,12 +207,12 @@
         }
       },
       "id": "4ecf1a60-8852-2a15-6b38-74564848556b",
-      "name": "Not now: Write run log",
+      "name": "Write run log (not now)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1020,
-        392
+        1780,
+        550
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -176,12 +224,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "83c1897a-75b2-47b0-ab30-ac57f12a8b61",
-      "name": "Not now: Return",
+      "name": "Return (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        392
+        2000,
+        550
       ],
       "notes": "Ending outside working time: nothing was read or sent.",
       "notesInFlow": false
@@ -204,8 +252,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1700,
-        229
+        2460,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -217,12 +265,12 @@
         "jsCode": "const num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; };\nconst balanceOf = (I) => Math.round((num(I.amount) - num(I.paid_amount)) * 100) / 100;\n\n// Payment check first: paid (balance 0), disputed and promised invoices get no note. A promise pauses until its date.\nconst ctx = Object.assign({}, $('Check the day').first().json); const s = ctx.settings; const c = s.chase || {};\nconst rows = ($('List invoices').first().json.store_result || {}).rows || [];\nconst yes = (x) => ['true', 'yes', '1', 'y'].includes(String(x || '').trim().toLowerCase());\nconst items = [], stops = [], promised = [];\nfor (const I of rows) {\n  const bal = balanceOf(I);\n  if (bal <= 0) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'paid', why: 'paid' }); continue; }\n  if (yes(I.dispute)) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'disputed', why: 'dispute', customer: I.customer_name, balance: bal }); continue; }\n  if (I.promise_date && String(I.promise_date).slice(0, 10) >= ctx.today_local) { promised.push(I.record_key); continue; }\n  if (!I.customer_email) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'with_owner', why: 'no email' }); continue; }\n  items.push(Object.assign({}, I, { last_stage: Number(I.last_stage || 0) }));\n}\nctx.stops = stops; ctx.promised = promised;\nctx.due_request = { mode: 'calendar_days', items, days: c.days || [-5, 0, 3, 7, 15, 30], max_per_run: c.max_per_run || 0, catch_up: 'latest',\n  anchor_field: 'due_date', attempts_field: 'last_stage', last_field: 'last_reminder_at', inbound_field: '_none', business: s.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "e0e72ff3-515f-e8a6-0c89-a2b66164c88e",
-      "name": "Prepare invoices",
+      "name": "Leave out paid ones",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1880,
-        229
+        2640,
+        366
       ]
     },
     {
@@ -239,12 +287,12 @@
         }
       },
       "id": "a08b9d3d-0d07-7320-0431-a4ee2cf60970",
-      "name": "Who is due?",
+      "name": "Check who is due",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2060,
-        229
+        2820,
+        366
       ],
       "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
       "notesInFlow": false
@@ -260,8 +308,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2240,
-        229
+        3000,
+        366
       ]
     },
     {
@@ -295,8 +343,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2420,
-        229
+        3460,
+        366
       ]
     },
     {
@@ -306,12 +354,12 @@
         "jsCode": "const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.due_invoices.map((I) => ({ json: Object.assign({}, slim, { _each: I }) }));\n"
       },
       "id": "55eae556-b89f-7c7b-56b6-a063818b3167",
-      "name": "One item per invoice",
+      "name": "Take each invoice",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
-        208
+        3680,
+        366
       ]
     },
     {
@@ -328,12 +376,12 @@
         }
       },
       "id": "4534f87b-84eb-2c3e-1884-36dbdea6e49d",
-      "name": "Chase one invoice",
+      "name": "Remind one customer",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3100,
-        208
+        3900,
+        366
       ],
       "notes": "Calls FIN1 SUB 11 Send One Note. The installer fills in its id.",
       "notesInFlow": false
@@ -341,12 +389,12 @@
     {
       "parameters": {},
       "id": "8de1dc0b-bd26-7e31-9fe1-97d251e93b24",
-      "name": "Nobody due",
+      "name": "Skip: nobody due",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        3100,
-        392
+        3680,
+        550
       ],
       "notes": "Lane node: no note due today.",
       "notesInFlow": false
@@ -355,15 +403,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Saves the new status of paid, disputed and no-email invoices, so they are not read again. A new dispute tells the owner.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nctx.sent_list = []; try { ctx.sent_list = $('Chase one invoice').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst ups = writes ? ctx.stops.map(x => ({ action: 'update', table: 'invoices', data: { record_key: x.record_key, status: x.status, updated_at: ctx.now } })) : [];\nconst disputes = ctx.stops.filter(x => x.why === 'dispute');\nctx.alert = disputes.length ? { kind: 'info', title: 'Disputed invoices: chase stopped', text: disputes.map(x => `${x.invoice_no} (${x.customer}): ${x.balance}`).join('\\n') } : { skip: true };\nconst list = ups.length ? ups : [{ action: 'find', table: 'invoices', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+        "jsCode": "// Saves the new status of paid, disputed and no-email invoices, so they are not read again. A new dispute tells the owner.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nctx.sent_list = []; try { ctx.sent_list = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst ups = writes ? ctx.stops.map(x => ({ action: 'update', table: 'invoices', data: { record_key: x.record_key, status: x.status, updated_at: ctx.now } })) : [];\nconst disputes = ctx.stops.filter(x => x.why === 'dispute');\nctx.alert = disputes.length ? { kind: 'info', title: 'Disputed invoices: chase stopped', text: disputes.map(x => `${x.invoice_no} (${x.customer}): ${x.balance}`).join('\\n') } : { skip: true };\nconst list = ups.length ? ups : [{ action: 'find', table: 'invoices', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "8c581a9b-0754-443b-cca1-e7222f06cf37",
-      "name": "Status updates",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3560,
-        208
+        4340,
+        366
       ]
     },
     {
@@ -380,12 +428,12 @@
         }
       },
       "id": "c56c2965-2d63-fb3e-7de2-2b9776b071cf",
-      "name": "Save statuses",
+      "name": "Save the changes",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3740,
-        208
+        4560,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -397,12 +445,12 @@
         "jsCode": "return [{ json: $input.first().json }];\n"
       },
       "id": "8eeaf492-2dc1-339c-802d-206fb755eb22",
-      "name": "One alert",
+      "name": "Join the changes",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3920,
-        208
+        4780,
+        366
       ],
       "notes": "Back to one item after the per-row saves.",
       "notesInFlow": false
@@ -425,8 +473,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4100,
-        208
+        5000,
+        366
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -435,15 +483,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Status updates').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });\nctx.path = 'chase:done'; ctx.record_id = ctx.today_local;\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_invoices; delete ctx.stops; delete ctx.alert;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('List what to save').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });\nctx.path = 'chase:done'; ctx.record_id = ctx.today_local;\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_invoices; delete ctx.stops; delete ctx.alert;\nreturn [{ json: ctx }];\n"
       },
       "id": "c8a61682-de2c-0dfd-7772-180de8070d00",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4280,
-        208
+        5220,
+        366
       ]
     },
     {
@@ -464,8 +512,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4460,
-        208
+        5440,
+        366
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -481,8 +529,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4640,
-        208
+        5660,
+        366
       ],
       "notes": "Ending. ctx.result: today, due, sent, stopped, promised, waiting.",
       "notesInFlow": false
@@ -522,29 +570,29 @@
         ],
         [
           {
-            "node": "Not now: Build result",
+            "node": "Build result (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Build result": {
+    "Build result (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Write run log",
+            "node": "Write run log (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Write run log": {
+    "Write run log (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Return",
+            "node": "Return (not now)",
             "type": "main",
             "index": 0
           }
@@ -555,25 +603,25 @@
       "main": [
         [
           {
-            "node": "Prepare invoices",
+            "node": "Leave out paid ones",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prepare invoices": {
+    "Leave out paid ones": {
       "main": [
         [
           {
-            "node": "Who is due?",
+            "node": "Check who is due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Who is due?": {
+    "Check who is due": {
       "main": [
         [
           {
@@ -599,76 +647,76 @@
       "main": [
         [
           {
-            "node": "One item per invoice",
+            "node": "Take each invoice",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Nobody due",
+            "node": "Skip: nobody due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per invoice": {
+    "Take each invoice": {
       "main": [
         [
           {
-            "node": "Chase one invoice",
+            "node": "Remind one customer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Chase one invoice": {
+    "Remind one customer": {
       "main": [
         [
           {
-            "node": "Status updates",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Nobody due": {
+    "Skip: nobody due": {
       "main": [
         [
           {
-            "node": "Status updates",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Status updates": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save statuses",
+            "node": "Save the changes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save statuses": {
+    "Save the changes": {
       "main": [
         [
           {
-            "node": "One alert",
+            "node": "Join the changes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One alert": {
+    "Join the changes": {
       "main": [
         [
           {

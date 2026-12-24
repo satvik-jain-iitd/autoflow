@@ -87,20 +87,20 @@ def sub10(base):
            "conflicts the map leaves to a person, duplicates and records missing in the source. Never deletes. In dry "
            "run it only returns the list of changes.", folder=FOLDER, tables=["ops_contacts_crm", "ops_contacts_books", "ops_sync_log", "core_run_log"])
     start(w)
-    code(w, "Pick the map", r"""
+    code(w, "Choose two lists", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const maps = (ctx.settings.sync || {}).maps || [];
   const map = maps.find(m => m.name === (ctx.map_name || r.map)) || maps[0];
   if (!map) throw new Error('OPS1: settings.sync.maps is empty');
   ctx.map = map; ctx.only_keys = Array.isArray(r.record_keys) ? r.record_keys.map(String) : null;
   ctx.store_request = { action: 'list', table: map.source, limit: 100000 }; return { json: ctx }; });
 """)
-    run_sub(w, "Source records", "CORE_SUB_63")
-    code(w, "Ask for target", r"""
+    run_sub(w, "Open the first", "CORE_SUB_63")
+    code(w, "Ask for the second", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx._src = (ctx.store_result || {}).rows || [];
   ctx.store_request = { action: 'list', table: ctx.map.target, limit: 100000 }; return { json: ctx }; });
 """)
-    run_sub(w, "Target records", "CORE_SUB_63")
-    code(w, "Ask for matches", r"""
+    run_sub(w, "Open the second", "CORE_SUB_63")
+    code(w, "Prepare to match", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx._tgt = (ctx.store_result || {}).rows || [];
   const left = ctx.only_keys ? ctx._src.filter(r => ctx.only_keys.includes(String(r.record_key))) : ctx._src;
   // Duplicates on the source side are found against the whole source, so a change event cannot hide them.
@@ -108,8 +108,8 @@ return $input.all().map((item) => { const ctx = item.json; ctx._tgt = (ctx.store
   ctx.match_request = { mode: 'keys', keys: ctx.map.keys, left: ctx._src, right: ctx._tgt };
   delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });
 """)
-    run_sub(w, "Match", "CORE_SUB_70")
-    code(w, "Plan the changes", SYNC_JS + r"""
+    run_sub(w, "Match the people", "CORE_SUB_70")
+    code(w, "List what to change", SYNC_JS + r"""
 const ctx = Object.assign({}, $input.first().json); const keep = new Set(ctx._left_keys);
 const plan = planSync(ctx.map, ctx._src, ctx._tgt, ctx.matches.filter(m => keep.has(m.left_key)));
 if (ctx.only_keys) plan.missing_in_source = [];
@@ -125,16 +125,16 @@ delete ctx._src; delete ctx._tgt; delete ctx.matches; delete ctx.match_summary;
 const list = doWrite && writes.length ? writes : [{ action: 'find', table: 'sync_log', where: [{ field: 'record_key', value: '__none__' }] }];
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Write", "CORE_SUB_63", each=True)
-    code(w, "Report", r"""
-const ctx = Object.assign({}, $('Plan the changes').first().json); const p = ctx.plan;
+    run_sub(w, "Save the changes", "CORE_SUB_63", each=True)
+    code(w, "List the odd ones", r"""
+const ctx = Object.assign({}, $('List what to change').first().json); const p = ctx.plan;
 const lines = [].concat(p.conflicts.map(c => `- conflict ${c.source} / ${c.target}: ${c.field} is "${c.source_value}" here and "${c.target_value}" there (${c.why})`),
   p.duplicates.map(d => `- duplicate: ${d.source} -> ${[].concat(d.target).join(', ')} (${d.why})`), p.missing_in_source.map(k => `- in ${ctx.map.target} but not in ${ctx.map.source}: ${k} (not deleted)`));
 ctx.alert = lines.length ? { kind: 'info', title: `Sync ${ctx.map.name}: ${p.conflicts.length} conflicts, ${p.duplicates.length} duplicates, ${p.missing_in_source.length} missing`, text: lines.join('\n') } : { skip: true };
 delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
-    run_sub(w, "Tell a person", "CORE_SUB_61")
+    run_sub(w, "Tell the team", "CORE_SUB_61")
     code(w, "Build result", r"""
 return $input.all().map((item) => { const ctx = item.json; const p = ctx.plan;
   ctx.result = { status: 'done', map: ctx.map.name, wrote: ctx.wrote, changes: p.changes, creates: p.creates.map(c => c.record_key), conflicts: p.conflicts, duplicates: p.duplicates,
@@ -143,15 +143,21 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.plan;
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Pick the map", "Source records", "Ask for target", "Target records", "Ask for matches", "Match", "Plan the changes",
-            "Write", "Report", "Tell a person", "Build result", "Write run log", "Return")
-    w.step("READ AND MATCH", "Both sides of the map; the same record found by key, in the map's order (CORE SUB 70).",
-           "settings.sync.maps, the two tables", "input",
-           [["Start", "Pick the map", "Source records", "Ask for target", "Target records", "Ask for matches", "Match"]])
-    w.step("CHANGE, LOG AND REPORT", "Each field the way the map says; missing records created in the target; a log row per change; "
-                                     "conflicts, duplicates and missing records reported. Never a delete.",
-           "Table ops_sync_log, settings.alert", "write",
-           [["Plan the changes", "Write", "Report", "Tell a person", "Build result", "Write run log", "Return"]])
+    w.chain("Start", "Choose two lists", "Open the first", "Ask for the second", "Open the second", "Prepare to match", "Match the people", "List what to change",
+            "Save the changes", "List the odd ones", "Tell the team", "Build result", "Write run log", "Return")
+    w.here = {"from": "The night run, or a change in one tool, starts this.", "job": "We make two customer lists say the same thing.",
+              "person": ["Put the two lists side by side.", "Find the same person in both lists.", "Copy what is new, and ask when you are not sure."],
+              "back": "The result goes back: what we copied, and what a person must look at.", "example": "Imran Kulkarni has a new phone number in the sales list.",
+              "people": "If both lists changed the same thing, a person decides. We never delete anyone from a list."}
+    w.example = {"case": "ops1_night", "call": 0}
+    w.step("PUT THE LISTS SIDE BY SIDE", ["One list is in the sales tool, and one is in the books.", "We find the same person by email, phone or tax number.", "The same number written in another way still counts as the same."],
+           "settings.sync.maps (source, target, keys). Tables ops_contacts_crm, ops_contacts_books. CORE SUB 70 (keys mode).", "input",
+           [["Start", "Choose two lists", "Open the first", "Ask for the second", "Open the second", "Prepare to match", "Match the people"]],
+           like="You lay two address books next to each other.", comes_in=["The night run, for the pair \"{in.map_name|words}\"."], card=["People found in both lists: {out.match_summary.sure}.", "Only in the first list: {out.match_summary.unmatched}."])
+    w.step("COPY WHAT IS NEW", ["For each field, a rule says which list is right.", "We copy the new value to the other list.", "A person who is in the first list only is added to the second.", "If both lists changed, we copy nothing and ask the team.", "We note each change, with the old value."],
+           "settings.sync.maps.fields (direction, winner), settings.dry_run. Table ops_sync_log. CORE SUB 61, CORE SUB 62.", "write",
+           [["List what to change", "Save the changes", "List the odd ones", "Tell the team", "Build result", "Write run log", "Return"]],
+           like="You copy the new number into the other book.", card=["Copied: the {out.result.changes.0.field}, from {out.result.changes.0.old} to {out.result.changes.0.new}.", "People added: {out.result.creates|count}. Questions for the team: {out.result.conflicts|count}. Deleted: {out.result.deletes}."])
     return w
 
 
@@ -159,17 +165,23 @@ def sub11(base):
     w = WF("OPS1_SUB_11", "OPS1 SUB 11 All Maps", "SUB", SYSTEM,
            "Runs OPS1 SUB 10 once for every map in settings.sync.maps and returns one line per map.", folder=FOLDER, tables=["core_run_log"])
     start(w)
-    code(w, "One item per map", r"""
+    code(w, "Take each pair", r"""
 const ctx = $input.first().json; const maps = (ctx.settings.sync || {}).maps || [];
 return maps.map(m => ({ json: Object.assign({}, ctx, { map_name: m.name }) }));
 """)
-    run_sub(w, "Sync each map", "OPS1_SUB_10", each=True)
+    run_sub(w, "Compare one pair", "OPS1_SUB_10", each=True)
     code(w, "Return", r"""
 const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});
 ctx.result = { status: 'done', maps: outs.map(o => o.result) }; return [{ json: ctx }];
 """, notes="Ending. ctx.result.maps.")
-    w.chain("Start", "One item per map", "Sync each map", "Return")
-    w.step("EVERY MAP", "One run of OPS1 SUB 10 per map.", "settings.sync.maps", "logic", [["Start", "One item per map", "Sync each map", "Return"]])
+    w.chain("Start", "Take each pair", "Compare one pair", "Return")
+    w.here = {"from": "The night run asks us to compare all the lists.", "job": "We go through each pair of lists, one after another.",
+              "person": ["Take one pair of lists, and make them the same.", "Then take the next pair."], "back": "The result goes back, with one line for each pair.",
+              "example": "The sales list and the books are one pair.", "people": "If both lists changed the same thing, a person decides."}
+    w.example = {"case": "ops1_night", "call": 0}
+    w.step("COMPARE EACH PAIR", ["The settings say which lists belong together.", "Each pair is done on its own.", "At the end we put all the results in one list."],
+           "settings.sync.maps. OPS1 SUB 10 once per map.", "logic", [["Start", "Take each pair", "Compare one pair", "Return"]],
+           like="You take the first two address books from the pile.", comes_in=["The night run, on {in.now|when}."], card=["Pairs compared: {out.result.maps|count}.", "In the first pair, {out.result.maps.0.changes|count} things were copied."])
     return w
 
 
@@ -184,8 +196,24 @@ def build_ops1(base):
     m1 = main("OPS1_MAIN_01", "OPS1 MAIN 01 Nightly Sync", SYSTEM,
               "Every night syncs each pair of tools by its field map: copies changes, creates missing records in the target, "
               "logs every change and reports conflicts, duplicates and missing records. Never deletes.",
-              FOLDER, s, "OPS1_SUB_11", [nightly], "ops1-main01-test", "Body: {now}.")
+              FOLDER, s, "OPS1_SUB_11", [nightly], "ops1-main01-test", "Body: {now}.",
+              reader={
+                  "story": {"job": "Each night we make sure that our customer lists say the same thing.", "person": ["Start at night, when nobody is working in the lists.", "Ask the list desk to compare each pair of lists."],
+                            "example": "Imran Kulkarni has a new phone number in the sales list.", "people": "If both lists changed the same thing, a person decides. We never delete anyone from a list."},
+                  "case": "ops1_night", "title": "START EACH NIGHT", "desk": "Run the list desk", "like": "You do this job when the office is quiet.",
+                  "what": ["A clock starts this workflow each night.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 40 1 * * *.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE LIST DESK", "like": "You ask someone to compare the address books.",
+                           "what": ["We start a note with the time and all the settings.", "The desk compares the lists and copies what is new.", "Its result comes back here at the end."], "card": ["Pairs compared: {out.result.maps|count}.", "In the first pair, {out.result.maps.0.changes|count} things were copied."]}})
     m2 = main("OPS1_MAIN_02", "OPS1 MAIN 02 Record Changed", SYSTEM,
               "When the source tool reports changed records, syncs those records at once by the map.", FOLDER, s, "OPS1_SUB_10",
-              [hook], "ops1-main02-test", "Body: {map, record_keys, now}.")
+              [hook], "ops1-main02-test", "Body: {map, record_keys, now}.",
+              reader={
+                  "story": {"job": "When a customer changes in one tool, we change the other tool right away.", "person": ["Take the message from the tool.", "Ask the list desk to copy the change."],
+                            "example": "Asha Iyer gets a new phone number in the sales list.", "people": "If both lists changed the same thing, a person decides. We never delete anyone from a list."},
+                  "case": "ops1_changed", "title": "TAKE THE NEWS", "desk": "Run the list desk", "like": "You hear that a customer has a new phone number.",
+                  "what": ["The sales tool tells us which customer has changed.", "We then look only at that customer, not at the whole list."], "needs": "Webhook POST ops1-changed {map, record_keys}, Header Auth 'AutoFlow Intake Key'.",
+                  "comes_in": ["A message about customer {in.body.record_keys.0}."], "card": ["The message goes on as it came, about {out.body.record_keys|count} customer."],
+                  "hand": {"title": "HAND OVER TO THE LIST DESK", "like": "You ask someone to write it in the other book.",
+                           "what": ["We start a note with the message and all the settings.", "The desk copies the change to the other list.", "Its result comes back here at the end."], "card": ["Copied: the {out.result.changes.0.field}, now {out.result.changes.0.new}."]}})
     return subs + [m1, m2]

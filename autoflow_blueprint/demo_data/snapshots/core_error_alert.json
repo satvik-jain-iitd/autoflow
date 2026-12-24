@@ -1,0 +1,298 @@
+{
+ "case": "core_error_alert",
+ "about": "A pretend failure: the email workflow could not reach the inbox. n8n hands the failure to the error alert workflow.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": null,
+  "row": "a made-up failure event, in the shape n8n's Error Trigger gives"
+ },
+ "clock": "2026-12-02T15:00:00+05:30",
+ "stand_ins": [
+  "The failure is made up. The team chat name stands in the Config values."
+ ],
+ "input": {
+  "execution": {
+   "id": "231",
+   "url": "https://n8n.example.com/workflow/demo/executions/231",
+   "error": {
+    "message": "The email inbox did not answer in time."
+   },
+   "lastNodeExecuted": "New email",
+   "mode": "trigger"
+  },
+  "workflow": {
+   "id": "wf-SAL1_MAIN_02",
+   "name": "SAL1 MAIN 02 Email Enquiry"
+  }
+ },
+ "output": {
+  "settings": {
+   "system": "CORE",
+   "stop_switch_on": false,
+   "test_run_on": false,
+   "test_mode_on": false,
+   "business": "",
+   "alert_by": "telegram"
+  },
+  "alerted": {
+   "channel": "telegram",
+   "skipped": false,
+   "reason": "",
+   "at": "2026-12-02T09:30:00.000Z"
+  }
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "CORE_MAIN_01",
+   "name": "CORE MAIN 01 Error Alert",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Check the team knows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "CATCH THE FAILURE",
+     "ran": true,
+     "steps_that_ran": [
+      "When a workflow fails",
+      "Config"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "settings.system",
+       "how": "new",
+       "value": "CORE"
+      },
+      {
+       "field": "settings.stop_switch_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_run_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_mode_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.business",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "settings.alert_by",
+       "how": "new",
+       "value": "telegram"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "TELL THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Describe the failure",
+      "Alert the team",
+      "Check the team knows"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "execution",
+       "how": "gone"
+      },
+      {
+       "field": "workflow",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2026-12-02T09:30:00.000Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "CORE_MAIN_01 > Alert the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>URGENT CORE</b> Workflow failed\nSAL1 MAIN 02 Email Enquiry\nStep: New email\nError: The email inbox did not answer in time.\nhttps://n8n.example.com/workflow/demo/executions/231"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "URGENT CORE Workflow failed\nSAL1 MAIN 02 Email Enquiry\nStep: New email\nError: The email inbox did not answer in time.\nhttps://n8n.example.com/workflow/demo/executions/231"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "URGENT CORE: Workflow failed"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2026-12-02T09:30:00.000Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {},
+ "would_send": [
+  {
+   "by": "telegram",
+   "to": "demo-team-chat",
+   "subject": "",
+   "text": "<b>URGENT CORE</b> Workflow failed\nSAL1 MAIN 02 Email Enquiry\nStep: New email\nError: The email inbox did not answer in time.\nhttps://n8n.example.com/workflow/demo/executions/231"
+  }
+ ]
+}

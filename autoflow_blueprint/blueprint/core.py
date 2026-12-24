@@ -73,10 +73,11 @@ return $input.all().map((item) => {
   return { json: { route, url, body, timeout: ai.timeout_ms, provider: ai.provider, model: ai.model, want_json: !!req.json, started: Date.now() } };
 });
 """)
-    switch(w, "Which AI route?", "={{ $json.route }}", ["main_no_key", "alt_with_key", "alt_anthropic"])
-    http(w, "MAIN: Call local model", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
+    switch(w, "Which AI route?", "={{ $json.route }}", ["main_no_key", "alt_with_key", "alt_anthropic"],
+           labels={"main_no_key": "Our own AI", "alt_with_key": "An AI with a key", "alt_anthropic": "The Anthropic AI"}, other="Any other way")
+    http(w, "MAIN: Ask our own AI", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
          notes="MAIN. OpenAI-compatible endpoint with no key, for example Ollama at http://<host>:11434/v1.")
-    http(w, "ALT: Call model with key", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
+    http(w, "ALT: Ask AI with key", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
          auth="httpHeaderAuth", notes="ALT. Credential: Header Auth 'AutoFlow AI Key' = Authorization: Bearer <key>. OpenRouter, OpenAI, Groq.")
     http(w, "ALT: Call Anthropic", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
          auth="httpHeaderAuth", headers={"anthropic-version": "2023-06-01"},
@@ -114,19 +115,137 @@ return $input.all().map((item, i) => {
 """)
     w.link("Start", "Build request")
     w.link("Build request", "Which AI route?")
-    w.link("Which AI route?", "MAIN: Call local model", 0)
-    w.link("Which AI route?", "ALT: Call model with key", 1)
+    w.link("Which AI route?", "MAIN: Ask our own AI", 0)
+    w.link("Which AI route?", "ALT: Ask AI with key", 1)
     w.link("Which AI route?", "ALT: Call Anthropic", 2)
-    w.link("Which AI route?", "MAIN: Call local model", 3)
-    for n in ("MAIN: Call local model", "ALT: Call model with key", "ALT: Call Anthropic"):
+    w.link("Which AI route?", "MAIN: Ask our own AI", 3)
+    for n in ("MAIN: Ask our own AI", "ALT: Ask AI with key", "ALT: Call Anthropic"):
         w.link(n, "Read answer")
-    w.step("BUILD REQUEST", "Reads settings.ai and the prompt. Picks the route.", "settings.ai, llm_request", "logic",
-           [["Start", "Build request", "Which AI route?"]])
-    w.step("CALL THE MODEL", "MAIN: local model, no key. ALT: keyed model or Anthropic. Retries 3 times.",
-           "ALT only: Header Auth credential", "model",
-           [["MAIN: Call local model"], ["ALT: Call model with key"], ["ALT: Call Anthropic"]], stack=True)
-    w.step("READ THE ANSWER", "One answer shape for every provider. Parses JSON if asked.", "Nothing", "logic",
-           [["Read answer"]])
+    w.here = {"from": "Any workflow that needs the AI hands over one question at a time.",
+              "job": "We send the question to the AI and bring back its answer.",
+              "back": "The answer goes back as plain text and, when asked, as sorted facts.",
+              "example": "The labels question for Arjun's message, with a stand-in for the AI's answer."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 0}
+    w.step("GET THE QUESTION READY",
+           ["We read which AI service the business has chosen in its settings.",
+            "When we need sorted facts, we also tell the AI to answer with those facts only.",
+            "Then we pick one of three ways to reach that AI."],
+           "settings.ai (provider, base_url, model, json_mode, use_local, local), ctx.llm_request {system, user, json, max_tokens, temperature}. Throws if llm_request.user is empty.",
+           "logic",
+           [["Start", "Build request", "Which AI route?"]],
+           like="You pick which AI to ask and write the question in its form.",
+           comes_in=["A question for the AI. It starts: \"{in.llm_request.system|sentence}\"",
+                     "It is about the message from {in.message.sender.name}."],
+           card=["The AI to ask: {out.model}, at {out.provider}.",
+                 "Way to reach it: {out.route|say:main_no_key=an AI on our own computer, with no key;alt_with_key=an AI service that needs a key;alt_anthropic=the Anthropic AI service, with a key}."])
+    w.step("ASK THE AI",
+           ["Only one of the three rows runs, the one that was picked in the step before.",
+            "The top row asks an AI that runs on our own computer, without a private key.",
+            "The other two rows ask an outside AI service that needs a private key.",
+            "If the AI does not answer, we try again two more times before giving up."],
+           "MAIN: no credential. ALT: Header Auth 'AutoFlow AI Key' or 'AutoFlow Anthropic Key'. 3 tries, 3 seconds apart. A failed call goes on as an error item, it does not stop the run.",
+           "model",
+           [["MAIN: Ask our own AI"], ["ALT: Ask AI with key"], ["ALT: Call Anthropic"]],
+           stack=True,
+           like="You send the question and wait for the answer to come back.",
+           card=['The raw answer starts: "{out.choices.0.message.content|clip:70}"'])
+    w.step("READ THE ANSWER",
+           ["Each AI service answers in its own form, so we turn it into one form.",
+            "We cut away any thinking text and keep only the answer.",
+            "If we asked for sorted facts, we check that they can be read.",
+            "A bad or empty answer is marked as failed, so the caller can use a back-up."],
+           "Sets ctx.llm = {ok, text, data, error, provider, model_used, usage, cost, ms}. Nothing to set.",
+           "logic",
+           [["Read answer"]],
+           like="You read the answer and copy the facts onto the note.",
+           card=["Did the AI answer well? {out.llm.ok|yesno}.",
+                 "Facts read from the answer: kind {out.llm.data.intent|words}, service {out.llm.data.service}.",
+                 "They go back on the note for the message from {out.message.sender.name}."])
+    return w
+
+
+# ---------------------------------------------------------------------------
+# CORE SUB 71 Decision Call (19 Dec 2026: the mix)
+# ---------------------------------------------------------------------------
+def decision_call():
+    w = core("CORE_SUB_71", 71, "Decision Call",
+             "Asks a decision model (System One: typed questions, answers with probabilities, writes nothing) the questions in "
+             "ctx.decision_request and returns ctx.decision. MAIN: a local model in Ollama with no key (settings.decision.box). "
+             "ALT: OpenRouter decisions with a key (settings.decision.api). A failed call returns ok false, never an error.",
+             credentials=["httpHeaderAuth: 'AutoFlow Decision Key' (Authorization: Bearer <key>) for ALT"])
+    start(w)
+    code(w, "Write the questions", r"""
+// One decision request per item. settings.decision.route: box = a local model in Ollama (the Oracle box, the laptop or a
+// client's own server, no key); api = OpenRouter decisions (credential 'AutoFlow Decision Key'). Questions come from the caller.
+return $input.all().map((item) => {
+  const ctx = item.json;
+  const d = Object.assign({ route: 'off', timeout_ms: 8000 }, (ctx.settings || {}).decision || {});
+  const side = Object.assign({}, d.route === 'api' ? d.api : d.box);
+  const r = ctx.decision_request || {};
+  const questions = {};
+  for (const [k, q] of Object.entries(r.questions || {})) {
+    const copy = String(q.type || '').startsWith('extract_');
+    // A model that cannot copy words refuses the whole request when one question asks it to, so those are left out.
+    if (copy && !side.copies_words) continue;
+    // Perplexity's models take copy-words questions only as extract_text (HTTP 400 otherwise, 19 Dec 2026).
+    questions[k] = copy && /^perplexity\//.test(side.model || '') ? Object.assign({}, q, { type: 'extract_text' }) : q;
+  }
+  const body = { model: side.model, state: String(r.state || ''), questions };
+  let route, url;
+  if (d.route === 'api') {
+    route = 'alt_api';
+    url = String(side.base_url || 'https://openrouter.ai/api/v1').replace(/\/$/, '') + '/decisions';
+    // No fallback to another provider, and no provider that keeps the text unless the setting allows it (demo data only).
+    body.provider = { allow_fallbacks: false, data_collection: side.data_collection || 'deny' };
+  } else {
+    route = 'main_box';
+    url = String(side.base_url || 'http://localhost:11434').replace(/\/$/, '') + '/v1/systemone';
+  }
+  return { json: { route, url, body, timeout: Number(d.timeout_ms) || 8000, model: side.model || '', copies_words: !!side.copies_words, started: Date.now() } };
+});
+""")
+    switch(w, "Which AI do we ask?", "={{ $json.route }}", ["main_box", "alt_api"],
+           labels={"main_box": "Our own AI", "alt_api": "An AI with a key"}, other="Any other way")
+    http(w, "MAIN: Ask our own AI", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}", retry=False,
+         notes="MAIN. Ollama /v1/systemone with no key: the Oracle box (127.0.0.1:11434), the laptop or a client's own server.")
+    http(w, "ALT: Ask with key", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}", auth="httpHeaderAuth", retry=False,
+         notes="ALT. OpenRouter /api/v1/decisions. Credential: Header Auth 'AutoFlow Decision Key' = Authorization: Bearer <key>.")
+    code(w, "Read the answers", r"""
+// ctx.decision = { ok, answers, model_used, copies_words, usage, ms, error }. A failed call is not an error here:
+// the caller then asks the text model, as before the mix.
+const reqs = $('Write the questions').all();
+const starts = $('Start').all();
+return $input.all().map((item, i) => {
+  const r = item.json || {};
+  const q = (reqs[i] || reqs[0]).json;
+  const ctx = (starts[i] || starts[0]).json;
+  let err = null;
+  if (r.error) err = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));
+  const answers = r.answers && typeof r.answers === 'object' ? r.answers : null;
+  if (!err && !answers) err = 'no answers in the reply';
+  return { json: Object.assign({}, ctx, { decision: { ok: !err, answers: answers || {}, model_used: r.model || q.model,
+    copies_words: !!q.copies_words, usage: r.usage || {}, ms: Date.now() - q.started, error: err } }) };
+});
+""")
+    w.link("Start", "Write the questions")
+    w.link("Write the questions", "Which AI do we ask?")
+    w.link("Which AI do we ask?", "MAIN: Ask our own AI", 0)
+    w.link("Which AI do we ask?", "ALT: Ask with key", 1)
+    w.link("Which AI do we ask?", "MAIN: Ask our own AI", 2)
+    for n in ("MAIN: Ask our own AI", "ALT: Ask with key"):
+        w.link(n, "Read the answers")
+    w.here = {"from": "A workflow has a message that must be sorted.", "job": "We ask a small, fast AI a few questions with fixed answers.",
+              "back": "The answers go back, each with how sure the AI is.", "example": "The form of Aditya Iyer about a new office."}
+    w.example = {"case": "sal1_small_ai", "call": 0}
+    N = None
+    w.step("WRITE THE QUESTIONS", ["Each question has a short list of answers to pick from.", "Some small AIs cannot copy words from a text.", "For those, we leave out the questions that ask for exact words."],
+           "settings.decision (route box | api, model, copies_words, timeout_ms), ctx.decision_request {state, questions}. This helper is off until settings.decision.route is set.", "logic", [["Start", "Write the questions", "Which AI do we ask?"]],
+           like="You write a short form with boxes to tick.", comes_in=["Questions with fixed answers, about the message from {in.message.sender.name}."], card=["The AI to ask: {out.model}.", "Can it copy exact words? {out.copies_words|yesno}."])
+    w.step("ASK AND READ THE ANSWERS", ["The top row asks an AI on our own computer.", "The bottom row asks one outside, which needs a key.", "We ask only once, and do not try again.", "If it does not answer, we say so, and the bigger AI is asked."],
+           "MAIN: Ollama /v1/systemone, no key. ALT: OpenRouter /decisions, Header Auth 'AutoFlow Decision Key'. Sets ctx.decision {ok, answers, model_used, ms, error}.", "model",
+           [["MAIN: Ask our own AI", "Read the answers"], ["ALT: Ask with key", N]], grid=True,
+           like="You hand over the form and read the ticks.", card=["Did it answer? {out.decision.ok|yesno}.", "It says this is a {out.decision.answers.intent.choice|words}. How sure, from 0 to 1: {out.decision.answers.intent.confidence}."])
     return w
 
 
@@ -138,7 +257,8 @@ def normalize():
              "Turns a message from any channel into one common shape, ctx.message. MAIN: web form. "
              "ALT: email, WhatsApp, Telegram, any other webhook. A new channel = one new reader here.")
     start(w)
-    switch(w, "Which channel?", "={{ $json.channel }}", ["form", "email", "whatsapp", "telegram"])
+    switch(w, "Which channel?", "={{ $json.channel }}", ["form", "email", "whatsapp", "telegram"],
+           labels={"form": "From the web form", "email": "From email", "whatsapp": "From WhatsApp", "telegram": "From Telegram"}, other="From any other place")
     common = r"""
 const out = [];
 for (const item of $input.all()) {
@@ -188,7 +308,7 @@ return out;
 }
 return out;
 """)
-    code(w, "ALT: Read any webhook", common + r"""
+    code(w, "ALT: Read other messages", common + r"""
   // Generic JSON: website forms, CRMs, ad lead forms, the demo replay script.
   const b = raw.body && typeof raw.body === 'object' ? raw.body : raw;
   out.push({ json: Object.assign({}, ctx, { message: {
@@ -217,16 +337,42 @@ return $input.all().map((item) => {
 });
 """)
     w.link("Start", "Which channel?")
-    for i, n in enumerate(["MAIN: Read form", "ALT: Read email", "ALT: Read WhatsApp", "ALT: Read Telegram", "ALT: Read any webhook"]):
+    for i, n in enumerate(["MAIN: Read form", "ALT: Read email", "ALT: Read WhatsApp", "ALT: Read Telegram", "ALT: Read other messages"]):
         w.link("Which channel?", n, i)
         w.link(n, "Check and return")
-    w.step("PICK THE READER", "Looks at ctx.channel and sends the message to its reader.", "ctx.channel, ctx.raw", "input",
-           [["Start", "Which channel?"]])
-    w.step("READ THE MESSAGE", "MAIN: form. ALT: email, WhatsApp, Telegram, any webhook. Each makes ctx.message.",
-           "Nothing", "input",
-           [["MAIN: Read form"], ["ALT: Read email"], ["ALT: Read WhatsApp"], ["ALT: Read Telegram"], ["ALT: Read any webhook"]], stack=True)
-    w.step("CHECK AND RETURN", "Cleans text, email and phone. Lists problems. Adds record_id.", "settings.limits (optional)",
-           "logic", [["Check and return"]])
+    w.here = {"from": "The enquiry desk hands over one raw message from any channel.",
+              "job": "We put the message into one clean shape, so each later step can read it.",
+              "back": "The same note goes back with the tidy message and a number for it.",
+              "example": "Arjun's email about a new home, just as it came from the inbox."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 0}
+    w.step("READ THE MESSAGE",
+           ["A message can come from the web form, email, WhatsApp or Telegram.",
+            "Each place has its own reader, and only that one row runs.",
+            "The reader finds the sender's name, email or phone, and the text.",
+            "The email reader also cuts off old replies quoted under the message.",
+            "It marks an auto-reply, so we never answer a machine."],
+           "ctx.channel (form, email, whatsapp, telegram; anything else = any webhook), ctx.raw (what the trigger received). Each reader writes ctx.message {channel, received_at, sender {name, email, phone, handle}, subject, text, service_selected, attachments, is_auto_reply, external_id}. A new channel = one new reader here.",
+           "input",
+           [["Start", "Which channel?", "MAIN: Read form"], [None, None, "ALT: Read email"], [None, None, "ALT: Read WhatsApp"], [None, None, "ALT: Read Telegram"], [None, None, "ALT: Read other messages"]],
+           grid=True,
+           like="You copy the name, the address and the text onto one form.",
+           comes_in=["A raw message that came by {in.channel}, from {in.raw.from.value.0.name}.",
+                     "Its subject line is \"{in.raw.subject}\"."],
+           card=["It took the row for {out.message.channel}.",
+                 "Sender: {out.message.sender.name}, {out.message.sender.email}.",
+                 "The text starts: \"{out.message.text|line:2|clip:70}\"",
+                 "Is it an auto-reply? {out.message.is_auto_reply|yesno}."])
+    w.step("CHECK AND NUMBER IT",
+           ["We trim the text and write the email in small letters.",
+            "We keep the last ten digits of the phone number.",
+            "We list any problem, such as an empty message or no way to reply.",
+            "Last, the message gets its own number, used in every list."],
+           "settings.limits.max_message_chars (optional, default 8000). Sets message.problems, message.sender.phone_digits, ctx.record_id.",
+           "logic",
+           [["Check and return"]],
+           like="You check that the message can be answered and give it a number.",
+           card=['Problems found: {out.message.problems|list}.', 'The number of this message is {out.record_id}.'])
     return w
 
 
@@ -258,28 +404,30 @@ return $input.all().map((item) => {
 """)
     if_(w, "Other store?", "={{ $json._store.type !== 'datatable' }}",
         notes="True = an ALT store (Supabase, Google Sheets or your own API). False = n8n Data Tables, the default.")
-    noop(w, "ALT: Other store", notes="Carries the ALT path past the Data Tables box.")
-    switch(w, "ALT: Which store?", "={{ $json._store.type }}", ["supabase", "http_api", "google_sheets"], fallback=False)
+    noop(w, "ALT: Use another store", notes="Carries the ALT path past the Data Tables box.")
+    switch(w, "ALT: Which store?", "={{ $json._store.type }}", ["supabase", "http_api", "google_sheets"], fallback=False,
+           labels={"supabase": "In Supabase", "http_api": "In another tool", "google_sheets": "In Google Sheets"})
     # ---- MAIN: Data Tables
-    switch(w, "MAIN: Which action?", "={{ $json._store.action }}", ["find", "insert", "update", "list"], fallback=False)
-    code(w, "MAIN: One item per condition", r"""
+    switch(w, "MAIN: Which action?", "={{ $json._store.action }}", ["find", "insert", "update", "list"], fallback=False,
+           labels={"find": "Find rows", "insert": "Add a row", "update": "Update a row", "list": "List the rows"})
+    code(w, "MAIN: Take each condition", r"""
 const s = $input.first().json._store;
 return s.where.filter(c => c && c.field && c.value !== '' && c.value != null).map(c => ({ json: { field: c.field, value: String(c.value) } }));
 """)
     dt_get(w, "MAIN: Find rows")
-    code(w, "MAIN: Row to write", r"""
+    code(w, "MAIN: Build the row", r"""
 const s = $input.first().json._store;
 return [{ json: Object.assign({}, s.data) }];
 """)
-    dt_write(w, "MAIN: Insert row", "insert")
+    dt_write(w, "MAIN: Add the row", "insert")
     dt_write(w, "MAIN: Update row", "update")
-    code(w, "MAIN: Table to list", r"""
+    code(w, "MAIN: Pick the list", r"""
 const s = $input.first().json._store;
 return [{ json: { list: true } }];
 """)
     dt_get(w, "MAIN: List rows", filtered=False)
     # ---- ALT: Supabase (PostgREST)
-    code(w, "ALT: Supabase request", r"""
+    code(w, "ALT: Build Supabase request", r"""
 // PostgREST: /rest/v1/<table>. Table names in Supabase = settings.store.tables keys.
 return $input.all().map((item) => {
   const s = item.json._store; const base = s.supabase_url.replace(/\/$/, '') + '/rest/v1/' + encodeURIComponent(s.table);
@@ -300,18 +448,19 @@ return $input.all().map((item) => {
           notes="ALT. Credential: Header Auth 'AutoFlow Supabase Key' (apikey). Also set Authorization: Bearer <same key> if RLS needs it.",
           retryOnFail=True, maxTries=3, waitBetweenTries=2000, alwaysOutputData=True)
     # ---- ALT: Google Sheets
-    code(w, "ALT: Sheets request", r"""
+    code(w, "ALT: Build Sheets request", r"""
 const s = $input.first().json._store; const c = s.where[0] || {};
 const base = { _action: s.action, field: c.field || 'record_key', value: String(c.value || '') };
 return [{ json: s.action === 'insert' || s.action === 'update' ? Object.assign({ _action: s.action }, s.data) : base }];
 """)
-    switch(w, "ALT: Sheets action?", "={{ $json._action }}", ["find", "insert", "list", "update"], fallback=False)
-    sheets(w, "ALT: Sheets find", "read")
-    sheets(w, "ALT: Sheets add", "append")
-    sheets(w, "ALT: Sheets update", "appendOrUpdate")
-    sheets(w, "ALT: Sheets list", "read", filtered=False)
+    switch(w, "ALT: Sheets action?", "={{ $json._action }}", ["find", "insert", "list", "update"], fallback=False,
+           labels={"find": "Find rows", "insert": "Add a row", "list": "List the rows", "update": "Update a row"})
+    sheets(w, "ALT: Find in Sheets", "read")
+    sheets(w, "ALT: Add to Sheets", "append")
+    sheets(w, "ALT: Update in Sheets", "appendOrUpdate")
+    sheets(w, "ALT: List Sheets", "read", filtered=False)
     # ---- ALT: HTTP API
-    http(w, "ALT: Call store API", "POST", "={{ $json._store.api_url }}/records",
+    http(w, "ALT: Ask other tool", "POST", "={{ $json._store.api_url }}/records",
          "={{ JSON.stringify({ action: $json._store.action, table: $json._store.table, where: $json._store.where, data: $json._store.data, limit: $json._store.limit }) }}",
          auth="httpHeaderAuth", notes="ALT. Any API that takes {action, table, where, data} and returns {rows: [...]}. Use for a CRM bridge.",
          on_error=None)
@@ -335,52 +484,86 @@ return [{ json: ctx }];
     for nm in ("MAIN: Collect rows", "ALT: Collect rows"):
         code(w, nm, COLLECT, notes="Ending. Puts the rows on ctx.store_result.")
     w.chain("Start", "Read request", "Other store?")
-    w.link("Other store?", "ALT: Other store", 0)
+    w.link("Other store?", "ALT: Use another store", 0)
     w.link("Other store?", "MAIN: Which action?", 1)
-    w.link("MAIN: Which action?", "MAIN: One item per condition", 0)
-    w.link("MAIN: Which action?", "MAIN: Row to write", 1)
-    w.link("MAIN: Which action?", "MAIN: Row to write", 2)
-    w.link("MAIN: Which action?", "MAIN: Table to list", 3)
-    w.chain("MAIN: One item per condition", "MAIN: Find rows", "MAIN: Collect rows")
-    switch(w, "MAIN: Insert or update?", "={{ $('Read request').first().json._store.action }}", ["insert", "update"], fallback=False)
-    w.link("MAIN: Row to write", "MAIN: Insert or update?")
-    w.link("MAIN: Insert or update?", "MAIN: Insert row", 0)
-    w.link("MAIN: Insert or update?", "MAIN: Update row", 1)
-    w.link("MAIN: Insert row", "MAIN: Collect rows")
+    w.link("MAIN: Which action?", "MAIN: Take each condition", 0)
+    w.link("MAIN: Which action?", "MAIN: Build the row", 1)
+    w.link("MAIN: Which action?", "MAIN: Build the row", 2)
+    w.link("MAIN: Which action?", "MAIN: Pick the list", 3)
+    w.chain("MAIN: Take each condition", "MAIN: Find rows", "MAIN: Collect rows")
+    switch(w, "MAIN: Add or update?", "={{ $('Read request').first().json._store.action }}", ["insert", "update"], fallback=False,
+           labels={"insert": "Add a row", "update": "Update a row"})
+    w.link("MAIN: Build the row", "MAIN: Add or update?")
+    w.link("MAIN: Add or update?", "MAIN: Add the row", 0)
+    w.link("MAIN: Add or update?", "MAIN: Update row", 1)
+    w.link("MAIN: Add the row", "MAIN: Collect rows")
     w.link("MAIN: Update row", "MAIN: Collect rows")
-    w.chain("MAIN: Table to list", "MAIN: List rows", "MAIN: Collect rows")
-    w.chain("ALT: Other store", "ALT: Which store?")
-    w.link("ALT: Which store?", "ALT: Supabase request", 0)
-    w.link("ALT: Which store?", "ALT: Call store API", 1)
-    w.link("ALT: Which store?", "ALT: Sheets request", 2)
-    w.chain("ALT: Supabase request", "ALT: Call Supabase", "ALT: Collect rows")
-    w.link("ALT: Call store API", "ALT: Collect rows")
-    w.link("ALT: Sheets request", "ALT: Sheets action?")
-    w.link("ALT: Sheets action?", "ALT: Sheets find", 0)
-    w.link("ALT: Sheets action?", "ALT: Sheets add", 1)
-    w.link("ALT: Sheets action?", "ALT: Sheets list", 2)
-    w.link("ALT: Sheets action?", "ALT: Sheets update", 3)
-    for n in ("ALT: Sheets find", "ALT: Sheets add", "ALT: Sheets list", "ALT: Sheets update"):
+    w.chain("MAIN: Pick the list", "MAIN: List rows", "MAIN: Collect rows")
+    w.chain("ALT: Use another store", "ALT: Which store?")
+    w.link("ALT: Which store?", "ALT: Build Supabase request", 0)
+    w.link("ALT: Which store?", "ALT: Ask other tool", 1)
+    w.link("ALT: Which store?", "ALT: Build Sheets request", 2)
+    w.chain("ALT: Build Supabase request", "ALT: Call Supabase", "ALT: Collect rows")
+    w.link("ALT: Ask other tool", "ALT: Collect rows")
+    w.link("ALT: Build Sheets request", "ALT: Sheets action?")
+    w.link("ALT: Sheets action?", "ALT: Find in Sheets", 0)
+    w.link("ALT: Sheets action?", "ALT: Add to Sheets", 1)
+    w.link("ALT: Sheets action?", "ALT: List Sheets", 2)
+    w.link("ALT: Sheets action?", "ALT: Update in Sheets", 3)
+    for n in ("ALT: Find in Sheets", "ALT: Add to Sheets", "ALT: List Sheets", "ALT: Update in Sheets"):
         w.link(n, "ALT: Collect rows")
     N = None
-    w.step("READ REQUEST", "Checks the request and finds the table id in settings.store.tables. Then picks the store.",
-           "ctx.store_request, settings.store", "logic", [["Start", "Read request", "Other store?"]])
-    w.step("MAIN: N8N DATA TABLES", "Find, insert, update or list rows in an n8n Data Table. Shown in the demo. "
-           "The top row only carries the ALT path to the next box.",
-           "Data Tables created by install.py", "write",
-           [["ALT: Other store", N, N, N, N],
-            ["MAIN: Which action?", "MAIN: One item per condition", "MAIN: Find rows", N, "MAIN: Collect rows"],
-            [N, "MAIN: Row to write", "MAIN: Insert or update?", "MAIN: Insert row", N],
+    w.here = {"from": "Any workflow that needs something from a list hands over one small request.",
+              "job": "We find, add, update or list rows in whichever list the request names.",
+              "back": "The note goes back together with the rows that were found or written.",
+              "example": "The request to add Arjun as a new lead to the leads list."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 1}
+    w.step("READ THE REQUEST",
+           ["Every request names one list and one of four possible jobs.",
+            "The four jobs are to find, add, update, or list rows.",
+            "We check the request carefully, so a bad one fails here with a clear message.",
+            "After that, we work out where this business keeps its lists."],
+           "ctx.store_request {action: find | insert | update | list, table, where: [{field, value}], data, limit}. settings.store {type: datatable | supabase | google_sheets | http_api, tables: {name: id}}. insert and update need data.record_key.",
+           "logic",
+           [["Start", "Read request", "Other store?"]],
+           like="You read the request slip, which names a list and the job to do.",
+           comes_in=["A request to {in.store_request.action|say:find=find rows;insert=add a row;update=update a row;list=list rows}, in the {in.store_request.table} list.",
+                     "The row is for {in.store_request.data.name}."],
+           card=["The lists are kept in {out._store.type|say:datatable=n8n's own tables;supabase=Supabase;google_sheets=Google Sheets;http_api=another tool}.",
+                 "Job to do: {out._store.action|say:find=find;insert=add;update=update;list=list}."])
+    w.step("USE N8N'S OWN TABLES",
+           ["Each of the four jobs has its own row here, and only one row runs.",
+            "Finding looks for the rows that match, one condition at a time.",
+            "Add writes a new row, and update changes the row with the same key.",
+            "List gives back every row of the list that was named.",
+            "The top row only carries a request past this box to the next one."],
+           "n8n Data Tables created by install.py (ids in settings.store.tables). Every table has a record_key column. This is the way shown in the demo.",
+           "write",
+           [["ALT: Use another store", N, N, N, N],
+            ["MAIN: Which action?", "MAIN: Take each condition", "MAIN: Find rows", N, "MAIN: Collect rows"],
+            [N, "MAIN: Build the row", "MAIN: Add or update?", "MAIN: Add the row", N],
             [N, N, N, "MAIN: Update row", N],
-            [N, "MAIN: Table to list", N, "MAIN: List rows", N]], grid=True)
-    w.step("ALT: SUPABASE, SHEETS, ANY API", "Same four actions on Supabase (REST), Google Sheets or your own API.",
-           "ALT credentials, settings.store.supabase / google_sheets / http_api", "write",
-           [["ALT: Which store?", "ALT: Supabase request", "ALT: Call Supabase", N, "ALT: Collect rows"],
-            [N, "ALT: Call store API", N, N, N],
-            [N, "ALT: Sheets request", "ALT: Sheets action?", "ALT: Sheets find", N],
-            [N, N, N, "ALT: Sheets add", N],
-            [N, N, N, "ALT: Sheets list", N],
-            [N, N, N, "ALT: Sheets update", N]], grid=True)
+            [N, "MAIN: Pick the list", N, "MAIN: List rows", N]],
+           grid=True,
+           like="You open the right drawer and do the one job on the slip.",
+           card=["A row is added to {rows_added.0.table}: {rows_added.0.row.name}, {rows_added.0.row.email}.",
+                 "Rows handed back: {out.store_result.count}."])
+    w.step("USE ANOTHER STORE INSTEAD",
+           ["Some clients keep their lists in Supabase, in Google Sheets, or in another tool.",
+            "This box can do the same four jobs in any of those places.",
+            "It is already built, but someone must set it up and test it first."],
+           "ALT credentials: Header Auth 'AutoFlow Supabase Key', Google Sheets OAuth2, Header Auth 'AutoFlow Store API Key'. settings.store.supabase.url, google_sheets.document_id, http_api.base_url.",
+           "write",
+           [["ALT: Which store?", "ALT: Build Supabase request", "ALT: Call Supabase", N, "ALT: Collect rows"],
+            [N, "ALT: Ask other tool", N, N, N],
+            [N, "ALT: Build Sheets request", "ALT: Sheets action?", "ALT: Find in Sheets", N],
+            [N, N, N, "ALT: Add to Sheets", N],
+            [N, N, N, "ALT: List Sheets", N],
+            [N, N, N, "ALT: Update in Sheets", N]],
+           grid=True,
+           like="You do the very same job inside the client's own filing system.",
+           card_skipped="The demo keeps its lists in n8n's own tables.")
     return w
 
 
@@ -405,7 +588,7 @@ return $input.all().map((item) => {
 });
 """)
     run_sub(w, "Find the person", "CORE_SUB_63")
-    code(w, "New or existing?", r"""
+    code(w, "Sort new or known", r"""
 return $input.all().map((item) => {
   const ctx = item.json; const m = ctx.message; const s = m.sender; const mr = ctx.match_request;
   const rows = (ctx.store_result || {}).rows || []; const found = rows[0];
@@ -432,7 +615,7 @@ return $input.all().map((item) => {
 });
 """)
     run_sub(w, "Save the person", "CORE_SUB_63")
-    code(w, "Message row", r"""
+    code(w, "Build the message row", r"""
 return $input.all().map((item) => {
   const ctx = item.json; const m = ctx.message;
   ctx.store_request = { action: 'insert', table: ctx.match_request.messages_table, data: {
@@ -447,14 +630,44 @@ return $input.all().map((item) => {
     code(w, "Return result", r"""
 return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });
 """)
-    w.chain("Start", "Build match keys", "Find the person", "New or existing?", "Save the person", "Message row",
+    w.chain("Start", "Build match keys", "Find the person", "Sort new or known", "Save the person", "Build the message row",
             "Save the message", "Return result")
-    w.step("FIND THE PERSON", "Looks the sender up by email, then phone, then handle.", "ctx.message, ctx.match_request",
-           "logic", [["Start", "Build match keys", "Find the person"]])
-    w.step("SAVE THE PERSON", "New person: adds them. Known person: updates last contact. Flags follow-up or customer.",
-           "Table named in match_request.people_table", "write", [["New or existing?", "Save the person"]])
-    w.step("SAVE THE MESSAGE", "Adds one row for this message, linked to the person.",
-           "Table named in match_request.messages_table", "write", [["Message row", "Save the message", "Return result"]])
+    w.here = {"from": "The enquiry desk hands over one tidy message with the sender's details.",
+              "job": "We find the sender in the people list, or add them, and save the message.",
+              "back": "The note goes back and says if the person is new or known.",
+              "example": "Arjun writes for the first time, so a new row is made."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 0}
+    w.step("FIND THE PERSON",
+           ["We search by email address first, then by phone number, then by chat name.",
+            "The first match wins, and one person is never listed twice."],
+           "ctx.message.sender, ctx.match_request {people_table, messages_table, follow_up_days}. Calls CORE SUB 63 (find).",
+           "logic",
+           [["Start", "Build match keys", "Find the person"]],
+           like="You look in the people list to see if this person wrote before.",
+           comes_in=['A tidy message from {in.message.sender.name}, {in.message.sender.email}.'],
+           card=["We searched the {out.store_request.table} list for {out.store_request.where.0.value}.",
+                 "Rows found: {out.store_result.count}."])
+    w.step("SAVE THE PERSON",
+           ["A new person gets a new row with their name and contact details.",
+            "A known person keeps the row, and we update the last contact date.",
+            "We note if this is a customer, or someone who wrote again soon."],
+           "Table ctx.match_request.people_table (SAL-1: sal_leads). Sets ctx.person {record_key, is_new, is_customer, is_follow_up, service_interest, status, owner, earlier_messages}. Calls CORE SUB 63 (insert or update).",
+           "write",
+           [["Sort new or known", "Save the person"]],
+           like="You add a new person, or update the row of a person you know.",
+           card=["Is {out.message.sender.name|first} new to us? {out.person.is_new|yesno}.",
+                 "Already a customer? {out.person.is_customer|yesno}. Wrote again soon? {out.person.is_follow_up|yesno}.",
+                 "A row is written for {out.store_result.rows.0.name}, with the status {out.store_result.rows.0.status}."])
+    w.step("SAVE THE MESSAGE",
+           ["The message gets its own row, linked to the person's row.",
+            "The row starts with the status received, and later steps fill in the rest."],
+           "Table ctx.match_request.messages_table (SAL-1: sal1_enquiries), key = ctx.record_id. Calls CORE SUB 63 (insert). Removes store_request and store_result.",
+           "write",
+           [["Build the message row", "Save the message", "Return result"]],
+           like="You file the message under the person's name, so nothing gets lost.",
+           card=["A row is added for the message, with the status {rows_added.0.row.status}.",
+                 "It is linked to the person's row, {rows_added.0.row.person_key}."])
     return w
 
 
@@ -483,7 +696,7 @@ def classify():
              "Gives a message its labels: intent, urgency, service, missing details. Fixed rules decide the clear cases "
              "(spam, auto-reply, known customer, follow-up). The AI model decides the rest. Bad AI answers fall back safely.")
     start(w)
-    code(w, "Rule checks", SERVICE_BY_WORDS_JS + r"""
+    code(w, "Check the fixed rules", SERVICE_BY_WORDS_JS + r"""
 // Clear cases never reach the model. settings.classify can add patterns.
 const SPAM = [/crypto|bitcoin|forex|casino|lottery|passive income/i, /page one of google|seo (audit|services)|rank(ing)? (higher|on google)/i,
   /pre-?approved .*loan|loan (is )?approved/i, /click here to claim/i, /attached invoice and confirm payment/i];
@@ -514,7 +727,7 @@ return $input.all().map((item) => {
 });
 """)
     if_(w, "Decided by rules?", "={{ $json.classification.decided }}")
-    code(w, "Build prompt", r"""
+    code(w, "Write the AI question", r"""
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message;
   const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];
@@ -541,7 +754,7 @@ return $input.all().map((item) => {
   return { json: ctx };
 });
 """)
-    run_sub(w, "Ask the model", "CORE_SUB_50")
+    run_sub(w, "Ask the AI", "CORE_SUB_50")
     code(w, "Check answer", SERVICE_BY_WORDS_JS + r"""
 // Never trust the model blindly: labels must be from the allowed lists.
 const URGENT = /\b(today|right away|urgent(ly)?|asap|emergency|severe|within (two|three|five|\d+) days|expires in)\b/i;
@@ -644,18 +857,151 @@ return $input.all().map((item) => {
     code(w, "Return result", r"""
 return $input.all().map((item) => { const ctx = item.json; delete ctx.llm_request; return { json: ctx }; });
 """)
-    w.chain("Start", "Rule checks", "Decided by rules?")
+    # 19 Dec 2026 (Satvik): the mix. A decision model answers first (settings.decision.route box or api); the text model
+    # (CORE SUB 50) only when it is off, failed, not sure, or a needed detail must be copied by a model that cannot copy words.
+    if_(w, "Use the small AI?", "={{ ['box', 'api'].includes(((($json.settings || {}).decision) || {}).route) }}")
+    code(w, "Build decision questions", r"""
+// The same labels and words as Build prompt, as typed questions. Copy-words questions are dropped by CORE SUB 71 for a
+// model that cannot copy words.
+const LABELS = {
+  new_enquiry: 'wants us to do one of our services (book, file, apply, start, take over the work), even if it is urgent, worried or in pain.',
+  pricing_question: 'asks price, fee, cost, rates, a quote, a price list or a discount.',
+  advice_question: 'asks for medical, legal, tax or safety advice: what they should do, or whether something is safe, allowed or required; asking us to do the work is not advice.',
+  existing_customer: 'says we already work for them: their own file, order, appointment or work with us.',
+  spam: 'sales pitches, promotions or offers sent to us, scams.',
+  other: 'not a customer: a job seeker, a supplier, a survey, the press, a wrong number, a thank-you.',
+};
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message || {}; const b = s.business || {};
+  const intents = (s.classify || {}).intents || Object.keys(LABELS);
+  const svcs = (s.services || []).map(x => x.name).filter(Boolean);
+  const labels = s.field_labels || {};
+  const keys = [...new Set((s.services || []).flatMap(x => x.required_fields || []))];
+  const text = (m.subject && String(m.subject).trim() ? String(m.subject).trim() + '\n' : '') + (m.text || '');
+  const state = `Message to ${b.name || 'a small business'} (${b.industry || 'business'}), channel ${m.channel || 'form'}` +
+    `${m.service_selected ? ', service picked on form: ' + m.service_selected : ''}.\nOur services: ${svcs.join(', ') || 'none listed'}\n\nMessage:\n${text}`;
+  const q = {
+    intent: { type: 'choice', instructions: 'Sort this incoming message. What does the sender want from us?',
+      criteria: Object.fromEntries(intents.map(i => [i, LABELS[i] || i.replace(/_/g, ' ')])) },
+    urgent: { type: 'noul', instructions: 'They ask to be seen or helped today or within days, or are in pain.' },
+    language: { type: 'choice', instructions: 'Which language is the message written in?',
+      criteria: { en: 'English', hi: 'Hindi or Hinglish (Hindi words in Latin or Devanagari letters)' } },
+  };
+  if (svcs.length) {
+    const crit = {}; svcs.forEach((n, i) => { crit['s' + i] = n; });
+    crit.none = 'No service from the list is clear from the message.';
+    q.service = { type: 'choice', instructions: 'Which one of our services is the message about?', criteria: crit };
+  }
+  for (const k of keys) q['d_' + k] = { type: 'extract_text',
+    instructions: `Copy the exact words from the message that give this detail: ${labels[k] || k}. Null when the message does not give it. Do not guess.` };
+  ctx.decision_request = { state, questions: q };
+  return { json: ctx };
+});
+""")
+    run_sub(w, "Ask the small AI", "CORE_SUB_71")
+    code(w, "Read its answer", SERVICE_BY_WORDS_JS + r"""
+// The decision model's answers in the same JSON the text model returns, so the unchanged Check answer treats both alike.
+// Sure = the call worked, the label is allowed, its confidence reaches settings.decision.threshold (0.5), and no detail is
+// needed that only a model that copies words can give. Not sure: the text model is asked, as before the mix.
+// Details that fixed detectors or cue words decide (dates, times, time frames, years, settings.field_cues) need no model.
+const AUTO_TYPE = [/\b(timeline|deadline|time ?frame|by when|how soon)\b/i, /\byear\b/i, /\bdate\b/i, /\btime\b/i];
+return $input.all().map((item) => {
+  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message || {};
+  const d = Object.assign({ threshold: 0.5 }, s.decision || {}); const dec = ctx.decision || {}; const a = dec.answers || {};
+  const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];
+  const svcs = s.services || [];
+  const intent = (a.intent || {}).choice; const conf = Number((a.intent || {}).confidence ?? 0);
+  const sv = String((a.service || {}).choice || 'none');
+  const service = /^s\d+$/.test(sv) && svcs[Number(sv.slice(1))] ? svcs[Number(sv.slice(1))].name : '';
+  const details = {}; for (const k of Object.keys(a)) if (k.startsWith('d_')) details[k.slice(2)] = (a[k] || {}).value ?? null;
+  // Which detail needs copied words: the fields of the service Check answer will use, that no detector or cue decides.
+  const text = `${m.subject || ''} ${m.text || ''}`;
+  const svcName = service || ((svcs.find(x => x.name.toLowerCase() === String(m.service_selected || '').toLowerCase()) || {}).name) || serviceByWords(svcs, text);
+  const labels = s.field_labels || {}; const types = Object.assign({}, s.field_types || {}); const cues = s.field_cues || {};
+  const fixed = (k) => (types[k] && types[k] !== 'none') || (cues[k] || []).length > 0 || (!types[k] && AUTO_TYPE.some(rx => rx.test(`${String(k).replace(/_/g, ' ')} ${labels[k] || ''}`)));
+  const fields = svcName ? ((svcs.find(x => x.name === svcName) || {}).required_fields || []) : [];
+  const needWords = ['new_enquiry', 'pricing_question', 'advice_question'].includes(intent) && !dec.copies_words && fields.some(k => !fixed(k));
+  let why = '';
+  if (!dec.ok) why = 'decision call failed: ' + (dec.error || 'no answer');
+  else if (!intents.includes(intent)) why = 'label not allowed: ' + intent;
+  else if (conf < Number(d.threshold)) why = `not sure (${conf.toFixed(2)} below ${d.threshold})`;
+  else if (needWords) why = 'a detail must be copied from the message';
+  ctx.decision_sure = !why;
+  ctx.decision_note = why || 'decided by the decision model';
+  if (ctx.decision_sure) {
+    ctx.llm = { ok: true, text: '', error: null, provider: 'decision:' + d.route, model_used: dec.model_used, usage: dec.usage || {}, cost: (dec.usage || {}).cost ?? null, ms: dec.ms,
+      data: { intent, urgency: Number((a.urgent || {}).noul || 0) >= 0.5 ? 'high' : 'normal', service, details,
+        language: (a.language || {}).choice || 'en', confidence: conf, reason: 'decision model' } };
+  }
+  return { json: ctx };
+});
+""")
+    if_(w, "Sure enough?", "={{ $json.decision_sure === true }}")
+    noop(w, "Skip: no small AI", notes="Lane node: settings.decision.route is off, so the text model is asked as before.")
+    w.chain("Start", "Check the fixed rules", "Decided by rules?")
     noop(w, "Skip: already decided", notes="Lane node: carries rule-decided messages past the model.")
     w.link("Decided by rules?", "Skip: already decided", 0)
     w.link("Skip: already decided", "Return result")
-    w.link("Decided by rules?", "Build prompt", 1)
-    w.chain("Build prompt", "Ask the model", "Check answer", "Return result")
-    w.step("RULE CHECKS", "Spam, auto-reply, known customer and follow-up are decided by fixed rules.",
-           "ctx.message, ctx.person, settings.classify", "logic", [["Start", "Rule checks", "Decided by rules?"]])
-    w.step("ASK THE MODEL", "Builds a prompt from the services list and asks the model for labels.",
-           "settings.services, settings.field_labels, CORE SUB 50", "model", [["Build prompt", "Ask the model"], ["Skip: already decided"]], stack=True)
-    w.step("CHECK AND RETURN", "Keeps only allowed labels. Falls back to 'unknown' if the model failed.",
-           "Nothing", "logic", [["Check answer"], ["Return result"]])
+    w.link("Decided by rules?", "Use the small AI?", 1)
+    w.link("Use the small AI?", "Build decision questions", 0)
+    w.link("Use the small AI?", "Skip: no small AI", 1)
+    w.chain("Build decision questions", "Ask the small AI", "Read its answer", "Sure enough?")
+    w.link("Sure enough?", "Check answer", 0)
+    w.link("Sure enough?", "Write the AI question", 1)
+    w.link("Skip: no small AI", "Write the AI question")
+    w.chain("Write the AI question", "Ask the AI", "Check answer", "Return result")
+    N = None
+    w.here = {"from": "The enquiry desk hands over one saved message and what we know of the sender.",
+              "job": "We give the message its labels: its kind, how urgent, which service, what is missing.",
+              "back": "The note goes back with the labels, ready for the next choice.",
+              "example": "Arjun's message, which the fixed rules leave for the AI to read."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 0}
+    w.step("CHECK THE FIXED RULES",
+           ["Fixed rules catch spam, auto-replies and empty messages.",
+            "They also catch a job seeker or a seller who is not a customer.",
+            "A person we already serve is marked as a known customer.",
+            "A person who wrote again soon is marked as urgent.",
+            "Every other message goes on to the AI."],
+           "ctx.message, ctx.person, settings.classify (extra_spam_patterns, not_sales_patterns, extra_not_sales_patterns), settings.services. Sets ctx.classification.decided.",
+           "logic",
+           [["Start", "Check the fixed rules", "Decided by rules?"]],
+           like="You first check for the easy cases that need no thinking.",
+           comes_in=["A saved message from {in.message.sender.name}.",
+                     "Is the sender new? {in.person.is_new|yesno}. A customer? {in.person.is_customer|yesno}."],
+           card=["Did a fixed rule decide? {out.classification.decided|yesno}.",
+                 "{out.classification.decided|say:true=The labels are set, and the AI is not asked;false=No fixed rule fits, so the AI will read the message}."])
+    w.step("ASK THE AI FOR LABELS",
+           ["We tell the AI the services, the details we need and the message.",
+            "The AI gives the kind of message, the service and how urgent it is.",
+            "For each detail, it must copy the exact words the sender used.",
+            "A small, fast AI can answer first, when that setting is on.",
+            "The bottom row only carries messages that the rules already decided."],
+           "settings.decision (route off | box | api, threshold), CORE SUB 71 (decision model), CORE SUB 50 (text model), settings.services, settings.field_labels, settings.classify.intents.",
+           "model",
+           [["Use the small AI?", "Build decision questions", "Ask the small AI", "Read its answer", "Sure enough?", N, N],
+            [N, "Skip: no small AI", N, N, N, "Write the AI question", "Ask the AI"],
+            ["Skip: already decided", N, N, N, N, N, N]],
+           grid=True,
+           like="You ask a helper to read the message and fill in a short form.",
+           card=["The AI's answer: kind {out.llm.data.intent|words}, service {out.llm.data.service}, urgent {out.llm.data.urgency|say:high=yes;*=no}.",
+                 "Words it copied for the details: {out.llm.data.details|given|list}."])
+    w.step("CHECK THE LABELS",
+           ["We keep only labels from our own list.",
+            "A detail counts only if its words are really in the message.",
+            "Dates and times are found by fixed rules, not by the AI.",
+            "A price or advice question is marked, so a person must approve the reply.",
+            "An urgent message is asked nothing more, and the team calls first.",
+            "If the AI failed, the kind is unknown and a safe reply is used."],
+           "settings.classify (intents, extra_price_patterns, extra_advice_patterns, extra_urgent_patterns), settings.services[].required_fields, settings.field_types, settings.field_cues. Sets ctx.classification {intent, urgency, service, missing_fields, given_details, risk, source, reason}.",
+           "logic",
+           [["Check answer", N], [N, N], [N, "Return result"]],
+           grid=True,
+           like="You check the helper's form before you trust it.",
+           card=["Kind: {out.classification.intent|words}. Urgent: {out.classification.urgency|say:high=yes;*=no}. Service: {out.classification.service}.",
+                 "Details given: {out.classification.given_details|values|list}.",
+                 "Still missing: {out.classification.missing_fields|list}.",
+                 "Who decided? {out.classification.source|say:model=The AI, and then our checks;rules=The fixed rules;fallback=Nobody, because the AI failed}."])
     return w
 
 
@@ -667,7 +1013,7 @@ def draft():
              "Writes a message (reply, follow-up, reminder) in the business's voice. Checks its own draft for prices, "
              "advice and promises. Uses a fixed template when the model fails, so a reply always exists.")
     start(w)
-    code(w, "Build prompt", r"""
+    code(w, "Write the AI brief", r"""
 // ctx.draft_request = { purpose, to_name, ask_for: [labels], context, max_words }
 // or, for a system message: { template_key, fields: {name: value}, optional_fields: [names that may be empty], to_name, force_approval } (the model is not called)
 return $input.all().map((item) => {
@@ -689,10 +1035,10 @@ return $input.all().map((item) => {
   return { json: ctx };
 });
 """)
-    if_(w, "Template only?", "={{ ($json.draft_request || {}).template_only === true }}",
+    if_(w, "Fixed reply only?", "={{ ($json.draft_request || {}).template_only === true }}",
         notes="True for a price or advice question: the fixed template writes the reply, so the model is not called.")
-    noop(w, "Skip the model", notes="Lane node: template-only replies go straight to the check step.")
-    run_sub(w, "Ask the model", "CORE_SUB_50")
+    noop(w, "Skip the AI", notes="Lane node: template-only replies go straight to the check step.")
+    run_sub(w, "Ask the AI", "CORE_SUB_50")
     code(w, "Check draft", r"""
 // Risk check on the draft. Any hit = a person must approve before it is sent.
 const PRICE = /(₹|rs\.?\s?\d|inr\s?\d|\$\s?\d|usd\s?\d|aed\s?\d|gbp\s?\d|£\s?\d|€\s?\d|\d[\d,]*\s?(rupees|dollars|dirhams|pounds|lakh)|per (hour|month|session|sq\.? ?ft|square foot))/i;
@@ -775,17 +1121,54 @@ return $input.all().map((item) => {
   return { json: ctx };
 });
 """)
-    w.chain("Start", "Build prompt", "Template only?")
-    w.link("Template only?", "Skip the model", 0)
-    w.link("Skip the model", "Check draft")
-    w.link("Template only?", "Ask the model", 1)
-    w.link("Ask the model", "Check draft")
-    w.step("BUILD PROMPT", "Briefs the model with the business's tone, facts and banned topics. A price or advice question skips the model.",
-           "ctx.draft_request, settings.business", "logic", [["Start", "Build prompt", "Template only?"]])
-    w.step("ASK THE MODEL", "Gets the reply sentences as JSON. Skipped for template-only replies.", "CORE SUB 50", "model",
-           [["Ask the model"], ["Skip the model"]], stack=True)
-    w.step("CHECK THE DRAFT", "Builds the reply. Fixed template for price and advice questions, or when the draft is unsafe or the model failed.",
-           "settings.templates (optional)", "logic", [["Check draft"]])
+    w.chain("Start", "Write the AI brief", "Fixed reply only?")
+    w.link("Fixed reply only?", "Skip the AI", 0)
+    w.link("Skip the AI", "Check draft")
+    w.link("Fixed reply only?", "Ask the AI", 1)
+    w.link("Ask the AI", "Check draft")
+    w.here = {"from": "A workflow hands over one message and says what kind of reply it needs.",
+              "job": "We write a short, safe reply in the voice of the business.",
+              "back": "The note goes back with the reply and a mark if a person must approve.",
+              "example": "The reply to Arjun, with a thank-you and a question about the start date."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 0}
+    w.step("BRIEF THE AI",
+           ["We tell the AI who the business is and how it speaks.",
+            "We ban prices, advice and promised dates in the reply.",
+            "The AI is asked for two short sentences and a subject line.",
+            "A price or advice question skips the AI and gets a fixed reply."],
+           "ctx.draft_request {purpose, to_name, ask_for, context, template_only | template_key + fields}, settings.business (name, industry, city, tone, facts).",
+           "logic",
+           [["Start", "Write the AI brief", "Fixed reply only?"]],
+           like="You tell a new helper what to write and what never to say.",
+           comes_in=["A request for a reply to {in.draft_request.to_name}.",
+                     "The reply must ask for: {in.draft_request.ask_for|list}."],
+           card=["The brief for the AI starts: \"{out.llm_request.system|sentence}\"",
+                 "Is a fixed reply enough here? {out.draft_request.template_only|yesno}."])
+    w.step("ASK THE AI",
+           ["The top row sends the brief to the AI and asks for the two sentences.",
+            "The bottom row is the short way, used when a fixed reply is enough."],
+           "CORE SUB 50 (settings.ai). Skipped for template-only replies.",
+           "model",
+           [["Ask the AI"], ["Skip the AI"]],
+           stack=True,
+           like="You hand over the brief and wait for the two sentences.",
+           card=["The thank-you line from the AI: \"{out.llm.data.thanks}\"",
+                 "Its next-step line: \"{out.llm.data.next_step}\""])
+    w.step("BUILD AND CHECK THE REPLY",
+           ["We add the greeting, the question for missing details and the sign-off.",
+            "We check the reply for prices, advice and promises.",
+            "A reply that fails a check is thrown away, and a fixed reply is used.",
+            "A fixed reply is also used when the AI did not answer.",
+            "So a reply always exists, even on a bad day."],
+           "settings.templates (default, price_reply, advice_reply, subject; all optional), settings.business.signature. Sets ctx.draft {subject, text, risk_flags, needs_approval, used_fallback, source, replaced_for}.",
+           "logic",
+           [["Check draft"]],
+           like="You add the greeting and the sign-off, then check every word.",
+           card=["The reply opens: \"{out.draft.text|line:1}\"",
+                 "It asks: \"{out.draft.text|line:3}\"",
+                 "It signs off: \"{out.draft.text|line:4}\"",
+                 "Written by {out.draft.source|say:model=the AI, and then checked;template_rule=a fixed reply, by rule;template_fallback=a fixed reply, as a back-up;template_system=a fixed reply for system messages}. Risky words found: {out.draft.risk_flags|list}."])
     return w
 
 
@@ -798,7 +1181,7 @@ def alert():
              "dry run, marked DRY RUN. With no destination set, a dry run skips the alert and says so; a live run stops.",
              credentials=["MAIN Telegram bot", "ALT Slack", "ALT SMTP", "ALT Header Auth 'AutoFlow Alert Webhook'"])
     start(w)
-    code(w, "Format alert", r"""
+    code(w, "Write the alert", r"""
 // ctx.alert = { text, urgent, kind, skip, to_chat_id (optional, overrides settings) }
 const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 return $input.all().map((item) => {
@@ -824,30 +1207,61 @@ return $input.all().map((item) => {
 });
 """)
     if_(w, "Skip this alert?", "={{ $json._alert.skip }}")
-    switch(w, "Which alert channel?", "={{ $json._alert.channel }}", ["telegram", "slack", "email", "webhook"], fallback=False)
-    telegram(w, "MAIN: Telegram", "={{ $json._alert.chat_id }}", "={{ $json._alert.html }}")
-    slack(w, "ALT: Slack", "={{ $json._alert.slack_channel }}", "={{ $json._alert.plain }}")
-    email_send(w, "ALT: Email", "={{ $json._alert.email_from }}", "={{ $json._alert.email_to }}", "={{ $json._alert.subject }}",
+    switch(w, "Which alert channel?", "={{ $json._alert.channel }}", ["telegram", "slack", "email", "webhook"], fallback=False,
+           labels={"telegram": "By Telegram", "slack": "By Slack", "email": "By email", "webhook": "By web link"})
+    telegram(w, "MAIN: Post to Telegram", "={{ $json._alert.chat_id }}", "={{ $json._alert.html }}")
+    slack(w, "ALT: Post to Slack", "={{ $json._alert.slack_channel }}", "={{ $json._alert.plain }}")
+    email_send(w, "ALT: Send by email", "={{ $json._alert.email_from }}", "={{ $json._alert.email_to }}", "={{ $json._alert.subject }}",
                "={{ $json._alert.plain }}")
-    http(w, "ALT: Webhook", "POST", "={{ $json._alert.webhook_url }}",
+    http(w, "ALT: Send by web link", "POST", "={{ $json._alert.webhook_url }}",
          "={{ JSON.stringify({ text: $json._alert.plain, system: $json.settings.system }) }}", on_error=None)
     code(w, "Return result", r"""
-const starts = $('Format alert').all();
+const starts = $('Write the alert').all();
 return starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, reason: ctx._alert.skip_reason || '', at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });
 """)
-    w.chain("Start", "Format alert", "Skip this alert?")
+    w.chain("Start", "Write the alert", "Skip this alert?")
     noop(w, "Skip: no alert", notes="Lane node: skipped alerts go straight to the return step.")
     w.link("Skip this alert?", "Skip: no alert", 0)
     w.link("Skip: no alert", "Return result")
     w.link("Skip this alert?", "Which alert channel?", 1)
-    for i, n in enumerate(["MAIN: Telegram", "ALT: Slack", "ALT: Email", "ALT: Webhook"]):
+    for i, n in enumerate(["MAIN: Post to Telegram", "ALT: Post to Slack", "ALT: Send by email", "ALT: Send by web link"]):
         w.link("Which alert channel?", n, i)
         w.link(n, "Return result")
-    w.step("FORMAT ALERT", "Builds the text. Adds DRY RUN and URGENT tags. Skips if the kill switch is on, or in a dry run with no destination set.",
-           "ctx.alert, settings.alert", "logic", [["Start", "Format alert", "Skip this alert?", "Which alert channel?"]])
-    w.step("SEND TO THE TEAM", "MAIN: Telegram. ALT: Slack, email, webhook.", "settings.alert.channel and its credential",
-           "write", [["MAIN: Telegram"], ["ALT: Slack"], ["ALT: Email"], ["ALT: Webhook"], ["Skip: no alert"]], stack=True)
-    w.step("RETURN", "Marks the alert as sent or skipped.", "Nothing", "logic", [["Return result"]])
+    w.here = {"from": "A workflow hands over a short note that the team must see.",
+              "job": "We post the note where the team reads its alerts.",
+              "back": "The note goes back and says if the alert was sent or skipped.",
+              "example": "The team alert about Arjun's new enquiry, sent to the team chat."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 1}
+    w.step("WRITE THE ALERT",
+           ["We build the alert text, with a tag for a test run or an urgent case.",
+            "We look up where the team wants its alerts.",
+            "The alert is skipped when it is not needed or the stop switch is on.",
+            "In a real run, a missing address is an error, so alerts never go quiet."],
+           "ctx.alert {text, title, urgent, kind, skip, link, to_chat_id}, settings.alert {channel: telegram | slack | email | webhook | off, telegram_chat_id, slack_channel, email_to, webhook_url}, settings.dry_run, settings.kill_switch.",
+           "logic",
+           [["Start", "Write the alert", "Skip this alert?"]],
+           like="You write the note for the team board, with a clear headline.",
+           comes_in=["An alert to send, with the headline \"{in.alert.title}\".",
+                     "Is it urgent? {in.alert.urgent|yesno}."],
+           card=["The alert will go by {out._alert.channel}, to the chat {out._alert.chat_id}.",
+                 "It starts: \"{out._alert.plain|line:1}\"",
+                 "Will it be skipped? {out._alert.skip|yesno}."])
+    w.step("SEND IT TO THE TEAM",
+           ["Each row sends the alert through one tool, and only one row runs.",
+            "The top row uses Telegram, which is the way shown in the demo.",
+            "The other rows use Slack, email, or a web link to another tool.",
+            "The last row only carries an alert that was skipped earlier.",
+            "At the end we mark the alert as sent or skipped, with the time."],
+           "settings.alert.channel and its credential: Telegram bot (MAIN); Slack app, SMTP, Header Auth 'AutoFlow Alert Webhook' (ALT). Sets ctx.alerted {channel, skipped, reason, at} and removes ctx.alert.",
+           "write",
+           [["Which alert channel?", "MAIN: Post to Telegram", None, "Return result"], [None, "ALT: Post to Slack", None, None], [None, "ALT: Send by email", None, None],
+            [None, "ALT: Send by web link", None, None], [None, "Skip: no alert", None, None]],
+           grid=True,
+           like="You pin the note on the board that the whole team looks at.",
+           card=["The alert went out by {would_send.0.by} to {would_send.0.to}.",
+                 "Its second line: \"{would_send.0.text|plain|line:2}\"",
+                 "It is marked as {out.alerted.skipped|say:true=skipped;false=sent}."])
     return w
 
 
@@ -860,7 +1274,7 @@ def approve():
              "any chat app. Sends one reminder if nobody answers. Test mode approves automatically for replays.")
     start(w)
     if_(w, "Test mode?", "={{ $json.test_mode === true || $json.settings.test_mode === true }}")
-    code(w, "Auto decision for tests", r"""
+    code(w, "Answer for a test", r"""
 return $input.all().map((item) => { const ctx = item.json; const d = ((ctx.settings || {}).approval || {}).test_decision || 'approve';
   ctx.approval = { decision: d === 'reject' ? 'rejected' : 'approved', final_text: (ctx.draft || {}).text || '', by: 'test mode', at: new Date().toISOString() }; return { json: ctx }; });
 """)
@@ -908,23 +1322,46 @@ return [{ json: ctx }];
 return $input.all().map((item) => { const ctx = item.json; delete ctx.alert; delete ctx.alerted; return { json: ctx }; });
 """, notes="Ending. Gives back ctx with ctx.approval = approved, rejected or timed_out.")
     w.chain("Start", "Test mode?")
-    w.link("Test mode?", "Auto decision for tests", 0)
+    w.link("Test mode?", "Answer for a test", 0)
     w.link("Test mode?", "Build approval card", 1)
-    w.chain("Auto decision for tests", "Return (test)")
+    w.chain("Answer for a test", "Return (test)")
     w.chain("Build approval card", "Send card to approver", "Wait for decision", "Read decision", "Timed out?")
     w.link("Timed out?", "Build reminder", 0)
     w.link("Timed out?", "Return decision", 1)
     w.chain("Build reminder", "Send reminder", "Wait again", "Read final decision", "Return final")
-    w.step("TEST OR REAL?", "In test mode the decision is automatic, so a dataset can be replayed.",
-           "settings.test_mode, settings.approval.test_decision", "logic",
-           [["Start", "Test mode?", None, None], [None, None, "Auto decision for tests", "Return (test)"]], grid=True)
-    w.step("ASK THE APPROVER", "Sends the draft and a form link to the approver, then waits. Ends here if they answer in time.",
-           "settings.approval, CORE SUB 61", "input",
-           [["Build approval card", "Send card to approver", "Wait for decision", "Read decision", "Timed out?", None],
-            [None, None, None, None, None, "Return decision"]], grid=True)
-    w.step("REMIND ONCE", "If nobody answered, sends one reminder, waits longer, then ends with the final answer.",
-           "settings.approval.reminder_minutes, final_wait_minutes", "input",
-           [["Build reminder", "Send reminder", "Wait again", "Read final decision", "Return final"]], grid=True)
+    w.here = {"from": "A workflow hands over a reply that a person must see first.",
+              "job": "We show the reply to the approver and wait for a yes or a no.",
+              "back": "The note goes back with the answer: approved, rejected or no answer in time.",
+              "example": "The reply to Arjun, which the studio owner approves."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 0}
+    w.step("ASK THE APPROVER",
+           ["The approver gets a chat message with the reply and a link.",
+            "The link opens a small form with approve, reject and an edit box.",
+            "The workflow sleeps until the form is sent or the wait runs out.",
+            "An answer in time ends the job in this box."],
+           "settings.approval (telegram_chat_id, reminder_minutes = 15, test_decision = approve | reject), ctx.test_mode or settings.test_mode, CORE SUB 61. The Wait node resumes on the form. Sets ctx.approval {decision, final_text, edited, note, by, at}.",
+           "input",
+           [["Start", "Test mode?", "Build approval card", "Send card to approver", "Wait for decision", "Read decision", "Timed out?", None],
+            [None, None, None, None, None, None, None, "Return decision"],
+            [None, None, "Answer for a test", "Return (test)", None, None, None, None]],
+           grid=True,
+           like="You send the reply to the owner and wait for the answer.",
+           cases=[("In a test", ["Nobody is asked, and the answer is yes unless the settings say no."])],
+           comes_in=['A reply for {in.outbound.to} that needs a yes.', 'It starts: "{in.draft.text|line:2|clip:70}"'],
+           card=["The approver was asked by {would_send.0.by}, in the chat {would_send.0.to}.",
+                 "The card they saw starts: \"{would_send.0.text|plain|line:1}\"",
+                 "The answer: {out.approval.decision}. Did the approver change the text? {out.approval.edited|yesno}."])
+    w.step("REMIND ONCE",
+           ["If nobody answered, one reminder goes out, marked urgent.",
+            "We wait a second time, much longer than the first.",
+            "If there is still no answer, the reply is not sent."],
+           "settings.approval.reminder_minutes (15), final_wait_minutes (240). Ends with decision timed_out when nobody answers.",
+           "input",
+           [["Build reminder", "Send reminder", "Wait again", "Read final decision", "Return final"]],
+           grid=True,
+           like="You nudge the owner once if no answer has come.",
+           card_skipped="The owner answered in time, so no reminder was needed.")
     return w
 
 
@@ -961,19 +1398,20 @@ return $input.all().map((item) => {
      .replace("@@WA_BLOCK@@", "\n  // Built for a datacenter server: WhatsApp is sent only from the laptop n8n (house rule A12, session guard).\n"
               "  if (ctx._send.channel === 'whatsapp' && ctx._send.status === 'go') { ctx._send.status = 'blocked'; ctx._send.reason = 'WhatsApp is sent only from the laptop n8n'; }" if ORACLE else ""))
     if_(w, "Send for real?", "={{ $json._send.status }}", op="equals", right="go", typ="string")
-    switch(w, "Which channel?", "={{ $json._send.channel }}", ["email", "whatsapp", "sms", "telegram", "webhook"], fallback=False)
-    email_send(w, "MAIN: Email", "={{ $json._send.from_name ? $json._send.from_name + ' <' + $json._send.from + '>' : $json._send.from }}",
+    switch(w, "Which channel?", "={{ $json._send.channel }}", ["email", "whatsapp", "sms", "telegram", "webhook"], fallback=False,
+           labels={"email": "By email", "whatsapp": "By WhatsApp", "sms": "By text message", "telegram": "By Telegram", "webhook": "By web link"})
+    email_send(w, "MAIN: Send by email", "={{ $json._send.from_name ? $json._send.from_name + ' <' + $json._send.from + '>' : $json._send.from }}",
                "={{ $json._send.to }}", "={{ $json._send.subject }}", "={{ $json._send.text }}",
                reply_to="={{ $json._send.reply_to }}")
-    http(w, "ALT: WhatsApp", "POST", "={{ $json._send.wa_url }}",
+    http(w, "ALT: Send by WhatsApp", "POST", "={{ $json._send.wa_url }}",
          "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json._send.to, type: 'text', text: { body: $json._send.text } }) }}",
          auth="httpHeaderAuth", on_error=None,
          notes="ALT. WhatsApp Cloud API. Free text only inside 24 hours of the customer's last message; otherwise use an approved template.")
-    http(w, "ALT: SMS", "POST", "={{ $json._send.sms_url }}",
+    http(w, "ALT: Send by text", "POST", "={{ $json._send.sms_url }}",
          "={{ JSON.stringify({ to: $json._send.to, text: $json._send.text }) }}", auth="httpHeaderAuth", on_error=None,
          notes="ALT. Any SMS API that takes {to, text}. Twilio needs a form body: change this node when you pick Twilio.")
-    telegram(w, "ALT: Telegram", "={{ $json._send.to }}", "={{ $json._send.text }}")
-    http(w, "ALT: Webhook", "POST", "={{ $json._send.webhook_url }}", "={{ JSON.stringify($json._send) }}",
+    telegram(w, "ALT: Send by Telegram", "={{ $json._send.to }}", "={{ $json._send.text }}")
+    http(w, "ALT: Send by web link", "POST", "={{ $json._send.webhook_url }}", "={{ JSON.stringify($json._send) }}",
          auth="httpHeaderAuth", on_error=None)
     code(w, "Record result", r"""
 const starts = $('Check switches').all();
@@ -986,15 +1424,41 @@ return starts.map((st, i) => { const ctx = st.json; const sd = ctx._send;
     noop(w, "Skip: not sending", notes="Lane node: dry run, blocked or cancelled messages go straight to the record step.")
     w.link("Send for real?", "Skip: not sending", 1)
     w.link("Skip: not sending", "Record result")
-    for i, n in enumerate(["MAIN: Email", "ALT: WhatsApp", "ALT: SMS", "ALT: Telegram", "ALT: Webhook"]):
+    for i, n in enumerate(["MAIN: Send by email", "ALT: Send by WhatsApp", "ALT: Send by text", "ALT: Send by Telegram", "ALT: Send by web link"]):
         w.link("Which channel?", n, i)
         w.link(n, "Record result")
-    w.step("CHECK SWITCHES", "Kill switch, dry run, test mode, blocked domains. Only 'go' sends.",
-           "settings.dry_run, settings.kill_switch, settings.send", "logic", [["Start", "Check switches", "Send for real?", "Which channel?"]])
-    w.step("SEND", "MAIN: email. ALT: WhatsApp, SMS, Telegram, webhook.", "The credential of the channel used", "write",
-           [["MAIN: Email"], ["ALT: WhatsApp"], ["ALT: SMS"], ["ALT: Telegram"], ["ALT: Webhook"], ["Skip: not sending"]], stack=True)
-    w.step("RECORD RESULT", "ctx.sent = sent, dry_run, blocked or cancelled, with the reason.", "Nothing", "logic",
-           [["Record result"]])
+    w.here = {"from": "A workflow hands over one finished reply and where it should go.",
+              "job": "We check the safety switches, send the reply and note what happened.",
+              "back": "The note goes back and says sent, not sent or blocked, with the reason.",
+              "example": "The reply to Arjun in a test run, so nothing is really sent."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 0}
+    w.step("CHECK THE SAFETY SWITCHES",
+           ["A cancelled reply, a stop switch or a missing address stops the send.",
+            "In a test run nothing is sent, and the reply is only noted.",
+            "Email to a blocked address is stopped too.",
+            "Only a reply that passes every check goes on to be sent."],
+           "settings.kill_switch, settings.dry_run, test_mode, settings.send (blocked_domains, default example.com; allowed_domains; from_email; from_name; reply_to). ctx.outbound {channel, to, subject, text, cancelled}.",
+           "logic",
+           [["Start", "Check switches", "Send for real?"]],
+           like="You check the house rules one last time before you post a letter.",
+           comes_in=['A reply for {in.outbound.to}, to go by {in.outbound.channel}.'],
+           card=["Result of the checks: {out._send.status|say:go=all clear;dry_run=do not send;blocked=blocked;cancelled=cancelled}.",
+                 "Reason: {out._send.reason|say:dry run=this is a test run}."])
+    w.step("SEND IT AND NOTE IT",
+           ["Each row sends on one channel, and only one row runs.",
+            "The top row sends email, the way used in the demo.",
+            "The other rows send by WhatsApp, text message, Telegram or web link.",
+            "The last row is for a reply that must not be sent.",
+            "At the end we note if it was really sent, to whom and when."],
+           "MAIN: SMTP credential. ALT: Header Auth 'AutoFlow WhatsApp Token', 'AutoFlow SMS Key', Telegram bot, 'AutoFlow Send Webhook'. An ALT row needs its credential before it can send; the Telegram node is also switched off. Sets ctx.sent {status: sent | dry_run | blocked | cancelled, reason, channel, to, at}.",
+           "write",
+           [["Which channel?", None, "MAIN: Send by email", None, "Record result"], [None, None, "ALT: Send by WhatsApp", None, None], [None, None, "ALT: Send by text", None, None],
+            [None, None, "ALT: Send by Telegram", None, None], [None, None, "ALT: Send by web link", None, None], [None, None, "Skip: not sending", None, None]],
+           grid=True,
+           like="You post the letter by the right service, and note it in the post book.",
+           card=["Noted: {out.sent.status|say:sent=sent;dry_run=not sent, because this is a test run;blocked=blocked;cancelled=cancelled}.",
+                 "It was for {out.sent.to}, by {out.sent.channel}."])
     return w
 
 
@@ -1096,9 +1560,28 @@ return $input.all().map((item) => {
 });
 """)
     w.chain("Start", "Find due items")
-    w.step("FIND DUE ITEMS", "Due now, stop (they replied or a stop rule), escalate (all attempts used), or wait. "
-           "Hour mode, or calendar days with working days and holidays.",
-           "ctx.due_request, settings.business (calendar mode)", "logic", [["Start", "Find due items"]])
+    w.here = {"from": "A follow-up or reminder workflow hands over a list of open items.",
+              "job": "We say which items are due today, which must stop and which can wait.",
+              "back": "The same list goes back, sorted into due, stop, hand to a person and wait.",
+              "example": "Three leads of a dental clinic, checked on a Wednesday morning."}
+    w.example = {"case": "core_due_check",
+                 "call": 0}
+    w.step("SORT WHAT IS DUE",
+           ["An item is marked stop when the person has already replied.",
+            "An item is marked stop when a stop rule fits, such as opted out.",
+            "An item with every try used up goes to a person.",
+            "An item is due when its next day has come and today is a working day.",
+            "A due day on a closed day or a holiday moves to the next working day.",
+            "Every other item waits for a later run."],
+           "ctx.due_request {mode: hours | calendar_days | hours_before, items, days or schedule_hours or stages, stop_if, attempts_field, anchor_field, last_field, inbound_field, business {timezone, hours, holidays}, max_per_run, now}. Sets ctx.due {due, stopped, escalate, waiting, held}.",
+           "logic",
+           [["Start", "Find due items"]],
+           like="You go down the list with a calendar and mark each line.",
+           comes_in=["A list of {in.due_request.items|count} leads to check.",
+                     "A follow-up is planned {in.due_request.days|list} days after the last message."],
+           card=["Due today: {out.due.due|count}. The first is {out.due.due.0.name}, due since {out.due.due.0._due_day|day}.",
+                 "Waiting: {out.due.waiting|count}. {out.due.waiting.0.name} is due on {out.due.waiting.0._due_day|day}.",
+                 "Stopped: {out.due.stopped|count}. For a person to take over: {out.due.escalate|count}."])
     return w
 
 
@@ -1127,12 +1610,14 @@ return $input.all().map((item) => {
   return { json: ctx };
 });
 """)
-    switch(w, "Which calendar?", "={{ $json._cal.type }}", ["table", "google"], fallback=False)
-    run_sub(w, "MAIN: Read or write bookings table", "CORE_SUB_63")
-    switch(w, "ALT: Google action?", "={{ $json._cal.action === 'book' ? 'book' : 'find_slots' }}", ["find_slots", "book"], fallback=False)
-    gcal(w, "ALT: Google busy times", "getAll")
-    gcal(w, "ALT: Google book", "create")
-    code(w, "Free slots or booking", r"""
+    switch(w, "Which calendar?", "={{ $json._cal.type }}", ["table", "google"], fallback=False,
+           labels={"table": "Our own list", "google": "Google Calendar"})
+    run_sub(w, "MAIN: Use the bookings list", "CORE_SUB_63")
+    switch(w, "ALT: Google action?", "={{ $json._cal.action === 'book' ? 'book' : 'find_slots' }}", ["find_slots", "book"], fallback=False,
+           labels={"find_slots": "Find free times", "book": "Book a time"})
+    gcal(w, "ALT: Read Google busy times", "getAll")
+    gcal(w, "ALT: Book in Google", "create")
+    code(w, "Find times or book", r"""
 // Works out free slots inside working hours from busy times (table rows or calendar events), in the business's time zone.
 const ctx0 = $('Read request').first().json; const s = ctx0.settings || {}; const biz = s.business || {};
 const h = biz.hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const tz = biz.timezone || 'UTC';
@@ -1177,19 +1662,54 @@ ctx.slots = slots; delete ctx._cal; delete ctx.store_request; delete ctx.store_r
 return [{ json: ctx }];
 """)
     w.chain("Start", "Read request", "Which calendar?")
-    w.link("Which calendar?", "MAIN: Read or write bookings table", 0)
+    w.link("Which calendar?", "MAIN: Use the bookings list", 0)
     w.link("Which calendar?", "ALT: Google action?", 1)
-    w.link("ALT: Google action?", "ALT: Google busy times", 0)
-    w.link("ALT: Google action?", "ALT: Google book", 1)
-    for n in ("MAIN: Read or write bookings table", "ALT: Google busy times", "ALT: Google book"):
-        w.link(n, "Free slots or booking")
-    w.step("READ REQUEST", "find_slots, check or book. Picks the calendar from settings.calendar.type.",
-           "ctx.booking_request, settings.calendar, settings.business.hours", "logic", [["Start", "Read request", "Which calendar?"]])
-    w.step("CALENDAR", "MAIN: the bookings table. ALT: Google Calendar.", "ALT: Google Calendar credential", "write",
-           [["MAIN: Read or write bookings table", None, None], ["ALT: Google action?", None, "ALT: Google busy times"],
-            [None, None, "ALT: Google book"]], grid=True)
-    w.step("SLOTS OR BOOKING", "Free slots in working hours (business time zone), a check of one slot, or the booking made.", "Nothing", "logic",
-           [["Free slots or booking"]])
+    w.link("ALT: Google action?", "ALT: Read Google busy times", 0)
+    w.link("ALT: Google action?", "ALT: Book in Google", 1)
+    for n in ("MAIN: Use the bookings list", "ALT: Read Google busy times", "ALT: Book in Google"):
+        w.link(n, "Find times or book")
+    w.here = {"from": "A booking workflow asks for free times, or asks to book one.",
+              "job": "We look at the calendar and find free times inside the working hours.",
+              "back": "The note goes back with the free times, a yes or no, or the finished booking.",
+              "example": "A clinic asks for three free times for a half-hour visit."}
+    w.example = {"case": "core_slots",
+                 "call": 0}
+    w.step("READ THE REQUEST",
+           ["There are three possible jobs: find free times, check one time, or book it.",
+            "We work out which days to look at, starting from the present moment.",
+            "The settings tell us which calendar holds the bookings of the business."],
+           "ctx.booking_request {action: find_slots | check | book, duration_min, buffer_min, max_per_day, days_ahead, min_notice_hours, max_slots, slot, now}. settings.calendar.type (table | google), settings.business.hours and timezone.",
+           "logic",
+           [["Start", "Read request", "Which calendar?"]],
+           like="You read what is asked: find free times, check one time, or book a visit.",
+           comes_in=["A request to {in.booking_request.action|say:find_slots=find free times;check=check one time;book=book a time}.",
+                     "The visit takes {in.booking_request.duration_min} minutes, and {in.booking_request.max_slots} times are wanted."],
+           card=["We will look from {out._cal.from|when} to {out._cal.to|when}.",
+                 "Calendar used: {out._cal.type|say:table=our own list;google=Google Calendar}."])
+    w.step("LOOK AT THE CALENDAR",
+           ["The top row reads our own bookings list, the way used in the demo.",
+            "The other rows read or write a Google Calendar.",
+            "To book, a new row is written to the list."],
+           "MAIN: table bookings through CORE SUB 63. ALT: Google Calendar credential (the nodes stay off until it is added).",
+           "write",
+           [["MAIN: Use the bookings list", None, None], ["ALT: Google action?", None, "ALT: Read Google busy times"],
+            [None, None, "ALT: Book in Google"]],
+           grid=True,
+           like="You open the diary and see which times are taken.",
+           card=["Bookings already in the list: {out.store_result.count}.",
+                 "One time is taken: {out.store_result.rows.0.start|when}, for {out.store_result.rows.0.name}."])
+    w.step("FIND FREE TIMES OR BOOK",
+           ["We walk through each working day in steps the length of one visit.",
+            "A time is skipped when it is too soon or already taken.",
+            "A gap is kept around each booking, and a full day is closed.",
+            "All times follow the clock of the business, not of the server."],
+           "Sets ctx.slots [{start, end}], or ctx.slot_check {free, reason}, or ctx.booking {status}. settings.business.hours {open, close, days} and timezone.",
+           "logic",
+           [["Find times or book"]],
+           like="You offer the first free times that fit the working day.",
+           card=["Free times found: {out.slots|count}.",
+                 "The first is {out.slots.0.start|when}.",
+                 "Then {out.slots.1.start|when} and {out.slots.2.start|when}."])
     return w
 
 
@@ -1202,8 +1722,8 @@ def read_document():
              "Uses CORE SUB 50, so it works with a local or an API model.")
     start(w)
     if_(w, "Is there a PDF?", "={{ !!($binary && Object.keys($binary).length) }}")
-    extract_pdf(w, "Extract text from PDF")
-    code(w, "Build extraction prompt", r"""
+    extract_pdf(w, "Take text from PDF")
+    code(w, "Write the AI question", r"""
 // ctx.document_request = { kind: 'bill', fields: [{ name, description, required }], text }
 const starts = $('Start').all();
 return $input.all().map((item, i) => {
@@ -1217,8 +1737,8 @@ return $input.all().map((item, i) => {
   return { json: ctx };
 });
 """)
-    run_sub(w, "Ask the model", "CORE_SUB_50")
-    code(w, "Check fields", r"""
+    run_sub(w, "Ask the AI", "CORE_SUB_50")
+    code(w, "Check the facts", r"""
 return $input.all().map((item) => {
   const ctx = item.json; const r = ctx.document_request || {}; const d = (ctx.llm || {}).data || {}; const f = d.fields || {};
   const missing = (r.fields || []).filter(x => x.required && (f[x.name] == null || f[x.name] === '')).map(x => x.name);
@@ -1235,16 +1755,49 @@ return $input.all().map((item) => {
 });
 """)
     w.chain("Start", "Is there a PDF?")
-    w.link("Is there a PDF?", "Extract text from PDF", 0)
-    w.link("Is there a PDF?", "Build extraction prompt", 1)
-    w.link("Extract text from PDF", "Build extraction prompt")
-    w.chain("Build extraction prompt", "Ask the model", "Check fields")
-    w.step("GET THE TEXT", "Takes text from a PDF, or uses document_request.text.", "A PDF in binary 'data', or text",
-           "input", [["Start", "Is there a PDF?", None], [None, None, "Extract text from PDF"]], grid=True)
-    w.step("ASK THE MODEL", "Asks for exactly the fields listed in document_request.fields.", "CORE SUB 50", "model",
-           [["Build extraction prompt", "Ask the model"]])
-    w.step("CHECK FIELDS", "Flags missing required fields, totals that do not add up and low confidence.", "Nothing",
-           "logic", [["Check fields"]])
+    w.link("Is there a PDF?", "Take text from PDF", 0)
+    w.link("Is there a PDF?", "Write the AI question", 1)
+    w.link("Take text from PDF", "Write the AI question")
+    w.chain("Write the AI question", "Ask the AI", "Check the facts")
+    w.here = {"from": "A workflow hands over a paper, as a file or as plain text.",
+              "job": "We ask the AI to copy out the facts we name, then we check them.",
+              "back": "The note goes back with the facts and a mark if a person must look.",
+              "example": "A supplier's bill, from which we need the number, date and total."}
+    w.example = {"case": "core_read_document",
+                 "call": 0}
+    w.step("GET THE TEXT",
+           ["If a file came with the request, we take the written text out of the file.",
+            "If plain text came instead, we use that text exactly as it is."],
+           "A PDF in binary 'data' (document_request.binary_field), or document_request.text. Extract from File node (PDF).",
+           "input",
+           [["Start", "Is there a PDF?", None], [None, None, "Take text from PDF"]],
+           grid=True,
+           like="You take the paper out of its envelope so it can be read.",
+           comes_in=["A paper of the kind \"{in.document_request.kind}\".",
+                     "Facts wanted from it: {in.document_request.fields|count}."],
+           card=["Plain text came, so no file had to be opened.",
+                 "The text starts: \"{out.document_request.text|line:1}\""])
+    w.step("ASK THE AI TO COPY FACTS",
+           ["We list the facts that we need, and explain what each one means.",
+            "The AI must copy every fact from the paper, in the form that we ask for.",
+            "A fact that is missing from the paper must stay empty, never guessed."],
+           "CORE SUB 50 (settings.ai). ctx.document_request {kind, fields: [{name, description, required}], text}. The text is cut at 12,000 characters.",
+           "model",
+           [["Write the AI question", "Ask the AI"]],
+           like="You ask a helper to copy the named facts, and never to guess.",
+           card=["The AI copied: bill number {out.llm.data.fields.bill_no}, date {out.llm.data.fields.bill_date|day}, total Rs {out.llm.data.fields.total}.",
+                 "How sure the AI says it is: {out.llm.data.confidence} out of 1."])
+    w.step("CHECK THE FACTS",
+           ["We list every needed fact that is still empty.",
+            "We check that the separate lines add up to the total amount.",
+            "A paper with any problem is marked, so that a person will look at it.",
+            "A paper that the AI was not sure about is marked the same way."],
+           "Sets ctx.document {fields, line_items, confidence, missing, problems, needs_review}. needs_review when a problem is found or confidence is under 0.7.",
+           "logic",
+           [["Check the facts"]],
+           like="You check that nothing is missing and the sums add up.",
+           card=["Facts missing: {out.document.missing|list}. Problems: {out.document.problems|list}.",
+                 "Must a person look at it? {out.document.needs_review|yesno}."])
     return w
 
 
@@ -1275,8 +1828,26 @@ return $input.all().map((item) => {
 });
 """)
     w.chain("Start", "Compare with checklist")
-    w.step("COMPARE WITH CHECKLIST", "Marks each item received or missing. Lists files that match nothing.",
-           "ctx.checklist_request", "logic", [["Start", "Compare with checklist"]])
+    w.here = {"from": "A workflow hands over a list of needed papers and the files that came.",
+              "job": "We tick off what has come and name what is still missing.",
+              "back": "The note goes back with each paper marked as received or missing.",
+              "example": "A client's four June papers, of which three have come."}
+    w.example = {"case": "core_checklist",
+                 "call": 0}
+    w.step("TICK OFF THE LIST",
+           ["A file that already names its paper is ticked off at once.",
+            "For other files we look for the paper's words in the file name.",
+            "Every word must be there as a whole word.",
+            "Files that fit no paper are listed apart.",
+            "The list is complete only when every paper has come."],
+           "ctx.checklist_request {items: [{key, label, keywords}], received: [{name, item_key}]}. Sets ctx.checklist {items, missing, received, unmatched, complete}.",
+           "logic",
+           [["Start", "Compare with checklist"]],
+           like="You hold the list in one hand and tick off each paper.",
+           comes_in=["A list of {in.checklist_request.items|count} papers, and {in.checklist_request.received|count} files that came."],
+           card=["Still missing: {out.checklist.missing|list}.",
+                 "Files that fit no paper: {out.checklist.unmatched|count}.",
+                 "Is the list complete? {out.checklist.complete|yesno}."])
     return w
 
 
@@ -1319,11 +1890,29 @@ return $input.all().map((item) => ({ json: item.json._keep || item.json }));
     w.link("Decision to log?", "Skip: no decision", 1)
     w.link("Skip: no decision", "Return result")
     w.chain("Build decision row", "Save decision", "Return result")
-    w.step("RUN LOG", "One row per run: system, path, model, time, fallback, error.", "Table run_log", "write",
-           [["Start", "Build log row", "Save run log", "Decision to log?"]])
-    w.step("DECISION LOG", "One row per classifier decision, with a column for a person's correction.",
-           "Table decision_log", "write", [["Build decision row", "Save decision"], ["Skip: no decision"]], stack=True)
-    w.step("RETURN", "Gives back the context unchanged.", "Nothing", "logic", [["Return result"]])
+    w.here = {"from": "A workflow hands over its finished note at the end of a run.",
+              "job": "We write one line about this run into the log book.",
+              "back": "The note goes back to the workflow that sent it, just as it came.",
+              "example": "The log line for the run that handled Arjun's enquiry about interiors."}
+    w.example = {"case": "sal1_arjun_email",
+                 "call": 0}
+    w.step("WRITE IN THE LOG BOOK",
+           ["Every run gets one row: which system, which path it took, and how it ended.",
+            "The row also says which AI was used and how many seconds it took.",
+            "When labels were given, that choice gets its own row in a second log.",
+            "That row says who decided, the AI or the fixed rules, and the reason.",
+            "Later, a person can write the correct label next to a wrong one."],
+           "Tables run_log (core_run_log) and decision_log (core_decision_log) through CORE SUB 63. The second row only when ctx.classification.source is set; corrected_intent is for a person's correction. Returns ctx._keep, the context as it came.",
+           "write",
+           [["Start", "Build log row", "Save run log", "Decision to log?", "Build decision row", "Save decision", None, "Return result"],
+            [None, None, None, None, "Skip: no decision", None, None, None]],
+           grid=True,
+           like="You write one line into the day book for each job done.",
+           comes_in=['The finished note of one run, for the message from {in.message.sender.name}.'],
+           card=["A row is added to the run log: system {rows_added.0.row.system}, path {rows_added.0.row.path|say:sales_reply=a new enquiry;support_handoff=a customer we know;log_only=not a sales message;fallback=the AI did not answer}.",
+                 "Test run? {rows_added.0.row.dry_run|yesno}. Back-up used? {rows_added.0.row.used_fallback|yesno}.",
+                 "A row is added to the choice log: kind {rows_added.1.row.intent|words}, chosen by {rows_added.1.row.source|say:model=the AI;rules=the fixed rules;fallback=nobody}.",
+                 "The reason noted: \"{rows_added.1.row.reason}\""])
     return w
 
 
@@ -1339,7 +1928,7 @@ def error_alert(settings):
                   "test": "Open any workflow, add a node that throws, run it once.",
                   "stop": "Set kill_switch = true in Config.", "owner": "Satvik"},
            folder="Blueprint / Core", credentials=["Uses CORE SUB 61 credentials"])
-    w.add("Error Trigger", "n8n-nodes-base.errorTrigger", 1, {}, notes="Set as the error workflow on every AutoFlow MAIN (install.py does this). Never on a SUB.")
+    w.add("When a workflow fails", "n8n-nodes-base.errorTrigger", 1, {}, notes="Set as the error workflow on every AutoFlow MAIN (install.py does this). Never on a SUB.")
     config(w, "Config", {"system": "CORE", "kill_switch": False, "dry_run": False, "alert": settings["alert"]})
     code(w, "Describe the failure", r"""
 const j = $input.first().json; const e = j.execution || {}; const wf = j.workflow || {};
@@ -1350,7 +1939,7 @@ return [{ json: { settings: j.settings, alert: { kind: 'error', urgent: true, ti
   text: `${wf.name || 'Unknown workflow'}\nStep: ${e.lastNodeExecuted || '?'}\nError: ${((e.error || {}).message || '').slice(0, 400)}`, link: e.url || '' } } }];
 """)
     run_sub(w, "Alert the team", "CORE_SUB_61")
-    code(w, "Was the team told?", r"""
+    code(w, "Check the team knows", r"""
 // An error alert that reached nobody must not look like a success. This run ends red, so the failure shows in the executions list.
 // It cannot loop: this workflow has no error workflow of its own, and "Describe the failure" ignores failures of the alert path.
 const a = ($input.first().json || {}).alerted || {};
@@ -1359,12 +1948,42 @@ if (a.skipped && /destination not set/.test(a.reason || '')) {
 }
 return $input.all();
 """)
-    w.chain("Error Trigger", "Config", "Describe the failure", "Alert the team", "Was the team told?")
-    w.step("CATCH THE FAILURE", "n8n calls this when a MAIN fails. Failures of the alert path itself are ignored, so it cannot loop.", "Set as errorWorkflow on every MAIN by install.py",
-           "error", [["Error Trigger", "Config"]])
-    w.step("TELL THE TEAM", "Names the workflow, the step and the error, with a link to the run.",
-           "CORE SUB 61, settings.alert (set the chat id HERE too, not only in the intake workflows)", "error",
-           [["Describe the failure", "Alert the team", "Was the team told?"]])
+    w.chain("When a workflow fails", "Config", "Describe the failure", "Alert the team", "Check the team knows")
+    w.start.update({"job": "When any workflow fails, we tell the team at once which one and where.",
+                    "person": ["Notice that a workflow has stopped because of an error.",
+                     "Write down its name, the step that failed and the error message.",
+                     "Send that message to the team, together with a link to the failed run.",
+                     "Check that the alert really reached a person on the team."],
+                    "example": "A pretend failure: the email workflow could not reach the inbox.",
+                    "people": "A person on the team must read the alert and repair the cause."})
+    w.example = {"case": "core_error_alert",
+                 "call": 0}
+    w.step("CATCH THE FAILURE",
+           ["n8n calls this workflow by itself when another workflow fails.",
+            "It hands over the name of that workflow and the failed step.",
+            "The settings say where the team's alerts should go."],
+           "Error Trigger: set as errorWorkflow on every AutoFlow MAIN by install.py, never on a SUB. Config: settings.alert (channel, telegram_chat_id). Set the chat id HERE too, not only in the intake workflows.",
+           "error",
+           [["When a workflow fails", "Config"]],
+           like="You are the night guard who hears every alarm in the building.",
+           comes_in=["A failure report for the workflow {in.workflow.name}.",
+                     "The step that failed: {in.execution.lastNodeExecuted}.",
+                     "The error: \"{in.execution.error.message}\""],
+           card=["The report goes on as it is, with the alert settings added.",
+                 "Alerts go out by {out.settings.alert_by}."])
+    w.step("TELL THE TEAM",
+           ["We write the workflow's name, the failed step and the error text.",
+            "We add a link that opens the failed run in n8n.",
+            "A failure of the alert steps is not reported, so alerts never loop.",
+            "If the alert reached nobody, this run ends in red."],
+           "CORE SUB 61, settings.alert. Ignores failures of CORE MAIN 01 and CORE SUB 61. Throws when the alert was skipped because no destination is set.",
+           "error",
+           [["Describe the failure", "Alert the team", "Check the team knows"]],
+           like="You write a short alarm note and send it to the team.",
+           card=["The alert starts: \"{would_send.0.text|plain|line:1}\"",
+                 "It names the workflow: \"{would_send.0.text|plain|line:2}\"",
+                 "It names the step: \"{would_send.0.text|plain|line:3}\"",
+                 "It went out by {out.alerted.channel}, to the chat {would_send.0.to}."])
     return w
 
 
@@ -1377,7 +1996,7 @@ def payment_link():
              "settings.payments (no account needed). ALT: a Razorpay payment link. Never moves money.",
              credentials=["ALT Razorpay: Basic Auth 'AutoFlow Razorpay' (key id : key secret)"])
     start(w)
-    code(w, "Make link", r"""
+    code(w, "Make the pay link", r"""
 // ctx.payment_request = { amount, currency, ref, description, customer: { name, email, phone }, existing_link }
 // settings.payments = { provider: 'upi' | 'razorpay', upi_id, payee_name }
 return $input.all().map((item) => {
@@ -1396,28 +2015,32 @@ return $input.all().map((item) => {
   return { json: ctx };
 });
 """)
-    if_(w, "Razorpay?", "={{ $json.payment.route === 'razorpay' }}")
-    http(w, "ALT: Razorpay link", "POST", "https://api.razorpay.com/v1/payment_links",
+    if_(w, "Do we use Razorpay?", "={{ $json.payment.route === 'razorpay' }}")
+    http(w, "ALT: Ask Razorpay", "POST", "https://api.razorpay.com/v1/payment_links",
          "={{ JSON.stringify($json._rzp) }}", auth="httpBasicAuth", on_error="continueRegularOutput",
          notes="ALT. Razorpay Payment Links API. Credential: Basic Auth 'AutoFlow Razorpay' (key id and secret). No n8n node exists for Razorpay.")
-    code(w, "Read Razorpay answer", r"""
-const starts = $('Make link').all();
+    code(w, "Read the answer", r"""
+const starts = $('Make the pay link').all();
 return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const j = item.json || {};
   ctx.payment = Object.assign({}, ctx.payment, { link: j.short_url || '', ok: !!j.short_url, reason: j.short_url ? '' : ((j.error || {}).description || 'Razorpay gave no link'), id: j.id || '' });
   delete ctx._rzp; return { json: ctx }; });
 """)
-    code(w, "Return link", r"""
+    code(w, "Return (link)", r"""
 return $input.all().map((item) => { const ctx = item.json; delete ctx._rzp; return { json: ctx }; });
 """, notes="Ending for the MAIN path.")
-    w.chain("Start", "Make link", "Razorpay?")
-    w.link("Razorpay?", "ALT: Razorpay link", 0)
-    w.link("Razorpay?", "Return link", 1)
-    w.chain("ALT: Razorpay link", "Read Razorpay answer")
-    w.step("MAKE LINK", "The record's own link, or a UPI pay link from settings.payments. Never moves money.",
-           "ctx.payment_request, settings.payments", "logic",
-           [["Start", "Make link", "Razorpay?", None], [None, None, None, "Return link"]], grid=True)
-    w.step("ALT: RAZORPAY", "Creates a Razorpay payment link and reads its short URL.", "Basic Auth 'AutoFlow Razorpay'",
-           "write", [["ALT: Razorpay link", "Read Razorpay answer"]])
+    w.chain("Start", "Make the pay link", "Do we use Razorpay?")
+    w.link("Do we use Razorpay?", "ALT: Ask Razorpay", 0)
+    w.link("Do we use Razorpay?", "Return (link)", 1)
+    w.chain("ALT: Ask Razorpay", "Read the answer")
+    w.here = {"from": "A workflow has a bill or a quote that someone must pay.", "job": "We give it a link, so the person can pay with one tap.",
+              "back": "The note goes back with the link, or with the reason why there is none.", "example": "A late bill of a customer of the demo shop."}
+    w.example = {"case": "fin1_chase", "call": 0}
+    N = None
+    w.step("MAKE THE PAY LINK", ["If the bill has a link already, we use that one.", "If not, we make a UPI link with the name, the amount and the bill number.", "If the business uses Razorpay, the top row asks Razorpay for a link.", "With no amount there is no link, and we say why.", "We only make a link here, and no money moves."],
+           "ctx.payment_request, settings.payments (provider, upi_id, payee_name). ALT Razorpay: Basic Auth 'AutoFlow Razorpay'. Sets ctx.payment.", "logic",
+           [["Start", "Make the pay link", "Do we use Razorpay?", "ALT: Ask Razorpay", "Read the answer"], [N, N, N, "Return (link)", N]], grid=True,
+           like="You write on the bill how the person can pay.", comes_in=["A bill with the number {in.payment_request.ref}, over Rs {in.payment_request.amount}."],
+           card=["Did we get a link? {out.payment.ok|yesno}. The amount in it: Rs {out.payment.amount}.", "The link starts with \"{out.payment.link|clip:40}\""])
     return w
 
 
@@ -1430,7 +2053,7 @@ def file_intake():
              "to a folder per request on the n8n machine. ALT: Google Drive. The upload form itself lives in each system's MAIN.",
              credentials=["ALT Google Drive OAuth2"])
     start(w)
-    code(w, "Read request", r"""
+    code(w, "Read the request", r"""
 // ctx.intake_request = { action: 'make_link', form_path, token }  or  { action: 'save', folder, files: [{ name, size, mime }] (test mode) }
 // settings.intake = { base_url, files_root, store: 'disk' | 'drive', drive_folder_id }
 return $input.all().map((item) => {
@@ -1451,8 +2074,9 @@ return $input.all().map((item) => {
   return { json: ctx, binary: item.binary };
 });
 """)
-    switch(w, "What to do?", "={{ $json._intake_route }}", ["disk", "drive", "no_binary", "done"], fallback=False)
-    code(w, "MAIN: One item per file", r"""
+    switch(w, "What to do?", "={{ $json._intake_route }}", ["disk", "drive", "no_binary", "done"], fallback=False,
+           labels={"disk": "On our own computer", "drive": "In Google Drive", "no_binary": "No real files", "done": "The link is ready"})
+    code(w, "MAIN: Take each file", r"""
 // A form with a file field gives one binary key per file. Write each one on its own.
 const out = [];
 for (const item of $input.all()) { const ctx = item.json; const i = ctx._intake;
@@ -1462,43 +2086,47 @@ for (const item of $input.all()) { const ctx = item.json; const i = ctx._intake;
   } }
 return out;
 """)
-    wf_write = w.add("MAIN: Write file", "n8n-nodes-base.readWriteFile", 1.1,
+    wf_write = w.add("MAIN: Save the file", "n8n-nodes-base.readWriteFile", 1.1,
                      {"operation": "write", "fileName": "={{ $json.path }}", "dataPropertyName": "data", "options": {}},
                      notes="Writes the file on the n8n machine. The folder must be inside N8N_RESTRICT_FILE_ACCESS_TO (default ~/.n8n-files).")
-    w.add("ALT: Upload to Drive", "n8n-nodes-base.googleDrive", 3,
+    w.add("ALT: Save to Drive", "n8n-nodes-base.googleDrive", 3,
           {"resource": "file", "operation": "upload", "name": "={{ Object.values($binary)[0].fileName }}",
            "driveId": {"__rl": True, "value": "My Drive", "mode": "list"},
            "folderId": {"__rl": True, "value": "={{ $json._intake.drive_folder_id }}", "mode": "id"},
            "inputDataFieldName": "={{ Object.keys($binary)[0] }}", "options": {}},
           notes="Credential: Google Drive OAuth2. One file per run of this node.")
-    code(w, "List saved files", r"""
-const starts = $('Read request').all(); const ctx = Object.assign({}, starts[0].json);
+    code(w, "List the saved files", r"""
+const starts = $('Read the request').all(); const ctx = Object.assign({}, starts[0].json);
 const files = $input.all().map((it) => { const j = it.json || {}; return { name: j.name || j.fileName || '', size: j.size || 0, mime: j.mime || j.mimeType || '', path: j.path || j.webViewLink || j.id || '' }; });
 ctx.intake = { files, ok: files.length > 0, store: ctx._intake.store };
 delete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return [{ json: ctx }];
 """)
-    code(w, "No files: use the list", r"""
+    code(w, "Skip: use the list", r"""
 return $input.all().map((item) => { const ctx = item.json; const files = ctx._test_files || [];
   ctx.intake = { files, ok: files.length > 0, store: 'test', reason: files.length ? 'file list given (test mode or no binary)' : 'no files' };
   delete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return { json: ctx }; });
 """)
-    code(w, "Return link", r"""
+    code(w, "Return (link)", r"""
 return $input.all().map((item) => { const ctx = item.json; delete ctx._intake_route; return { json: ctx }; });
 """, notes="Ending for make_link.")
-    w.chain("Start", "Read request", "What to do?")
-    w.link("What to do?", "MAIN: One item per file", 0)
-    w.link("What to do?", "ALT: Upload to Drive", 1)
-    w.link("What to do?", "No files: use the list", 2)
-    w.link("What to do?", "Return link", 3)
-    w.chain("MAIN: One item per file", "MAIN: Write file", "List saved files")
-    w.link("ALT: Upload to Drive", "List saved files")
-    w.step("READ REQUEST", "make_link: the upload link for a request. save: files from the form.",
-           "ctx.intake_request, settings.intake", "logic", [["Start", "Read request", "What to do?"]])
-    w.step("SAVE FILES", "MAIN: one file per item, written to files_root/folder. ALT: Google Drive.",
-           "settings.intake.files_root; ALT Google Drive credential", "write",
-           [["MAIN: One item per file", "MAIN: Write file"], ["ALT: Upload to Drive", None], ["No files: use the list", None], ["Return link", None]], grid=True)
-    w.step("LIST FILES", "Returns ctx.intake.files: name, size, type and where it was saved.", "Nothing", "logic",
-           [["List saved files"]])
+    w.chain("Start", "Read the request", "What to do?")
+    w.link("What to do?", "MAIN: Take each file", 0)
+    w.link("What to do?", "ALT: Save to Drive", 1)
+    w.link("What to do?", "Skip: use the list", 2)
+    w.link("What to do?", "Return (link)", 3)
+    w.chain("MAIN: Take each file", "MAIN: Save the file", "List the saved files")
+    w.link("ALT: Save to Drive", "List the saved files")
+    w.here = {"from": "A workflow needs a link to ask for files, or it has files to save.", "job": "We make the link, or we put the files in a folder.",
+              "back": "The note goes back with the link, or with the list of saved files.", "example": "Someone uploads a bill from Deccan Cotton Mills."}
+    w.example = {"case": "fin2_upload", "call": 0}
+    N = None
+    w.step("SEE WHAT IS NEEDED", ["There are two jobs: make a link, or save files.", "The link opens a form, and only works for one request.", "For files, we pick a folder and take odd signs out of the names."],
+           "ctx.intake_request {action make_link | save, form_path, token, folder}, settings.intake (base_url, files_root, store).", "logic", [["Start", "Read the request", "What to do?"]],
+           like="You ask: do you want to give me files, or get them?", comes_in=["A job for the folder \"{in.intake_request.folder}\"."], card=["The job: {out._intake_route|say:disk=save the files on our own computer;drive=save the files in Google Drive;done=the link is ready;*=there is no real file, so only make a list}."])
+    w.step("SAVE THE FILES", ["Only one of the rows runs.", "The top row saves each file on our own computer.", "The next one puts it in Google Drive, if the business wants that.", "The other two rows are for a test, and for a link that is ready."],
+           "settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO); ALT Google Drive OAuth2, settings.intake.drive_folder_id. Sets ctx.intake.", "write",
+           [["MAIN: Take each file", "MAIN: Save the file", N, "List the saved files"], ["ALT: Save to Drive", N, N, N], ["Skip: use the list", N, N, N], ["Return (link)", N, N, N]], grid=True,
+           like="You put each file in the right folder.", card=["Files saved: {out.intake.files|count}. The first one: {out.intake.files.0.name}."])
     return w
 
 
@@ -1603,7 +2231,7 @@ def match_records():
              "gateway lines to open invoices (invoice number, exact amount, TDS deducted, gateway fee, name, several "
              "invoices in one transfer). Mode 'keys': records in two tools by email, phone or another key. No outside tools.")
     start(w)
-    code(w, "Match", MATCH_JS + r"""
+    code(w, "Match the lists", MATCH_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.match_request || {};
   const left = r.left || [], right = r.right || [];
   const m = r.mode === 'keys' ? matchKeys(left, right, r.keys || ['email']) : matchPayments(left, right, r.rules || {});
@@ -1612,10 +2240,14 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.match_r
     unmatched: m.filter(x => x.status === 'unmatched').length, right_unused: right.filter(x => !used.has(x.record_key)).length };
   delete ctx.match_request; return { json: ctx }; });
 """)
-    w.chain("Start", "Match")
-    w.step("MATCH", "Sure: one clear reason (invoice number with the right amount, or a known payer with exactly one fitting "
-                    "invoice, or the same key). Maybe: more than one fit, or a fit without proof. Unmatched: nothing fits. "
-                    "An invoice wanted by two sure matches makes both maybe.", "ctx.match_request", "logic", [["Start", "Match"]])
+    w.chain("Start", "Match the lists")
+    w.here = {"from": "A workflow has two lists that belong together.", "job": "We find which line of one list belongs to which line of the other.",
+              "back": "The note goes back with the pairs, and how sure we are of each.", "example": "Money that came in at the bank, next to the open bills."}
+    w.example = {"case": "fin4_statement", "call": 0}
+    w.step("MATCH THE TWO LISTS", ["For money, we look at the bill number, the amount and the name.", "For people, we look at the email, the phone or the tax number.", "A pair is sure only if there is one clear reason.", "If two lines fit, we call it maybe, and a person decides.", "We never force a pair."],
+           "ctx.match_request {mode payments | keys, left, right, rules, keys}. Sets ctx.matches and ctx.match_summary. Also counts TDS and the gateway fee.", "logic", [["Start", "Match the lists"]],
+           like="You lay two lists next to each other and draw lines.", comes_in=["Lines in the first list: {in.match_request.left|count}. In the second: {in.match_request.right|count}."],
+           card=["Sure: {out.match_summary.sure}. Maybe: {out.match_summary.maybe}. No match: {out.match_summary.unmatched}.", "Why the first one fits: \"{out.matches.0.reason}\""])
     return w
 
 
@@ -1647,7 +2279,7 @@ def make_document():
              "is set. ALT: a Google Docs template copied and exported as PDF. Every number comes from the record.",
              credentials=["ALT Google Docs OAuth2"])
     start(w)
-    code(w, "Fill the template", DOC_JS + r"""
+    code(w, "Fill in the paper", DOC_JS + r"""
 // ctx.document_request = { template_key, fields: {...}, lines: [...], columns: [[label, field], ...], file_name, folder }
 return $input.all().map((item) => { const ctx = item.json; const D = (ctx.settings || {}).documents || {}; const r = ctx.document_request || {};
   const tpl = (D.templates || {})[r.template_key]; if (!tpl) throw new Error('CORE SUB 64: no template ' + r.template_key);
@@ -1661,36 +2293,44 @@ return $input.all().map((item) => { const ctx = item.json; const D = (ctx.settin
   ctx._doc_route = inline ? 'test' : pdf ? 'pdf' : 'html';
   return { json: ctx, binary: { data: { data: Buffer.from(html, 'utf8').toString('base64'), mimeType: 'text/html', fileName: 'index.html', fileExtension: 'html' } } }; });
 """)
-    switch(w, "PDF, HTML or test?", "={{ $json._doc_route }}", ["pdf", "html", "test"], fallback=False)
-    w.add("PDF service (Gotenberg)", "n8n-nodes-base.httpRequest", 4.2,
+    switch(w, "Which kind of file?", "={{ $json._doc_route }}", ["pdf", "html", "test"], fallback=False,
+           labels={"pdf": "Make a PDF", "html": "Keep the page", "test": "Do not save it"})
+    w.add("Make a PDF", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "={{ $json.settings.documents.pdf_url.replace(/\\/$/, '') + '/forms/chromium/convert/html' }}",
            "sendBody": True, "contentType": "multipart-form-data",
            "bodyParameters": {"parameters": [{"parameterType": "formBinaryData", "name": "files", "inputDataFieldName": "data"}]},
            "options": {"response": {"response": {"responseFormat": "file", "outputPropertyName": "data"}}, "timeout": 60000}},
           notes="Gotenberg (a small Docker service) turns index.html into a PDF. Runs only when settings.documents.pdf_url is set; "
                 "the service itself needs a yes before it is installed anywhere.", retryOnFail=True, maxTries=3, waitBetweenTries=2000)
-    noop(w, "HTML file", notes="Lane node: no PDF service set; the HTML file is the document (it prints to PDF from any browser).")
-    w.add("Write the file", "n8n-nodes-base.readWriteFile", 1.1,
+    noop(w, "Skip: keep the page", notes="Lane node: no PDF service set; the HTML file is the document (it prints to PDF from any browser).")
+    w.add("Save the file", "n8n-nodes-base.readWriteFile", 1.1,
           {"operation": "write", "fileName": "={{ $json.document.path }}", "dataPropertyName": "data", "options": {}},
           notes="Saves the document on the n8n machine, inside N8N_RESTRICT_FILE_ACCESS_TO.")
-    noop(w, "Test: not written", notes="Lane node: in test mode, or when the caller asks for the page (inline), the HTML comes back in ctx.document.html and nothing is written.")
+    noop(w, "Skip: do not save", notes="Lane node: in test mode, or when the caller asks for the page (inline), the HTML comes back in ctx.document.html and nothing is written.")
     code(w, "Return", r"""
-const starts = $('Fill the template').all();
+const starts = $('Fill in the paper').all();
 return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); delete ctx._doc_route; return { json: ctx }; });
 """, notes="Ending. ctx.document: ok, kind, file_name, path (and html in test mode).")
-    w.chain("Start", "Fill the template", "PDF, HTML or test?")
-    w.link("PDF, HTML or test?", "PDF service (Gotenberg)", 0)
-    w.link("PDF, HTML or test?", "HTML file", 1)
-    w.link("PDF, HTML or test?", "Test: not written", 2)
-    w.link("PDF service (Gotenberg)", "Write the file")
-    w.link("HTML file", "Write the file")
-    w.link("Write the file", "Return")
-    w.link("Test: not written", "Return")
-    w.step("FILL", "The template with the record's fields and a lines table, on the letterhead; every value escaped.",
-           "ctx.document_request, settings.documents", "logic", [["Start", "Fill the template", "PDF, HTML or test?"]])
-    w.step("FILE", "PDF through Gotenberg when settings.documents.pdf_url is set, else the HTML file; saved on the n8n machine. "
-                   "Test mode writes nothing.", "settings.documents.pdf_url, settings.intake.files_root", "write",
-           [["PDF service (Gotenberg)", "Write the file", "Return"], ["HTML file", None, None], ["Test: not written", None, None]], grid=True)
+    w.chain("Start", "Fill in the paper", "Which kind of file?")
+    w.link("Which kind of file?", "Make a PDF", 0)
+    w.link("Which kind of file?", "Skip: keep the page", 1)
+    w.link("Which kind of file?", "Skip: do not save", 2)
+    w.link("Make a PDF", "Save the file")
+    w.link("Skip: keep the page", "Save the file")
+    w.link("Save the file", "Return")
+    w.link("Skip: do not save", "Return")
+    w.here = {"from": "A workflow needs a paper, such as a quote or an order to a supplier.", "job": "We fill in the paper and save it as a file.",
+              "back": "The note goes back with the name of the file and where it is.", "example": "A quote for a customer of the demo shop."}
+    w.example = {"case": "sal4_quote", "call": 0}
+    N = None
+    w.step("FILL IN THE PAPER", ["We take the fixed paper of the business, with its name on top.", "We put in the names, the lines and the amounts.", "Each number comes from the list, and we add up nothing here.", "If a field has no value, we note which one is missing."],
+           "ctx.document_request {template_key, fields, lines, columns, file_name, folder, inline}, settings.documents (templates, letterhead). Sets ctx.document.", "logic", [["Start", "Fill in the paper", "Which kind of file?"]],
+           like="You take an empty form and fill in each line.", comes_in=["A paper to fill in. Lines with things to buy: {in.document_request.lines|count}."],
+           card=["Fields with no value: {out.document.missing_fields|count}.", "The file will be called {out.document.file_name}."])
+    w.step("SAVE THE FILE", ["The top row makes a PDF, if the business has a tool for it.", "The next row keeps a web page, which prints well from any browser.", "In a test, or for a page on the screen, no file is saved."],
+           "settings.documents.pdf_url (Gotenberg), settings.intake.files_root inside N8N_RESTRICT_FILE_ACCESS_TO. 3 tries for the PDF.", "write",
+           [["Make a PDF", "Save the file", "Return"], ["Skip: keep the page", N, N], ["Skip: do not save", N, N]], grid=True,
+           like="You put the paper in the right folder.", card=["The file: {out.document.file_name}. It is {out.document.kind|say:pdf=a PDF;*=a web page}.", "Is it complete? {out.document.ok|yesno}."])
     return w
 
 
@@ -1735,8 +2375,13 @@ def report_builder():
 return $input.all().map((item) => { const ctx = item.json; ctx.report = buildReport(ctx.report_request || {}); delete ctx.report_request; return { json: ctx }; });
 """)
     w.chain("Start", "Build the report")
-    w.step("REPORT", "Measures with change and percent, best and worst by the rank field, notes; text and HTML.", "ctx.report_request",
-           "logic", [["Start", "Build the report"]])
+    w.here = {"from": "A workflow has the numbers for a report.", "job": "We put them in one short report that is easy to read.",
+              "back": "The note goes back with the report, as plain text and as a page.", "example": "The report of a shop for March, next to February."}
+    w.example = {"case": "mkt5_report", "call": 0}
+    w.step("WRITE THE REPORT", ["Each number gets its own line, next to the one from before.", "We show how much it went up or down.", "We name the best and the worst one in the list.", "We make up no numbers, and only work out the change."],
+           "ctx.report_request {title, period, metrics, rows, rank_by, sections}. Sets ctx.report {text, html, metrics, best, worst}.", "logic", [["Start", "Build the report"]],
+           like="You write the numbers on one clean sheet.", comes_in=["Numbers for the report: {in.report_request.metrics|count}. Posts in the list: {in.report_request.rows|count}."],
+           card=["The first lines of the report say:", "\"{out.report.text|line:1}\"", "\"{out.report.text|line:3}\"", "The best one: {out.report.best}."])
     return w
 
 
@@ -1750,30 +2395,31 @@ def transcribe():
              "segments. Returns ctx.transcript = { segments: [{ start, end, text }], text, minutes }.",
              credentials=["ALT Groq or OpenAI: Header Auth 'AutoFlow Whisper Key'"])
     start(w)
-    code(w, "Which way?", r"""
+    code(w, "Pick a way", r"""
 return $input.all().map((item) => { const ctx = item.json; const T = (ctx.settings || {}).transcribe || {}; const r = ctx.transcribe_request || {};
   ctx._tr_route = Array.isArray(r.segments) ? 'given' : T.provider === 'api' && T.api_url ? 'api' : T.url ? 'service' : 'none';
   return { json: ctx, binary: item.binary }; });
 """)
-    switch(w, "Route", "={{ $json._tr_route }}", ["given", "service", "api", "none"], fallback=False)
-    noop(w, "Segments given", notes="Lane node: test mode or another tool sent the segments.")
-    w.add("Whisper service", "n8n-nodes-base.httpRequest", 4.2,
+    switch(w, "Which way is it?", "={{ $json._tr_route }}", ["given", "service", "api", "none"], fallback=False,
+           labels={"given": "We have the words", "service": "Our own tool", "api": "A tool with a key", "none": "No tool is set"})
+    noop(w, "Skip: words given", notes="Lane node: test mode or another tool sent the segments.")
+    w.add("MAIN: Use our own tool", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "={{ $json.settings.transcribe.url }}", "sendBody": True, "contentType": "multipart-form-data",
            "bodyParameters": {"parameters": [{"parameterType": "formBinaryData", "name": "file", "inputDataFieldName": "data"},
                                              {"name": "response_format", "value": "verbose_json"}]}, "options": {"timeout": 600000}},
           notes="A local Whisper server (whisper.cpp or faster-whisper) with an OpenAI-style /inference or /v1/audio/transcriptions. Needs a yes before install.",
           onError="continueRegularOutput")
-    w.add("ALT: Whisper API", "n8n-nodes-base.httpRequest", 4.2,
+    w.add("ALT: Use tool with key", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "={{ $json.settings.transcribe.api_url }}", "authentication": "genericCredentialType", "genericAuthType": "httpHeaderAuth",
            "sendBody": True, "contentType": "multipart-form-data",
            "bodyParameters": {"parameters": [{"parameterType": "formBinaryData", "name": "file", "inputDataFieldName": "data"},
                                              {"name": "model", "value": "={{ $json.settings.transcribe.api_model || 'whisper-large-v3' }}"},
                                              {"name": "response_format", "value": "verbose_json"}]}, "options": {"timeout": 600000}},
           notes="ALT. Groq or OpenAI Whisper. Credential: Header Auth 'AutoFlow Whisper Key'.", onError="continueRegularOutput")
-    code(w, "No service", "return $input.all().map((item) => { const ctx = item.json; ctx._tr_error = 'no transcription service: set settings.transcribe.url (a local Whisper, needs a yes) or the ALT API'; return { json: ctx }; });")
-    code(w, "Segments", r"""
+    code(w, "Stop: no tool set", "return $input.all().map((item) => { const ctx = item.json; ctx._tr_error = 'no transcription service: set settings.transcribe.url (a local Whisper, needs a yes) or the ALT API'; return { json: ctx }; });")
+    code(w, "Tidy the lines", r"""
 // One shape for every route: segments with start and end in seconds, the full text and the length in minutes.
-const starts = $('Which way?').all();
+const starts = $('Pick a way').all();
 return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {}; const r = ctx.transcribe_request || {};
   let segs = Array.isArray(r.segments) ? r.segments : Array.isArray(o.segments) ? o.segments : [];
   segs = segs.map(s => ({ start: Number(s.start || 0), end: Number(s.end || s.start || 0), text: String(s.text || '').trim() })).filter(s => s.text);
@@ -1782,17 +2428,25 @@ return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] 
     minutes: segs.length ? Math.round((segs[segs.length - 1].end - segs[0].start) / 6) / 10 : 0 };
   delete ctx._tr_route; delete ctx.transcribe_request; return { json: ctx }; });
 """)
-    w.chain("Start", "Which way?", "Route")
-    w.link("Route", "Segments given", 0)
-    w.link("Route", "Whisper service", 1)
-    w.link("Route", "ALT: Whisper API", 2)
-    w.link("Route", "No service", 3)
-    for n in ("Segments given", "Whisper service", "ALT: Whisper API", "No service"):
-        w.link(n, "Segments")
-    w.step("ROUTE", "Given segments (test), the local Whisper service, the ALT API, or none.", "settings.transcribe", "logic",
-           [["Start", "Which way?", "Route"]])
-    w.step("TRANSCRIBE", "One call per file; the answer becomes segments with time stamps.", "settings.transcribe.url; ALT key", "model",
-           [["Segments given", "Segments"], ["Whisper service", None], ["ALT: Whisper API", None], ["No service", None]], grid=True)
+    w.chain("Start", "Pick a way", "Which way is it?")
+    w.link("Which way is it?", "Skip: words given", 0)
+    w.link("Which way is it?", "MAIN: Use our own tool", 1)
+    w.link("Which way is it?", "ALT: Use tool with key", 2)
+    w.link("Which way is it?", "Stop: no tool set", 3)
+    for n in ("Skip: words given", "MAIN: Use our own tool", "ALT: Use tool with key", "Stop: no tool set"):
+        w.link(n, "Tidy the lines")
+    w.here = {"from": "A workflow has a sound file or a video.", "job": "We write down what is said, with the time of each line.",
+              "back": "The note goes back with the lines, or with the reason why there are none.", "example": "A talk by Meera about starting a home store."}
+    w.example = {"case": "mkt1_talk", "call": 0}
+    N = None
+    w.step("CHOOSE HOW TO LISTEN", ["We look if someone wrote down the words already.", "If not, we look which tool the business has for this."],
+           "ctx.transcribe_request {segments, language}, settings.transcribe.", "logic", [["Start", "Pick a way", "Which way is it?"]],
+           like="You look for the best way to hear the talk.", comes_in=["A sound file with the name \"{in.rec.title}\"."], card=["The way we use: {out._tr_route|say:given=the words are here already;service=our own tool;api=a tool with a key;none=there is no tool}."])
+    w.step("WRITE DOWN THE WORDS", ["Only one of the four rows runs.", "The first row is for words that someone wrote down already.", "The second row uses a tool on our own computer, and the third one outside.", "The last row is for a business with no such tool, so there are no words.", "At the end each line has a start time and an end time."],
+           "settings.transcribe (url, or provider 'api' with api_url and api_model). ALT: Header Auth 'AutoFlow Whisper Key'. 10 minutes for one file. Sets ctx.transcript.", "model",
+           [["Skip: words given", N, "Tidy the lines"], ["MAIN: Use our own tool", N, N], ["ALT: Use tool with key", N, N], ["Stop: no tool set", N, N]], grid=True,
+           like="You play the sound and type what you hear.",
+           card=["Lines written down: {out.transcript.segments|count}. Length: {out.transcript.minutes} minutes.", "The first line: \"{out.transcript.segments.0.text}\""])
     return w
 
 
@@ -1823,8 +2477,9 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish
   ctx._pub_route = errs.length ? 'refused' : dry ? 'dry' : ['facebook', 'instagram', 'linkedin', 'gbp'].includes(p.channel) ? p.channel : 'refused';
   ctx.published = { ok: false, errors: errs }; return { json: ctx }; });
 """)
-    switch(w, "Where?", "={{ $json._pub_route }}", ["dry", "facebook", "instagram", "linkedin", "gbp", "refused"], fallback=False)
-    code(w, "Dry run: not posted", r"""
+    switch(w, "Where does it go?", "={{ $json._pub_route }}", ["dry", "facebook", "instagram", "linkedin", "gbp", "refused"], fallback=False,
+           labels={"dry": "Only a test", "facebook": "To Facebook", "instagram": "To Instagram", "linkedin": "To LinkedIn", "gbp": "To Google", "refused": "It breaks a rule"})
+    code(w, "Skip: test run", r"""
 // A pretend post. In test mode a post marked test_fail fails, so the callers' failure path can be tested.
 return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request || {};
   ctx.published = p.test_fail ? { ok: false, errors: ['the platform refused the post (planted failure)'], dry_run: true }
@@ -1832,24 +2487,24 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish
   return { json: ctx }; });
 """)
     gp = "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.facebook_page_id + '/feed' }}"
-    w.add("LIVE: Facebook page post", "n8n-nodes-base.httpRequest", 4.2,
+    w.add("Post on Facebook", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": gp, "authentication": "predefinedCredentialType", "nodeCredentialType": "facebookGraphApi", "sendBody": True,
            "bodyParameters": {"parameters": [{"name": "message", "value": "={{ $json.publish_request.text }}"}]}, "options": {}},
-          notes="Facebook page post. Switched off until the Facebook Graph API credential (page token) is added.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
-    w.add("LIVE: Instagram post", "n8n-nodes-base.httpRequest", 4.2,
+          disabled=True, notes="Facebook page post. Switched off until the Facebook Graph API credential (page token) is added.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+    w.add("Prepare for Instagram", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.instagram_user_id + '/media' }}",
            "authentication": "predefinedCredentialType", "nodeCredentialType": "facebookGraphApi", "sendBody": True,
            "bodyParameters": {"parameters": [{"name": "image_url", "value": "={{ $json.publish_request.media_url }}"}, {"name": "caption", "value": "={{ $json.publish_request.text }}"}]}, "options": {}},
-          notes="Instagram business account: makes the media container (publishing it is the next call). Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
-    w.add("LIVE: LinkedIn post", "n8n-nodes-base.httpRequest", 4.2,
+          disabled=True, notes="Instagram business account: makes the media container (publishing it is the next call). Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+    w.add("Post on LinkedIn", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "https://api.linkedin.com/rest/posts", "authentication": "predefinedCredentialType", "nodeCredentialType": "linkedInOAuth2Api",
            "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ author: $json.settings.social.linkedin_author, commentary: $json.publish_request.text, visibility: 'PUBLIC', distribution: { feedDistribution: 'MAIN_FEED' }, lifecycleState: 'PUBLISHED' }) }}",
-           "options": {}}, notes="A company page post. Switched off until the LinkedIn credential exists. Never the owner's personal account.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
-    w.add("LIVE: Google Business post", "n8n-nodes-base.httpRequest", 4.2,
+           "options": {}}, disabled=True, notes="A company page post. Switched off until the LinkedIn credential exists. Never the owner's personal account.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+    w.add("Post on Google", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "={{ 'https://mybusiness.googleapis.com/v4/' + $json.settings.social.gbp_location + '/localPosts' }}", "authentication": "predefinedCredentialType",
            "nodeCredentialType": "googleBusinessProfileOAuth2Api", "sendBody": True, "specifyBody": "json",
            "jsonBody": "={{ JSON.stringify({ languageCode: 'en', summary: $json.publish_request.text, topicType: 'STANDARD' }) }}", "options": {}},
-          notes="Google Business Profile update. Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+          disabled=True, notes="Google Business Profile update. Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
     code(w, "Read the answer", r"""
 // The live answer: an id means posted; anything else is an error for the caller to alert. (A read-back GET by id is the next step once live.)
 const starts = $('Check the format').all();
@@ -1858,29 +2513,34 @@ return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] 
   ctx.published = id ? { ok: true, id: String(id), url: o.permalink_url || o.searchUrl || '', read_back: false } : { ok: false, errors: [o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };
   return { json: ctx }; });
 """)
-    noop(w, "Format refused", notes="Lane node: the format check failed; ctx.published.errors says why.")
+    noop(w, "Stop: bad format", notes="Lane node: the format check failed; ctx.published.errors says why.")
     code(w, "Return", "return $input.all().map((item) => { const ctx = item.json; delete ctx._pub_route; return { json: ctx }; });", notes="Ending. ctx.published: ok, id, url, errors.")
-    w.chain("Start", "Check the format", "Where?")
-    w.link("Where?", "Dry run: not posted", 0)
-    w.link("Where?", "LIVE: Facebook page post", 1)
-    w.link("Where?", "LIVE: Instagram post", 2)
-    w.link("Where?", "LIVE: LinkedIn post", 3)
-    w.link("Where?", "LIVE: Google Business post", 4)
-    w.link("Where?", "Format refused", 5)
-    for n in ("LIVE: Facebook page post", "LIVE: Instagram post", "LIVE: LinkedIn post", "LIVE: Google Business post"):
+    w.chain("Start", "Check the format", "Where does it go?")
+    w.link("Where does it go?", "Skip: test run", 0)
+    w.link("Where does it go?", "Post on Facebook", 1)
+    w.link("Where does it go?", "Prepare for Instagram", 2)
+    w.link("Where does it go?", "Post on LinkedIn", 3)
+    w.link("Where does it go?", "Post on Google", 4)
+    w.link("Where does it go?", "Stop: bad format", 5)
+    for n in ("Post on Facebook", "Prepare for Instagram", "Post on LinkedIn", "Post on Google"):
         w.link(n, "Read the answer")
     w.link("Read the answer", "Return")
-    w.link("Dry run: not posted", "Return")
-    w.link("Format refused", "Return")
-    w.step("FORMAT", "Each platform's limits: length, media for Instagram, no links in captions.", "ctx.publish_request", "logic",
-           [["Start", "Check the format", "Where?"]])
-    w.step("POST", "Dry run returns a pretend id. Live calls are switched off until their credentials exist; one retry each.",
-           "settings.social, the platform credentials", "write",
-           [["Dry run: not posted", None, None], ["LIVE: Facebook page post", "Read the answer", "Return"], ["LIVE: Instagram post", None, None],
-            ["LIVE: LinkedIn post", None, None], ["LIVE: Google Business post", None, None], ["Format refused", None, None]], grid=True)
+    w.link("Skip: test run", "Return")
+    w.link("Stop: bad format", "Return")
+    w.here = {"from": "The posting desk gives us one post that has a yes.", "job": "We put it up in one place, such as LinkedIn.",
+              "back": "The note goes back: it went out, or it failed and why.", "example": "A post about cushion covers for LinkedIn."}
+    w.example = {"case": "mkt2_post", "call": 0}
+    N = None
+    w.step("CHECK THE POST FIRST", ["Each place has its own rules, such as how long a text may be.", "Instagram needs a picture, and no link in the text.", "A post that breaks a rule does not go out."],
+           "ctx.publish_request {post_key, channel, text, media_url}, settings.dry_run.", "logic", [["Start", "Check the format", "Where does it go?"]],
+           like="You look if the text fits on the board.", comes_in=["A post for {in.publish_request.channel}: \"{in.publish_request.text}\""], card=["Rules it breaks: {out.published.errors|count}."])
+    w.step("PUT IT UP", ["Only one of the rows runs, one for each place.", "In a test run nothing goes out, and we give back a made-up link.", "The rows for real places are switched off until their logins are there.", "If a place gives us a number for the post, we say that it went out.", "Known problem: on Instagram we only prepare the post, so nobody sees it yet."],
+           "settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. 2 tries. Instagram: only /media is called, /media_publish is missing.", "write",
+           [["Skip: test run", N, N], ["Post on Facebook", "Read the answer", "Return"], ["Prepare for Instagram", N, N], ["Post on LinkedIn", N, N], ["Post on Google", N, N], ["Stop: bad format", N, N]], grid=True,
+           like="You pin the post on the right board.", card=["Did it go out? {out.published.dry_run|say:true=No, this is a test run;*=Yes}.", "What we tell the posting desk: {out.published.ok|say:true=it worked;*=it failed}."])
     return w
 
 
 def build_core(settings):
-    return [llm_call(), normalize(), record_store(), match_save(), classify(), draft(), alert(), approve(), send(),
+    return [llm_call(), decision_call(), normalize(), record_store(), match_save(), classify(), draft(), alert(), approve(), send(),
             due_check(), booking(), read_document(), checklist(), run_log(), payment_link(), file_intake(), make_document(), report_builder(), transcribe(), publish_post(), match_records(), error_alert(settings)]

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "f696327d-1d1d-b17b-3233-05c95361a2b8",
-      "name": "Note 1: READ AND FIND",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,106 +11,170 @@
         60
       ],
       "parameters": {
-        "content": "## READ AND FIND\n**What:** CORE SUB 51 reads any channel; CORE SUB 52 finds the customer and saves the message as a ticket row.\n**Needs:** Tables sal_leads, sup_tickets",
-        "width": 800,
-        "height": 740,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer writes to our support desk.\n**The job here:** We sort each message, give it to one person, and tell the customer we have it.\n**If a person did this job, they would:**\n1. Read the message and find the customer in our list.\n2. Work out what it is about, and how urgent it is.\n3. Give it to one person, with a time to answer by.\n4. Tell the customer that we have the message.\n5. Warn the owner if it is urgent, and pass it on.\n**What goes back:** The result goes back: the topic, the owner and the time to answer by.\n**Our example:** Arjun writes that a charger from the shop caught fire.\n**People stay in charge:** A person approves the thank-you, unless the owner switched that off.",
+        "width": 560,
+        "height": 880,
+        "color": 5
       }
     },
     {
       "id": "7f59cd66-0abb-db39-9495-1781d5d5ca69",
-      "name": "Note 2: LABEL",
+      "name": "Note 2: STEP 1 OF 5 \u00b7 READ THE MESSAGE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## LABEL\n**What:** Fixed rules decide a clear topic and any urgent words. The model (CORE SUB 50) only when the words are not clear; its answer is checked against the label set.\n**Needs:** settings.triage, settings.ai",
-        "width": 920,
-        "height": 740,
-        "color": 6
+        "content": "## STEP 1 OF 5 \u00b7 READ THE MESSAGE\n**Like a person:** You open the letter and write the name on a card.\n**What happens:**\n- We tidy the message, so each one looks the same.\n- Then we look for the customer in our list, and save the message as a ticket.\n**For the builder:** CORE SUB 51 (read any channel), CORE SUB 52 (find the person). Tables sal_leads, sup_tickets.",
+        "width": 800,
+        "height": 880,
+        "color": 4
       }
     },
     {
       "id": "c4a857ee-fbac-c892-6265-66b13a2e13e8",
-      "name": "Note 3: ROUTE",
+      "name": "Note 3: STEP 2 OF 5 \u00b7 WORK OUT WHAT IT IS ABOUT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2180,
+        1820,
         60
       ],
       "parameters": {
-        "content": "## ROUTE\n**What:** Joins an open ticket on the same topic, or opens a new one: key-customer owner, else the least loaded person for the topic; reply-by time from the urgency.\n**Needs:** settings.triage.routing, Table sup_tickets",
-        "width": 980,
-        "height": 740,
-        "color": 3
+        "content": "## STEP 2 OF 5 \u00b7 WORK OUT WHAT IT IS ABOUT\n**Like a person:** You read it once and put it on the right pile.\n**What happens:**\n- First we look for clear words, such as refund, invoice or fire.\n- If the words show one topic, we use it, and no AI is asked.\n- If not, a small AI may choose first, when it is switched on.\n- If it is off or not sure, the main AI picks one of our topics.\n- Words about danger, or a threat to go to court, always make it urgent.\n**For the builder:** settings.triage (topics, topic_words, urgent_words, threat_words, key_customers), settings.decision (CORE SUB 71), settings.ai (CORE SUB 50).",
+        "width": 2020,
+        "height": 880,
+        "color": 6
       }
     },
     {
       "id": "67c2d86c-806c-8ba1-af9a-480af9d71d3d",
-      "name": "Note 4: ACKNOWLEDGE",
+      "name": "Note 4: STEP 3 OF 5 \u00b7 GIVE IT TO ONE PERSON",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3360,
+        4040,
         60
       ],
       "parameters": {
-        "content": "## ACKNOWLEDGE\n**What:** The fixed acknowledgement with the ticket number, the owner and the reply-by time. A person approves unless auto_send_ack is on.\n**Needs:** settings.templates.sup2_ack, settings.approval",
-        "width": 1580,
-        "height": 740,
+        "content": "## STEP 3 OF 5 \u00b7 GIVE IT TO ONE PERSON\n**Like a person:** You put the card on the desk of the right person.\n**What happens:**\n- If this customer has an open ticket on this topic, the message joins it.\n- If not, we choose who knows this topic and has the least work.\n- A key customer always goes to the same person.\n- We set a time to answer by, and it is sooner for an urgent message.\n**For the builder:** settings.triage: routing, key_customer_owner, reply_by_hours, join_days. Table sup_tickets (CORE SUB 63).",
+        "width": 980,
+        "height": 880,
         "color": 3
       }
     },
     {
       "id": "b37dac4c-fee0-2dfd-b992-b8b3f78c9724",
-      "name": "Note 5: ALERT",
+      "name": "Note 5: STEP 4 OF 5 \u00b7 TELL THE CUSTOMER WE HAVE IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        5140,
+        5220,
         60
       ],
       "parameters": {
-        "content": "## ALERT\n**What:** An urgent ticket alerts its owner now.\n**Needs:** settings.alert",
-        "width": 620,
-        "height": 740,
+        "content": "## STEP 4 OF 5 \u00b7 TELL THE CUSTOMER WE HAVE IT\n**Like a person:** You call back and say when someone will answer.\n**What happens:**\n- We fill in a fixed thank-you note, with the ticket number and the time.\n- A person approves it first, unless the owner switched that off.\n- Then it goes out by email, or on the channel the customer used.\n**For the builder:** settings.templates.sup2_ack (CORE SUB 54), settings.triage.auto_send_ack, CORE SUB 55 (approval), CORE SUB 56 (send).",
+        "width": 1580,
+        "height": 880,
         "color": 3
       }
     },
     {
       "id": "3f374226-2dfa-21d5-2bf2-a112b216b264",
-      "name": "Note 6: HAND OVER",
+      "name": "Note 6: STEP 5 OF 5 \u00b7 ALERT THE OWNER, PASS IT ON",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        5960,
+        7000,
         60
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** A status question goes to SUP-1, a return or refund to SUP-4, when settings.triage.handoff says so.\n**Needs:** settings.triage.handoff, SUP1 SUB 10, SUP4 SUB 10",
-        "width": 700,
-        "height": 740,
-        "color": 1
+        "content": "## STEP 5 OF 5 \u00b7 ALERT THE OWNER, PASS IT ON\n**Like a person:** You run to the owner if it is urgent, and hand over the card.\n**What happens:**\n- If it is urgent, the owner gets an alert, after the thank-you step is done.\n- A question about an order can go straight to the look-up desk.\n- A return can go straight to the returns desk.\n- Both are off until the owner switches them on.\n- At the end we write one line in the log book.\n**For the builder:** settings.alert (CORE SUB 61), settings.triage.handoff (SUP1 SUB 10, SUP4 SUB 10), CORE SUB 62.",
+        "width": 2240,
+        "height": 880,
+        "color": 3
       }
     },
     {
       "id": "8998cc93-fa2e-0b1a-f0ff-de31d72d8548",
-      "name": "Note 7: FINISH",
+      "name": "Note 7: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        6860,
-        60
+        820,
+        1100
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** Result (with the hand-over's result) and a run-log row.\n**Needs:** Table core_run_log",
-        "width": 620,
-        "height": 740,
-        "color": 3
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A message from **Arjun**: \"**The charger you sold me caught fire last night. This is dangerous.**\"\n**After this step:**\n- The customer is **Arjun**, **cust065@example.com**.\n- The message is saved as ticket **SUP2-n0ot0mj8-0f63**.",
+        "width": 800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "994c990e-3797-8e17-7a26-6b2ab56a8ca7",
+      "name": "Note 8: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The topic is **complaint**, and clear words showed it, so no AI was asked.\n- Is it urgent? Yes, because of the words in it.",
+        "width": 2020,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "f954fb58-1764-b3bf-5140-46866020ead1",
+      "name": "Note 9: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4040,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- **Meera** gets the ticket.\n- The customer must hear back by **1 Mar at 12:05 pm**.\n- Did it join an older ticket? **no**.",
+        "width": 980,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "98f52038-7c35-899c-8f6c-04bcfeb2af25",
+      "name": "Note 10: DATA AFTER STEP 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5220,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 4\n**After this step:**\n- The note says: \"**We have marked it urgent and told the team now.**\"\n- Did a person say yes? **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1580,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "753876c7-ad37-222f-f75b-1d7c9bf7b1ab",
+      "name": "Note 11: DATA AFTER STEP 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        7000,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 5\n**After this step:**\n- The alert went to the team by **telegram**.\n- Did another desk take it? No, it stays with the owner.\n- The result: **complaint**, owner **Meera**.",
+        "width": 2240,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -122,8 +186,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -135,12 +199,12 @@
         "jsCode": "// In test mode the message arrives at the replay's clock, so joining and reply-by times use the same clock.\nreturn $input.all().map((item) => { const ctx = item.json; ctx.started_at = ctx.started_at || Date.now();\n  if (ctx.test_mode && ctx.raw && !ctx.raw.submittedAt) ctx.raw.submittedAt = ctx.now;\n  ctx.match_request = { people_table: 'leads', messages_table: 'tickets', follow_up_days: (ctx.settings.triage || {}).join_days || 7 };\n  return { json: ctx }; });\n"
       },
       "id": "a4ea9d4e-93b9-2e51-69fb-4b6acf370ae0",
-      "name": "Prepare",
+      "name": "Prepare the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        370
       ]
     },
     {
@@ -157,12 +221,12 @@
         }
       },
       "id": "eb687351-9439-856b-72ca-64747d3bd65c",
-      "name": "Read the message",
+      "name": "Tidy the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        370
       ],
       "notes": "Calls CORE SUB 51 Normalize Message. The installer fills in its id.",
       "notesInFlow": false
@@ -185,8 +249,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        680,
-        208
+        1440,
+        370
       ],
       "notes": "Calls CORE SUB 52 Match and Save Record. The installer fills in its id.",
       "notesInFlow": false
@@ -198,12 +262,12 @@
         "jsCode": "// Fixed rules first. One clear topic by its words: done. No topic words but urgent words: an incident (a legal threat is a\n// complaint, the rest 'other'). No topic words but a general question, a greeting or thanks: 'other'. None or more than one: the model chooses (from those words when there are several). Urgency: rule words, or an angry key customer. A rule only raises urgency, never lowers it.\nconst labelByRules = (text, T, isKey) => {\n  const t = ' ' + String(text || '').toLowerCase().replace(/[\u2019']/g, \"'\") + ' ';\n  let hits = Object.entries(T.topic_words || {}).filter(([k, re]) => new RegExp(re, 'i').test(t)).map(([k]) => k);\n  // A how-to question that names a bill or an invoice (\"where do I see my invoices?\") is a how-to.\n  if (hits.length === 2 && hits.includes('how_to') && hits.includes('billing')) hits = ['how_to'];\n  // \"Any update on my tax refund?\" asks where a refund stands: that is a status question, not a request for money back.\n  if (hits.includes('status') && hits.includes('refund_or_return') && /\\b(status|update|progress|moved forward)\\b/.test(t)) hits = ['status'];\n  const angry = new RegExp(T.angry_words, 'i').test(t);\n  const general = !hits.length && T.general_words && new RegExp(T.general_words, 'i').test(String(text || '').trim());\n  const threat = T.threat_words && new RegExp(T.threat_words, 'i').test(t);\n  // A legal threat against us is urgent by itself (\"Expect a notice from my advocate\").\n  const urgent = new RegExp(T.urgent_words, 'i').test(t) || !!threat;\n  // Harm caused by something we sold, sent or fitted (\"the charger you sold me caught fire\") is a complaint.\n  const ourFault = /\\bthe [a-z0-9 -]{1,30} (you|your [a-z]+) (sold|sent|installed|delivered|fitted|fixed|repaired|serviced|gave|supplied)\\b/i.test(t);\n  const incident = !hits.length && urgent ? ((threat || ourFault) ? 'complaint' : 'other') : '';\n  return { hits, topic: hits.length === 1 ? hits[0] : incident || (general ? 'other' : ''), urgent: urgent || (angry && isKey), angry, why: urgent ? 'urgent words' : (angry && isKey) ? 'angry key customer' : '' };\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const m = ctx.message || {};\n  const email = String((m.sender || {}).email || '').toLowerCase();\n  const isKey = (T.key_customers || []).some(k => k.startsWith('@') ? email.endsWith(k.toLowerCase()) : email === k.toLowerCase()) || (ctx.person || {}).status === 'key_customer';\n  const r = labelByRules(`${m.subject || ''} ${m.text || ''}`, T, isKey);\n  ctx.triage = { topic: r.topic, rule_hits: r.hits, urgency: r.urgent ? 'high' : 'normal', urgent_why: r.why, angry: r.angry, key_customer: isKey, decided_by: r.topic ? 'rules' : '' };\n  if (!r.topic) {\n    const choices = r.hits.length > 1 ? r.hits : (T.topics || []);\n    ctx.llm_request = { json: true, max_tokens: 120, temperature: 0,\n      system: `You sort customer support messages for ${(ctx.settings.business || {}).name || 'a small business'}. You never answer the customer.`,\n      // A small model almost never answers 'other', so 'other' comes first, with what it covers and three plain examples.\n      user: `Message:\\n'''${(m.subject ? m.subject + '\\n' : '') + (m.text || '')}'''\\n\\nPick the topic, one of: ${(choices.includes('other') ? ['other'].concat(choices.filter(c => c !== 'other')) : choices).join(', ')}.\\n` +\n        `other = NOT about one of their own orders, bookings, bills or cases: a general question (opening hours, location, staff, what we offer, where we deliver), a thank-you, a greeting, or a notice or problem from someone else. ` +\n        `Examples of other: \"What are your opening hours?\", \"Do you offer home visits?\", \"Thank you!\".\\n` +\n        `status = asks where THEIR order, booking, case, application or delivery is, or when it will be done. complaint = unhappy with how they were treated, poor quality, or a mistake we made. ` +\n        `refund_or_return = wants money back from us, a return, a replacement or an exchange. booking_change = wants to move or cancel THEIR appointment or meeting. ` +\n        `how_to = asks how to do something with our product, service, app or portal. billing = a problem with our invoice, a charge, a payment or a receipt.\\n` +\n        `Urgency: high only for safety, injury, an outage, a legal threat, or something that must be fixed today. Otherwise normal.\\n` +\n        `Return JSON: {\"topic\": \"...\", \"urgency\": \"high\" or \"normal\", \"reason\": \"under 12 words\"}` };\n  }\n  return { json: ctx }; });\n"
       },
       "id": "3acf65ad-d87e-97fa-47a4-12846e984b90",
-      "name": "Label by rules",
+      "name": "Look for clear words",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1140,
-        229
+        1900,
+        370
       ]
     },
     {
@@ -237,21 +301,158 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1360,
-        229
+        2120,
+        370
       ]
     },
     {
       "parameters": {},
       "id": "8eac7d6b-b9c4-229e-2ee8-b242bc1054cc",
-      "name": "Skip the model",
+      "name": "Skip: topic is clear",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1580,
-        229
+        2340,
+        370
       ],
       "notes": "Lane node: the rules found one clear topic.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "87d6d481-f59d-575b-919f-7aa74459ae7e",
+              "leftValue": "={{ ['box', 'api'].includes(((($json.settings || {}).decision) || {}).route) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "5350e42d-d804-22ec-33b4-0fee86dd622b",
+      "name": "Use the small AI?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2340,
+        554
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The same topics and words as the text prompt in Label by rules, as typed questions ('other' first, as there).\nconst TOPICS = {\n  other: 'NOT about one of their own orders, bookings, bills or cases: a general question (opening hours, location, staff, what we offer, where we deliver), a thank-you, a greeting, or a notice or problem from someone else.',\n  status: 'asks where THEIR order, booking, case, application or delivery is, or when it will be done.',\n  complaint: 'unhappy with how they were treated, poor quality, or a mistake we made.',\n  refund_or_return: 'wants money back from us, a return, a replacement or an exchange.',\n  booking_change: 'wants to move or cancel THEIR appointment or meeting.',\n  how_to: 'asks how to do something with our product, service, app or portal.',\n  billing: 'a problem with our invoice, a charge, a payment or a receipt.',\n};\nreturn $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const m = ctx.message || {}; const tr = ctx.triage || {};\n  const ch = (tr.rule_hits || []).length > 1 ? tr.rule_hits : (T.topics || Object.keys(TOPICS));\n  const choices = ch.includes('other') ? ['other'].concat(ch.filter(c => c !== 'other')) : ch;\n  const b = (ctx.settings || {}).business || {};\n  ctx.decision_request = { state: `Customer support message to ${b.name || 'a small business'}:\\n` + (m.subject ? m.subject + '\\n' : '') + (m.text || ''),\n    questions: { topic: { type: 'choice', instructions: 'Sort this customer support message. What is it about?',\n      criteria: Object.fromEntries(choices.map(c => [c, TOPICS[c] || c.replace(/_/g, ' ')])) },\n      urgent: { type: 'noul', instructions: 'Safety, injury, an outage, a legal threat, or something that must be fixed today.' } } };\n  return { json: ctx }; });\n"
+      },
+      "id": "574ec8f5-ad64-e5bd-b900-ea7b73a2bd97",
+      "name": "Write the questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2560,
+        554
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_71@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 71 Decision Call"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "91cf7145-b24d-7d34-72cc-3c25b0285d59",
+      "name": "Ask the small AI",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2780,
+        554
+      ],
+      "notes": "Calls CORE SUB 71 Decision Call. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Sure = the call worked, the topic is one of those asked, and its confidence reaches settings.decision.threshold (0.5).\n// Then the answer goes to Check the label in the text model's JSON; otherwise the text model is asked.\nreturn $input.all().map((item) => { const ctx = item.json; const d = Object.assign({ threshold: 0.5 }, ctx.settings.decision || {});\n  const dec = ctx.decision || {}; const a = dec.answers || {}; const T = ctx.settings.triage || {}; const tr = ctx.triage || {};\n  // The same allowed topics as Check the label.\n  const allowed = (tr.rule_hits || []).length > 1 ? tr.rule_hits : (T.topics || []);\n  const topic = (a.topic || {}).choice; const conf = Number((a.topic || {}).confidence ?? 0);\n  let why = '';\n  if (!dec.ok) why = 'decision call failed: ' + (dec.error || 'no answer');\n  else if (!allowed.includes(topic)) why = 'topic not allowed: ' + topic;\n  else if (conf < Number(d.threshold)) why = `not sure (${conf.toFixed(2)} below ${d.threshold})`;\n  ctx.decision_sure = !why;\n  ctx.decision_note = why || 'decided by the decision model';\n  if (ctx.decision_sure) ctx.llm = { ok: true, text: '', error: null, provider: 'decision:' + d.route, model_used: dec.model_used, usage: dec.usage || {}, ms: dec.ms,\n    data: { topic, urgency: Number((a.urgent || {}).noul || 0) >= 0.5 ? 'high' : 'normal', reason: 'decision model' } };\n  delete ctx.decision_request;\n  return { json: ctx }; });\n"
+      },
+      "id": "4964edd4-1a68-4137-f4d5-7045556b8c6e",
+      "name": "Read its answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3000,
+        554
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0753a955-b794-8f9b-0d47-526c130a06dc",
+              "leftValue": "={{ $json.decision_sure === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "28a8bc69-8e2a-a979-185f-921b7ae71819",
+      "name": "Sure enough?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3220,
+        554
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "430c91ae-7bd9-8032-80cb-5cf4439cf28b",
+      "name": "Skip: no small AI",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2560,
+        738
+      ],
+      "notes": "Lane node: settings.decision.route is off, so the text model is asked as before.",
       "notesInFlow": false
     },
     {
@@ -268,12 +469,12 @@
         }
       },
       "id": "6c979fbf-0f6b-1aec-1efc-9098f845bbc5",
-      "name": "Ask the model",
+      "name": "Ask the AI",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1580,
-        413
+        3440,
+        738
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -285,12 +486,12 @@
         "jsCode": "// The model's topic must be one of the allowed ones; a bad answer gives 'other' and a person sorts it. Urgency only goes up.\nreturn $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const tr = ctx.triage;\n  if (!tr.topic) {\n    const d = (ctx.llm || {}).data || {}; const allowed = tr.rule_hits.length > 1 ? tr.rule_hits : (T.topics || []);\n    const topic = String(d.topic || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');\n    tr.topic = allowed.includes(topic) ? topic : (tr.rule_hits[0] || 'other');\n    tr.decided_by = allowed.includes(topic) ? 'model' : 'fallback';\n    if (String(d.urgency || '').toLowerCase() === 'high' && tr.urgency !== 'high') { tr.urgency = 'high'; tr.urgent_why = 'model: ' + String(d.reason || '').slice(0, 80); }\n    tr.model_used = (ctx.llm || {}).model_used || '';\n  }\n  delete ctx.llm_request; delete ctx.llm;\n  ctx.store_request = { action: 'list', table: 'tickets', where: [{ field: 'person_key', value: (ctx.person || {}).record_key || '__none__' }], limit: 1000 };\n  return { json: ctx }; });\n"
       },
       "id": "0543215d-1648-1365-9ca6-b677f9eafbdc",
-      "name": "Check the label",
+      "name": "Check the topic",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1800,
-        229
+        3660,
+        370
       ]
     },
     {
@@ -307,12 +508,12 @@
         }
       },
       "id": "2d0e8acd-89ad-a42b-fbfa-555b43185c75",
-      "name": "Their tickets",
+      "name": "List their tickets",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2260,
-        229
+        4120,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -328,8 +529,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2440,
-        229
+        4300,
+        370
       ]
     },
     {
@@ -346,12 +547,12 @@
         }
       },
       "id": "016721d0-271d-002a-df5d-a093c6a58c9c",
-      "name": "All open tickets",
+      "name": "List open tickets",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2620,
-        229
+        4480,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -363,12 +564,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// Join: an open ticket of this person on the same topic, inside join_days. Else a new ticket: the key-customer owner,\n// or the least loaded person for the topic (open tickets counted now; a tie keeps the order in the routing table).\nreturn $input.all().flatMap((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const tr = ctx.triage; const now = Date.parse(ctx.now);\n  const open = (ctx.store_result || {}).rows || [];\n  const head = (ctx.their_tickets || []).filter(r => r.status === 'open' && r.topic === tr.topic && r.record_key === r.ticket_key && now - Date.parse(r.received_at || r.updated_at || ctx.now) <= (T.join_days || 7) * 864e5)\n    .sort((a, b) => String(b.received_at).localeCompare(String(a.received_at)))[0];\n  let owner, joined = !!head, ticket_key, reply_by;\n  if (joined) { owner = head.owner; ticket_key = head.ticket_key;\n    reply_by = tr.urgency === 'high' ? new Date(Math.min(Date.parse(head.reply_by), now + (T.reply_by_hours || {}).high * 3600e3)).toISOString() : head.reply_by; }\n  else {\n    const cands = tr.key_customer && T.key_customer_owner ? [T.key_customer_owner] : ((T.routing || {})[tr.topic] || (T.routing || {}).other || []);\n    const load = (p) => open.filter(r => r.owner === p && r.record_key === r.ticket_key).length;\n    owner = cands.slice().sort((a, b) => load(a) - load(b) || cands.indexOf(a) - cands.indexOf(b))[0] || '';\n    ticket_key = ctx.record_id; reply_by = new Date(now + ((T.reply_by_hours || {})[tr.urgency] || 24) * 3600e3).toISOString();\n  }\n  ctx.ticket = { ticket_key, owner, reply_by, joined, head_key: joined ? head.record_key : ctx.record_id };\n  const tz = (ctx.settings.business || {}).timezone;\n  const ups = [{ action: 'update', table: 'tickets', data: { record_key: ctx.record_id, ticket_key, topic: tr.topic, intent: tr.topic, urgency: tr.urgency, owner,\n    reply_by: joined ? '' : reply_by, status: joined ? 'joined' : 'open', key_customer: tr.key_customer ? 'yes' : '', sentiment: tr.angry ? 'negative' : '',\n    decided_by: tr.decided_by, thread_count: joined ? '' : '1', updated_at: ctx.now } }];\n  if (joined) ups.push({ action: 'update', table: 'tickets', data: { record_key: head.record_key, thread_count: String(Number(head.thread_count || 1) + 1),\n    reply_by, urgency: tr.urgency === 'high' ? 'high' : head.urgency, updated_at: ctx.now } });\n  ctx.draft_request = { template_key: joined ? 'sup2_ack_joined' : 'sup2_ack', to_name: (ctx.message.sender || {}).name, optional_fields: ['urgent_line'],\n    fields: { ticket_key, owner: owner || 'our team', reply_by: fmtTime(reply_by, tz), urgent_line: tr.urgency === 'high' ? '\\n\\nWe have marked it urgent and told the team now.' : '' } };\n  delete ctx.store_result; delete ctx.their_tickets;\n  return ups.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n});\n"
       },
       "id": "18d41d2c-2199-dcb8-5078-69d7a96186fc",
-      "name": "Route",
+      "name": "Choose the owner",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2800,
-        229
+        4660,
+        370
       ]
     },
     {
@@ -389,8 +590,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2980,
-        229
+        4840,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -399,15 +600,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Route').first().json); const T = ctx.settings.triage || {};\nctx.ack_started = Date.now(); delete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Choose the owner').first().json); const T = ctx.settings.triage || {};\nctx.ack_started = Date.now(); delete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "412a7fb9-61dc-066d-ea67-9c5ac5aa5b12",
-      "name": "Acknowledge",
+      "name": "Start the thank-you",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3440,
-        208
+        5300,
+        370
       ]
     },
     {
@@ -424,12 +625,12 @@
         }
       },
       "id": "b03e1501-d498-0e31-307b-05740976b1d8",
-      "name": "Write the acknowledgement",
+      "name": "Write the thank-you",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3660,
-        208
+        5520,
+        370
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -441,12 +642,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const m = ctx.message;\n  const to = (m.sender || {}).email || (m.sender || {}).phone || '';\n  ctx.outbound = { channel: (m.sender || {}).email ? 'email' : m.channel, to, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !((ctx.settings.triage || {}).auto_send_ack === true) || (ctx.draft.risk_flags || []).length > 0;\n  return { json: ctx }; });\n"
       },
       "id": "8a3b9096-8fbe-b276-fe95-de6041131343",
-      "name": "Acknowledgement to send",
+      "name": "Prepare the thank-you",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3880,
-        208
+        5740,
+        370
       ]
     },
     {
@@ -480,8 +681,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4100,
-        208
+        5960,
+        370
       ]
     },
     {
@@ -498,12 +699,12 @@
         }
       },
       "id": "b3fbf291-dbd6-14fb-c139-b108794b7247",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4320,
-        208
+        6180,
+        370
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -515,23 +716,23 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "af3ece5b-4366-9253-e93f-e7eda262d855",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4540,
-        208
+        6400,
+        370
       ]
     },
     {
       "parameters": {},
       "id": "d04bd2bb-5536-0a93-941a-c0ffd7f505fb",
-      "name": "Sends by itself",
+      "name": "Skip: no yes needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        4320,
-        392
+        6180,
+        554
       ],
       "notes": "Lane node: the owner switched the acknowledgement to send without approval.",
       "notesInFlow": false
@@ -539,12 +740,12 @@
     {
       "parameters": {},
       "id": "86f50fe2-b181-b5bc-87b1-396f0fff2d31",
-      "name": "Skip approval",
+      "name": "Skip: go to send",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        4540,
-        392
+        6400,
+        554
       ],
       "notes": "Lane node: carries the no-approval path along the empty row.",
       "notesInFlow": false
@@ -563,12 +764,12 @@
         }
       },
       "id": "2ebba9c1-6415-52d0-0a25-88a8a9a2d0c1",
-      "name": "Send",
+      "name": "Send the thank-you",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4760,
-        208
+        6620,
+        370
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -580,12 +781,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const tr = ctx.triage; const m = ctx.message;\n  const st = (ctx.sent || {}).status || ''; ctx.ack_status = st; ctx.ack_seconds = Math.round((Date.now() - ctx.started_at) / 100) / 10;\n  ctx.alert = tr.urgency === 'high' ? { kind: 'info', urgent: true, title: `Urgent ticket for ${ctx.ticket.owner}`,\n    text: `${ctx.ticket.ticket_key} (${tr.topic}, ${tr.urgent_why || 'urgent'}): ${(m.sender || {}).name || (m.sender || {}).email}: \"${String(m.text || '').slice(0, 300)}\"\\nReply by ${ctx.ticket.reply_by}.` } : { skip: true };\n  ctx.store_request = { action: 'update', table: 'tickets', data: { record_key: ctx.record_id, ack_status: st, ack_at: ['sent', 'dry_run'].includes(st) ? ctx.now : '', updated_at: ctx.now } };\n  return { json: ctx }; });\n"
       },
       "id": "8df85735-c9dd-9edd-cebd-c153e7eff728",
-      "name": "Urgent alert",
+      "name": "Write the alert",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5220,
-        208
+        7080,
+        370
       ]
     },
     {
@@ -602,12 +803,12 @@
         }
       },
       "id": "3f4547b1-a375-d4bf-d0fd-977fc01a3d58",
-      "name": "Save the acknowledgement",
+      "name": "Save on the ticket",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5400,
-        208
+        7300,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -630,8 +831,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5580,
-        208
+        7520,
+        370
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -643,12 +844,12 @@
         "jsCode": "// A status question goes on to SUP-1 and a return or refund to SUP-4, when this client has them (settings.triage.handoff).\n// A ticket joined to an open one is not handed over again. In test mode raw.handoff can switch it on.\nreturn $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {};\n  const H = Object.assign({}, T.handoff || {}, ctx.test_mode === true && ctx.raw && ctx.raw.handoff ? ctx.raw.handoff : {});\n  const topic = (ctx.triage || {}).topic; const joined = (ctx.ticket || {}).joined;\n  ctx.handoff_to = !joined && H[topic] ? (topic === 'status' ? 'SUP-1' : topic === 'refund_or_return' ? 'SUP-4' : '') : '';\n  if (ctx.handoff_to) ctx._sup2 = { record_id: ctx.record_id, draft: ctx.draft };\n  delete ctx.store_request; delete ctx.store_result;\n  return { json: ctx }; });\n"
       },
       "id": "37421ebd-9fb1-73ea-d0dd-09992f412056",
-      "name": "Hand over?",
+      "name": "Check who takes it",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6040,
-        229
+        7740,
+        370
       ]
     },
     {
@@ -677,7 +878,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "none"
+              "outputKey": "Stays with owner"
             },
             {
               "conditions": {
@@ -701,7 +902,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "SUP-1"
+              "outputKey": "A status question"
             },
             {
               "conditions": {
@@ -725,30 +926,30 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "SUP-4"
+              "outputKey": "A return or refund"
             }
           ]
         },
         "options": {}
       },
       "id": "be0c94d9-6c81-ee11-9c9c-23bd1e79c13a",
-      "name": "Which system?",
+      "name": "Pass it on?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        6260,
-        229
+        7960,
+        370
       ]
     },
     {
       "parameters": {},
       "id": "c741f498-45b8-1a06-240f-69d92cf687f3",
-      "name": "No hand-over",
+      "name": "Skip: stays with owner",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        6480,
-        229
+        8180,
+        370
       ],
       "notes": "Lane node: no other system takes this topic, or the ticket joined an open one.",
       "notesInFlow": false
@@ -767,12 +968,12 @@
         }
       },
       "id": "9a2e2d08-ae35-f77b-51f8-1f33b0475086",
-      "name": "Status answer (SUP-1)",
+      "name": "Answer the question",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6480,
-        413
+        8180,
+        554
       ],
       "notes": "Calls SUP1 SUB 10 Answer Status. The installer fills in its id.",
       "notesInFlow": false
@@ -791,12 +992,12 @@
         }
       },
       "id": "f9a02169-ef99-d3db-5eaf-cab942bdc794",
-      "name": "Return check (SUP-4)",
+      "name": "Check the return",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6480,
-        597
+        8180,
+        738
       ],
       "notes": "Calls SUP4 SUB 10 Check Return. The installer fills in its id.",
       "notesInFlow": false
@@ -812,8 +1013,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6940,
-        208
+        8620,
+        370
       ]
     },
     {
@@ -834,8 +1035,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        7120,
-        208
+        8840,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -851,8 +1052,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7300,
-        208
+        9060,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -863,25 +1064,25 @@
       "main": [
         [
           {
-            "node": "Prepare",
+            "node": "Prepare the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prepare": {
+    "Prepare the message": {
       "main": [
         [
           {
-            "node": "Read the message",
+            "node": "Tidy the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read the message": {
+    "Tidy the message": {
       "main": [
         [
           {
@@ -896,14 +1097,14 @@
       "main": [
         [
           {
-            "node": "Label by rules",
+            "node": "Look for clear words",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Label by rules": {
+    "Look for clear words": {
       "main": [
         [
           {
@@ -918,54 +1119,134 @@
       "main": [
         [
           {
-            "node": "Skip the model",
+            "node": "Skip: topic is clear",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Ask the model",
+            "node": "Use the small AI?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip the model": {
+    "Use the small AI?": {
       "main": [
         [
           {
-            "node": "Check the label",
+            "node": "Write the questions",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: no small AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask the model": {
+    "Write the questions": {
       "main": [
         [
           {
-            "node": "Check the label",
+            "node": "Ask the small AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Check the label": {
+    "Ask the small AI": {
       "main": [
         [
           {
-            "node": "Their tickets",
+            "node": "Read its answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Their tickets": {
+    "Read its answer": {
+      "main": [
+        [
+          {
+            "node": "Sure enough?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sure enough?": {
+      "main": [
+        [
+          {
+            "node": "Check the topic",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Ask the AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: no small AI": {
+      "main": [
+        [
+          {
+            "node": "Ask the AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: topic is clear": {
+      "main": [
+        [
+          {
+            "node": "Check the topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the AI": {
+      "main": [
+        [
+          {
+            "node": "Check the topic",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the topic": {
+      "main": [
+        [
+          {
+            "node": "List their tickets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List their tickets": {
       "main": [
         [
           {
@@ -980,25 +1261,25 @@
       "main": [
         [
           {
-            "node": "All open tickets",
+            "node": "List open tickets",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "All open tickets": {
+    "List open tickets": {
       "main": [
         [
           {
-            "node": "Route",
+            "node": "Choose the owner",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Route": {
+    "Choose the owner": {
       "main": [
         [
           {
@@ -1013,36 +1294,36 @@
       "main": [
         [
           {
-            "node": "Acknowledge",
+            "node": "Start the thank-you",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Acknowledge": {
+    "Start the thank-you": {
       "main": [
         [
           {
-            "node": "Write the acknowledgement",
+            "node": "Write the thank-you",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Write the acknowledgement": {
+    "Write the thank-you": {
       "main": [
         [
           {
-            "node": "Acknowledgement to send",
+            "node": "Prepare the thank-you",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Acknowledgement to send": {
+    "Prepare the thank-you": {
       "main": [
         [
           {
@@ -1057,87 +1338,87 @@
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Sends by itself",
+            "node": "Skip: no yes needed",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the thank-you",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sends by itself": {
+    "Skip: no yes needed": {
       "main": [
         [
           {
-            "node": "Skip approval",
+            "node": "Skip: go to send",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip approval": {
+    "Skip: go to send": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the thank-you",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the thank-you": {
       "main": [
         [
           {
-            "node": "Urgent alert",
+            "node": "Write the alert",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Urgent alert": {
+    "Write the alert": {
       "main": [
         [
           {
-            "node": "Save the acknowledgement",
+            "node": "Save on the ticket",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save the acknowledgement": {
+    "Save on the ticket": {
       "main": [
         [
           {
@@ -1152,50 +1433,50 @@
       "main": [
         [
           {
-            "node": "Hand over?",
+            "node": "Check who takes it",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Hand over?": {
+    "Check who takes it": {
       "main": [
         [
           {
-            "node": "Which system?",
+            "node": "Pass it on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Which system?": {
+    "Pass it on?": {
       "main": [
         [
           {
-            "node": "No hand-over",
+            "node": "Skip: stays with owner",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Status answer (SUP-1)",
+            "node": "Answer the question",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Return check (SUP-4)",
+            "node": "Check the return",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No hand-over": {
+    "Skip: stays with owner": {
       "main": [
         [
           {
@@ -1206,7 +1487,7 @@
         ]
       ]
     },
-    "Status answer (SUP-1)": {
+    "Answer the question": {
       "main": [
         [
           {
@@ -1217,7 +1498,7 @@
         ]
       ]
     },
-    "Return check (SUP-4)": {
+    "Check the return": {
       "main": [
         [
           {
@@ -1281,6 +1562,7 @@
         "CORE_SUB_61",
         "CORE_SUB_62",
         "CORE_SUB_63",
+        "CORE_SUB_71",
         "SUP1_SUB_10",
         "SUP4_SUB_10"
       ]

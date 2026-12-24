@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "02b202cf-78c9-1e40-35dd-0d7a3281377f",
-      "name": "Note 1: WEBSITE FACT",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## WEBSITE FACT\n**What:** The home page once; the most specific sentence on it. A follow-up reuses the fact.\n**Needs:** settings.outbound.boilerplate",
-        "width": 1140,
-        "height": 520,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The daily run hands over one company at a time.\n**The job here:** We write one short note that opens with a true line from their own website.\n**If a person did this job, they would:**\n1. Open the website of the company and read the first page.\n2. Find one line that says something special about them.\n3. Write a short note that starts with that line.\n4. Send it after a yes, and save what happened.\n**What goes back:** The result goes back: sent, turned down, or no good line found.\n**Our example:** A dental clinic in Pune gets its first note.\n**People stay in charge:** A person reads and approves each note before it goes out.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "253e1067-7a8e-515e-d4ce-0d65d8ee26b8",
-      "name": "Note 2: APPROVE AND SEND",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 READ THEIR WEBSITE, WRITE A NOTE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1400,
+        820,
         60
       ],
       "parameters": {
-        "content": "## APPROVE AND SEND\n**What:** A person approves every message (CORE SUB 55); sent only if approved (CORE SUB 56).\n**Needs:** settings.approval, settings.outbound",
+        "content": "## STEP 1 OF 2 \u00b7 READ THEIR WEBSITE, WRITE A NOTE\n**Like a person:** You read about the company first, so your note is really about them.\n**What happens:**\n- We open the first page of the website and look for one special line.\n- The best line has a number in it, or some news about the company.\n- The note opens with that line and then says how we can help.\n- If the website has no such line, we do not write any note.\n**For the builder:** settings.outbound (boilerplate, reasons, offer, stop_line). HTTP GET of the home page. A second note reuses the saved line.",
+        "width": 1140,
+        "height": 660,
+        "color": 4
+      }
+    },
+    {
+      "id": "da89a8b1-c785-d429-938a-cfb2154b6787",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 GET A YES AND SEND IT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, post it, and mark it in the list.\n**What happens:**\n- The approver reads the whole note first, and then says yes or no.\n- After a yes, the note goes to the company by email.\n- We save the date, and we plan one more note a few days later.\n- After a no, or without a special line, this company is never picked again.\n**For the builder:** CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send). Table sal_prospects: status, touches, fact, next_touch_at. follow_up_days, max_touches.",
         "width": 1580,
-        "height": 520,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "6b7e27ad-f67d-1c22-de27-949832fc851c",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One company: **Om Lotus Dental**, in **Pune**.\n**After this step:**\n- The line we found: \"**Our Viman Nagar clinic won the city wellness award in 2025**\"\n- The subject line is \"**A question for Om Lotus Dental**\"\n- The note ends: \"**If you would rather not hear from us, reply stop and we will not write again.**\"\n- The website is a demo page, not a real one.",
+        "width": 1140,
+        "height": 280,
+        "color": 7
+      }
+    },
+    {
+      "id": "88de26e4-4091-f410-55a8-f789eafef94b",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The answer: **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- Notes to this company so far: **1**. The next one is due on **6 Mar 2027**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1580,
+        "height": 280,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "// A first note needs the website; a follow-up reuses the fact already found. Test mode reads raw.pages[domain].\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.prospect; const follow = p.status === 'sent';\n  ctx.is_follow_up = follow; ctx._fetch = !follow && ctx.test_mode !== true && !!p.website;\n  ctx.page_html = !follow && ctx.test_mode === true ? String((((ctx.raw || {}).pages) || {})[p.record_key] || '') : ''; return { json: ctx }; });\n"
       },
       "id": "5d8c87e2-45f0-4092-744e-f3d7d0efdb5e",
-      "name": "Which page?",
+      "name": "Choose the page",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        345
       ]
     },
     {
@@ -90,12 +138,12 @@
         "options": {}
       },
       "id": "bf271bb7-962a-4c55-5dcc-96134b422653",
-      "name": "Fetch the site?",
+      "name": "Open their website?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        208
+        1340,
+        345
       ]
     },
     {
@@ -119,12 +167,12 @@
         }
       },
       "id": "92997a76-4555-10a0-2bc8-fec98c657026",
-      "name": "Open the website",
+      "name": "Read the website",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        800,
-        208
+        1560,
+        345
       ],
       "notes": "One GET of the company's home page. No answer or an error page = no fact.",
       "notesInFlow": false,
@@ -133,12 +181,12 @@
     {
       "parameters": {},
       "id": "f88f7d48-5641-9734-7571-d190372c5c16",
-      "name": "Page given or follow-up",
+      "name": "Skip: page is known",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        800,
-        392
+        1560,
+        529
       ],
       "notes": "Lane node: test mode gives the page; a follow-up needs no page.",
       "notesInFlow": false
@@ -147,15 +195,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// The website's own words: scripts and menus out, then the most specific sentence (a number, a year, a new branch, a\n// count of patients or years) of 6 to 30 words. Boilerplate never counts. No good sentence = no fact.\nconst textOf = (html) => String(html || '').replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ').replace(/<(nav|footer)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<(br|\\/p|\\/h[1-6]|\\/li|\\/div|\\/section|\\/title|\\/td)[^>]*>/gi, '. ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, \"'\")\n  .replace(/\\s+/g, ' ').trim();\nconst findFact = (html, O) => { const sents = textOf(html).split(/(?<=[.!?])\\s+/).map(s => s.replace(/^[.\\s]+/, '').trim()).filter(Boolean);\n  const bad = (O.boilerplate || []).map(b => b.toLowerCase()); let best = null;\n  for (const s of sents) { const w = s.split(/\\s+/).length; if (w < 6 || w > 30) continue; const l = s.toLowerCase(); if (bad.some(b => l.includes(b))) continue;\n    let sc = 0; if (/\\d/.test(s)) sc += 2;\n    if (/\\b(since|founded|established|opened|launched|new|added|award|branch|branches|patients|clients|years|team of|started|now offer)\\b/i.test(s)) sc += 2;\n    if (/\\b(we|our)\\b/i.test(s)) sc += 1; if (/!$/.test(s)) sc -= 2;\n    if (!best || sc > best.sc) best = { s: s.replace(/[.]+$/, ''), sc }; }\n  return best && best.sc >= 3 ? best.s : ''; };\n\nconst base = $('Which page?').first().json; const got = $input.first().json || {}; const ctx = Object.assign({}, base); const O = ctx.settings.outbound || {}; const p = ctx.prospect;\nconst html = ctx._fetch ? String(got.html || got.data || '') : ctx.page_html;\nconst fact = ctx.is_follow_up ? String(p.fact || '') : findFact(html, O);\nconst hi = p.first_name ? `Hi ${p.first_name},` : `Hi ${p.company} team,`;\nconst reason = (O.reasons || {})[p.industry] || (O.reasons || {}).default || '';\nconst text = !fact ? '' : ctx.is_follow_up\n  ? [hi, '', `A short follow-up on my note about this line on your website: \"${fact}.\" If an enquiry desk that answers within a minute would help ${p.company}, I am happy to show you in 15 minutes.`, '', O.signature || '', '', O.stop_line || ''].join('\\n')\n  : [hi, '', `I was reading your website and saw this: \"${fact}.\"`, '', reason, '', O.offer || '', '', 'Would a 15-minute call next week be useful?', '', O.signature || '', '', O.stop_line || ''].join('\\n');\nctx.fact = fact; ctx.message = text; ctx.has_message = !!fact && !!p.email;\nif (ctx.has_message) { ctx.draft = { text, needs_approval: true, risk_flags: ['outbound email', `${p.company}, ${p.industry}, ${p.city}`, ctx.is_follow_up ? 'follow-up' : 'first note'] };\n  ctx.outbound = { channel: 'email', to: p.email, subject: String(O.subject || 'Hello').replace('{company}', p.company) + (ctx.is_follow_up ? ' (follow-up)' : ''), text }; }\ndelete ctx.page_html; return [{ json: ctx }];\n"
+        "jsCode": "// The website's own words: scripts and menus out, then the most specific sentence (a number, a year, a new branch, a\n// count of patients or years) of 6 to 30 words. Boilerplate never counts. No good sentence = no fact.\nconst textOf = (html) => String(html || '').replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ').replace(/<(nav|footer)[\\s\\S]*?<\\/\\1>/gi, ' ')\n  .replace(/<(br|\\/p|\\/h[1-6]|\\/li|\\/div|\\/section|\\/title|\\/td)[^>]*>/gi, '. ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, \"'\")\n  .replace(/\\s+/g, ' ').trim();\nconst findFact = (html, O) => { const sents = textOf(html).split(/(?<=[.!?])\\s+/).map(s => s.replace(/^[.\\s]+/, '').trim()).filter(Boolean);\n  const bad = (O.boilerplate || []).map(b => b.toLowerCase()); let best = null;\n  for (const s of sents) { const w = s.split(/\\s+/).length; if (w < 6 || w > 30) continue; const l = s.toLowerCase(); if (bad.some(b => l.includes(b))) continue;\n    let sc = 0; if (/\\d/.test(s)) sc += 2;\n    if (/\\b(since|founded|established|opened|launched|new|added|award|branch|branches|patients|clients|years|team of|started|now offer)\\b/i.test(s)) sc += 2;\n    if (/\\b(we|our)\\b/i.test(s)) sc += 1; if (/!$/.test(s)) sc -= 2;\n    if (!best || sc > best.sc) best = { s: s.replace(/[.]+$/, ''), sc }; }\n  return best && best.sc >= 3 ? best.s : ''; };\n\nconst base = $('Choose the page').first().json; const got = $input.first().json || {}; const ctx = Object.assign({}, base); const O = ctx.settings.outbound || {}; const p = ctx.prospect;\nconst html = ctx._fetch ? String(got.html || got.data || '') : ctx.page_html;\nconst fact = ctx.is_follow_up ? String(p.fact || '') : findFact(html, O);\nconst hi = p.first_name ? `Hi ${p.first_name},` : `Hi ${p.company} team,`;\nconst reason = (O.reasons || {})[p.industry] || (O.reasons || {}).default || '';\nconst text = !fact ? '' : ctx.is_follow_up\n  ? [hi, '', `A short follow-up on my note about this line on your website: \"${fact}.\" If an enquiry desk that answers within a minute would help ${p.company}, I am happy to show you in 15 minutes.`, '', O.signature || '', '', O.stop_line || ''].join('\\n')\n  : [hi, '', `I was reading your website and saw this: \"${fact}.\"`, '', reason, '', O.offer || '', '', 'Would a 15-minute call next week be useful?', '', O.signature || '', '', O.stop_line || ''].join('\\n');\nctx.fact = fact; ctx.message = text; ctx.has_message = !!fact && !!p.email;\nif (ctx.has_message) { ctx.draft = { text, needs_approval: true, risk_flags: ['outbound email', `${p.company}, ${p.industry}, ${p.city}`, ctx.is_follow_up ? 'follow-up' : 'first note'] };\n  ctx.outbound = { channel: 'email', to: p.email, subject: String(O.subject || 'Hello').replace('{company}', p.company) + (ctx.is_follow_up ? ' (follow-up)' : ''), text }; }\ndelete ctx.page_html; return [{ json: ctx }];\n"
       },
       "id": "4af59388-a682-f246-1291-6a43f550e1f3",
-      "name": "Find a fact and write",
+      "name": "Write the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1020,
-        208
+        1780,
+        345
       ]
     },
     {
@@ -189,8 +237,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1480,
-        208
+        2240,
+        345
       ]
     },
     {
@@ -207,12 +255,12 @@
         }
       },
       "id": "747281c8-cbca-bf38-90fc-cd972712826e",
-      "name": "Person approves",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1700,
-        208
+        2460,
+        345
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -224,12 +272,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') ctx.outbound = Object.assign({}, ctx.outbound, { cancelled: true, cancel_reason: a.decision || 'not approved' });\n  else ctx.outbound.text = a.final_text || ctx.outbound.text; return { json: ctx }; });\n"
       },
       "id": "2f374587-e8ca-e1c9-2b38-66f0fa98e915",
-      "name": "Send if approved",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
-        208
+        2680,
+        345
       ]
     },
     {
@@ -246,12 +294,12 @@
         }
       },
       "id": "4b790620-9cb1-b036-a513-411421ebc096",
-      "name": "Send",
+      "name": "Send the note",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2140,
-        208
+        2900,
+        345
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -259,12 +307,12 @@
     {
       "parameters": {},
       "id": "85d3cd94-d6f9-8a2e-1903-e90950d45b38",
-      "name": "No fact: skip",
+      "name": "Skip: no fact",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        2460,
+        529
       ],
       "notes": "Lane node: no specific sentence on the website, so no message.",
       "notesInFlow": false
@@ -272,12 +320,12 @@
     {
       "parameters": {},
       "id": "e8d6fa68-a669-3979-e19c-f25d5e53696f",
-      "name": "No fact: on",
+      "name": "Skip: go to save",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2140,
-        392
+        2900,
+        529
       ],
       "notes": "Lane node: carries the no-fact path past the sending steps.",
       "notesInFlow": false
@@ -289,12 +337,12 @@
         "jsCode": "// sent: touches + 1, the next follow-up date (or none after the last touch). Rejected or no fact: never picked again.\nconst ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const p = ctx.prospect;\n// CORE SUB 56 says what happened: sent, or dry_run in tests and dry-run mode. Blocked or cancelled is not sent.\nconst a = ctx.approval || {}; const sent = ctx.has_message && a.decision === 'approved' && ['sent', 'dry_run'].includes((ctx.sent || {}).status); const t = Number(p.touches || 0) + (sent ? 1 : 0);\nconst status = !ctx.has_message ? 'no_fact' : sent ? 'sent' : a.decision === 'timed_out' ? p.status : 'rejected';\nctx.store_request = { action: 'update', table: 'prospects', data: { record_key: p.record_key, status, touches: String(t), fact: ctx.fact || p.fact || '',\n  message: sent ? ctx.outbound.text.slice(0, 4000) : (p.message || ''), approved_by: sent ? (a.by || 'approver') : (p.approved_by || ''),\n  last_sent_at: sent ? ctx.now : (p.last_sent_at || ''), next_touch_at: sent && t < Number(O.max_touches || 1) ? new Date(Date.parse(ctx.now) + Number(O.follow_up_days || 4) * 864e5).toISOString() : '',\n  skip_reason: !ctx.has_message ? 'no specific fact on the website' : (p.skip_reason || ''), updated_at: ctx.now } };\nctx.touch = { key: p.record_key, status, follow_up: !!ctx.is_follow_up, fact: ctx.fact || '', to: sent ? ctx.outbound.to : '', text: sent ? ctx.outbound.text : '' };\nreturn [{ json: ctx }];\n"
       },
       "id": "66d5ca82-59b1-0d16-8ef3-400a6b4c50db",
-      "name": "Save the prospect",
+      "name": "Note what happened",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2360,
-        208
+        3120,
+        345
       ]
     },
     {
@@ -311,12 +359,12 @@
         }
       },
       "id": "d64ee8cf-0bd3-194b-13a7-bf55bc64f470",
-      "name": "Save",
+      "name": "Save the company",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2580,
-        208
+        3340,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -332,8 +380,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2800,
-        208
+        3560,
+        345
       ],
       "notes": "Ending. ctx.touch.",
       "notesInFlow": false
@@ -344,65 +392,65 @@
       "main": [
         [
           {
-            "node": "Which page?",
+            "node": "Choose the page",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Which page?": {
+    "Choose the page": {
       "main": [
         [
           {
-            "node": "Fetch the site?",
+            "node": "Open their website?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch the site?": {
+    "Open their website?": {
       "main": [
         [
           {
-            "node": "Open the website",
+            "node": "Read the website",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Page given or follow-up",
+            "node": "Skip: page is known",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Open the website": {
+    "Read the website": {
       "main": [
         [
           {
-            "node": "Find a fact and write",
+            "node": "Write the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Page given or follow-up": {
+    "Skip: page is known": {
       "main": [
         [
           {
-            "node": "Find a fact and write",
+            "node": "Write the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Find a fact and write": {
+    "Write the note": {
       "main": [
         [
           {
@@ -417,87 +465,87 @@
       "main": [
         [
           {
-            "node": "Person approves",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No fact: skip",
+            "node": "Skip: no fact",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Person approves": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Send if approved",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send if approved": {
+    "Apply the answer": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the note": {
       "main": [
         [
           {
-            "node": "Save the prospect",
+            "node": "Note what happened",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No fact: skip": {
+    "Skip: no fact": {
       "main": [
         [
           {
-            "node": "No fact: on",
+            "node": "Skip: go to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No fact: on": {
+    "Skip: go to save": {
       "main": [
         [
           {
-            "node": "Save the prospect",
+            "node": "Note what happened",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save the prospect": {
+    "Note what happened": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the company",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the company": {
       "main": [
         [
           {

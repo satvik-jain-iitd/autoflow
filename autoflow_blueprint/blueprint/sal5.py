@@ -100,26 +100,27 @@ def sub10(base):
            "drops anyone already on the list, already a lead or opted out. Every row is saved as new or skipped with the "
            "reason. Sends nothing.", folder=FOLDER, tables=["sal_prospects", "sal_leads", "sal_optouts", "core_run_log"])
     start(w)
-    code(w, "Is there a file?", r"""
+    code(w, "Look for a file", r"""
 return $input.all().map((item) => { const ctx = item.json; const b = item.binary || {}; const k = Object.keys(b)[0];
   ctx.file_kind = k ? 'csv' : 'none'; return { json: ctx, binary: k ? { data: b[k] } : undefined }; });
 """)
-    switch(w, "Which file?", "={{ $json.file_kind }}", ["csv", "none"], fallback=False)
-    w.add("Read CSV", "n8n-nodes-base.extractFromFile", 1, {"operation": "csv", "binaryPropertyName": "data", "options": {"headerRow": True}},
+    switch(w, "File or typed rows?", "={{ $json.file_kind }}", ["csv", "none"], fallback=False,
+           labels={"csv": "A file came in", "none": "The rows are typed in"})
+    w.add("Read the file", "n8n-nodes-base.extractFromFile", 1, {"operation": "csv", "binaryPropertyName": "data", "options": {"headerRow": True}},
           notes="One item per company, with the list's own column names.")
-    noop(w, "Rows in the request", notes="Lane node: the test webhook sends the rows.")
-    code(w, "Clean the rows", ROWS_JS + r"""
-const ctx = Object.assign({}, $('Is there a file?').first().json);
+    noop(w, "Skip: rows are given", notes="Lane node: the test webhook sends the rows.")
+    code(w, "Tidy the rows", ROWS_JS + r"""
+const ctx = Object.assign({}, $('Look for a file').first().json);
 const rows = ctx.file_kind === 'none' ? ((ctx.raw || {}).rows || []) : $input.all().map(x => x.json);
 ctx.rows = cleanRows(rows, ctx.settings.outbound || {}); ctx.store_request = { action: 'list', table: 'leads', limit: 100000 };
 return [{ json: ctx }];
 """)
-    run_sub(w, "Leads", "CORE_SUB_63")
-    code(w, "Ask for prospects", "return $input.all().map((item) => { const ctx = item.json; ctx._leads = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Prospects", "CORE_SUB_63")
-    code(w, "Ask for opt-outs", "return $input.all().map((item) => { const ctx = item.json; ctx._prospects = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'optouts', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Opt-outs", "CORE_SUB_63")
-    code(w, "Sort the rows", SORT_JS + r"""
+    run_sub(w, "List the leads", "CORE_SUB_63")
+    code(w, "Ask for companies", "return $input.all().map((item) => { const ctx = item.json; ctx._leads = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });")
+    run_sub(w, "List the companies", "CORE_SUB_63")
+    code(w, "Ask who said stop", "return $input.all().map((item) => { const ctx = item.json; ctx._prospects = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'optouts', limit: 100000 }; return { json: ctx }; });")
+    run_sub(w, "List who said stop", "CORE_SUB_63")
+    code(w, "Check each company", SORT_JS + r"""
 // New and skipped rows are saved (one row per company); a second copy in the list and a company already on the list are
 // counted, not saved again.
 const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {};
@@ -134,27 +135,59 @@ const list = save.length ? save.map(r => ({ action: 'insert', table: 'prospects'
   : [{ action: 'find', table: 'prospects', where: [{ field: 'record_key', value: '__none__' }] }];
 return list.map(s => ({ json: Object.assign({}, ctx, { store_request: s }) }));
 """)
-    run_sub(w, "Save", "CORE_SUB_63", each=True)
+    run_sub(w, "Save each company", "CORE_SUB_63", each=True)
     code(w, "Build result", r"""
-const ctx = Object.assign({}, $('Sort the rows').first().json);
+const ctx = Object.assign({}, $('Check each company').first().json);
 ctx.result = Object.assign({ status: 'imported' }, ctx.import); ctx.path = 'import'; ctx.record_id = String((ctx.raw || {}).source || 'upload');
 delete ctx.store_request; delete ctx.import; return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Is there a file?", "Which file?")
-    w.link("Which file?", "Read CSV", 0)
-    w.link("Which file?", "Rows in the request", 1)
-    w.link("Read CSV", "Clean the rows")
-    w.link("Rows in the request", "Clean the rows")
-    w.chain("Clean the rows", "Leads", "Ask for prospects", "Prospects", "Ask for opt-outs", "Opt-outs", "Sort the rows", "Save", "Build result", "Write run log", "Return")
-    w.step("READ THE LIST", "A CSV upload, or rows from the test webhook, in one clean shape.", "Nothing", "input",
-           [["Start", "Is there a file?", "Which file?", "Read CSV", "Clean the rows"], [N, N, N, "Rows in the request", N]], grid=True)
-    w.step("CHECK EVERY ROW", "Email, filters, twice in the list, already on the list, already a lead, opted out.",
-           "settings.outbound.icp, Tables sal_leads, sal_prospects, sal_optouts", "logic",
-           [["Leads", "Ask for prospects", "Prospects", "Ask for opt-outs", "Opt-outs", "Sort the rows"]])
-    w.step("SAVE", "New and skipped rows with the reason; result and run log. Nothing is sent.", "Table sal_prospects", "write",
-           [["Save", "Build result", "Write run log", "Return"]])
+    w.chain("Start", "Look for a file", "File or typed rows?")
+    w.link("File or typed rows?", "Read the file", 0)
+    w.link("File or typed rows?", "Skip: rows are given", 1)
+    w.link("Read the file", "Tidy the rows")
+    w.link("Skip: rows are given", "Tidy the rows")
+    w.chain("Tidy the rows", "List the leads", "Ask for companies", "List the companies", "Ask who said stop", "List who said stop", "Check each company", "Save each company", "Build result", "Write run log", "Return")
+    w.here = {"from": "The owner uploads a list of companies that may need our help.",
+              "job": "We check each company on the list, and save who fits and who does not.",
+              "person": ["Read the list, one company on each line.", "Check the trade, the city and the size of each company.",
+                         "Cross out old customers and everyone who said stop.", "Save the list with a reason next to each crossed out name."],
+              "back": "The result goes back: how many companies are new, and how many were skipped.",
+              "example": "A list of four clinics, and only one of them fits.",
+              "people": "This workflow sends nothing to anyone, and only prepares the list."}
+    w.example = {"case": "sal5_import", "call": 0}
+    w.step("READ THE LIST",
+           ["We open the file and read one company from each line.",
+            "The names on top may differ, because we know the usual ones.",
+            "Each company is known by its website, or else by its email address."],
+           "Extract From File (CSV, binary field data). The test webhook sends raw.rows instead.",
+           "input",
+           [["Start", "Look for a file", "File or typed rows?", "Read the file", "Tidy the rows"], [N, N, N, "Skip: rows are given", N]],
+           grid=True,
+           like="You open the list and copy the names into one neat table.",
+           comes_in=["A file with a list of companies."],
+           card=["We read {out.rows|count} companies.", "The first one is {out.rows.0.company}, a {out.rows.0.industry} in {out.rows.0.city|title} with {out.rows.0.employees} people."])
+    w.step("CHECK EACH COMPANY",
+           ["Is there a correct email address that we can write to?",
+            "Is it the right trade, in the right city, and the right size?",
+            "Is this company already a customer, or already on our list?",
+            "Did anyone there ever ask us to stop?"],
+           "settings.outbound.icp (industries, cities, min and max employees). Tables sal_leads, sal_prospects, sal_optouts.",
+           "logic",
+           [["List the leads", "Ask for companies", "List the companies", "Ask who said stop", "List who said stop", "Check each company"]],
+           like="You go down the table and cross out the names that do not fit.",
+           card=["Companies that fit: {out.import.new_keys|count}. The key is {out.import.new_keys.0}.",
+                 "Crossed out: {out.import.skipped|count}. The reasons are \"{out.import.skipped.0.why}\", \"{out.import.skipped.1.why}\" and \"{out.import.skipped.2.why}\"."])
+    w.step("SAVE THE LIST",
+           ["Each company is saved once, marked as new or as skipped.",
+            "A skipped company keeps its reason, so nobody has to check it again.",
+            "At the end we write the result and one line in the log book."],
+           "Tables sal_prospects and core_run_log (CORE SUB 63, 62).",
+           "write",
+           [["Save each company", "Build result", "Write run log", "Return"]],
+           like="You put the finished table in the folder, with your notes on it.",
+           card=["Rows added to the company list: {rows_added|table:sal_prospects|count}.", "The first row is {rows_added.0.row.company}, marked {rows_added.0.row.status}.", "Nothing was sent to anyone."])
     return w
 
 
@@ -163,10 +196,10 @@ def sub11(base):
            "Picks today's prospects within the daily cap (follow-ups first, then new ones), never anyone who opted out, "
            "replied or was rejected, and runs SAL5 SUB 12 for each.", folder=FOLDER, tables=["sal_prospects", "sal_optouts", "core_run_log"])
     start(w)
-    code(w, "Ask for prospects", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Prospects", "CORE_SUB_63")
-    code(w, "Ask for opt-outs", "return $input.all().map((item) => { const ctx = item.json; ctx._prospects = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'optouts', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Opt-outs", "CORE_SUB_63")
+    code(w, "Ask for companies", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });")
+    run_sub(w, "List the companies", "CORE_SUB_63")
+    code(w, "Ask who said stop", "return $input.all().map((item) => { const ctx = item.json; ctx._prospects = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'optouts', limit: 100000 }; return { json: ctx }; });")
+    run_sub(w, "List who said stop", "CORE_SUB_63")
     code(w, "Pick today's list", TZ_JS + r"""
 // The cap counts every message sent today, first notes and follow-ups. Follow-ups that are due go first.
 const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const tz = (ctx.settings.business || {}).timezone;
@@ -186,7 +219,7 @@ return today_list.map(p => ({ json: Object.assign({}, ctx, { prospect: p }) }));
 """)
     if_(w, "Anyone today?", "={{ !$json._none }}")
     run_sub(w, "Write and send each", "SAL5_SUB_12", each=True)
-    noop(w, "Nobody today", notes="Lane node: the cap is used, or nobody is due.")
+    noop(w, "Skip: nobody today", notes="Lane node: the cap is used, or nobody is due.")
     code(w, "Build result", r"""
 const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});
 const done = outs.map(o => o.touch).filter(Boolean);
@@ -197,17 +230,41 @@ return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Ask for prospects", "Prospects", "Ask for opt-outs", "Opt-outs", "Pick today's list", "Anyone today?")
+    w.chain("Start", "Ask for companies", "List the companies", "Ask who said stop", "List who said stop", "Pick today's list", "Anyone today?")
     w.link("Anyone today?", "Write and send each", 0)
-    w.link("Anyone today?", "Nobody today", 1)
+    w.link("Anyone today?", "Skip: nobody today", 1)
     w.link("Write and send each", "Build result")
-    w.link("Nobody today", "Build result")
+    w.link("Skip: nobody today", "Build result")
     w.chain("Build result", "Write run log", "Return")
-    w.step("TODAY'S LIST", "Prospects and opt-outs; follow-ups due first, then new ones, within the daily cap.",
-           "Tables sal_prospects, sal_optouts, settings.outbound.daily_cap", "logic",
-           [["Start", "Ask for prospects", "Prospects", "Ask for opt-outs", "Opt-outs", "Pick today's list"]])
-    w.step("ONE BY ONE", "SAL5 SUB 12 per prospect: website fact, message, a person approves, send.", "SAL5 SUB 12", "write",
-           [["Anyone today?", "Write and send each", "Build result", "Write run log", "Return"], [N, "Nobody today", N, N, N]], grid=True)
+    w.here = {"from": "The morning run asks us to write to a few new companies.",
+              "job": "We pick a few companies for today and write to them, one after another.",
+              "person": ["Open the company list and the list of people who said stop.", "Pick the second notes that are due, and then some new companies.",
+                         "Stop picking when the limit for one day is reached.", "Write a short note to each company on today's list."],
+              "back": "The result goes back: who got a note today, and who did not.",
+              "example": "One dental clinic in Pune is waiting for its first note.",
+              "people": "A person reads and approves each note before it goes out."}
+    w.example = {"case": "sal5_day", "call": 0}
+    w.step("PICK TODAY'S COMPANIES",
+           ["We leave out everyone who answered, said stop or was turned down.",
+            "Second notes that are due go first, and new companies come after them.",
+            "There is a limit for each day, and both kinds of note count."],
+           "Tables sal_prospects, sal_optouts. settings.outbound.daily_cap, max_touches.",
+           "logic",
+           [["Start", "Ask for companies", "List the companies", "Ask who said stop", "List who said stop", "Pick today's list"]],
+           like="You take the list and mark the few companies you will write to today.",
+           comes_in=["The morning run, on {in.now|when}."],
+           card=["Picked for today: {out.day.picked|count}. The first is {out.prospect.company}.", "The limit is {out.day.cap} notes a day, and {out.day.sent_before} went out before this run."])
+    w.step("WRITE TO EACH ONE",
+           ["Each company gets its own note, one after another.",
+            "If nobody is due today, we skip this and write only the result.",
+            "At the end we save one line in the log book."],
+           "SAL5 SUB 12 once per company. CORE SUB 62 for the run log.",
+           "write",
+           [["Anyone today?", "Write and send each", "Build result", "Write run log", "Return"], [N, "Skip: nobody today", N, N, N]],
+           grid=True,
+           like="You sit down and write the notes, starting from the top.",
+           card=["Notes written today: {out.result.touches|count}.", "It is for {out.result.touches.0.to}, and it quotes their own website.",
+                 "The list says {out.result.touches.0.status}, but a test run does not really send."])
     return w
 
 
@@ -217,20 +274,20 @@ def sub12(base):
            "the one follow-up) that quotes it, asks a person to approve (CORE SUB 55), sends only if approved (CORE SUB 56) "
            "and saves the outcome. No fact on the site = no message.", folder=FOLDER, tables=["sal_prospects"])
     start(w)
-    code(w, "Which page?", r"""
+    code(w, "Choose the page", r"""
 // A first note needs the website; a follow-up reuses the fact already found. Test mode reads raw.pages[domain].
 return $input.all().map((item) => { const ctx = item.json; const p = ctx.prospect; const follow = p.status === 'sent';
   ctx.is_follow_up = follow; ctx._fetch = !follow && ctx.test_mode !== true && !!p.website;
   ctx.page_html = !follow && ctx.test_mode === true ? String((((ctx.raw || {}).pages) || {})[p.record_key] || '') : ''; return { json: ctx }; });
 """)
-    if_(w, "Fetch the site?", "={{ $json._fetch }}")
-    w.add("Open the website", "n8n-nodes-base.httpRequest", 4.2,
+    if_(w, "Open their website?", "={{ $json._fetch }}")
+    w.add("Read the website", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "GET", "url": "={{ $json.prospect.website }}", "options": {"timeout": 15000, "redirect": {"redirect": {"maxRedirects": 5}},
                                                                              "response": {"response": {"responseFormat": "text", "outputPropertyName": "html", "neverError": True}}}},
           notes="One GET of the company's home page. No answer or an error page = no fact.", onError="continueRegularOutput")
-    noop(w, "Page given or follow-up", notes="Lane node: test mode gives the page; a follow-up needs no page.")
-    code(w, "Find a fact and write", FACT_JS + r"""
-const base = $('Which page?').first().json; const got = $input.first().json || {}; const ctx = Object.assign({}, base); const O = ctx.settings.outbound || {}; const p = ctx.prospect;
+    noop(w, "Skip: page is known", notes="Lane node: test mode gives the page; a follow-up needs no page.")
+    code(w, "Write the note", FACT_JS + r"""
+const base = $('Choose the page').first().json; const got = $input.first().json || {}; const ctx = Object.assign({}, base); const O = ctx.settings.outbound || {}; const p = ctx.prospect;
 const html = ctx._fetch ? String(got.html || got.data || '') : ctx.page_html;
 const fact = ctx.is_follow_up ? String(p.fact || '') : findFact(html, O);
 const hi = p.first_name ? `Hi ${p.first_name},` : `Hi ${p.company} team,`;
@@ -244,16 +301,16 @@ if (ctx.has_message) { ctx.draft = { text, needs_approval: true, risk_flags: ['o
 delete ctx.page_html; return [{ json: ctx }];
 """)
     if_(w, "Anything to send?", "={{ $json.has_message }}")
-    run_sub(w, "Person approves", "CORE_SUB_55")
-    code(w, "Send if approved", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') ctx.outbound = Object.assign({}, ctx.outbound, { cancelled: true, cancel_reason: a.decision || 'not approved' });
   else ctx.outbound.text = a.final_text || ctx.outbound.text; return { json: ctx }; });
 """)
-    run_sub(w, "Send", "CORE_SUB_56")
-    noop(w, "No fact: skip", notes="Lane node: no specific sentence on the website, so no message.")
-    noop(w, "No fact: on", notes="Lane node: carries the no-fact path past the sending steps.")
-    code(w, "Save the prospect", r"""
+    run_sub(w, "Send the note", "CORE_SUB_56")
+    noop(w, "Skip: no fact", notes="Lane node: no specific sentence on the website, so no message.")
+    noop(w, "Skip: go to save", notes="Lane node: carries the no-fact path past the sending steps.")
+    code(w, "Note what happened", r"""
 // sent: touches + 1, the next follow-up date (or none after the last touch). Rejected or no fact: never picked again.
 const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const p = ctx.prospect;
 // CORE SUB 56 says what happened: sent, or dry_run in tests and dry-run mode. Blocked or cancelled is not sent.
@@ -266,26 +323,52 @@ ctx.store_request = { action: 'update', table: 'prospects', data: { record_key: 
 ctx.touch = { key: p.record_key, status, follow_up: !!ctx.is_follow_up, fact: ctx.fact || '', to: sent ? ctx.outbound.to : '', text: sent ? ctx.outbound.text : '' };
 return [{ json: ctx }];
 """)
-    run_sub(w, "Save", "CORE_SUB_63")
+    run_sub(w, "Save the company", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });", notes="Ending. ctx.touch.")
-    w.chain("Start", "Which page?", "Fetch the site?")
-    w.link("Fetch the site?", "Open the website", 0)
-    w.link("Fetch the site?", "Page given or follow-up", 1)
-    w.link("Open the website", "Find a fact and write")
-    w.link("Page given or follow-up", "Find a fact and write")
-    w.chain("Find a fact and write", "Anything to send?")
-    w.link("Anything to send?", "Person approves", 0)
-    w.link("Anything to send?", "No fact: skip", 1)
-    w.chain("Person approves", "Send if approved", "Send", "Save the prospect")
-    w.link("No fact: skip", "No fact: on")
-    w.link("No fact: on", "Save the prospect")
-    w.chain("Save the prospect", "Save", "Return")
-    w.step("WEBSITE FACT", "The home page once; the most specific sentence on it. A follow-up reuses the fact.",
-           "settings.outbound.boilerplate", "input",
-           [["Start", "Which page?", "Fetch the site?", "Open the website", "Find a fact and write"], [N, N, N, "Page given or follow-up", N]], grid=True)
-    w.step("APPROVE AND SEND", "A person approves every message (CORE SUB 55); sent only if approved (CORE SUB 56).",
-           "settings.approval, settings.outbound", "write",
-           [["Anything to send?", "Person approves", "Send if approved", "Send", "Save the prospect", "Save", "Return"], [N, "No fact: skip", N, "No fact: on", N, N, N]], grid=True)
+    w.chain("Start", "Choose the page", "Open their website?")
+    w.link("Open their website?", "Read the website", 0)
+    w.link("Open their website?", "Skip: page is known", 1)
+    w.link("Read the website", "Write the note")
+    w.link("Skip: page is known", "Write the note")
+    w.chain("Write the note", "Anything to send?")
+    w.link("Anything to send?", "Ask the approver", 0)
+    w.link("Anything to send?", "Skip: no fact", 1)
+    w.chain("Ask the approver", "Apply the answer", "Send the note", "Note what happened")
+    w.link("Skip: no fact", "Skip: go to save")
+    w.link("Skip: go to save", "Note what happened")
+    w.chain("Note what happened", "Save the company", "Return")
+    w.here = {"from": "The daily run hands over one company at a time.",
+              "job": "We write one short note that opens with a true line from their own website.",
+              "person": ["Open the website of the company and read the first page.", "Find one line that says something special about them.",
+                         "Write a short note that starts with that line.", "Send it after a yes, and save what happened."],
+              "back": "The result goes back: sent, turned down, or no good line found.",
+              "example": "A dental clinic in Pune gets its first note.",
+              "people": "A person reads and approves each note before it goes out."}
+    w.example = {"case": "sal5_day", "call": 0}
+    w.step("READ THEIR WEBSITE, WRITE A NOTE",
+           ["We open the first page of the website and look for one special line.",
+            "The best line has a number in it, or some news about the company.",
+            "The note opens with that line and then says how we can help.",
+            "If the website has no such line, we do not write any note."],
+           "settings.outbound (boilerplate, reasons, offer, stop_line). HTTP GET of the home page. A second note reuses the saved line.",
+           "input",
+           [["Start", "Choose the page", "Open their website?", "Read the website", "Write the note"], [N, N, N, "Skip: page is known", N]],
+           grid=True,
+           like="You read about the company first, so your note is really about them.",
+           comes_in=["One company: {in.prospect.company}, in {in.prospect.city|title}."],
+           card=["The line we found: \"{out.fact}\"", "The subject line is \"{out.outbound.subject}\"", "The note ends: \"{out.message|line:-1}\""])
+    w.step("GET A YES AND SEND IT",
+           ["The approver reads the whole note first, and then says yes or no.",
+            "After a yes, the note goes to the company by email.",
+            "We save the date, and we plan one more note a few days later.",
+            "After a no, or without a special line, this company is never picked again."],
+           "CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send). Table sal_prospects: status, touches, fact, next_touch_at. follow_up_days, max_touches.",
+           "write",
+           [["Anything to send?", "Ask the approver", "Apply the answer", "Send the note", "Note what happened", "Save the company", "Return"], [N, "Skip: no fact", N, "Skip: go to save", N, N, N]],
+           grid=True,
+           like="You show the note to your boss, post it, and mark it in the list.",
+           card=["The answer: {out.approval.decision}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}.",
+                 "Notes to this company so far: {rows_updated.0.changed.touches}. The next one is due on {rows_updated.0.changed.next_touch_at|day}."])
     return w
 
 
@@ -294,9 +377,9 @@ def sub13(base):
            "Records a 'stop' for an email (and its company domain unless it is free mail) and marks every matching prospect "
            "opted out, so nobody there is written to again.", folder=FOLDER, tables=["sal_optouts", "sal_prospects"])
     start(w)
-    code(w, "Ask for prospects", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Prospects", "CORE_SUB_63")
-    code(w, "Plan the writes", r"""
+    code(w, "Ask for companies", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });")
+    run_sub(w, "List the companies", "CORE_SUB_63")
+    code(w, "List what to save", r"""
 const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const r = ctx.raw || {};
 const email = String(r.email || r.Email || '').trim().toLowerCase(); const d = email.includes('@') ? email.split('@')[1] : String(r.domain || '').toLowerCase();
 const domain = (O.free_mail || []).includes(d) ? '' : d;
@@ -308,11 +391,29 @@ delete ctx.store_result;
 const list = writes.length ? writes : [{ action: 'find', table: 'optouts', where: [{ field: 'record_key', value: '__none__' }] }];
 return list.map(s => ({ json: Object.assign({}, ctx, { store_request: s }) }));
 """)
-    run_sub(w, "Save", "CORE_SUB_63", each=True)
-    code(w, "Return", "return [{ json: Object.assign({}, $('Plan the writes').first().json, { store_request: undefined }) }];", notes="Ending. ctx.result.")
-    w.chain("Start", "Ask for prospects", "Prospects", "Plan the writes", "Save", "Return")
-    w.step("STOP MEANS STOP", "The opt-out is saved and every matching prospect is marked; nobody there is written to again.",
-           "Tables sal_optouts, sal_prospects", "write", [["Start", "Ask for prospects", "Prospects", "Plan the writes", "Save", "Return"]])
+    run_sub(w, "Save the changes", "CORE_SUB_63", each=True)
+    code(w, "Return", "return [{ json: Object.assign({}, $('List what to save').first().json, { store_request: undefined }) }];", notes="Ending. ctx.result.")
+    w.chain("Start", "Ask for companies", "List the companies", "List what to save", "Save the changes", "Return")
+    w.here = {"from": "Someone answers a note with the word stop.",
+              "job": "We write down the stop, so nobody there gets a note again.",
+              "person": ["Write the email address on the list of people who said stop.", "Add the whole company too, if the address belongs to a company.",
+                         "Mark the company in the list, so nobody picks it again."],
+              "back": "The result goes back: who said stop, and which companies were marked.",
+              "example": "The dental clinic in Pune asks us to stop.",
+              "people": "A stop is final, and a later list cannot undo it."}
+    w.example = {"case": "sal5_stop", "call": 0}
+    w.step("WRITE DOWN THE STOP",
+           ["We save the email address on the list of people who said stop.",
+            "If it is a company address, the whole company is on that list too.",
+            "A free address, such as Gmail, stands for one person only.",
+            "Each matching company is marked, and its next note is cancelled."],
+           "Tables sal_optouts, sal_prospects (CORE SUB 63). settings.outbound.free_mail.",
+           "write",
+           [["Start", "Ask for companies", "List the companies", "List what to save", "Save the changes", "Return"]],
+           like="You cross out the name with a thick pen and write stop next to it.",
+           comes_in=["A stop from {in.raw.Email}."],
+           card=["On the stop list now: {rows_added.0.row.email}, and the whole company {rows_added.0.row.domain}.",
+                 "Companies marked in our list: {out.result.prospects|count}. The mark says {rows_updated.0.changed.status|words}."])
     return w
 
 
@@ -330,12 +431,61 @@ def build_sal5(base):
     m1 = main("SAL5_MAIN_01", "SAL5 MAIN 01 Upload List", SYSTEM,
               "Imports a CSV list of companies: keeps those that fit the filters and have an email, drops anyone already on "
               "the list, already a lead or opted out, and saves every row with the reason. Sends nothing.",
-              FOLDER, s, "SAL5_SUB_10", [form], "sal5-main01-test", "Body: {rows: [{company, website, email, first_name, city, industry, employees}], source, now}.")
+              FOLDER, s, "SAL5_SUB_10", [form], "sal5-main01-test", "Body: {rows: [{company, website, email, first_name, city, industry, employees}], source, now}.",
+              reader={
+                  "story": {"job": "The owner uploads a list of companies, and we keep the ones that fit.",
+                            "person": ["Take the file with the list of companies.", "Read the house rules, and stop if the owner said stop.",
+                                       "Pass the file to the list desk, which checks each company.", "The desk saves the good ones, and a reason for the others."],
+                            "example": "A list of four clinics, and only one of them fits.",
+                            "people": "This workflow sends nothing to anyone, and only prepares the list."},
+                  "case": "sal5_import", "title": "TAKE THE FILE", "desk": "Run the list desk",
+                  "like": "You take a printed list of companies from the owner.",
+                  "what": ["The owner uploads one file in a short form.", "Each line has the company, its website, an email address and the city.",
+                           "The trade and the number of people are on the line too."],
+                  "needs": "Form Trigger, path sal5-list, one CSV file.",
+                  "comes_in": ["The file {in.List.filename}, sent in the form."],
+                  "card": ["The file goes on as it came: {out.List.filename}."],
+                  "hand": {"title": "HAND OVER TO THE LIST DESK", "like": "You pass the list to the person who checks it.",
+                           "what": ["We start a note that carries the file and all the settings.", "The list desk checks every company and saves the answer.",
+                                    "The result returns to this workflow after the desk has finished."],
+                           "card": ["Companies on the list: {out.result.rows}. Companies that fit: {out.result.new_keys|count}.", "Skipped, with a reason: {out.result.skipped|count}."]}})
     m2 = main("SAL5_MAIN_02", "SAL5 MAIN 02 Daily Outreach", SYSTEM,
               "On working days writes to a few prospects within the daily cap: each note quotes a sentence from the company's "
               "own website, a person approves every message before it is sent, one follow-up, and opt-outs are honoured.",
-              FOLDER, s, "SAL5_SUB_11", [daily], "sal5-main02-test", "Body: {pages: {domain: html}, now}.")
+              FOLDER, s, "SAL5_SUB_11", [daily], "sal5-main02-test", "Body: {pages: {domain: html}, now}.",
+              reader={
+                  "story": {"job": "Each working morning we write to a few new companies that may need our help.",
+                            "person": ["Start each working morning, at the same time.", "Read the house rules, and stop if the owner said stop.",
+                                       "Ask the writing desk to pick a few companies for today.", "The desk writes each note and sends it after a yes."],
+                            "example": "One dental clinic in Pune is waiting for its first note.",
+                            "people": "A person reads and approves each note before it goes out."},
+                  "case": "sal5_day", "title": "START EACH MORNING", "desk": "Run the writing desk",
+                  "like": "You begin this job at the same time each working morning.",
+                  "what": ["A clock starts this workflow each morning from Monday to Friday.", "It uses the time zone of the n8n server, not of the business."],
+                  "needs": "Schedule Trigger, cron 5 10 * * 1-5. Email sending must be set up in CORE SUB 56.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."],
+                  "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE WRITING DESK", "like": "You ask the person who writes to new companies to begin.",
+                           "what": ["We start a note that carries the time and all the settings.", "The writing desk picks the companies and writes the notes.",
+                                    "The result returns to this workflow after the desk has finished."],
+                           "card": ["Companies picked today: {out.result.day.picked|count}. Notes written: {out.result.touches|count}.", "The limit for one day is {out.result.day.cap} notes."]}})
     m3 = main("SAL5_MAIN_03", "SAL5 MAIN 03 Opt Out", SYSTEM,
               "Records a 'stop' and marks every prospect with that email or company domain opted out for good.",
-              FOLDER, s, "SAL5_SUB_13", [stop_form], "sal5-main03-test", "Body: {email, reason, now}.")
+              FOLDER, s, "SAL5_SUB_13", [stop_form], "sal5-main03-test", "Body: {email, reason, now}.",
+              reader={
+                  "story": {"job": "When someone says stop, we make sure that the company never gets another note.",
+                            "person": ["Take the email address of the person who said stop.", "Read the house rules, and stop if the owner said stop.",
+                                       "Ask the stop desk to write it down.", "The desk marks the person, and also the whole company."],
+                            "example": "The dental clinic in Pune asks us to stop.",
+                            "people": "A stop is final, and a later list cannot undo it."},
+                  "case": "sal5_stop", "title": "TAKE THE STOP", "desk": "Run the stop desk",
+                  "like": "You take a call from someone who does not want more notes.",
+                  "what": ["Someone in the team fills in a short form.", "It asks for the email address, and the reason if there is one."],
+                  "needs": "Form Trigger, path sal5-optout.",
+                  "comes_in": ["A form with the address {in.Email}."],
+                  "card": ["The form goes on as it came, for {out.Email}."],
+                  "hand": {"title": "HAND OVER TO THE STOP DESK", "like": "You pass the message to the person who keeps the list.",
+                           "what": ["We start a note that carries the address and all the settings.", "The stop desk writes it down and marks the company.",
+                                    "The result returns to this workflow after the desk has finished."],
+                           "card": ["The desk's result: {out.result.status}, for {out.result.email}.", "Companies marked in our list: {out.result.prospects|count}."]}})
     return [sub10(base), sub12(base), sub11(base), sub13(base), m1, m2, m3]

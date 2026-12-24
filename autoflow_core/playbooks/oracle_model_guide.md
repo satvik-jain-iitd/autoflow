@@ -104,7 +104,7 @@ were not scanned). AutoFlow on the server still has the old 8 Dec build, so it n
 Note for the other chat: Miraya AI Video and Image Prompt Studio use `qwen2.5:3b` and `qwen2.5-coder:3b`, whose license
 is research-only. Miraya is a business, so those workflows should move to an allowed model (that chat owns them).
 
-Added on 14 Dec 2026 (evening, System 1 setup): `tev1:0.8b` and `turintech/kev-0.8b-artemis:q6_k`, both decision models; their licenses are not checked yet, so they are not for client work. Ollama on the box is 0.40.16. The verdicts in the table above were written before the quality test: where they differ from section 3, section 3 wins.
+Added on 14 Dec 2026 (evening, System 1 setup): `tev1:0.8b` and `turintech/kev-0.8b-artemis:q6_k`, both decision models. Licences checked on 19 Dec 2026: Kev-0.8B Apache-2.0 (Kev repo); Tev1-0.8B Apache-2.0 and MIT (both files ship with its Ollama build). Both are allowed for client work and are on `oracle_models.json`. Measured on the box on 19 Dec (one SAL-1 message, untrained): `tev1:0.8b` (833 MB, q8_0) 1.6 GB loaded, 2.9 s; `kev-0.8b` (619 MB, q6_k) 5.6 GB loaded, 3.8 s. Ollama on the box is 0.40.16. The verdicts in the table above were written before the quality test: where they differ from section 3, section 3 wins.
 
 Not on the box any more: `hf.co/prism-ml/Bonsai-8B-gguf:Q1_0` (removed by Satvik on 14 Dec 2026: far too slow, 5.9 tokens a second);
 `qwen2.5:1.5b` (every AutoFlow sandbox replay used it) and `phi4-mini` (in older notes).
@@ -374,7 +374,8 @@ section 3 is built from it. A model is named for a job only after it passed that
 | 15 Dec 2026 | Test version 1.1: two checks fixed that marked right answers wrong for their shape; saved answers rescored, no pass mark moved | a ranking sent as "B,D,A,C" and a rule id sent as 4 are right answers |
 | **next** | The same test on API models (`run --api` from the Mac, free models first, Satvik's yes and an OpenRouter key), so each "API" in section 3 gets a model name | 26 jobs have no local pass |
 | **open** | Is a judge mark of 3.5 good enough for a draft that a person approves? (section 3f) | the writing mark 4.0 stays; this is a separate choice for Satvik |
-| **open** | Check the licenses of `tev1:0.8b` and `kev-0.8b`, then add them to `oracle_models.json` | the build test only knows the 18 models of 14 Dec |
+| 19 Dec 2026 | Licences of `tev1:0.8b` (Apache-2.0 and MIT) and `kev-0.8b` (Apache-2.0) checked; both added to `oracle_models.json` as allowed for client work | Satvik, 19 Dec: "pehle tev1 ka license check kro" |
+| 19 Dec 2026 | Decision models on the box: only 0.8B, smallest quant; no 4B is tried | measured: the 0.8B models already take 2.9 s (Tev1) and 3.8 s (Kev) a SAL-1 message; untrained, neither passes SAL-1 (Tev1 4 worst in the mix, Kev sure on 11 of 205), both pass SUP-2 (61 and 67 of 70). Next: train Kev-0.8B |
 | **next** | System 1 pilot: learned head on `snowflake-arctic-embed2` for SAL-1 intent and SUP-2 topic, against `qwen3.5:2b` (right %, seconds, low-confidence share). No new model. First look, job I2 of the quality test: intent 14 of 14 at 0.1 s, against 13 of 15 at 9 s for `qwen3.5:2b` | cheapest System 1; nothing new on the box |
 | 14 Dec 2026 | `hf.co/prism-ml/Bonsai-8B-gguf:Q1_0` removed from the box by Satvik | ultra slow (5.9 tokens a second); over the 4B rule anyway |
 | proposed 14 Dec, list updated 15 Dec (section 3g) | Remove to save about 9 GB: `falcon3:1b`, `twil-lm3-v2`, `twil-lm2-v2`, `lfm2.5-2.6b`, `gemma3:270m`, `lfm2.5-vl-1.6b-extract`, `lfm2.5-1.2b-instruct`, `kev-0.8b` (Satvik runs `ollama rm` himself) | no workflow names them; no job for them in this guide (no Hindi, non-commercial, too slow, or only a fine-tuning base that can be pulled again) |

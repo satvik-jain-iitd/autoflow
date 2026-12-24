@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "1d09b4e5-1ae5-da2f-4ddf-c1af242f6b54",
-      "name": "Note 1: STOP MEANS STOP",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## STOP MEANS STOP\n**What:** The opt-out is saved and every matching prospect is marked; nobody there is written to again.\n**Needs:** Tables sal_optouts, sal_prospects",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone answers a note with the word stop.\n**The job here:** We write down the stop, so nobody there gets a note again.\n**If a person did this job, they would:**\n1. Write the email address on the list of people who said stop.\n2. Add the whole company too, if the address belongs to a company.\n3. Mark the company in the list, so nobody picks it again.\n**What goes back:** The result goes back: who said stop, and which companies were marked.\n**Our example:** The dental clinic in Pune asks us to stop.\n**People stay in charge:** A stop is final, and a later list cannot undo it.",
+        "width": 560,
+        "height": 480,
+        "color": 5
+      }
+    },
+    {
+      "id": "fa97854c-16ce-b484-b190-e84a2f6636e5",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 WRITE DOWN THE STOP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN THE STOP\n**Like a person:** You cross out the name with a thick pen and write stop next to it.\n**What happens:**\n- We save the email address on the list of people who said stop.\n- If it is a company address, the whole company is on that list too.\n- A free address, such as Gmail, stands for one person only.\n- Each matching company is marked, and its next note is cancelled.\n**For the builder:** Tables sal_optouts, sal_prospects (CORE SUB 63). settings.outbound.free_mail.",
         "width": 1160,
-        "height": 340,
+        "height": 480,
         "color": 3
+      }
+    },
+    {
+      "id": "83f7fc71-23d5-c9aa-f73e-741cbdd0bfaa",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A stop from **meera@omlotusdentala.example.com**.\n**After this step:**\n- On the stop list now: **meera@omlotusdentala.example.com**, and the whole company **omlotusdentala.example.com**.\n- Companies marked in our list: **1**. The mark says **opted out**.",
+        "width": 1160,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -39,12 +71,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "fe267170-4f9a-c6ff-5dba-2fdf291ba965",
-      "name": "Ask for prospects",
+      "name": "Ask for companies",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "679f131d-c680-51ed-fbb0-78c9635fb050",
-      "name": "Prospects",
+      "name": "List the companies",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -78,12 +110,12 @@
         "jsCode": "const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const r = ctx.raw || {};\nconst email = String(r.email || r.Email || '').trim().toLowerCase(); const d = email.includes('@') ? email.split('@')[1] : String(r.domain || '').toLowerCase();\nconst domain = (O.free_mail || []).includes(d) ? '' : d;\nconst hits = (((ctx.store_result || {}).rows) || []).filter(p => (email && String(p.email || '').toLowerCase() === email) || (domain && p.record_key === domain));\nconst writes = (email || domain ? [{ action: 'insert', table: 'optouts', data: { record_key: email || domain, email, domain, reason: String(r.reason || 'replied stop'), at: ctx.now } }] : [])\n  .concat(hits.map(p => ({ action: 'update', table: 'prospects', data: { record_key: p.record_key, status: 'opted_out', next_touch_at: '', updated_at: ctx.now } })));\nctx.result = { status: email || domain ? 'opted out' : 'no email given', email, domain, prospects: hits.map(p => p.record_key) };\ndelete ctx.store_result;\nconst list = writes.length ? writes : [{ action: 'find', table: 'optouts', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map(s => ({ json: Object.assign({}, ctx, { store_request: s }) }));\n"
       },
       "id": "53c20f46-485f-a9be-1a7c-4c1f5f46ce6e",
-      "name": "Plan the writes",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -100,12 +132,12 @@
         }
       },
       "id": "1189600a-a6eb-9980-3ae5-cd13fb46c48f",
-      "name": "Save",
+      "name": "Save the changes",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -114,15 +146,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: Object.assign({}, $('Plan the writes').first().json, { store_request: undefined }) }];\n"
+        "jsCode": "return [{ json: Object.assign({}, $('List what to save').first().json, { store_request: undefined }) }];\n"
       },
       "id": "eb327b1e-a324-4df1-db6c-9c1e7f3f5d41",
       "name": "Return",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -133,47 +165,47 @@
       "main": [
         [
           {
-            "node": "Ask for prospects",
+            "node": "Ask for companies",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for prospects": {
+    "Ask for companies": {
       "main": [
         [
           {
-            "node": "Prospects",
+            "node": "List the companies",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prospects": {
+    "List the companies": {
       "main": [
         [
           {
-            "node": "Plan the writes",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan the writes": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the changes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the changes": {
       "main": [
         [
           {

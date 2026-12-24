@@ -11,74 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Runs when a lead clicks one of the offered times: books it if it is still free and shows a short page.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal2-main02-test. Body: {t: <token>, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** When a lead clicks an offered time, we book the meeting and show a short page.\n**If a person did this job, they would:**\n1. See which meeting time the person picked from the email.\n2. Read the house rules, and stop if the owner said stop.\n3. Ask the booking desk to write the time in the diary.\n4. Tell the person at once if the time is booked.\n**Our example:** Asha clicks the first time in the offer email.\n**People stay in charge:** The owner says yes before the confirmation goes out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Runs when a lead clicks one of the offered times: books it if it is still free and shows a short page.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal2-main02-test. Body: {t: <token>, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 740,
         "color": 5
       }
     },
     {
       "id": "461cfbb7-d5f6-a864-762c-c569e77a911c",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE CLICK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** A lead clicks a time in the offer email. The test webhook replays a dataset row.\n**Needs:** settings.intake.base_url so the links point here",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE CLICK\n**Like a person:** You pick up the phone, and the lead says which time they want.\n**What happens:**\n- The offer email has a separate link for every meeting time.\n- A click on any link starts one run of this workflow.\n- The link carries a private code that belongs to one meeting time.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Webhook GET sal2-pick, open to everyone. settings.intake.base_url so the links point here. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 740,
         "color": 4
       }
     },
     {
       "id": "66408867-efff-f30e-8750-9f90d500f355",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 BOOK IT AND ANSWER THE PERSON",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 BOOK IT AND ANSWER THE PERSON\n**Like a person:** You write the time in the diary and tell the person at once.\n**What happens:**\n- We start a note that carries the click and all the settings.\n- The booking desk checks the link and then books the meeting.\n- The person who clicked sees a short page, but only after the owner has answered.\n- A run from the test door gets the result as data instead.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id). The person who clicked gets a page; the test webhook gets the JSON result.",
+        "width": 920,
+        "height": 740,
         "color": 1
       }
     },
     {
       "id": "1702650c-83aa-a9fb-fab6-4f666313478c",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        960
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SAL2 SUB 11 Book Slot.\n**Needs:** SAL2 SUB 11 Book Slot id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A click on a link, with the private code **0fb86738b42c ...**.\n**After this step:**\n- The click goes on as it came, with its private code.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
       }
     },
     {
       "id": "4f4e5564-cd5c-bb12-682b-083eee5794da",
-      "name": "Note 5: REPLY",
+      "name": "Note 5: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2720,
-        60
+        1940,
+        960
       ],
       "parameters": {
-        "content": "## REPLY\n**What:** A person who clicked the link sees a short page. The test webhook gets the result.\n**Needs:** Nothing",
-        "width": 480,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **booked**, for **1 Mar at 12:30 pm**.\n- The page says: \"**Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. A confirmation is on its way.**\"\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 920,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -93,8 +93,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        700,
-        229
+        900,
+        416
       ],
       "notes": "Path: sal2-pick",
       "notesInFlow": false,
@@ -109,12 +109,12 @@
         "authentication": "headerAuth"
       },
       "id": "a90ab492-06cb-6ae5-da98-42da73135326",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        600
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal2-main02-test",
       "notesInFlow": false,
@@ -123,7 +123,7 @@
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-2\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"leads\": \"@@TABLE:sal_leads@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sal2_offer\": \"Hi {name},\\n\\nThank you for your interest in {service}. Please pick a time that suits you:\\n\\n{slot_lines}\\n\\nEach link books that time for you straight away. These times are held for you for {hold_hours} hours.\\n\\n{signature}\",\n      \"sal2_offer_subject\": \"Pick a time for your {service} meeting\",\n      \"sal2_confirm\": \"Hi {name},\\n\\nYour {service} meeting is booked for {when} ({timezone}).\\nPlace: {place}\\n\\nIf you need to change it, just reply to this message.\\n\\n{signature}\",\n      \"sal2_confirm_subject\": \"Booked: {service} on {when}\"\n    },\n    \"booking\": {\n      \"default_duration_min\": 30,\n      \"durations\": {\n        \"Teeth cleaning\": 30,\n        \"Braces or aligners\": 45,\n        \"Dental implant\": 45,\n        \"Teeth whitening\": 30\n      },\n      \"buffer_min\": 10,\n      \"max_per_day\": 8,\n      \"days_ahead\": 5,\n      \"min_notice_hours\": 3,\n      \"slots_to_offer\": 3,\n      \"hold_hours\": 48,\n      \"place\": \"BrightSmile Dental, FC Road, Pune\",\n      \"pick_path\": \"sal2-pick\",\n      \"_doc\": \"pick_path is the public link webhook; base URL = settings.intake.base_url\"\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"_doc\": \"The public address of this n8n, for example https://n8n.yourclinic.in\"\n    }\n  }\n}",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-2\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"leads\": \"@@TABLE:sal_leads@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sal2_offer\": \"Hi {name},\\n\\nThank you for your interest in {service}. Please pick a time that suits you:\\n\\n{slot_lines}\\n\\nEach link books that time for you straight away. These times are held for you for {hold_hours} hours.\\n\\n{signature}\",\n      \"sal2_offer_subject\": \"Pick a time for your {service} meeting\",\n      \"sal2_confirm\": \"Hi {name},\\n\\nYour {service} meeting is booked for {when} ({timezone}).\\nPlace: {place}\\n\\nIf you need to change it, just reply to this message.\\n\\n{signature}\",\n      \"sal2_confirm_subject\": \"Booked: {service} on {when}\"\n    },\n    \"booking\": {\n      \"default_duration_min\": 30,\n      \"durations\": {\n        \"Teeth cleaning\": 30,\n        \"Braces or aligners\": 45,\n        \"Dental implant\": 45,\n        \"Teeth whitening\": 30\n      },\n      \"buffer_min\": 10,\n      \"max_per_day\": 8,\n      \"days_ahead\": 5,\n      \"min_notice_hours\": 3,\n      \"slots_to_offer\": 3,\n      \"hold_hours\": 48,\n      \"place\": \"BrightSmile Dental, FC Road, Pune\",\n      \"pick_path\": \"sal2-pick\",\n      \"_doc\": \"pick_path is the public link webhook; base URL = settings.intake.base_url\"\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"_doc\": \"The public address of this n8n, for example https://n8n.yourclinic.in\"\n    }\n  }\n}",
         "includeOtherFields": true,
         "include": "all",
         "options": {}
@@ -133,8 +133,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        416
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -166,38 +166,38 @@
         "options": {}
       },
       "id": "e4d250d7-1695-ba28-6cf0-06dda97b873f",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        416
       ]
     },
     {
       "parameters": {},
       "id": "c2fc9986-d993-ff5f-2870-8b1ac83a35e1",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        600
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Lead clicks a time\", \"channel\": \"link\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Lead clicks a time\", \"channel\": \"link\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "221a13e4-7378-d58b-5802-79795e487a31",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        208
+        2020,
+        416
       ]
     },
     {
@@ -214,12 +214,12 @@
         }
       },
       "id": "2e8c312a-4e54-b25c-b6e7-33bd20b8399c",
-      "name": "Run SAL2 SUB 11 Book Slot",
+      "name": "Run the booking desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        208
+        2240,
+        416
       ],
       "notes": "Calls SAL2 SUB 11 Book Slot. The installer fills in its id.",
       "notesInFlow": false
@@ -255,8 +255,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2800,
-        229
+        2460,
+        416
       ],
       "notes": "True when a person clicked the link: they get a page. The test webhook gets the JSON result.",
       "notesInFlow": false
@@ -277,12 +277,12 @@
         }
       },
       "id": "f36d4cd5-8abf-18f2-f107-c0f2f3070a8f",
-      "name": "Show page",
+      "name": "Show the page",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        3020,
-        229
+        2680,
+        416
       ],
       "notes": "Sends the page the person sees after clicking the link.",
       "notesInFlow": false
@@ -297,8 +297,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        3020,
-        413
+        2680,
+        600
       ],
       "notes": "Ending for the test webhook: answers with the result as JSON.",
       "notesInFlow": false
@@ -316,7 +316,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -331,43 +331,43 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SAL2 SUB 11 Book Slot",
+            "node": "Run the booking desk",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run SAL2 SUB 11 Book Slot": {
+    "Run the booking desk": {
       "main": [
         [
           {
@@ -382,7 +382,7 @@
       "main": [
         [
           {
-            "node": "Show page",
+            "node": "Show the page",
             "type": "main",
             "index": 0
           }

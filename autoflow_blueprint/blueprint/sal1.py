@@ -7,6 +7,7 @@ Every intake MAIN hands the same context to SAL1 SUB 10 Process Enquiry.
 """
 import copy
 from lib import WF, code, config, if_, switch, run_sub, start, noop, webhook, form_trigger, imap, schedule
+from lib import SETTINGS_WHAT, SETTINGS_NEEDS, SETTINGS_CARD, TEST_DOOR, first_rows
 
 SYSTEM = "SAL-1"
 
@@ -39,7 +40,7 @@ HAND_OVER_JS = r"""
 const out = [];
 for (const item of $input.all()) {
   const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;
-  let fromTest = false; try { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }
+  let fromTest = false; try { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }
   const raw = fromTest ? (j.body || j) : (j.body && j.headers ? j.body : j);
   out.push({ json: { system: 'SAL-1', channel: fromTest ? 'webhook' : '__CHANNEL__', raw, settings,
     test_mode: fromTest && settings.test_mode_on_test_webhook !== false, started_at: Date.now() } });
@@ -56,24 +57,37 @@ def intake_main(key, num, title, demo, desc, trig_builder, channel, base_setting
            folder=f"Blueprint / SAL-1 Enquiry Desk / {'MAIN' if demo else 'ALT'} intake",
            credentials=["Header Auth 'AutoFlow Test Key' on the test webhook"] + trig_builder.get("creds", []))
     trig = trig_builder["make"](w)
-    webhook(w, "Test webhook", f"sal1-main{num:02d}-test")
+    webhook(w, "Test link", f"sal1-main{num:02d}-test")
     config(w, "Config", settings_for(base_settings))
-    if_(w, "Kill switch on?", "={{ $json.settings.kill_switch }}")
-    noop(w, "Stopped by kill switch")
-    code(w, "Build context", HAND_OVER_JS.replace("__CHANNEL__", channel))
-    run_sub(w, "Run SAL1 SUB 10", "SAL1_SUB_10")
+    if_(w, "Stop switch on?", "={{ $json.settings.kill_switch }}")
+    noop(w, "Stop: switch is on")
+    code(w, "Start the note", HAND_OVER_JS.replace("__CHANNEL__", channel))
+    run_sub(w, "Run the enquiry desk", "SAL1_SUB_10")
     w.link(trig, "Config")
-    w.link("Test webhook", "Config")
-    w.chain("Config", "Kill switch on?")
-    w.link("Kill switch on?", "Stopped by kill switch", 0)
-    w.link("Kill switch on?", "Build context", 1)
-    w.chain("Build context", "Run SAL1 SUB 10")
-    w.step(f"{'MAIN' if demo else 'ALT'} INTAKE: {title.upper()}", trig_builder["what"],
-           trig_builder["needs"], "input", [[trig], ["Test webhook"]])
-    w.step("SETTINGS AND SAFETY", "Loads every setting. Stops here if the kill switch is on.",
-           "Config node", "logic", [["Config", "Kill switch on?"], ["Stopped by kill switch"]])
-    w.step("HAND OVER", "Builds the context and runs SAL1 SUB 10. The test webhook gets the result back.",
-           "SAL1 SUB 10 id (install.py fills it)", "logic", [["Build context", "Run SAL1 SUB 10"]])
+    w.link("Test link", "Config")
+    w.chain("Config", "Stop switch on?")
+    w.link("Stop switch on?", "Stop: switch is on", 0)
+    w.link("Stop switch on?", "Start the note", 1)
+    w.chain("Start the note", "Run the enquiry desk")
+    w.start.update({"job": trig_builder["job"], "person": trig_builder["person"], "example": trig_builder["example"],
+                    "people": "The owner approves each reply that the AI writes before it is sent."})
+    w.example = {"case": trig_builder["case"], "call": 0}
+    w.step(trig_builder["title"], trig_builder["what"] + SETTINGS_WHAT + [TEST_DOOR],
+           trig_builder["needs"] + f" Test webhook sal1-main{num:02d}-test: Header Auth 'AutoFlow Test Key'." + SETTINGS_NEEDS, "input",
+           first_rows([trig], "Stop switch on?", "Stop: switch is on", "Test link"), grid=True,
+           like=trig_builder["like"], comes_in=trig_builder["comes_in"], card=trig_builder["card"] + SETTINGS_CARD)
+    w.step("HAND OVER TO THE ENQUIRY DESK",
+           ["We start a note for this message, with the channel and the raw message.",
+            "We pass the note to the enquiry desk, which does all the work.",
+            "The desk reads, labels, answers and saves the message.",
+            "Its short result comes back here when the desk is done."],
+           "Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (install.py fills its id). "
+           "A run from the test webhook gets the result back.", "logic", [["Start the note", "Run the enquiry desk"]],
+           like="You write a cover note and pass the message to the desk that does the work.",
+           card=["The desk's result: kind {out.result.intent|words}, urgent {out.result.urgency|say:high=yes;*=no}.",
+                 "The path it took: {out.result.path|say:sales_reply=a new enquiry;support_handoff=a customer we know;log_only=not a sales message;fallback=the AI did not answer}.",
+                 "The reply: {out.result.status|say:dry_run=written, but not sent in a test run;sent=sent;sent_to_support=none, the support team takes over;logged=none, the message is only noted;blocked=blocked;cancelled=cancelled;drafted=written, not sent yet}.",
+                 "Rows added to our lists: {rows_added|count}. Team messages: {would_send|count}."])
     return w
 
 
@@ -91,16 +105,28 @@ def sub10(base):
     w = WF("SAL1_SUB_10", "SAL1 SUB 10 Process Enquiry", "SUB", SYSTEM,
            "Runs the enquiry through every step: read, record, classify, choose a path, draft, approve, send, alert, log. "
            "Returns ctx.result for scoring.", folder="Blueprint / SAL-1 Enquiry Desk",
-           tables=["sal_leads", "sal1_enquiries", "core_run_log", "core_decision_log"])
+           tables=["sal_leads", "sal1_enquiries", "core_run_log", "core_decision_log"],
+           example={"case": "sal1_arjun_email", "call": 0},
+           here={"from": "One of the four entry workflows passes one new message to this one.",
+                 "job": "We save the message, read it and get a reply ready for the owner.",
+                 "person": ["Pick up the new message from the inbox.",
+                            "Write the person down in the leads list.",
+                            "Work out what the person wants and what is still missing.",
+                            "Write a short reply that asks for the missing detail.",
+                            "Ask the owner to say yes, and then send the reply.",
+                            "Tell the team and note down what was done."],
+                 "back": "The result goes back: what kind of message it was and what we did.",
+                 "example": "Arjun asks for full home interiors, and the cards under the boxes follow that message.",
+                 "people": "The owner says yes before a written reply goes out."})
     start(w)
-    code(w, "Prepare context", r"""
+    code(w, "Prepare the note", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.started_at = ctx.started_at || Date.now();
   ctx.match_request = { people_table: 'leads', messages_table: 'enquiries', follow_up_days: (ctx.settings.rules || {}).follow_up_days || 14 };
   return { json: ctx }; });
 """)
-    run_sub(w, "Normalize message", "CORE_SUB_51")
+    run_sub(w, "Tidy the message", "CORE_SUB_51")
     run_sub(w, "Match and save lead", "CORE_SUB_52")
-    run_sub(w, "Classify message", "CORE_SUB_53")
+    run_sub(w, "Label the message", "CORE_SUB_53")
     code(w, "Choose path", r"""
 // Path rules, in order. One place to change routing for a client.
 return $input.all().map((item) => {
@@ -125,9 +151,10 @@ return $input.all().map((item) => {
   return { json: ctx };
 });
 """)
-    switch(w, "Which path?", "={{ $json.path }}", ["log_only", "support_handoff", "fallback", "sales_reply"], fallback=False)
+    switch(w, "Which path?", "={{ $json.path }}", ["log_only", "support_handoff", "fallback", "sales_reply"], fallback=False,
+           labels={"log_only": "Not a sales message", "support_handoff": "A customer we know", "fallback": "The AI did not answer", "sales_reply": "A new enquiry"})
     run_sub(w, "Draft reply", "CORE_SUB_54")
-    code(w, "Prepare outbound", r"""
+    code(w, "Prepare the reply", r"""
 const REPLY = { form: 'email', email: 'email', whatsapp: 'whatsapp', telegram: 'telegram', webhook: 'email' };
 return $input.all().map((item) => {
   const ctx = item.json; const m = ctx.message; const s = ctx.settings; const d = ctx.draft || {};
@@ -139,7 +166,7 @@ return $input.all().map((item) => {
 });
 """)
     if_(w, "Needs approval?", "={{ $json.needs_approval }}")
-    code(w, "Fixed acknowledgement", r"""
+    code(w, "Use the fixed reply", r"""
 // The model failed. A safe fixed message goes out and the team gets the raw message.
 return $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const b = s.business || {}; const m = ctx.message;
   const text = `Hi ${(m.sender.name || '').split(' ')[0] || 'there'},\n\nThank you for contacting ${b.name || 'us'}. We have your message and a member of our team will reply shortly.\n\n${b.signature || 'Team ' + (b.name || '')}`;
@@ -162,7 +189,7 @@ return $input.all().map((item) => { const ctx = item.json; const r = (ctx.classi
     (r === 'price' ? ' They ask about a price or fee: the right person should answer.' : '');
   return { json: ctx }; });
 """)
-    noop(w, "Log only", notes="Spam, auto-replies, job applications and sales pitches. No reply, no alert.")
+    noop(w, "Skip: no reply needed", notes="Spam, auto-replies, job applications and sales pitches. No reply, no alert.")
     code(w, "Finish record", r"""
 // Works out the final status and the result row, then updates the enquiry.
 return $input.all().map((item) => {
@@ -201,36 +228,90 @@ return $input.all().map((item) => { const j = item.json; const al = j.alerted ||
   if (j.result) j.result.team_alert = al.skipped ? ('skipped: ' + (al.reason || 'no reason given')) : al.channel ? ('sent: ' + al.channel) : '';
   return { json: Object.assign({ result: j.result }, { record_id: j.record_id, path: j.path }) }; });
 """)
-    w.chain("Start", "Prepare context", "Normalize message", "Match and save lead", "Classify message", "Choose path", "Which path?")
-    w.link("Which path?", "Log only", 0)
+    w.chain("Start", "Prepare the note", "Tidy the message", "Match and save lead", "Label the message", "Choose path", "Which path?")
+    w.link("Which path?", "Skip: no reply needed", 0)
     w.link("Which path?", "Prepare support alert", 1)
-    w.link("Which path?", "Fixed acknowledgement", 2)
+    w.link("Which path?", "Use the fixed reply", 2)
     w.link("Which path?", "Draft reply", 3)
-    w.chain("Draft reply", "Prepare outbound", "Needs approval?")
+    w.chain("Draft reply", "Prepare the reply", "Needs approval?")
     w.link("Needs approval?", "Ask approver", 0)
     w.link("Needs approval?", "Send reply", 1)
     w.chain("Ask approver", "Apply decision", "Send reply")
-    w.link("Fixed acknowledgement", "Send reply")
-    for n in ("Send reply", "Prepare support alert", "Log only"):
+    w.link("Use the fixed reply", "Send reply")
+    for n in ("Send reply", "Prepare support alert", "Skip: no reply needed"):
         w.link(n, "Finish record")
     w.chain("Finish record", "Update enquiry", "Build team alert", "Alert team", "Write run log", "Return result")
-    w.step("START", "Takes the context from an intake MAIN.", "ctx from SAL1 MAIN 01, 02, 04 or 05", "logic",
-           [["Start", "Prepare context"]])
-    w.step("READ AND RECORD", "Puts the message in one shape. Finds or adds the lead. Saves the enquiry.",
+    w.step("TAKE THE MESSAGE",
+           ["The message comes from the web form, email, WhatsApp or another tool.",
+            "We start one note for this message, and every later step adds to that note."],
+           "ctx from SAL1 MAIN 01, 02, 04 or 05. Sets ctx.match_request (tables leads and enquiries).", "logic",
+           [["Start", "Prepare the note"]],
+           like="You pick up a new message from the inbox.",
+           comes_in=["One new message from {in.raw.from.value.0.name}, sent by {in.channel}.",
+                     "{in.raw.from.value.0.name|first} wrote: \"{in.raw.text|line:2}\""],
+           card=["One note is open for this message, and it holds the message as it came.",
+                 "The sender will be looked up in the {out.match_request.people_table} list."])
+    w.step("SAVE WHO WROTE",
+           ["The message is put in one clean shape, with a place for each detail.",
+            "We look for the person in the leads list by email first, and then by phone.",
+            "A new person gets a new row, and a person we know keeps the old row.",
+            "The message is saved in its own row and linked to that person."],
            "CORE SUB 51, CORE SUB 52, tables sal_leads and sal1_enquiries", "write",
-           [["Normalize message", "Match and save lead"]])
-    w.step("UNDERSTAND AND ROUTE", "Labels the message, then picks one of four paths.",
-           "CORE SUB 53, settings.rules", "model", [["Classify message", "Choose path", "Which path?"]])
-    w.step("WRITE, APPROVE, SEND", "Rows from the top: spam is only logged. A customer goes to Support. AI down: fixed message. "
-           "Sales: draft, approve if needed, send.", "CORE SUB 54, 55, 56", "write",
-           [["Log only", None, None, None, None, None],
+           [["Tidy the message", "Match and save lead"]],
+           like="You tidy the message and check if this person is already in the leads list.",
+           cases=[("If the same person writes again within two weeks",
+                   ["No second lead is made, and the team sees the message as urgent."])],
+           card=["The message is tidy: from {out.message.sender.name}, {out.message.sender.email}, received on {out.message.received_at|when}.",
+                 "{out.message.sender.name|first} {out.person.is_new|say:true=is new, so the leads list gets a new row;false=is already in the leads list, so no new row is made}.",
+                 "The message is saved in its own row with the status {rows_added.-1.row.status}."])
+    w.step("WORK OUT WHAT THEY WANT",
+           ["Fixed rules look at the message first, and they catch spam and auto-replies.",
+            "Then the AI reads the message and gives it a few labels.",
+            "We check every label, and a price or advice question is always marked for a person.",
+            "At the end we pick one of four paths for the message."],
+           "CORE SUB 53, settings.rules, settings.services (owner of each service)", "model",
+           [["Label the message", "Choose path", "Which path?"]],
+           like="You read the message and note what they want and what is still missing.",
+           card=["Kind: {out.classification.intent|words}. Urgent: {out.classification.urgency|say:high=yes;*=no}. Service: {out.classification.service}.",
+                 "{out.message.sender.name|first} told us: {out.classification.given_details|values|list}.",
+                 "Still missing: {out.classification.missing_fields|list}.",
+                 "Path: {out.path|say:sales_reply=a new enquiry;support_handoff=a customer we know;fallback=the AI did not answer;log_only=not a sales message}. Owner of the lead: {out.owner}."])
+    w.step("WRITE, ASK, SEND",
+           ["Each message takes one of four paths, and each path has its own row."],
+           "CORE SUB 54, 55, 56. settings.rules: auto_send_simple_ack, price_needs_approval, advice_needs_approval. settings.dry_run.", "write",
+           [["Skip: no reply needed", None, None, None, None, None],
             ["Prepare support alert", None, None, None, None, None],
-            ["Fixed acknowledgement", None, None, None, None, "Send reply"],
-            ["Draft reply", "Prepare outbound", "Needs approval?", None, None, None],
-            [None, None, None, "Ask approver", "Apply decision", None]], grid=True)
-    w.step("FINISH", "Updates the enquiry, alerts the team, writes the run log, returns ctx.result.",
-           "CORE SUB 63, 61, 62", "write",
-           [["Finish record", "Update enquiry", "Build team alert", "Alert team", "Write run log", "Return result"]])
+            ["Use the fixed reply", None, None, None, None, "Send reply"],
+            ["Draft reply", "Prepare the reply", "Needs approval?", None, None, None],
+            [None, None, None, "Ask approver", "Apply decision", None]], grid=True,
+           like="You write a short reply, show it to the owner and send it after a yes.",
+           cases=[("The four paths, from the top row down",
+                   ["Spam or not a sales message: we note it down, and send no reply.",
+                    "A customer we know: we tell the support person, and send no sales reply.",
+                    "The AI did not answer: a safe fixed reply goes out, and nobody is asked.",
+                    "A new enquiry: the AI writes two lines, and we add a greeting and a question."]),
+                  ("Before a written reply goes out",
+                   ["The owner must say yes first, unless the settings let short replies go alone.",
+                    "A reply about price or advice always waits for a yes."]),
+                  ("In a test run", ["Nothing is really sent, and the reply is only saved for you to read."])],
+           card=["The reply says: \"{out.outbound.text|line:2}\"",
+                 "Then it asks: \"{out.outbound.text|line:3}\"",
+                 "It is for {out.outbound.to}, by {out.outbound.channel}.",
+                 "Must the owner say yes first? {out.needs_approval|yesno}. The owner's answer: {out.approval.decision}.",
+                 "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
+    w.step("TELL THE TEAM, NOTE IT DOWN",
+           ["The message row gets its final status and the full text of the reply.",
+            "The team gets one alert with the name, the service and the owner of the lead.",
+            "One line goes in the run log, with what happened and how long it took.",
+            "The result goes back to the workflow that handed the message over."],
+           "CORE SUB 63, 61, 62. Returns ctx.result (used for scoring a demo run).", "write",
+           [["Finish record", "Update enquiry", "Build team alert", "Alert team", "Write run log", "Return result"]],
+           like="You update the message row, tell the team and write one line in the log book.",
+           card=["The message row is updated: {rows_updated.0.changed.status|say:dry_run=the reply was written in a test run, not sent;sent=the reply was sent;blocked=the reply was blocked;cancelled=the reply was cancelled}.",
+                 "The team alert starts: \"{would_send.-1.text|plain|line:1}\"",
+                 "It names the sender: \"{would_send.-1.text|plain|line:2}\"",
+                 "{rows_added|count} new rows go in the log books.",
+                 "What goes back: kind {out.result.intent|words}. The team was told by {would_send.-1.by}."])
     return w
 
 
@@ -242,8 +323,8 @@ def scorecard(base):
            folder="Blueprint / SAL-1 Enquiry Desk / MAIN intake")
     schedule(w, "Every day at 9:00", "0 9 * * *")
     config(w, "Config", settings_for(base))
-    if_(w, "Kill switch on?", "={{ $json.settings.kill_switch }}")
-    noop(w, "Stopped by kill switch")
+    if_(w, "Stop switch on?", "={{ $json.settings.kill_switch }}")
+    noop(w, "Stop: switch is on")
     code(w, "Ask for enquiries", r"""
 const j = $input.first().json; return [{ json: { system: 'SAL-1', settings: j.settings, store_request: { action: 'list', table: 'enquiries', limit: 5000 } } }];
 """)
@@ -261,32 +342,110 @@ ctx.alert = { kind: 'scorecard', title: 'Daily scorecard', text: `Enquiries in t
 delete ctx.store_result; return [{ json: ctx }];
 """)
     run_sub(w, "Post scorecard", "CORE_SUB_61")
-    w.chain("Every day at 9:00", "Config", "Kill switch on?")
-    w.link("Kill switch on?", "Stopped by kill switch", 0)
-    w.link("Kill switch on?", "Ask for enquiries", 1)
+    w.chain("Every day at 9:00", "Config", "Stop switch on?")
+    w.link("Stop switch on?", "Stop: switch is on", 0)
+    w.link("Stop switch on?", "Ask for enquiries", 1)
     w.chain("Ask for enquiries", "Read enquiries", "Count the day", "Post scorecard")
-    w.step("EVERY MORNING", "Runs at 9:00 instance time.", "Instance time zone", "input", [["Every day at 9:00"]])
-    w.step("SETTINGS AND SAFETY", "Loads settings. Stops if the kill switch is on.", "Config node", "logic",
-           [["Config", "Kill switch on?"], ["Stopped by kill switch"]])
-    w.step("COUNT AND POST", "Reads enquiries, counts the last 24 hours, posts to the team.",
-           "CORE SUB 63, CORE SUB 61", "write", [["Ask for enquiries", "Read enquiries", "Count the day", "Post scorecard"]])
+    w.start.update({"job": "Each morning we count yesterday's enquiries and post the numbers to the team.",
+                    "person": ["Look at the clock, and start at the same time each morning.",
+                     "Read the list of enquiries from the last day.",
+                     "Count them by status and by kind of message.",
+                     "Post the numbers where the whole team can see them."],
+                    "example": "The four demo enquiries of 2 December, counted the next morning.",
+                    "people": "Nobody has to approve this, since it only counts and reports."})
+    w.example = {"case": "sal1_scorecard",
+                 "call": 0}
+    w.step("START EACH MORNING",
+           ["A clock starts this workflow once a day, in the morning.",
+            "It uses the time zone of the n8n server, not of the business."] + SETTINGS_WHAT,
+           "Schedule Trigger, cron 0 9 * * * (instance time zone)." + SETTINGS_NEEDS,
+           "input",
+           first_rows(["Every day at 9:00"], "Stop switch on?", "Stop: switch is on"), grid=True,
+           like="You begin this job at the same time each morning, before the day gets busy.",
+           comes_in=['Nothing comes in. The clock starts the run by itself.'],
+           card=['The run started on {case.started|when}.'] + SETTINGS_CARD)
+    w.step("COUNT AND TELL THE TEAM",
+           ["We read every enquiry row and keep those of the last day.",
+            "We count them by status and by kind of message.",
+            "We count the ones still waiting for a yes.",
+            "We work out the usual time to a first reply.",
+            "The numbers go to the team as one short post."],
+           "CORE SUB 63 (list enquiries, limit 5000), CORE SUB 61 (alert). Counts rows whose received_at is in the last 24 hours.",
+           "write",
+           [["Ask for enquiries", "Read enquiries", "Count the day", "Post scorecard"]],
+           like="You count yesterday's enquiries and tell the team the numbers.",
+           card=["The post starts: \"{would_send.0.text|plain|line:1}\"",
+                 "Then: \"{would_send.0.text|plain|line:2}\"",
+                 "Its third line: \"{would_send.0.text|plain|line:3}\"",
+                 "There, \"dry_run\" means a test reply, and \"sent_to_support\" means the support team has it.",
+                 "It went to the team by {out.alerted.channel}."])
     return w
 
 
 def build_sal1(base):
     form = {"make": lambda w: form_trigger(w, "Enquiry form", "sal1-enquiry", "Send us your enquiry",
                                            "Tell us what you need. We reply within minutes.", form_fields()),
-            "what": "MAIN. The n8n web form a client can try in the demo. Put the link on any website.",
-            "needs": "Nothing. The form is built into n8n.", "creds": []}
+            "title": "TAKE THE FORM",
+            "like": "You sit at the front desk and take each form that comes in.",
+            "what": ["A visitor fills in the enquiry form on the website and presses send.",
+                     "The form asks for a name, an email, a service and a message.",
+                     "Each form that is sent starts one run of this workflow."],
+            "needs": "Form Trigger, path sal1-enquiry: nothing to set, the form is built into n8n. Put its link on any website.",
+            "comes_in": ["A form filled in by {in.Name}, about {in.Service}.",
+                         "The message says: \"{in.Message|line:2|clip:70}\""],
+            "card": ["The form goes on as it came, from {out.Name}, {out.Email}."],
+            "job": "When the web form comes in, we reply fast, save the lead and tell the team.",
+            "person": ["Take the form that the visitor filled in.", "Read the house rules, and stop if the owner said stop.",
+                       "Pass the message to the enquiry desk, which does the work.",
+                       "The desk saves the lead, writes a reply and tells the team."],
+            "example": "Aditya asks for an office fit-out through the web form.", "case": "sal1_aditya_form", "creds": []}
     email = {"make": lambda w: imap(w, "New email"),
-             "what": "ALT. Reads new emails in the enquiry inbox.", "needs": "IMAP credential for the inbox",
+             "title": "TAKE THE EMAIL",
+             "like": "You open the shared inbox and pick up each new email.",
+             "what": ["This workflow watches the enquiry inbox of the business.",
+                      "Each new email in that inbox starts one run of this workflow.",
+                      "The email comes with its sender, its subject line and its text."],
+             "needs": "IMAP credential 'AutoFlow Enquiry Inbox' for the inbox.",
+             "comes_in": ["An email from {in.from.value.0.name}, {in.from.value.0.address}.",
+                          "Its subject line is \"{in.subject}\"."],
+             "card": ["The email goes on as it came, with the subject \"{out.subject}\"."],
+             "job": "When an email reaches the inbox, we reply fast, save the lead and tell the team.",
+             "person": ["Pick up each new email from the enquiry inbox.", "Read the house rules, and stop if the owner said stop.",
+                        "Pass the message to the enquiry desk, which does the work.",
+                        "The desk saves the lead, writes a reply and tells the team."],
+             "example": "Arjun writes an email about full home interiors.", "case": "sal1_arjun_email",
              "creds": ["IMAP 'AutoFlow Enquiry Inbox'"]}
-    wa = {"make": lambda w: webhook(w, "WhatsApp webhook", "sal1-whatsapp", respond="onReceived", auth=False),
-          "what": "ALT. Receives WhatsApp Cloud API messages. Meta must be pointed at this URL.",
-          "needs": "Meta app, WhatsApp number, webhook verify step (see SETUP)", "creds": []}
-    hook = {"make": lambda w: webhook(w, "Enquiry webhook", "sal1-enquiry-in", respond="onReceived"),
-            "what": "ALT. Any system that can POST JSON: website forms, CRMs, ad lead forms, Zapier.",
-            "needs": "Header Auth 'AutoFlow Intake Key'", "creds": ["Header Auth 'AutoFlow Intake Key'"]}
+    wa = {"make": lambda w: webhook(w, "New WhatsApp message", "sal1-whatsapp", respond="onReceived", auth=False),
+          "title": "TAKE THE WHATSAPP MESSAGE",
+          "like": "You watch the business phone and pick up each new chat message.",
+          "what": ["WhatsApp sends each new message to a web link of this workflow.",
+                   "Each message that arrives starts one run of this workflow.",
+                   "The message comes with the sender's name, phone number and text."],
+          "needs": "Meta app, WhatsApp number, webhook verify step (see SETUP). Meta must be pointed at the path sal1-whatsapp.",
+          "comes_in": ["A WhatsApp message from {in.body.entry.0.changes.0.value.contacts.0.profile.name}.",
+                       "It says: \"{in.body.entry.0.changes.0.value.messages.0.text.body|clip:80}\""],
+          "card": ["The message goes on as it came, from {out.body.entry.0.changes.0.value.contacts.0.profile.name}."],
+          "job": "When a WhatsApp message comes in, we reply fast, save the lead and tell the team.",
+          "person": ["Pick up each new WhatsApp message that reaches the business number.", "Read the house rules, and stop if the owner said stop.",
+                     "Pass the message to the enquiry desk, which does the work.",
+                     "The desk saves the lead, writes a reply and tells the team."],
+          "example": "Sneha must move in within three weeks and asks for a fast start.", "case": "sal1_sneha_whatsapp", "creds": []}
+    hook = {"make": lambda w: webhook(w, "Enquiry from another tool", "sal1-enquiry-in", respond="onReceived"),
+            "title": "TAKE THE ENQUIRY FROM ANOTHER TOOL",
+            "like": "You take the enquiries that other tools pass on to you.",
+            "what": ["Another tool, such as a website or an ad form, sends the enquiry here.",
+                     "The sender must show a private key, so that strangers cannot post here.",
+                     "Each enquiry that arrives starts one run of this workflow."],
+            "needs": "Header Auth 'AutoFlow Intake Key' on the path sal1-enquiry-in. Any system that can POST JSON: website forms, CRMs, ad lead forms, Zapier.",
+            "comes_in": ["An enquiry passed on by another tool, from {in.body.name}.",
+                         "Its subject line is \"{in.body.subject}\"."],
+            "card": ["The enquiry goes on as it came, from {out.body.name}, {out.body.email}."],
+            "job": "When another tool sends an enquiry, we reply fast, save the lead and tell the team.",
+            "person": ["Take each enquiry that another tool sends in.", "Read the house rules, and stop if the owner said stop.",
+                       "Pass the message to the enquiry desk, which does the work.",
+                       "The desk saves the lead, writes a reply and tells the team."],
+            "example": "Vikram, a customer we know, asks about a booking.", "case": "sal1_vikram_webhook",
+            "creds": ["Header Auth 'AutoFlow Intake Key'"]}
     ws = [
         intake_main("SAL1_MAIN_01", 1, "Form Enquiry", True,
                     "MAIN intake for the demo. A web form enquiry gets a reply, a lead record and a team alert.", form, "form", base),

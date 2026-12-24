@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Imports a CSV list of companies: keeps those that fit the filters and have an email, drops anyone already on the list, already a lead or opted out, and saves every row with the reason. Sends nothing.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal5-main01-test. Body: {rows: [{company, website, email, first_name, city, industry, employees}], source, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** The owner uploads a list of companies, and we keep the ones that fit.\n**If a person did this job, they would:**\n1. Take the file with the list of companies.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the file to the list desk, which checks each company.\n4. The desk saves the good ones, and a reason for the others.\n**Our example:** A list of four clinics, and only one of them fits.\n**People stay in charge:** This workflow sends nothing to anyone, and only prepares the list.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Imports a CSV list of companies: keeps those that fit the filters and have an email, drops anyone already on the list, already a lead or opted out, and saves every row with the reason. Sends nothing.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal5-main01-test. Body: {rows: [{company, website, email, first_name, city, industry, employees}], source, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 740,
         "color": 5
       }
     },
     {
       "id": "f7d6d3f1-2c75-4a74-6768-e6269a24a3d6",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE FILE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The owner uploads a CSV list. The test webhook replays a dataset row.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE FILE\n**Like a person:** You take a printed list of companies from the owner.\n**What happens:**\n- The owner uploads one file in a short form.\n- Each line has the company, its website, an email address and the city.\n- The trade and the number of people are on the line too.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sal5-list, one CSV file. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 740,
         "color": 4
       }
     },
     {
       "id": "4371ee90-693a-a2ee-9624-cc530822144b",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE LIST DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE LIST DESK\n**Like a person:** You pass the list to the person who checks it.\n**What happens:**\n- We start a note that carries the file and all the settings.\n- The list desk checks every company and saves the answer.\n- The result returns to this workflow after the desk has finished.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 740,
         "color": 1
       }
     },
     {
       "id": "22dd7381-908d-48b8-6ca6-df2a4889e108",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        960
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SAL5_SUB_10. The test webhook gets the result back.\n**Needs:** SAL5_SUB_10 id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The file **clinics.csv**, sent in the form.\n**After this step:**\n- The file goes on as it came: **clinics.csv**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "8eb9d0c6-f33e-5799-0c9e-1666cc27eb75",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        960
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Companies on the list: **4**. Companies that fit: **1**.\n- Skipped, with a reason: **3**.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -90,8 +106,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        416
       ],
       "notes": "Public form. Path: sal5-list",
       "notesInFlow": false,
@@ -107,12 +123,12 @@
         "authentication": "headerAuth"
       },
       "id": "ca3db902-9313-9e78-aec7-5906d3af6e87",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        600
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal5-main01-test",
       "notesInFlow": false,
@@ -121,7 +137,7 @@
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-5\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Miraya AutoFlow\",\n      \"industry\": \"Automation for clinics\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Satvik Jain, Miraya AutoFlow\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"prospects\": \"@@TABLE:sal_prospects@@\",\n        \"optouts\": \"@@TABLE:sal_optouts@@\",\n        \"leads\": \"@@TABLE:sal_leads@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {},\n    \"outbound\": {\n      \"icp\": {\n        \"industries\": [\n          \"dental clinic\",\n          \"physiotherapy clinic\",\n          \"eye clinic\",\n          \"skin clinic\"\n        ],\n        \"cities\": [\n          \"pune\",\n          \"pimpri-chinchwad\"\n        ],\n        \"min_employees\": 3,\n        \"max_employees\": 50\n      },\n      \"daily_cap\": 15,\n      \"follow_up_days\": 4,\n      \"max_touches\": 2,\n      \"free_mail\": [\n        \"gmail.com\",\n        \"yahoo.com\",\n        \"yahoo.co.in\",\n        \"outlook.com\",\n        \"hotmail.com\",\n        \"rediffmail.com\",\n        \"icloud.com\",\n        \"live.com\"\n      ],\n      \"reasons\": {\n        \"dental clinic\": \"Clinics that are growing often lose new-patient enquiries that arrive after hours or on busy mornings.\",\n        \"physiotherapy clinic\": \"Busy physio clinics often lose bookings when the phone rings during sessions.\",\n        \"eye clinic\": \"Eye clinics often get the same questions about tests and timings many times a day.\",\n        \"skin clinic\": \"Skin clinics often get enquiries on Instagram and WhatsApp late at night that wait till morning.\",\n        \"default\": \"Growing practices often lose enquiries that arrive when the front desk is busy.\"\n      },\n      \"offer\": \"We set up a small enquiry desk that answers within a minute and books the visit, and your team approves every reply.\",\n      \"subject\": \"A question for {company}\",\n      \"signature\": \"Satvik Jain, Miraya AutoFlow, Pune\",\n      \"stop_line\": \"If you would rather not hear from us, reply stop and we will not write again.\",\n      \"boilerplate\": [\n        \"cookie\",\n        \"privacy\",\n        \"rights reserved\",\n        \"copyright\",\n        \"log in\",\n        \"login\",\n        \"sign in\",\n        \"subscribe\",\n        \"terms\",\n        \"javascript\",\n        \"loading\",\n        \"click here\",\n        \"book now\",\n        \"call now\",\n        \"whatsapp us\"\n      ],\n      \"_doc\": \"icp: who fits (trade, city, staff). daily_cap: most messages sent a day, first notes and follow-ups together. follow_up_days and max_touches: one follow-up after 4 days, then stop. free_mail: these domains never match a company. reasons: one line per trade. boilerplate: website lines that are never used as a fact.\"\n    }\n  }\n}",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-5\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Miraya AutoFlow\",\n      \"industry\": \"Automation for clinics\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Satvik Jain, Miraya AutoFlow\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"prospects\": \"@@TABLE:sal_prospects@@\",\n        \"optouts\": \"@@TABLE:sal_optouts@@\",\n        \"leads\": \"@@TABLE:sal_leads@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {},\n    \"outbound\": {\n      \"icp\": {\n        \"industries\": [\n          \"dental clinic\",\n          \"physiotherapy clinic\",\n          \"eye clinic\",\n          \"skin clinic\"\n        ],\n        \"cities\": [\n          \"pune\",\n          \"pimpri-chinchwad\"\n        ],\n        \"min_employees\": 3,\n        \"max_employees\": 50\n      },\n      \"daily_cap\": 15,\n      \"follow_up_days\": 4,\n      \"max_touches\": 2,\n      \"free_mail\": [\n        \"gmail.com\",\n        \"yahoo.com\",\n        \"yahoo.co.in\",\n        \"outlook.com\",\n        \"hotmail.com\",\n        \"rediffmail.com\",\n        \"icloud.com\",\n        \"live.com\"\n      ],\n      \"reasons\": {\n        \"dental clinic\": \"Clinics that are growing often lose new-patient enquiries that arrive after hours or on busy mornings.\",\n        \"physiotherapy clinic\": \"Busy physio clinics often lose bookings when the phone rings during sessions.\",\n        \"eye clinic\": \"Eye clinics often get the same questions about tests and timings many times a day.\",\n        \"skin clinic\": \"Skin clinics often get enquiries on Instagram and WhatsApp late at night that wait till morning.\",\n        \"default\": \"Growing practices often lose enquiries that arrive when the front desk is busy.\"\n      },\n      \"offer\": \"We set up a small enquiry desk that answers within a minute and books the visit, and your team approves every reply.\",\n      \"subject\": \"A question for {company}\",\n      \"signature\": \"Satvik Jain, Miraya AutoFlow, Pune\",\n      \"stop_line\": \"If you would rather not hear from us, reply stop and we will not write again.\",\n      \"boilerplate\": [\n        \"cookie\",\n        \"privacy\",\n        \"rights reserved\",\n        \"copyright\",\n        \"log in\",\n        \"login\",\n        \"sign in\",\n        \"subscribe\",\n        \"terms\",\n        \"javascript\",\n        \"loading\",\n        \"click here\",\n        \"book now\",\n        \"call now\",\n        \"whatsapp us\"\n      ],\n      \"_doc\": \"icp: who fits (trade, city, staff). daily_cap: most messages sent a day, first notes and follow-ups together. follow_up_days and max_touches: one follow-up after 4 days, then stop. free_mail: these domains never match a company. reasons: one line per trade. boilerplate: website lines that are never used as a fact.\"\n    }\n  }\n}",
         "includeOtherFields": true,
         "include": "all",
         "options": {}
@@ -131,8 +147,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        416
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -164,38 +180,38 @@
         "options": {}
       },
       "id": "81f9f054-4ff9-82f5-a29d-fd6a25c9f981",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        416
       ]
     },
     {
       "parameters": {},
       "id": "35f980d1-3ae3-2084-f39a-535314f1440c",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        600
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"List upload form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"List upload form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "e57c95ca-28b8-280d-5ba5-15a286a51336",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        416
       ]
     },
     {
@@ -212,12 +228,12 @@
         }
       },
       "id": "bbef33aa-50ac-12f8-357f-02e148ece927",
-      "name": "Run SAL5_SUB_10",
+      "name": "Run the list desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        416
       ],
       "notes": "Calls SAL5_SUB_10. The installer fills in its id.",
       "notesInFlow": false
@@ -235,7 +251,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -250,36 +266,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SAL5_SUB_10",
+            "node": "Run the list desk",
             "type": "main",
             "index": 0
           }

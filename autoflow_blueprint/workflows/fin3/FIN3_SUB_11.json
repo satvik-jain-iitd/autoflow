@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "f8330c8b-7e16-9f8e-074f-89af0ab7c228",
-      "name": "Note 1: MAKE THE REQUEST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## MAKE THE REQUEST\n**What:** The client type's checklist, the deadline for the period, the upload link (CORE SUB 66); the request and one row per item are saved.\n**Needs:** settings.doc_chase, Tables fin_doc_requests, fin_doc_items",
-        "width": 1160,
-        "height": 520,
-        "color": 3
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The monthly run hands over one client at a time.\n**The job here:** We ask one client for the papers we need this month.\n**If a person did this job, they would:**\n1. Pick the list of papers for this kind of client.\n2. Write one clear email with the list and a link.\n3. Send it after a yes, and note the date.\n**What goes back:** The result goes back: which papers we asked for, and if the email went out.\n**Our example:** Khan Logistics must send four papers for June.\n**People stay in charge:** A person approves each email, unless the owner switched that off.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "3126a79e-9f03-2ed3-7037-80d53091bccb",
-      "name": "Note 2: WRITE AND SEND",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 PICK THE PAPERS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1420,
+        820,
         60
       ],
       "parameters": {
-        "content": "## WRITE AND SEND\n**What:** The checklist with an example of each document (CORE SUB 54); a person approves unless the owner switched it off (CORE SUB 55); CORE SUB 56 sends.\n**Needs:** settings.templates.fin3_request, settings.approval",
-        "width": 1580,
-        "height": 520,
+        "content": "## STEP 1 OF 2 \u00b7 PICK THE PAPERS\n**Like a person:** You take the right checklist from the drawer.\n**What happens:**\n- Each kind of client has its own list of papers.\n- We work out the last day to send them.\n- The client gets a private link to upload the files.\n- We save the request, with one line for each paper.\n**For the builder:** settings.doc_chase: checklists, period_types, form_path. CORE SUB 66 (upload link). Tables fin_doc_requests, fin_doc_items.",
+        "width": 1160,
+        "height": 660,
         "color": 3
       }
     },
     {
       "id": "e9dbdeb0-2065-1e22-c6d7-e931720843ab",
-      "name": "Note 3: SAVE",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SEND THE LIST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3200,
+        2180,
         60
       ],
       "parameters": {
-        "content": "## SAVE\n**What:** When it went out. Returns ctx.result.\n**Needs:** Table fin_doc_requests",
-        "width": 620,
-        "height": 520,
+        "content": "## STEP 2 OF 2 \u00b7 SEND THE LIST\n**Like a person:** You send the client a letter with the list.\n**What happens:**\n- Each paper has a plain name and says where to find it.\n- A person reads the email first, unless the owner switched that off.\n- After a yes, the email goes to the client.\n- We note the time, since later reminders count from it.\n**For the builder:** settings.templates.fin3_request (CORE SUB 54), settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56. Table fin_doc_requests.",
+        "width": 2240,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "034c2f3f-5ca3-4ea6-81d2-9fcae41bbedb",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One client: **Khan Logistics**, for the month **2027-06**.\n**After this step:**\n- Papers to ask for: **4**. The first is **Bank statement**.\n- The last day to send them is **7 Jul 2027**.",
+        "width": 1160,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "0986a1db-b251-d509-633a-cc7c66af02f3",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Did the email go out? **Yes**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2240,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -72,12 +104,12 @@
         "stringLength": 32
       },
       "id": "46cb0275-80bf-26c4-d599-7e6fefbb4ed8",
-      "name": "Make upload token",
+      "name": "Make private code",
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ],
       "notes": "Makes a random token for a one-time link.",
       "notesInFlow": false
@@ -93,8 +125,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ]
     },
     {
@@ -115,8 +147,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ],
       "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
       "notesInFlow": false
@@ -128,12 +160,12 @@
         "jsCode": "// The request row first, then one row per checklist item.\nconst ctx = $input.first().json;\nconst list = [{ action: 'insert', table: 'requests', data: Object.assign({}, ctx.request, { upload_link: ctx.intake.link }) }].concat(ctx.request_items.map(x => ({ action: 'insert', table: 'items', data: x })));\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "c471ad4f-7c82-4bc1-72a0-177e91e0f132",
-      "name": "Rows to save",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ]
     },
     {
@@ -150,12 +182,12 @@
         }
       },
       "id": "5a2c9446-3484-6dc1-3dee-4fa5d364ae01",
-      "name": "Save rows",
+      "name": "Save the request",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1040,
-        208
+        1800,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -164,15 +196,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $('Rows to save').first().json); const s = ctx.settings; const D = s.doc_chase || {};\nconst items = ((D.checklists || {})[ctx.request.client_type] || []);\nctx.draft_request = { template_key: 'fin3_request', to_name: ctx.request.client_name, fields: { period_label: ctx.period_label,\n  item_lines: items.map(x => `- ${x.label} for ${ctx.period_label} (for example: ${x.example})`).join('\\n'), upload_link: ctx.intake.link,\n  deadline: fmtDate(ctx.request.due_date, (s.business || {}).timezone) } };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $('List what to save').first().json); const s = ctx.settings; const D = s.doc_chase || {};\nconst items = ((D.checklists || {})[ctx.request.client_type] || []);\nctx.draft_request = { template_key: 'fin3_request', to_name: ctx.request.client_name, fields: { period_label: ctx.period_label,\n  item_lines: items.map(x => `- ${x.label} for ${ctx.period_label} (for example: ${x.example})`).join('\\n'), upload_link: ctx.intake.link,\n  deadline: fmtDate(ctx.request.due_date, (s.business || {}).timezone) } };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "4ba504d7-3339-ea0b-f5d4-6afe2144a519",
-      "name": "Write request",
+      "name": "Collect the facts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1500,
-        208
+        2260,
+        345
       ]
     },
     {
@@ -193,8 +225,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1720,
-        208
+        2480,
+        345
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -206,12 +238,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.request.client_email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !(((ctx.settings.doc_chase || {}).auto_send) === true) || (ctx.draft.risk_flags || []).length > 0;\n  return { json: ctx }; });\n"
       },
       "id": "0e636bbd-329d-7fa5-e1df-0f72a9e137ce",
-      "name": "Message to send",
+      "name": "Prepare the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1940,
-        208
+        2700,
+        345
       ]
     },
     {
@@ -245,8 +277,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2160,
-        208
+        2920,
+        345
       ]
     },
     {
@@ -263,12 +295,12 @@
         }
       },
       "id": "14d8b80f-c027-aa76-d74d-d74a99a9553e",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2380,
-        208
+        3140,
+        345
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -280,23 +312,23 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "5126f41e-24d2-f2fc-b6b0-fd0e07765947",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2600,
-        208
+        3360,
+        345
       ]
     },
     {
       "parameters": {},
       "id": "1290469a-2075-78ab-0f5f-e226e59b68dd",
-      "name": "Sends by itself",
+      "name": "Skip: no yes needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2380,
-        392
+        3140,
+        529
       ],
       "notes": "Lane node: the owner switched these messages to send without approval.",
       "notesInFlow": false
@@ -304,12 +336,12 @@
     {
       "parameters": {},
       "id": "a04c8a92-ec9c-6e45-32b8-4de93d902739",
-      "name": "Skip approval",
+      "name": "Skip: go to send",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2600,
-        392
+        3360,
+        529
       ],
       "notes": "Lane node: carries the no-approval path along the empty row to the send step.",
       "notesInFlow": false
@@ -328,12 +360,12 @@
         }
       },
       "id": "e982c2c8-3566-8348-e29c-22d08a035989",
-      "name": "Send",
+      "name": "Send the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2820,
-        208
+        3580,
+        345
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -345,12 +377,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = { action: 'update', table: 'requests', data: { record_key: ctx.request.record_key, sent_at: ok ? ctx.now : '', status: ok ? 'open' : 'not_sent', updated_at: ctx.now } };\n  ctx.result = { request_key: ctx.request.record_key, client_key: ctx.request.client_key, period: ctx.request.period, items: ctx.request_items.map(x => x.item),\n    link_ok: !!(ctx.intake || {}).ok, send_status: st, token: ctx.test_mode ? ctx.request.token : undefined, text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
       },
       "id": "171388b3-81e1-d612-90c1-8b38f9272611",
-      "name": "Save sent time",
+      "name": "Note the time",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3280,
-        208
+        3800,
+        345
       ]
     },
     {
@@ -367,12 +399,12 @@
         }
       },
       "id": "300793f2-cec1-fef1-7a3f-ae5c15f6ded6",
-      "name": "Save request",
+      "name": "Save the time",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3460,
-        208
+        4020,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -388,15 +420,15 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3640,
-        208
+        4240,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
     }
   ],
   "connections": {
-    "Write request": {
+    "Collect the facts": {
       "main": [
         [
           {
@@ -411,14 +443,14 @@
       "main": [
         [
           {
-            "node": "Message to send",
+            "node": "Prepare the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Message to send": {
+    "Prepare the message": {
       "main": [
         [
           {
@@ -433,58 +465,58 @@
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Sends by itself",
+            "node": "Skip: no yes needed",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sends by itself": {
+    "Skip: no yes needed": {
       "main": [
         [
           {
-            "node": "Skip approval",
+            "node": "Skip: go to send",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip approval": {
+    "Skip: go to send": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
@@ -495,14 +527,14 @@
       "main": [
         [
           {
-            "node": "Make upload token",
+            "node": "Make private code",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Make upload token": {
+    "Make private code": {
       "main": [
         [
           {
@@ -528,58 +560,58 @@
       "main": [
         [
           {
-            "node": "Rows to save",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rows to save": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save rows",
+            "node": "Save the request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save rows": {
+    "Save the request": {
       "main": [
         [
           {
-            "node": "Write request",
+            "node": "Collect the facts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the message": {
       "main": [
         [
           {
-            "node": "Save sent time",
+            "node": "Note the time",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save sent time": {
+    "Note the time": {
       "main": [
         [
           {
-            "node": "Save request",
+            "node": "Save the time",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save request": {
+    "Save the time": {
       "main": [
         [
           {

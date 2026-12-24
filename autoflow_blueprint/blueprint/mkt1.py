@@ -70,17 +70,17 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   ctx.store_request = { action: 'find', table: 'posts', where: [{ field: 'recording_key', value: key }] };
   return { json: ctx, binary: k ? { data: b[k] } : undefined }; });
 """)
-    run_sub(w, "Done before?", "CORE_SUB_63")
-    code(w, "Plan transcription", r"""
+    run_sub(w, "Look for old posts", "CORE_SUB_63")
+    code(w, "Get ready", r"""
 // A recording already turned into drafts is not done again: it skips transcription (no segments).
 return $input.all().map((item) => { const ctx = item.json; ctx.rec.already = (((ctx.store_result || {}).rows) || []).length > 0;
   ctx.transcribe_request = ctx.rec.already ? { segments: [] } : ctx._tr; delete ctx._tr; delete ctx.store_result; delete ctx.store_request;
   return { json: ctx, binary: item.binary }; });
 """)
-    run_sub(w, "Transcribe", "CORE_SUB_68")
+    run_sub(w, "Write down the words", "CORE_SUB_68")
     code(w, "Ask for brand rules", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'brand_rules', limit: 10000 }; return { json: ctx }; });")
-    run_sub(w, "Brand rules", "CORE_SUB_63")
-    code(w, "Ask for moments", SCORE_JS + r"""
+    run_sub(w, "List the brand rules", "CORE_SUB_63")
+    code(w, "Score each line", SCORE_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const C = ctx.settings.content || {}; const T = ctx.transcript || {};
   const segs = T.ok === false ? [] : (T.segments || []); ctx._rules = ((ctx.store_result || {}).rows) || [];
   ctx._scored = scoreSegments(segs, C, ctx._rules); const minutes = Number(T.minutes) || (segs.length ? (Number(segs[segs.length - 1].end) || 0) / 60 : 0);
@@ -94,10 +94,10 @@ return $input.all().map((item) => { const ctx = item.json; const C = ctx.setting
       `Return JSON {"moments": [{"n": segment number, "title": "a 4 to 9 word headline in plain words"}]}` };
   delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });
 """)
-    if_(w, "Use the model?", "={{ $json.want_model }}")
-    run_sub(w, "Ask the model", "CORE_SUB_50")
-    noop(w, "Rules only", notes="Lane node: settings.content.use_model is off, or there is no transcript.")
-    code(w, "Pick moments", r"""
+    if_(w, "Do we ask the AI?", "={{ $json.want_model }}")
+    run_sub(w, "Ask the AI", "CORE_SUB_50")
+    noop(w, "Skip: rules only", notes="Lane node: settings.content.use_model is off, or there is no transcript.")
+    code(w, "Pick the moments", r"""
 // The model's picks count only when the segment exists, is not filler, breaks no brand rule, scores at least 0 and is not
 // next to another pick. Then the rules fill up to the wanted number with segments at min_score or more.
 const ctx = Object.assign({}, $input.first().json); const C = ctx.settings.content || {}; const S = ctx._scored || [];
@@ -119,9 +119,9 @@ if (!taken.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];
 const day = (k) => new Date(Date.parse(ctx.now) + (k + 1) * 864e5).toISOString().slice(0, 10);
 return taken.map((t, k) => ({ json: Object.assign({}, ctx, { moment: { n: t.n, time: t.time, title: t.title, quote: t.text, by: t.by, plan_date: day(k) } }) }));
 """)
-    if_(w, "Any moments?", "={{ !$json._none }}")
-    run_sub(w, "Draft each", "MKT1_SUB_11", each=True)
-    noop(w, "No moments", notes="Lane node: already done, no transcript, or no segment good enough.")
+    if_(w, "Did we find any?", "={{ !$json._none }}")
+    run_sub(w, "Draft each post", "MKT1_SUB_11", each=True)
+    noop(w, "Skip: no moments", notes="Lane node: already done, no transcript, or no segment good enough.")
     code(w, "Build result", r"""
 const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {}); const T = ctx.transcript || {};
 const drafts = outs.map(o => o.post_saved).filter(Boolean);
@@ -134,24 +134,33 @@ return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the request", "Done before?", "Plan transcription", "Transcribe", "Ask for brand rules", "Brand rules", "Ask for moments", "Use the model?")
-    w.link("Use the model?", "Ask the model", 0)
-    w.link("Use the model?", "Rules only", 1)
-    w.link("Ask the model", "Pick moments")
-    w.link("Rules only", "Pick moments")
-    w.chain("Pick moments", "Any moments?")
-    w.link("Any moments?", "Draft each", 0)
-    w.link("Any moments?", "No moments", 1)
-    w.link("Draft each", "Build result")
-    w.link("No moments", "Build result")
+    w.chain("Start", "Read the request", "Look for old posts", "Get ready", "Write down the words", "Ask for brand rules", "List the brand rules", "Score each line", "Do we ask the AI?")
+    w.link("Do we ask the AI?", "Ask the AI", 0)
+    w.link("Do we ask the AI?", "Skip: rules only", 1)
+    w.link("Ask the AI", "Pick the moments")
+    w.link("Skip: rules only", "Pick the moments")
+    w.chain("Pick the moments", "Did we find any?")
+    w.link("Did we find any?", "Draft each post", 0)
+    w.link("Did we find any?", "Skip: no moments", 1)
+    w.link("Draft each post", "Build result")
+    w.link("Skip: no moments", "Build result")
     w.chain("Build result", "Write run log", "Return")
-    w.step("TRANSCRIPT", "Done before? Then no work. Else the recording becomes time-stamped segments (CORE SUB 68).",
-           "Table mkt_posts, settings.transcribe", "input", [["Start", "Read the request", "Done before?", "Plan transcription", "Transcribe"]])
-    w.step("MOMENTS", "Rules score each segment; the model picks; only real, safe segments stay; the rules fill up.",
-           "Table mkt_brand_rules, settings.content, CORE SUB 50", "model",
-           [["Ask for brand rules", "Brand rules", "Ask for moments", "Use the model?", "Ask the model", "Pick moments"], [N, N, N, N, "Rules only", N]], grid=True)
-    w.step("DRAFTS", "One post per moment: draft, brand check, owner's approval, saved (MKT1 SUB 11). Result and run log.",
-           "MKT1 SUB 11", "write", [["Any moments?", "Draft each", "Build result", "Write run log", "Return"], [N, "No moments", N, N, N]], grid=True)
+    w.here = {"from": "Someone gives us a recording of a talk.", "job": "We find the best lines in the talk, and make a post from each.",
+              "person": ["Write down what the speaker says, with the time.", "Mark the lines that teach something.", "Make one post from each line."],
+              "back": "The result goes back: the lines we picked, and the posts we made.", "example": "Meera gives a talk about starting a home store.",
+              "people": "The owner says yes or no to each post. Nothing goes out from here."}
+    w.example = {"case": "mkt1_talk", "call": 0}
+    N = None
+    w.step("WRITE DOWN THE TALK", ["We look if this talk was done today already, so we do not do it twice.", "A tool listens to the talk and writes down the words.", "Each line gets the time at which it was said."],
+           "Table mkt_posts (recording_key), settings.transcribe.url. CORE SUB 68.", "input", [["Start", "Read the request", "Look for old posts", "Get ready", "Write down the words"]],
+           like="You play the talk and write down each line.", comes_in=["A recording with the name \"{in.raw.Title}\", by {in.raw.Speaker}."], card=["Lines written down: {out.transcript.segments|count}, from {out.transcript.minutes} minutes.", "The first line: \"{out.transcript.segments.0.text}\""])
+    w.step("PICK THE BEST MOMENTS", ["Each line gets points: for a number, a lesson, or a good length.", "Hello, goodbye and ads are left out.", "Then the AI picks the best lines, and gives each a title.", "We refuse a line that is not in the talk or breaks a brand rule.", "If there are too few, we add the lines with the most points."],
+           "settings.content (per_10_min, min_score, filler_words, strong_words, use_model). Table mkt_brand_rules. CORE SUB 50.", "model",
+           [["Ask for brand rules", "List the brand rules", "Score each line", "Do we ask the AI?", "Ask the AI", "Pick the moments"], [N, N, N, N, "Skip: rules only", N]], grid=True,
+           like="You take a pen and mark the lines worth sharing.", card=["Lines picked: {out.moments|count}. Left out for a brand rule: {out.risky_skipped|count}.", "The first, at {out.moment.time}: \"{out.moment.quote}\"", "Its title: {out.moment.title}."])
+    w.step("MAKE THE POSTS", ["Each line becomes one post, one after another.", "The owner answers each one before we start the next.", "Each post gets its own day, from tomorrow on.", "The bottom row is for a talk with no good lines."],
+           "MKT1 SUB 11 once per moment, CORE SUB 62.", "write", [["Did we find any?", "Draft each post", "Build result", "Write run log", "Return"], [N, "Skip: no moments", N, N, N]], grid=True,
+           like="You write one post for each line you marked.", card=["Posts made: {out.result.drafts|count}.", "The first one: {out.result.drafts.0.title}. The owner said: {out.result.drafts.0.decision}."])
     return w
 
 
@@ -169,15 +178,15 @@ return $input.all().map((item) => { const ctx = item.json; const C = ctx.setting
   ctx.brand_request = { draft_key: ctx.post_draft.key, channel: ctx.post_draft.channel, text };
   return { json: ctx }; });
 """)
-    run_sub(w, "Brand check", "MKT3_SUB_10")
-    code(w, "Card for approval", r"""
+    run_sub(w, "Check the brand rules", "MKT3_SUB_10")
+    code(w, "Prepare the question", r"""
 return $input.all().map((item) => { const ctx = item.json; const bc = ctx.brand_check || {};
   ctx.draft = { text: ctx.post_draft.text, needs_approval: true, risk_flags: ['post from a recording', `quote at ${ctx.moment.time}`]
     .concat((bc.issues || []).map(i => `brand: ${i.kind} "${i.quote}" -> ${i.fix}`)) };
   ctx.outbound = { channel: 'none', to: ((ctx.settings.approval || {}).approver) || 'owner' }; return { json: ctx }; });
 """)
-    run_sub(w, "Owner approves", "CORE_SUB_55")
-    code(w, "Save the post", r"""
+    run_sub(w, "Ask the owner", "CORE_SUB_55")
+    code(w, "List what to save", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const bc = ctx.brand_check || {}; const ok = a.decision === 'approved';
   ctx.store_request = { action: 'insert', table: 'posts', data: { record_key: ctx.post_draft.key, recording_key: ctx.rec.key, idea: ctx.moment.title, channel: ctx.post_draft.channel,
     text: a.final_text || ctx.post_draft.text, media_url: '', quote: ctx.moment.quote, timestamp: ctx.moment.time, status: ok ? 'approved' : a.decision === 'timed_out' ? 'waiting' : 'rejected',
@@ -186,13 +195,19 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
     text: ctx.post_draft.text, brand: bc.result || '', brand_issues: bc.issues || [], decision: a.decision || '' };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save", "CORE_SUB_63")
+    run_sub(w, "Save the post", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => { const ctx = item.json; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });", notes="Ending. ctx.post_saved.")
-    w.chain("Start", "Write the draft", "Brand check", "Card for approval", "Owner approves", "Save the post", "Save", "Return")
-    w.step("DRAFT AND CHECK", "The owner's template around the exact quote and time; the brand check.", "settings.content.template, MKT3 SUB 10", "logic",
-           [["Start", "Write the draft", "Brand check"]])
-    w.step("APPROVE AND SAVE", "The owner approves, edits or rejects (brand issues on the card); saved to mkt_posts. Never posts.",
-           "CORE SUB 55, Table mkt_posts", "write", [["Card for approval", "Owner approves", "Save the post", "Save", "Return"]])
+    w.chain("Start", "Write the draft", "Check the brand rules", "Prepare the question", "Ask the owner", "List what to save", "Save the post", "Return")
+    w.here = {"from": "The talk desk gives us one good line from a talk.", "job": "We make one post from it, and ask the owner.",
+              "person": ["Put the line in a post, with the name and the time.", "Check it against the brand rules.", "Ask the owner, and save the post."],
+              "back": "The result goes back: the post, and what the owner said.", "example": "A line from the talk by Meera becomes a post.", "people": "The owner says yes or no to each post. Nothing goes out from here."}
+    w.example = {"case": "mkt1_talk", "call": 0}
+    w.step("WRITE THE POST", ["The post has a title, the exact words, the name and the time.", "We do not change the words of the speaker.", "Then we check it against the brand rules."],
+           "settings.content.template, settings.content.channel. MKT3 SUB 10 (brand check).", "logic", [["Start", "Write the draft", "Check the brand rules"]],
+           like="You copy the line onto a card, word for word.", comes_in=["A line from the talk, said at {in.moment.time}."], card=["The post starts: \"{out.post_draft.text|line:1}\"", "It is for {out.post_draft.channel}. Brand check: {out.brand_check.result|say:pass=nothing to fix;*=something to fix}."])
+    w.step("ASK THE OWNER AND SAVE IT", ["The owner sees the post, and each brand problem next to it.", "The owner can say yes, say no, or change the words.", "We save the post with the answer and a day to post it.", "Another workflow posts it later, but only after a yes."],
+           "CORE SUB 55 (approval). Table mkt_posts: status approved, rejected or waiting.", "write", [["Prepare the question", "Ask the owner", "List what to save", "Save the post", "Return"]],
+           like="You show the card to your boss, and put it in the folder.", card=["The answer: {out.post_saved.decision}.", "Saved for {rows_added.0.row.plan_date|day}, as: {rows_added.0.row.status}."])
     return w
 
 
@@ -208,5 +223,13 @@ def build_mkt1(base):
     m1 = main("MKT1_MAIN_01", "MKT1 MAIN 01 New Recording", SYSTEM,
               "Turns an uploaded talk, podcast or video into draft posts: the best moments in the speaker's exact words with the "
               "time, each brand-checked and sent to the owner to approve. Nothing is posted.",
-              FOLDER, s, "MKT1_SUB_10", [form], "mkt1-main01-test", "Body: {recording_key, title, speaker, segments: [{start, end, text}], now}.")
+              FOLDER, s, "MKT1_SUB_10", [form], "mkt1-main01-test", "Body: {recording_key, title, speaker, segments: [{start, end, text}], now}.",
+              reader={
+                  "story": {"job": "We turn a recorded talk into a few short posts.", "person": ["Take the recording from the owner.", "Ask the talk desk to find the best lines and make posts."],
+                            "example": "Meera gives a talk about starting a home store.", "people": "The owner says yes or no to each post. Nothing goes out from here."},
+                  "case": "mkt1_talk", "title": "TAKE THE RECORDING", "desk": "Run the talk desk", "like": "You get a recording from your boss.",
+                  "what": ["The owner fills in a form and adds the sound or video file.", "The form also asks for a title and the name of the speaker."], "needs": "Form Trigger, path mkt1-recording. settings.transcribe.url (a local Whisper).",
+                  "comes_in": ["A form with the title \"{in.Title}\"."], "card": ["The form goes on as it came, with the file {out.Recording.0.filename}."],
+                  "hand": {"title": "HAND OVER TO THE TALK DESK", "like": "You pass the recording to the person who writes posts.",
+                           "what": ["We start a note with the file and all the settings.", "The desk picks the best lines and makes the posts.", "Its result comes back here at the end."], "card": ["Posts made: {out.result.drafts|count}. The first one: {out.result.drafts.0.title}."]}})
     return [sub10(base), sub11(base), m1]

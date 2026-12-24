@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "d99c49aa-8621-07df-66bb-9c7e84648105",
-      "name": "Note 1: READ LEAD AND FIND SLOTS",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,74 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## READ LEAD AND FIND SLOTS\n**What:** Reads the lead and finds free slots (CORE SUB 58: hours, time zone, buffer, daily cap). No slot or no email: the team is told to arrange it by hand.\n**Needs:** ctx.raw, settings.booking, settings.business, settings.alert",
-        "width": 2020,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The owner's form or another workflow asks for a meeting with one lead.\n**The job here:** We find free times and send the lead an offer to pick from.\n**If a person did this job, they would:**\n1. Look in the diary for a few free times.\n2. Write down which times you offer to this lead.\n3. Write a short email with one link for each time.\n4. Show the email to the owner and send it after a yes.\n**What goes back:** The result goes back: offer sent, no free time, or not sent.\n**Our example:** Asha wants a teeth cleaning, and the clinic offers three times.\n**People stay in charge:** The owner says yes before the offer goes out.",
+        "width": 560,
+        "height": 700,
+        "color": 5
       }
     },
     {
       "id": "f550da5b-a551-b21a-d004-75e299404663",
-      "name": "Note 2: SAVE THE OFFER",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 FIND FREE TIMES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2280,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SAVE THE OFFER\n**What:** One row per slot, status offered, each with its own random link token.\n**Needs:** Table sal_bookings (CORE SUB 63)",
-        "width": 800,
-        "height": 520,
-        "color": 3
-      }
-    },
-    {
-      "id": "eb775fd2-41aa-9c11-7f9f-f55c20ee41a2",
-      "name": "Note 3: WRITE THE OFFER",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        3280,
-        60
-      ],
-      "parameters": {
-        "content": "## WRITE THE OFFER\n**What:** The owner's offer template, filled with the slot links.\n**Needs:** settings.templates.sal2_offer",
-        "width": 620,
-        "height": 520,
+        "content": "## STEP 1 OF 3 \u00b7 FIND FREE TIMES\n**Like a person:** You look in the diary for a few times that fit.\n**What happens:**\n- We read the details of the lead and the service that they want.\n- The kind of service decides how many minutes the meeting takes.\n- Then we look in the diary for free times over the next few working days.\n**If there is no free time, or no email address:** The team gets a note to arrange the meeting by hand, and the run ends.\n**For the builder:** ctx.raw {name, email, phone, service, lead_key, replaces_booking}, settings.booking (durations, buffer_min, max_per_day, days_ahead, min_notice_hours, slots_to_offer), CORE SUB 58, CORE SUB 61 for the team note.",
+        "width": 2020,
+        "height": 700,
         "color": 1
       }
     },
     {
-      "id": "aec4041a-fabe-f9a5-1af9-651e4185d5fd",
-      "name": "Note 4: APPROVE AND SEND",
+      "id": "eb775fd2-41aa-9c11-7f9f-f55c20ee41a2",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 NOTE THE TIMES, WRITE THE OFFER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4100,
+        3040,
         60
       ],
       "parameters": {
-        "content": "## APPROVE AND SEND\n**What:** A person approves (CORE SUB 55), then CORE SUB 56 sends.\n**Needs:** settings.approval, settings.send",
-        "width": 620,
-        "height": 520,
+        "content": "## STEP 2 OF 3 \u00b7 NOTE THE TIMES, WRITE THE OFFER\n**Like a person:** You note which times you offered and write a short email.\n**What happens:**\n- Each time gets its own row in the bookings list, marked as offered.\n- Each time also gets its own private link, which nobody can guess.\n- The settings say when the offer runs out.\n- Until then, the first person to click a time gets it.\n- The email uses the owner's own words, with the links filled in.\n**For the builder:** Table sal_bookings (CORE SUB 63), Crypto node for the link tokens, settings.booking.hold_hours and pick_path, settings.intake.base_url, settings.templates.sal2_offer (CORE SUB 54).",
+        "width": 1340,
+        "height": 700,
+        "color": 3
+      }
+    },
+    {
+      "id": "aec4041a-fabe-f9a5-1af9-651e4185d5fd",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 GET A YES AND SEND IT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4580,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the email to the owner and post it after a yes.\n**What happens:**\n- The owner sees the email first and says yes or no.\n- After a yes, the email with the offered times goes to the lead.\n- After a no, or without any answer, nothing is sent to anyone.\n- At the end we record the result and write one line in the log book.\n**For the builder:** CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send), CORE SUB 62 (core_run_log). Returns ctx.result {status, slots, send_status, text}.",
+        "width": 1160,
+        "height": 700,
         "color": 3
       }
     },
     {
       "id": "fee6941f-6fea-04fb-1c1e-b80e6d8c12c4",
-      "name": "Note 5: FINISH",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4920,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** Result for the caller and one run-log row.\n**Needs:** Table core_run_log",
-        "width": 620,
-        "height": 520,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A request from **Asha Shah**, **asha.34@example.com**.\n- The service: **Teeth cleaning**.\n**After this step:**\n- The meeting takes **30** minutes.\n- Free times found: **3**. The first is **1 Mar at 12:30 pm**.",
+        "width": 2020,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "3edfc4ff-cb49-57d2-7395-007b6f2ec809",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3040,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Rows added to the bookings list: **3**, each marked **offered**.\n- The subject line is \"**Pick a time for your Teeth cleaning meeting**\"\n- The email starts: \"**Thank you for your interest in Teeth cleaning. Please pick a time that suits you:**\"\n- The first time offered: **1 Mar at 12:30 pm**. The links work until **3 Mar at 9:30 am**.",
+        "width": 1340,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "b93b0bef-b1a7-ae27-3632-2cd7f8e563a3",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4580,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The owner's answer: **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The result that goes back: **offered**, with **3** times.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1160,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -90,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        391
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -107,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        391
       ]
     },
     {
@@ -129,8 +161,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        580,
-        208
+        1340,
+        391
       ],
       "notes": "Calls CORE SUB 58 Slots and Booking. The installer fills in its id.",
       "notesInFlow": false
@@ -166,8 +198,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        800,
-        208
+        1560,
+        391
       ]
     },
     {
@@ -177,12 +209,12 @@
         "jsCode": "const ctx = $input.first().json; const b = ctx.settings.booking || {};\nconst offer_key = 'O-' + Date.parse(ctx.now).toString(36) + Math.random().toString(36).slice(2, 6);\nconst expires = new Date(Date.parse(ctx.now) + (b.hold_hours || 48) * 3600e3).toISOString();\nreturn ctx.slots.map((sl, i) => ({ json: { offer_key, slot: sl, i, expires_at: expires } }));\n"
       },
       "id": "7d15722c-9971-f66f-0156-47df1df80cbe",
-      "name": "One item per slot",
+      "name": "Take each time",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2360,
-        208
+        3120,
+        391
       ]
     },
     {
@@ -193,12 +225,12 @@
         "stringLength": 32
       },
       "id": "3b84d1ef-b213-116d-2136-7d8d9f578f59",
-      "name": "Make link tokens",
+      "name": "Make private links",
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        2540,
-        208
+        3300,
+        391
       ],
       "notes": "Makes a random token for a one-time link.",
       "notesInFlow": false
@@ -210,12 +242,12 @@
         "jsCode": "const ctx = $('Read lead').first().json; const L = ctx.lead;\nreturn $input.all().map((it) => { const j = it.json;\n  const row = { record_key: j.offer_key + '-' + j.i, offer_key: j.offer_key, person_key: L.lead_key, name: L.name, email: L.email, phone: L.phone,\n    service: L.service, title: L.service + ' meeting', start: j.slot.start, end: j.slot.end, status: 'offered', token: j.token,\n    expires_at: j.expires_at, replaces_booking: L.replaces_booking, updated_at: ctx.now };\n  return { json: Object.assign({}, ctx, { slots: $('Find free slots').first().json.slots, offer_row: row, store_request: { action: 'insert', table: 'bookings', data: row } }) }; });\n"
       },
       "id": "26cb228b-3a6b-4281-357d-9e0193acf5a8",
-      "name": "Offer rows",
+      "name": "Build the offer rows",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2720,
-        208
+        3480,
+        391
       ]
     },
     {
@@ -236,8 +268,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2900,
-        208
+        3660,
+        391
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -246,15 +278,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst items = $('Offer rows').all().map(x => x.json.offer_row);\nconst ctx = Object.assign({}, $('Read lead').first().json); const s = ctx.settings; const b = s.booking || {};\nconst base = String((s.intake || {}).base_url || '').replace(/\\/$/, '');\nconst tz = (s.business || {}).timezone;\nconst lines = items.map(r => `- ${fmtTime(r.start, tz)}: ${base}/webhook/${b.pick_path || 'sal2-pick'}?t=${r.token}`).join('\\n');\nctx.offer = { offer_key: items[0].offer_key, rows: items.map(r => ({ record_key: r.record_key, start: r.start, end: r.end, token: r.token })), expires_at: items[0].expires_at };\nctx.draft_request = { template_key: 'sal2_offer', to_name: ctx.lead.name,\n  fields: { service: ctx.lead.service || 'your', slot_lines: lines, hold_hours: String(b.hold_hours || 48) } };\nreturn [{ json: ctx }];\n"
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst items = $('Build the offer rows').all().map(x => x.json.offer_row);\nconst ctx = Object.assign({}, $('Read lead').first().json); const s = ctx.settings; const b = s.booking || {};\nconst base = String((s.intake || {}).base_url || '').replace(/\\/$/, '');\nconst tz = (s.business || {}).timezone;\nconst lines = items.map(r => `- ${fmtTime(r.start, tz)}: ${base}/webhook/${b.pick_path || 'sal2-pick'}?t=${r.token}`).join('\\n');\nctx.offer = { offer_key: items[0].offer_key, rows: items.map(r => ({ record_key: r.record_key, start: r.start, end: r.end, token: r.token })), expires_at: items[0].expires_at };\nctx.draft_request = { template_key: 'sal2_offer', to_name: ctx.lead.name,\n  fields: { service: ctx.lead.service || 'your', slot_lines: lines, hold_hours: String(b.hold_hours || 48) } };\nreturn [{ json: ctx }];\n"
       },
       "id": "b169c37a-66d7-2dc5-aef1-b0ed3160a4cc",
       "name": "Build offer message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3360,
-        208
+        3840,
+        391
       ]
     },
     {
@@ -275,8 +307,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3540,
-        208
+        4020,
+        391
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -288,12 +320,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.lead.email, subject: ctx.draft.subject, text: ctx.draft.text }; ctx.draft.needs_approval = true; return { json: ctx }; });\n"
       },
       "id": "edcf9376-0cbc-5601-0f01-55edae908e55",
-      "name": "Offer to send",
+      "name": "Prepare the offer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3720,
-        208
+        4200,
+        391
       ]
     },
     {
@@ -310,12 +342,12 @@
         }
       },
       "id": "dfcfeb49-fd81-4f83-cfc5-85e233bd2f19",
-      "name": "Approve offer",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4180,
-        208
+        4660,
+        391
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -327,12 +359,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "21ff3510-60fb-2871-3833-da62366080c8",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4360,
-        208
+        4840,
+        391
       ]
     },
     {
@@ -353,8 +385,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4540,
-        208
+        5020,
+        391
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -366,12 +398,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.alert = { kind: 'info', title: 'No meeting offered', text: `${ctx.lead.name || ctx.lead.email || 'A lead'} (${ctx.lead.service || 'no service'}): ${ctx.invalid || 'no free slot in the next ' + ((ctx.settings.booking || {}).days_ahead || 5) + ' days'}. Please arrange it by hand.` };\n  return { json: ctx }; });\n"
       },
       "id": "5a901f70-69bb-872e-f0db-36c70aa8713c",
-      "name": "No slots or no email",
+      "name": "Write a team note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1020,
-        392
+        1780,
+        575
       ]
     },
     {
@@ -392,8 +424,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1240,
-        392
+        2000,
+        575
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -409,8 +441,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5000,
-        208
+        5200,
+        391
       ]
     },
     {
@@ -431,8 +463,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5180,
-        208
+        5380,
+        391
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -448,8 +480,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5360,
-        208
+        5560,
+        391
       ],
       "notes": "Ending. ctx.result for the caller.",
       "notesInFlow": false
@@ -461,12 +493,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  const status = ctx.offer ? (ctx.sent && ctx.sent.status !== 'cancelled' ? 'offered' : 'not sent') : (ctx.invalid ? 'invalid' : 'no slots');\n  ctx.result = { status, lead_key: ctx.lead.lead_key, offer_key: (ctx.offer || {}).offer_key || '', slots: ((ctx.offer || {}).rows || []).map(r => ({ start: r.start, end: r.end, token: ctx.test_mode ? r.token : undefined })),\n    send_status: (ctx.sent || {}).status || '', text: (ctx.draft || {}).text || '' };\n  ctx.path = 'offer:' + status;\n  return { json: ctx }; });\n"
       },
       "id": "281b13e2-a3a7-5b34-7a71-62bffbc6e57f",
-      "name": "No slot: Build result",
+      "name": "Build result (no time)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1460,
-        392
+        2220,
+        575
       ]
     },
     {
@@ -483,12 +515,12 @@
         }
       },
       "id": "217c5c9b-31a2-263f-534f-8f3cd2dacac6",
-      "name": "No slot: Write run log",
+      "name": "Write run log (no time)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        392
+        2440,
+        575
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -500,12 +532,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "1cee161f-fc75-5507-e539-440ac202ee2d",
-      "name": "No slot: Return",
+      "name": "Return (no time)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1900,
-        392
+        2660,
+        575
       ],
       "notes": "Ending. ctx.result for the caller.",
       "notesInFlow": false
@@ -549,21 +581,21 @@
       "main": [
         [
           {
-            "node": "One item per slot",
+            "node": "Take each time",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No slots or no email",
+            "node": "Write a team note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No slots or no email": {
+    "Write a team note": {
       "main": [
         [
           {
@@ -578,58 +610,58 @@
       "main": [
         [
           {
-            "node": "No slot: Build result",
+            "node": "Build result (no time)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No slot: Build result": {
+    "Build result (no time)": {
       "main": [
         [
           {
-            "node": "No slot: Write run log",
+            "node": "Write run log (no time)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No slot: Write run log": {
+    "Write run log (no time)": {
       "main": [
         [
           {
-            "node": "No slot: Return",
+            "node": "Return (no time)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per slot": {
+    "Take each time": {
       "main": [
         [
           {
-            "node": "Make link tokens",
+            "node": "Make private links",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Make link tokens": {
+    "Make private links": {
       "main": [
         [
           {
-            "node": "Offer rows",
+            "node": "Build the offer rows",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Offer rows": {
+    "Build the offer rows": {
       "main": [
         [
           {
@@ -666,36 +698,36 @@
       "main": [
         [
           {
-            "node": "Offer to send",
+            "node": "Prepare the offer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Offer to send": {
+    "Prepare the offer": {
       "main": [
         [
           {
-            "node": "Approve offer",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve offer": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "3165699b-9f82-8edd-af22-e58433adf6f8",
-      "name": "Note 1: MAKE THE CSV",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## MAKE THE CSV\n**What:** Draft and approved bills not exported yet, in the books' column layout.\n**Needs:** Table fin_bills, settings.bills.export",
-        "width": 800,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The Monday run asks for a list of the new bills.\n**The job here:** We make one file with the new bills, for the person who keeps the books.\n**If a person did this job, they would:**\n1. Collect the bills that are not in a list yet.\n2. Write them in one file, and mark them.\n3. Tell the owner that the file is ready.\n**What goes back:** The result goes back: how many bills, and where the file is.\n**Our example:** The bill of Deccan Cotton Mills is in the list this week.\n**People stay in charge:** A person puts the file in the books. This workflow does not do that.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "b488ca1c-5927-16c6-3917-0dc9cdc7f2f7",
-      "name": "Note 2: WRITE AND MARK",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 MAKE THE LIST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## WRITE AND MARK\n**What:** Writes the file (not in a test), marks the bills exported, tells the owner.\n**Needs:** settings.intake.files_root, Table fin_bills",
-        "width": 1800,
-        "height": 520,
+        "content": "## STEP 1 OF 2 \u00b7 MAKE THE LIST\n**Like a person:** You take the new bills out of the folder and list them.\n**What happens:**\n- We take the bills that are ready and not in a list yet.\n- Bills that wait for a person stay out.\n- The file has the same columns as the books of the business.\n**For the builder:** Table fin_bills: status draft or approved, exported_at empty. settings.bills.export (columns, date_format).",
+        "width": 800,
+        "height": 660,
+        "color": 1
+      }
+    },
+    {
+      "id": "5641f810-e7f9-806e-f593-af7bf2fc9772",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SAVE IT, TELL THE OWNER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 SAVE IT, TELL THE OWNER\n**Like a person:** You hand the list to your boss and tick the bills.\n**What happens:**\n- We save the file in a folder on the server.\n- We mark each bill, so it is not in the next list.\n- The owner gets a message that the file is ready.\n- In a test run no file is saved, and no bill is marked.\n**For the builder:** settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO), settings.dry_run. Table fin_bills: exported_at. CORE SUB 61, CORE SUB 62.",
+        "width": 2020,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "180694e6-edd6-3680-df43-f2f4102a1c57",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The Monday run, on **22 Mar at 11:20 am**.\n**After this step:**\n- Bills in the list: **1**. The file is **bills-2027-03-22.csv**.\n- The first line of the file: \"**Date,Supplier,GSTIN,Bill No,Ledger,Taxable,CGST,SGST,IGST,TDS,Total,Pay By**\"",
+        "width": 800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "e1a084c6-a5ab-e413-368d-9e7e506b509a",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Bills in the file: **1**.\n- Bills marked, so they are not listed again: **1**.",
+        "width": 2020,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -59,8 +107,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -81,8 +129,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "// Only draft and approved bills that were not exported before. A cell with a comma or a quote is quoted.\nconst ctx = Object.assign({}, $input.first().json); const X = (ctx.settings.bills || {}).export || {}; const cols = X.columns || [];\nconst rows = ((ctx.store_result || {}).rows || []).filter(r => ['draft', 'approved'].includes(r.status) && !r.exported_at)\n  .sort((a, b) => String(a.bill_date).localeCompare(String(b.bill_date)) || String(a.record_key).localeCompare(String(b.record_key)));\nconst fmt = (k, v) => { if (/date|pay_by/.test(k) && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(v || '')) && X.date_format === 'DD-MM-YYYY') { const [y, m, d] = String(v).split('-'); return `${d}-${m}-${y}`; } return v ?? ''; };\nconst cell = (v) => { const s = String(v ?? ''); return /[\",\\n]/.test(s) ? '\"' + s.replace(/\"/g, '\"\"') + '\"' : s; };\nconst csv = [cols.map(c => cell(c[0])).join(',')].concat(rows.map(r => cols.map(c => cell(fmt(c[1], r[c[1]]))).join(','))).join('\\n') + '\\n';\nconst day = String(ctx.now || new Date().toISOString()).slice(0, 10);\nctx.export = { file_name: `bills-${day}.csv`, rows: rows.length, keys: rows.map(r => r.record_key), csv };\nconst root = String((ctx.settings.intake || {}).files_root || '/home/node/.n8n-files/autoflow').replace(/\\/$/, '');\nctx.export.path = `${root}/FIN-2/exports/bills-${day}.csv`; ctx.write_file = rows.length > 0 && ctx.test_mode !== true && !ctx.settings.dry_run;\ndelete ctx.store_result;\nreturn [{ json: ctx, binary: { data: { data: Buffer.from(csv, 'utf8').toString('base64'), mimeType: 'text/csv', fileName: ctx.export.file_name, fileExtension: 'csv' } } }];\n"
       },
       "id": "753921e1-832f-e094-24a2-7d632468663e",
-      "name": "Make the CSV",
+      "name": "Make the list",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -129,23 +177,23 @@
         "options": {}
       },
       "id": "0af647fb-d886-dd00-6b09-af7cfa354352",
-      "name": "Write the file?",
+      "name": "Save it for real?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1140,
-        208
+        1900,
+        345
       ]
     },
     {
       "parameters": {},
       "id": "2d4e5742-56d5-a6c6-218d-29fba172f472",
-      "name": "Test or dry run",
+      "name": "Skip: test run",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1360,
-        392
+        2120,
+        529
       ],
       "notes": "Lane node: in test mode or dry run the CSV is only returned, not written.",
       "notesInFlow": false
@@ -158,12 +206,12 @@
         "options": {}
       },
       "id": "dc6449fa-a3ca-1b9d-8285-8bfae87a321d",
-      "name": "Write CSV",
+      "name": "Save the file",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        1360,
-        208
+        2120,
+        345
       ],
       "notes": "Writes the CSV on the n8n machine (inside N8N_RESTRICT_FILE_ACCESS_TO).",
       "notesInFlow": false
@@ -172,15 +220,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Make the CSV').first().json); const writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = writes && ctx.export.keys.length ? ctx.export.keys.map(k => ({ action: 'update', table: 'bills', data: { record_key: k, exported_at: ctx.now } }))\n  : [{ action: 'find', table: 'bills', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+        "jsCode": "const ctx = Object.assign({}, $('Make the list').first().json); const writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = writes && ctx.export.keys.length ? ctx.export.keys.map(k => ({ action: 'update', table: 'bills', data: { record_key: k, exported_at: ctx.now } }))\n  : [{ action: 'find', table: 'bills', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "95755a95-99c8-589c-aee0-7cb06960d971",
-      "name": "Mark exported",
+      "name": "Mark the bills",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1580,
-        208
+        2560,
+        345
       ]
     },
     {
@@ -197,12 +245,12 @@
         }
       },
       "id": "74addcf5-8125-a646-c968-262db578f7e3",
-      "name": "Save marks",
+      "name": "Save the marks",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1800,
-        208
+        2780,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -211,15 +259,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Make the CSV').first().json);\nctx.alert = ctx.export.rows ? { kind: 'info', title: `${ctx.export.rows} bills ready to import`, text: `File: ${ctx.write_file ? ctx.export.path : ctx.export.file_name + ' (test: not written)'}` } : { skip: true };\nctx.result = { status: 'done', rows: ctx.export.rows, file: ctx.write_file ? ctx.export.path : '', csv: ctx.export.csv };\nctx.path = 'export:' + ctx.export.rows; ctx.record_id = ctx.export.file_name; delete ctx.export; delete ctx.write_file; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Make the list').first().json);\nctx.alert = ctx.export.rows ? { kind: 'info', title: `${ctx.export.rows} bills ready to import`, text: `File: ${ctx.write_file ? ctx.export.path : ctx.export.file_name + ' (test: not written)'}` } : { skip: true };\nctx.result = { status: 'done', rows: ctx.export.rows, file: ctx.write_file ? ctx.export.path : '', csv: ctx.export.csv };\nctx.path = 'export:' + ctx.export.rows; ctx.record_id = ctx.export.file_name; delete ctx.export; delete ctx.write_file; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "2d1ce29f-56f4-2b1a-7185-261a59260d7f",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        208
+        3000,
+        345
       ]
     },
     {
@@ -240,8 +288,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2240,
-        208
+        3220,
+        345
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -264,8 +312,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2460,
-        208
+        3440,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -281,8 +329,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2680,
-        208
+        3660,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -315,76 +363,76 @@
       "main": [
         [
           {
-            "node": "Make the CSV",
+            "node": "Make the list",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Make the CSV": {
+    "Make the list": {
       "main": [
         [
           {
-            "node": "Write the file?",
+            "node": "Save it for real?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Write the file?": {
+    "Save it for real?": {
       "main": [
         [
           {
-            "node": "Write CSV",
+            "node": "Save the file",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Test or dry run",
+            "node": "Skip: test run",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Write CSV": {
+    "Save the file": {
       "main": [
         [
           {
-            "node": "Mark exported",
+            "node": "Mark the bills",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Test or dry run": {
+    "Skip: test run": {
       "main": [
         [
           {
-            "node": "Mark exported",
+            "node": "Mark the bills",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Mark exported": {
+    "Mark the bills": {
       "main": [
         [
           {
-            "node": "Save marks",
+            "node": "Save the marks",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save marks": {
+    "Save the marks": {
       "main": [
         [
           {

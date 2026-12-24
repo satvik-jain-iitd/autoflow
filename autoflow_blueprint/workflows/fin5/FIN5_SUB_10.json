@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "e6e3f437-141b-f04a-cc61-20ede7df27cf",
-      "name": "Note 1: RULES",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## RULES\n**What:** The window (today to the end of the third month), the rule engine per entity profile, only new rows saved.\n**Needs:** settings.compliance, Table fin_deadlines",
-        "width": 980,
-        "height": 340,
-        "color": 3
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A new month starts, and a clock starts this run.\n**The job here:** We list the coming tax and office dates for each business we look after.\n**If a person did this job, they would:**\n1. Look at what each business must file and pay.\n2. Work out the last day for each of them.\n3. Send the owner the list to check.\n**What goes back:** The result goes back: how many dates there are, and how many are new.\n**Our example:** Sharma Textiles must file and pay many things each month.\n**People stay in charge:** The owner checks the list. This workflow files and pays nothing.",
+        "width": 560,
+        "height": 500,
+        "color": 5
       }
     },
     {
       "id": "13a8698d-fd0b-98fe-8c83-d2985248ca47",
-      "name": "Note 2: DIGEST AND FINISH",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 WORK OUT THE DATES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## DIGEST AND FINISH\n**What:** One list to the owner to check; result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
+        "content": "## STEP 1 OF 2 \u00b7 WORK OUT THE DATES\n**Like a person:** You take next month's calendar and write in the last days.\n**What happens:**\n- We take today, and look about three months ahead.\n- Fixed rules give the last day for each tax, filing and renewal.\n- The rules depend on the kind of business and the state.\n- We add only new dates, so nothing you changed by hand is lost.\n**For the builder:** settings.compliance: entities, horizon_months, prep_days, qrmp_22_states. The rules are in the Code step. Table fin_deadlines.",
         "width": 980,
-        "height": 340,
+        "height": 500,
         "color": 3
+      }
+    },
+    {
+      "id": "47669308-0059-9c3f-c3fd-7566e69dd7b2",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 TELL THE OWNER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 TELL THE OWNER\n**Like a person:** You hang the calendar on the wall and show it to your boss.\n**What happens:**\n- The owner gets one message with all the dates.\n- The owner checks it, since rules can change.\n- If the government moves a date, the owner tells us in a form.\n- At the end we write one line in the log book.\n**For the builder:** CORE SUB 61 (alert, up to 60 lines), CORE SUB 62.",
+        "width": 980,
+        "height": 500,
+        "color": 3
+      }
+    },
+    {
+      "id": "6304a204-7358-6c5c-065c-7f1d35533aec",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        720
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The monthly run, on **1 Sep at 10:35 am**.\n**After this step:**\n- We look from **1 Sep 2027** to **30 Nov 2027**.\n- Dates found: **21**. The first is **TDS deposit**, on **7 Sep 2027**.",
+        "width": 980,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "67dcbf75-0b7a-f1ca-ca77-da906f7a9237",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        720
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The first date in the message: \"**2027-09-07 Sharma Textiles Pvt Ltd: TDS deposit (Aug 2027) - Riya**\"\n- New dates in our list: **21**.",
+        "width": 980,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        366
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const C = ctx.settings.compliance || {}; const tz = (ctx.settings.business || {}).timezone;\n  const l = localOf(Date.parse(ctx.now), tz); const r = ctx.raw || {};\n  const months = Number(r.months || C.horizon_months || 3); const end = new Date(Date.UTC(l.y, l.m + months, 0)).toISOString().slice(0, 10);\n  ctx.window = { from: String(r.from || l.ymd), to: String(r.to || end) };\n  ctx.store_request = { action: 'list', table: 'deadlines', limit: 100000 };\n  return { json: ctx }; });\n"
       },
       "id": "ba845005-3ca4-6767-0d44-e2d728df36be",
-      "name": "Read the window",
+      "name": "Choose the dates",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        366
       ]
     },
     {
@@ -77,12 +125,12 @@
         }
       },
       "id": "7d01b193-1fe7-dd1d-fb06-17fe0a85b1ad",
-      "name": "List deadlines",
+      "name": "List old deadlines",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -98,8 +146,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        366
       ]
     },
     {
@@ -120,8 +168,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -133,12 +181,12 @@
         "jsCode": "const ctx = Object.assign({}, $('Run the rules').first().json);\nconst lines = ctx.calendar.slice(0, 60).map(r => `${r.due_date}  ${r.entity_name}: ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''}`);\nctx.alert = ctx.calendar.length ? { kind: 'info', title: `Deadlines ${ctx.window.from} to ${ctx.window.to}: please check`,\n  text: lines.join('\\n') + (ctx.calendar.length > 60 ? `\\n...and ${ctx.calendar.length - 60} more` : '') + '\\nA date moved by a notice: use the Done or Moved form.' } : { skip: true };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "57acdd4e-ae88-40b4-afcd-1073108d4641",
-      "name": "Digest for the owner",
+      "name": "Write the list",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2080,
+        366
       ]
     },
     {
@@ -159,8 +207,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1500,
-        208
+        2260,
+        366
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -176,8 +224,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        208
+        2440,
+        366
       ]
     },
     {
@@ -198,8 +246,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1860,
-        208
+        2620,
+        366
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -215,8 +263,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2040,
-        208
+        2800,
+        366
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -227,25 +275,25 @@
       "main": [
         [
           {
-            "node": "Read the window",
+            "node": "Choose the dates",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read the window": {
+    "Choose the dates": {
       "main": [
         [
           {
-            "node": "List deadlines",
+            "node": "List old deadlines",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List deadlines": {
+    "List old deadlines": {
       "main": [
         [
           {
@@ -271,14 +319,14 @@
       "main": [
         [
           {
-            "node": "Digest for the owner",
+            "node": "Write the list",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Digest for the owner": {
+    "Write the list": {
       "main": [
         [
           {

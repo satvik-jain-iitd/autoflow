@@ -174,7 +174,9 @@ class Story:
         wf = flow["raw"]
         notes = [n for n in wf["nodes"] if n["type"].endswith("stickyNote")]
         parts = [n for n in wf["nodes"] if not n["type"].endswith("stickyNote")]
-        boxes = [n for n in notes if "START HERE" not in n["parameters"].get("content", "")]
+        # Two note formats. Old: "## NAME" with a "What:" line. Reader format (24 Dec 2026): "## STEP 1 OF 3 · NAME" with
+        # bullets under "What happens:", an overview box (START HERE, YOU ARE HERE) and a data card under every step.
+        boxes = [n for n in notes if not re.match(r"##\s*(START HERE|YOU ARE HERE|DATA AFTER STEP \d+)", n["parameters"].get("content", ""))]
         boxes.sort(key=lambda n: (n["position"][0], n["position"][1]))
         steps = []
         for box in boxes:
@@ -193,11 +195,13 @@ class Story:
                     m = re.search(r"@@WF:([A-Z0-9_]+)@@", value)
                     if m and m.group(1) in self.by_key and self.by_key[m.group(1)] not in uses:
                         uses.append(self.by_key[m.group(1)])
-            head = re.search(r"##\s*(.+)", text)
+            head = re.search(r"##\s*(?:STEP \d+ OF \d+ · )?(.+)", text)
             what = re.search(r"\*\*What:\*\*\s*(.+)", text)
+            bullets = re.search(r"\*\*What happens:\*\*\n((?:- .+\n?)+)", text)
+            line = what.group(1).strip() if what else " ".join(x[2:].strip() for x in bullets.group(1).splitlines()) if bullets else ""
             steps.append({
                 "_head": head.group(1).strip() if head else "",
-                "_what": what.group(1).strip() if what else "",
+                "_what": line,
                 "t": heading_title(head.group(1) if head else "Step"),
                 "p": [n["name"] for n in inside],
                 "u": uses,
@@ -278,8 +282,8 @@ class Story:
             flow = self.flows[fid]
             seg = None
             for i, step in enumerate(flow["steps"]):
-                hand_over = step["_head"] == "HAND OVER"
-                skip = hand_over or (depth > 0 and step["_head"] == "START")
+                hand_over = step["_head"].startswith("HAND OVER")
+                skip = hand_over or (depth > 0 and step["_head"] in ("START", "TAKE THE MESSAGE"))
                 if not skip:
                     if seg is None:
                         seg = [fid, []]

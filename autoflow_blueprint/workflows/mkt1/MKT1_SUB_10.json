@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "6d6f626b-db48-e634-f537-02d22a370c6c",
-      "name": "Note 1: TRANSCRIPT",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## TRANSCRIPT\n**What:** Done before? Then no work. Else the recording becomes time-stamped segments (CORE SUB 68).\n**Needs:** Table mkt_posts, settings.transcribe",
-        "width": 980,
-        "height": 520,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone gives us a recording of a talk.\n**The job here:** We find the best lines in the talk, and make a post from each.\n**If a person did this job, they would:**\n1. Write down what the speaker says, with the time.\n2. Mark the lines that teach something.\n3. Make one post from each line.\n**What goes back:** The result goes back: the lines we picked, and the posts we made.\n**Our example:** Meera gives a talk about starting a home store.\n**People stay in charge:** The owner says yes or no to each post. Nothing goes out from here.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "83e1a9be-aad9-7690-c368-294af56d042d",
-      "name": "Note 2: MOMENTS",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 WRITE DOWN THE TALK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## MOMENTS\n**What:** Rules score each segment; the model picks; only real, safe segments stay; the rules fill up.\n**Needs:** Table mkt_brand_rules, settings.content, CORE SUB 50",
-        "width": 1360,
-        "height": 520,
-        "color": 6
+        "content": "## STEP 1 OF 3 \u00b7 WRITE DOWN THE TALK\n**Like a person:** You play the talk and write down each line.\n**What happens:**\n- We look if this talk was done today already, so we do not do it twice.\n- A tool listens to the talk and writes down the words.\n- Each line gets the time at which it was said.\n**For the builder:** Table mkt_posts (recording_key), settings.transcribe.url. CORE SUB 68.",
+        "width": 980,
+        "height": 680,
+        "color": 4
       }
     },
     {
       "id": "aa4f66ff-e4bf-7440-f6e7-bcd9fe663f70",
-      "name": "Note 3: DRAFTS",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 PICK THE BEST MOMENTS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2800,
+        2000,
         60
       ],
       "parameters": {
-        "content": "## DRAFTS\n**What:** One post per moment: draft, brand check, owner's approval, saved (MKT1 SUB 11). Result and run log.\n**Needs:** MKT1 SUB 11",
+        "content": "## STEP 2 OF 3 \u00b7 PICK THE BEST MOMENTS\n**Like a person:** You take a pen and mark the lines worth sharing.\n**What happens:**\n- Each line gets points: for a number, a lesson, or a good length.\n- Hello, goodbye and ads are left out.\n- Then the AI picks the best lines, and gives each a title.\n- We refuse a line that is not in the talk or breaks a brand rule.\n- If there are too few, we add the lines with the most points.\n**For the builder:** settings.content (per_10_min, min_score, filler_words, strong_words, use_model). Table mkt_brand_rules. CORE SUB 50.",
+        "width": 1360,
+        "height": 680,
+        "color": 6
+      }
+    },
+    {
+      "id": "05e48eac-daea-869a-164f-b278541d2217",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 MAKE THE POSTS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3560,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 MAKE THE POSTS\n**Like a person:** You write one post for each line you marked.\n**What happens:**\n- Each line becomes one post, one after another.\n- The owner answers each one before we start the next.\n- Each post gets its own day, from tomorrow on.\n- The bottom row is for a talk with no good lines.\n**For the builder:** MKT1 SUB 11 once per moment, CORE SUB 62.",
         "width": 1140,
-        "height": 520,
+        "height": 680,
         "color": 3
+      }
+    },
+    {
+      "id": "490dcf65-51d1-fd14-187b-74e4d3d37620",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A recording with the name \"**Starting a home store**\", by **Meera**.\n**After this step:**\n- Lines written down: **24**, from **12** minutes.\n- The first line: \"**Hi everyone, welcome back to the Kaveri shop talk, I am Meera.**\"\n- The words here come from the demo data. No sound was played.",
+        "width": 980,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "13f3ec12-bd52-15ab-0a27-3756e701e8c8",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Lines picked: **4**. Left out for a brand rule: **1**.\n- The first, at **5:30**: \"**Most people wash linen too hot; you should use cold water and dry it in the shade, and it lasts twice as long.**\"\n- Its title: **Wash linen cold and it lasts longer**.\n- The AI's answer here is a stand-in. No AI was called.",
+        "width": 1360,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "0a4e02cb-1423-f8e3-5684-a588d9db3011",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3560,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Posts made: **4**.\n- The first one: **Wash linen cold and it lasts longer**. The owner said: **approved**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1140,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -75,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        370
       ]
     },
     {
@@ -93,12 +157,12 @@
         }
       },
       "id": "8e4bdf74-54a7-fde3-fc89-af910029d04b",
-      "name": "Done before?",
+      "name": "Look for old posts",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -110,12 +174,12 @@
         "jsCode": "// A recording already turned into drafts is not done again: it skips transcription (no segments).\nreturn $input.all().map((item) => { const ctx = item.json; ctx.rec.already = (((ctx.store_result || {}).rows) || []).length > 0;\n  ctx.transcribe_request = ctx.rec.already ? { segments: [] } : ctx._tr; delete ctx._tr; delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx, binary: item.binary }; });\n"
       },
       "id": "8355ae4f-b1ae-c052-9ba7-64523820f9f7",
-      "name": "Plan transcription",
+      "name": "Get ready",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        370
       ]
     },
     {
@@ -132,12 +196,12 @@
         }
       },
       "id": "5bcb40a1-8d32-e312-9074-4ab6fcb255f9",
-      "name": "Transcribe",
+      "name": "Write down the words",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        370
       ],
       "notes": "Calls CORE SUB 68 Transcribe Audio. The installer fills in its id.",
       "notesInFlow": false
@@ -153,8 +217,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2080,
+        370
       ]
     },
     {
@@ -171,12 +235,12 @@
         }
       },
       "id": "8f9fe6bc-0334-4711-c83f-2d1969707a6b",
-      "name": "Brand rules",
+      "name": "List the brand rules",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1540,
-        208
+        2300,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -188,12 +252,12 @@
         "jsCode": "// Fixed rules, the editor's first pass: a number, a lesson or contrast word, talking to 'you', a good length; filler and\n// lines that would break the brand sheet are out. Score per segment.\nconst fmtT = (s) => { s = Math.max(0, Math.round(Number(s) || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;\n  return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(x).padStart(2, '0'); };\nconst esc = (w) => w.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst hasWord = (t, w) => new RegExp('(^|[^a-z0-9])' + esc(String(w).toLowerCase()) + '($|[^a-z0-9])').test(String(t).toLowerCase());\nconst scoreSegments = (segs, C, rules) => {\n  const risky = rules.filter(r => ['banned', 'claim'].includes(r.kind) && String(r.value || '').trim()).map(r => r.value);\n  return segs.map((s, i) => { const t = String(s.text || '').trim(); const words = t.split(/\\s+/).filter(Boolean).length;\n    const filler = (C.filler_words || []).some(w => t.toLowerCase().includes(w));\n    const risk = risky.filter(w => hasWord(t, w));\n    let sc = 0; const why = [];\n    if (/\\d/.test(t) || /\\b(one|two|three|four|five|six|seven|eight|nine|ten|twenty|hundred|thousand|half|twice)\\b/i.test(t)) { sc += 2; why.push('number'); }\n    if ((C.strong_words || []).some(w => hasWord(t, w))) { sc += 2; why.push('lesson word'); }\n    if (/\\byou(r)?\\b/i.test(t)) { sc += 1; why.push('talks to you'); }\n    if (words >= 15 && words <= 70) { sc += 1; why.push('good length'); } else if (words < 8) { sc -= 3; why.push('too short'); }\n    return { n: i + 1, start: Number(s.start) || 0, time: fmtT(s.start), text: t, words, score: filler ? -9 : sc, filler, risk, why }; });\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const C = ctx.settings.content || {}; const T = ctx.transcript || {};\n  const segs = T.ok === false ? [] : (T.segments || []); ctx._rules = ((ctx.store_result || {}).rows) || [];\n  ctx._scored = scoreSegments(segs, C, ctx._rules); const minutes = Number(T.minutes) || (segs.length ? (Number(segs[segs.length - 1].end) || 0) / 60 : 0);\n  ctx._want = Math.min(Number(C.max_per_recording || 10), Math.max(1, Math.ceil(minutes / 10 * Number(C.per_10_min || 3))));\n  ctx._minutes = Math.round(minutes * 10) / 10;\n  ctx.want_model = !!C.use_model && ctx._scored.length > 0;\n  if (ctx.want_model) ctx.llm_request = { json: true, max_tokens: 60 + 30 * ctx._want, temperature: 0,\n    system: 'You are a social media editor. You pick moments from a transcript. You never invent words.',\n    user: `Transcript of \"${ctx.rec.title}\" by ${ctx.rec.speaker}, in numbered segments:\\n` + ctx._scored.map(s => `[${s.n}] (${s.time}) ${s.text.slice(0, 220)}`).join('\\n') +\n      `\\n\\nPick the ${ctx._want} best moments for posts. A good moment says one clear, useful thing in a strong line: a lesson, a number, a mistake or a tip. Skip greetings, sponsor reads and small talk.\\n` +\n      `Return JSON {\"moments\": [{\"n\": segment number, \"title\": \"a 4 to 9 word headline in plain words\"}]}` };\n  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "2f47bf6a-3ac5-e6e5-24b0-11bf0bc96fa3",
-      "name": "Ask for moments",
+      "name": "Score each line",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
-        208
+        2520,
+        370
       ]
     },
     {
@@ -223,12 +287,12 @@
         "options": {}
       },
       "id": "90bd83c9-1d41-5d80-4a5b-5aabd15314b6",
-      "name": "Use the model?",
+      "name": "Do we ask the AI?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1980,
-        208
+        2740,
+        370
       ]
     },
     {
@@ -245,12 +309,12 @@
         }
       },
       "id": "0abe055e-4270-3b16-ea6c-ad542f73b86c",
-      "name": "Ask the model",
+      "name": "Ask the AI",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        208
+        2960,
+        370
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -258,12 +322,12 @@
     {
       "parameters": {},
       "id": "d4cad60e-c23d-0aac-d496-ec6e583ee7d5",
-      "name": "Rules only",
+      "name": "Skip: rules only",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2200,
-        392
+        2960,
+        554
       ],
       "notes": "Lane node: settings.content.use_model is off, or there is no transcript.",
       "notesInFlow": false
@@ -275,12 +339,12 @@
         "jsCode": "// The model's picks count only when the segment exists, is not filler, breaks no brand rule, scores at least 0 and is not\n// next to another pick. Then the rules fill up to the wanted number with segments at min_score or more.\nconst ctx = Object.assign({}, $input.first().json); const C = ctx.settings.content || {}; const S = ctx._scored || [];\nconst ok = (s) => s && !s.filler && !s.risk.length && s.score >= 0; const taken = [];\nconst near = (n) => taken.some(t => Math.abs(t.n - n) <= 1);\nconst cleanTitle = (t, s) => { t = String(t || '').replace(/[\"\u201c\u201d]/g, '').trim(); const w = t.split(/\\s+/).filter(Boolean).length;\n  const risky = (ctx._rules || []).filter(r => ['banned', 'claim'].includes(r.kind)).some(r => new RegExp('\\\\b' + String(r.value).toLowerCase() + '\\\\b').test(t.toLowerCase()));\n  if (w >= 3 && w <= 12 && !risky) return t; const first = s.text.split(/[.!?]/)[0].split(/\\s+/).slice(0, 9).join(' '); return first.charAt(0).toUpperCase() + first.slice(1); };\nlet dropped = 0;\nfor (const m of ((((ctx.llm || {}).data) || {}).moments) || []) { const s = S.find(x => x.n === Number(m.n));\n  if (!ok(s) || near(s.n) || taken.length >= ctx._want) { dropped++; continue; } taken.push(Object.assign({}, s, { title: cleanTitle(m.title, s), by: 'model' })); }\nfor (const s of S.filter(x => ok(x) && x.score >= Number(C.min_score || 2)).sort((a, b) => b.score - a.score || a.n - b.n)) {\n  if (taken.length >= ctx._want) break; if (near(s.n)) continue; taken.push(Object.assign({}, s, { title: cleanTitle('', s), by: 'rules' })); }\ntaken.sort((a, b) => a.n - b.n);\nctx.moments = taken.map(t => ({ n: t.n, time: t.time, title: t.title, quote: t.text, score: t.score, by: t.by }));\nctx.moments_dropped = dropped; ctx.risky_skipped = S.filter(s => s.risk.length).map(s => s.n);\ndelete ctx.llm; delete ctx.llm_request; delete ctx._scored; delete ctx._rules;\nif (!taken.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nconst day = (k) => new Date(Date.parse(ctx.now) + (k + 1) * 864e5).toISOString().slice(0, 10);\nreturn taken.map((t, k) => ({ json: Object.assign({}, ctx, { moment: { n: t.n, time: t.time, title: t.title, quote: t.text, by: t.by, plan_date: day(k) } }) }));\n"
       },
       "id": "bb7e6693-d361-b51c-a98a-2f1f111e432f",
-      "name": "Pick moments",
+      "name": "Pick the moments",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
-        208
+        3180,
+        370
       ]
     },
     {
@@ -310,12 +374,12 @@
         "options": {}
       },
       "id": "8ad281a0-bf2d-8463-4808-16f4ca5fa4a2",
-      "name": "Any moments?",
+      "name": "Did we find any?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2880,
-        208
+        3640,
+        370
       ]
     },
     {
@@ -332,12 +396,12 @@
         }
       },
       "id": "9f393b8a-8649-62d4-3810-023991b39f29",
-      "name": "Draft each",
+      "name": "Draft each post",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3100,
-        208
+        3860,
+        370
       ],
       "notes": "Calls MKT1_SUB_11. The installer fills in its id.",
       "notesInFlow": false
@@ -345,12 +409,12 @@
     {
       "parameters": {},
       "id": "29bd8e5f-b0d6-add9-272d-868f588cf9ae",
-      "name": "No moments",
+      "name": "Skip: no moments",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        3100,
-        392
+        3860,
+        554
       ],
       "notes": "Lane node: already done, no transcript, or no segment good enough.",
       "notesInFlow": false
@@ -366,8 +430,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3320,
-        208
+        4080,
+        370
       ]
     },
     {
@@ -388,8 +452,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3540,
-        208
+        4300,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -405,8 +469,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3760,
-        208
+        4520,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -428,36 +492,36 @@
       "main": [
         [
           {
-            "node": "Done before?",
+            "node": "Look for old posts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Done before?": {
+    "Look for old posts": {
       "main": [
         [
           {
-            "node": "Plan transcription",
+            "node": "Get ready",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan transcription": {
+    "Get ready": {
       "main": [
         [
           {
-            "node": "Transcribe",
+            "node": "Write down the words",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Transcribe": {
+    "Write down the words": {
       "main": [
         [
           {
@@ -472,105 +536,105 @@
       "main": [
         [
           {
-            "node": "Brand rules",
+            "node": "List the brand rules",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Brand rules": {
+    "List the brand rules": {
       "main": [
         [
           {
-            "node": "Ask for moments",
+            "node": "Score each line",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for moments": {
+    "Score each line": {
       "main": [
         [
           {
-            "node": "Use the model?",
+            "node": "Do we ask the AI?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Use the model?": {
+    "Do we ask the AI?": {
       "main": [
         [
           {
-            "node": "Ask the model",
+            "node": "Ask the AI",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Rules only",
+            "node": "Skip: rules only",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask the model": {
+    "Ask the AI": {
       "main": [
         [
           {
-            "node": "Pick moments",
+            "node": "Pick the moments",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rules only": {
+    "Skip: rules only": {
       "main": [
         [
           {
-            "node": "Pick moments",
+            "node": "Pick the moments",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Pick moments": {
+    "Pick the moments": {
       "main": [
         [
           {
-            "node": "Any moments?",
+            "node": "Did we find any?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Any moments?": {
+    "Did we find any?": {
       "main": [
         [
           {
-            "node": "Draft each",
+            "node": "Draft each post",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No moments",
+            "node": "Skip: no moments",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Draft each": {
+    "Draft each post": {
       "main": [
         [
           {
@@ -581,7 +645,7 @@
         ]
       ]
     },
-    "No moments": {
+    "Skip: no moments": {
       "main": [
         [
           {

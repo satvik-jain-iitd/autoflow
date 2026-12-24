@@ -1,0 +1,669 @@
+{
+ "case": "core_read_document",
+ "about": "The bills system asks the AI to read three facts from a supplier's bill: the bill number, the date and the total.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": "demo_data/fin2",
+  "row": "bill B001 (scenarios.json), in the shape FIN2 SUB 10 hands over"
+ },
+ "clock": "2027-03-01T11:00:00+05:30",
+ "stand_ins": [
+  "The bill's text is the text of demo bill B001.",
+  "CORE_SUB_50/ALT: Ask AI with key: The AI's answer is a stand-in: the true values of bill B001 from the demo data."
+ ],
+ "input": {
+  "settings": {
+   "system": "FIN-2",
+   "stop_switch_on": false,
+   "test_run_on": true,
+   "test_mode_on": false,
+   "business": "Kaveri Home Store",
+   "alert_by": "telegram"
+  },
+  "system": "FIN-2",
+  "document_request": {
+   "kind": "supplier bill (tax invoice)",
+   "text": "Patil and Associates\nBill No: PA/27-28/267\nBill Date: March 1, 2027\nGSTIN: 27AAKFP3378H1ZU\nCustomer: Kaveri Home Store GSTIN 27AAKCK4821M1Z4\nDescription: Professional fees, GST filing March\nAmount before tax 4,750.00\nCGST 9% 427.50\nSGST 9% 427.50\nTotal Amount Payable Rs. 5,605.00\nPay by NEFT to the account on file.",
+   "fields": [
+    {
+     "name": "bill_no",
+     "description": "the invoice or bill number, exactly as printed",
+     "required": true
+    },
+    {
+     "name": "bill_date",
+     "description": "the invoice date as YYYY-MM-DD (day first in India: 05/03/2027 is 2027-03-05)",
+     "required": true
+    },
+    {
+     "name": "total",
+     "description": "the grand total in rupees, a number",
+     "required": true
+    }
+   ]
+  }
+ },
+ "output": {
+  "settings": {
+   "system": "FIN-2",
+   "stop_switch_on": false,
+   "test_run_on": true,
+   "test_mode_on": false,
+   "business": "Kaveri Home Store",
+   "alert_by": "telegram"
+  },
+  "system": "FIN-2",
+  "document_request": {
+   "kind": "supplier bill (tax invoice)",
+   "text": "Patil and Associates\nBill No: PA/27-28/267\nBill Date: March 1, 2027\nGSTIN: 27AAKFP3378H1ZU\nCustomer: Kaveri Home Store GSTIN 27AAKCK4821M1Z4\nDescription: Professional fees, GST filing March\nAmount before tax 4,750.00\nCGST 9% 427.50\nSGST 9% 427.50\nTotal Amount Payable Rs. 5,605.00\nPay by NEFT to the account on file.",
+   "fields": [
+    {
+     "name": "bill_no",
+     "description": "the invoice or bill number, exactly as printed",
+     "required": true
+    },
+    {
+     "name": "bill_date",
+     "description": "the invoice date as YYYY-MM-DD (day first in India: 05/03/2027 is 2027-03-05)",
+     "required": true
+    },
+    {
+     "name": "total",
+     "description": "the grand total in rupees, a number",
+     "required": true
+    }
+   ]
+  },
+  "llm": {
+   "ok": true,
+   "text": "{\"fields\": {\"bill_no\": \"PA/27-28/267\", \"bill_date\": \"2027-03-01\", \"total\": 5605}, \"line_items\": [], \"confidence\": 0.9}",
+   "data": {
+    "fields": {
+     "bill_no": "PA/27-28/267",
+     "bill_date": "2027-03-01",
+     "total": 5605
+    },
+    "line_items": [],
+    "confidence": 0.9
+   },
+   "error": null,
+   "provider": "groq",
+   "model_used": "stand-in (no AI was called)",
+   "usage": {},
+   "cost": null,
+   "ms": 250
+  },
+  "document": {
+   "fields": {
+    "bill_no": "PA/27-28/267",
+    "bill_date": "2027-03-01",
+    "total": 5605
+   },
+   "line_items": [],
+   "confidence": 0.9,
+   "missing": [],
+   "problems": [],
+   "needs_review": false
+  }
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "CORE_SUB_59",
+   "name": "CORE SUB 59 Read Document",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Check the facts",
+   "steps": [
+    {
+     "step": 1,
+     "title": "GET THE TEXT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Is there a PDF?"
+     ],
+     "steps_skipped": [
+      "Take text from PDF"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "ASK THE AI TO COPY FACTS",
+     "ran": true,
+     "steps_that_ran": [
+      "Write the AI question",
+      "Ask the AI"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "document_text",
+       "how": "new",
+       "value": "\"Patil and Associates\\nBill No: PA/27-28/267\\nBill Date: March 1, 2027\\nGSTIN: 27AAKFP3378H1ZU\\nCustomer: Kaveri Home Store GSTIN 27AAKCK4821M1Z4\\nDescription: Professional fees, GST filing March\\nAmount before tax 4,750.00\\nCGST 9% 427.50\\nSGST 9% 427.50\\nTotal Amount Payable Rs. 5,605.00\\nPay by N ...(cut)"
+      },
+      {
+       "field": "llm_request.json",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "llm_request.max_tokens",
+       "how": "new",
+       "value": 900
+      },
+      {
+       "field": "llm_request.temperature",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "llm_request.system",
+       "how": "new",
+       "value": "You copy facts from business documents exactly. If a field is not in the document, return null for it. Never guess."
+      },
+      {
+       "field": "llm_request.user",
+       "how": "new",
+       "value": "\"Document kind: supplier bill (tax invoice)\\nFields:\\n- bill_no: the invoice or bill number, exactly as printed\\n- bill_date: the invoice date as YYYY-MM-DD (day first in India: 05/03/2027 is 2027-03-05)\\n- total: the grand total in rupees, a number\\nReturn JSON {\\\"fields\\\": {<name>: <value or null> ...(cut)"
+      },
+      {
+       "field": "llm.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "llm.text",
+       "how": "new",
+       "value": "{\"fields\": {\"bill_no\": \"PA/27-28/267\", \"bill_date\": \"2027-03-01\", \"total\": 5605}, \"line_items\": [], \"confidence\": 0.9}"
+      },
+      {
+       "field": "llm.data.fields.bill_no",
+       "how": "new",
+       "value": "PA/27-28/267"
+      },
+      {
+       "field": "llm.data.fields.bill_date",
+       "how": "new",
+       "value": "2027-03-01"
+      },
+      {
+       "field": "llm.data.fields.total",
+       "how": "new",
+       "value": 5605
+      },
+      {
+       "field": "llm.data.line_items",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "llm.data.confidence",
+       "how": "new",
+       "value": 0.9
+      },
+      {
+       "field": "llm.error",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "llm.provider",
+       "how": "new",
+       "value": "groq"
+      },
+      {
+       "field": "llm.model_used",
+       "how": "new",
+       "value": "stand-in (no AI was called)"
+      },
+      {
+       "field": "llm.usage",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "llm.cost",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "llm.ms",
+       "how": "new",
+       "value": 250
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": [
+      "The AI's answer is a stand-in: the true values of bill B001 from the demo data."
+     ]
+    },
+    {
+     "step": 3,
+     "title": "CHECK THE FACTS",
+     "ran": true,
+     "steps_that_ran": [
+      "Check the facts"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "document_text",
+       "how": "gone"
+      },
+      {
+       "field": "llm_request",
+       "how": "gone"
+      },
+      {
+       "field": "document.fields.bill_no",
+       "how": "new",
+       "value": "PA/27-28/267"
+      },
+      {
+       "field": "document.fields.bill_date",
+       "how": "new",
+       "value": "2027-03-01"
+      },
+      {
+       "field": "document.fields.total",
+       "how": "new",
+       "value": 5605
+      },
+      {
+       "field": "document.line_items",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "document.confidence",
+       "how": "new",
+       "value": 0.9
+      },
+      {
+       "field": "document.missing",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "document.problems",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "document.needs_review",
+       "how": "new",
+       "value": false
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "workflow": "CORE_SUB_50",
+   "name": "CORE SUB 50 LLM Call",
+   "call": 0,
+   "called_by": "CORE_SUB_59 > Ask the AI",
+   "ended_at": "Read answer",
+   "steps": [
+    {
+     "step": 1,
+     "title": "GET THE QUESTION READY",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Build request",
+      "Which AI route?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "settings",
+       "how": "gone"
+      },
+      {
+       "field": "system",
+       "how": "gone"
+      },
+      {
+       "field": "document_request",
+       "how": "gone"
+      },
+      {
+       "field": "document_text",
+       "how": "gone"
+      },
+      {
+       "field": "llm_request",
+       "how": "gone"
+      },
+      {
+       "field": "route",
+       "how": "new",
+       "value": "alt_with_key"
+      },
+      {
+       "field": "url",
+       "how": "new",
+       "value": "https://api.groq.com/openai/v1/chat/completions"
+      },
+      {
+       "field": "body.model",
+       "how": "new",
+       "value": "openai/gpt-oss-20b"
+      },
+      {
+       "field": "body.temperature",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "body.max_tokens",
+       "how": "new",
+       "value": 1300
+      },
+      {
+       "field": "body.messages",
+       "how": "new",
+       "value": "[{\"role\":\"system\",\"content\":\"You copy facts from business documents exactly. If a field is not in the document, return null for it. Never guess.\\nReply with one JSON object only. No text before or after it.\"},{\"role\":\"user\",\"content\":\"Document kind: supplier bill (tax invoice)\\nFields:\\n- bill_no: t ...(cut)"
+      },
+      {
+       "field": "body.response_format.type",
+       "how": "new",
+       "value": "json_object"
+      },
+      {
+       "field": "body.reasoning_effort",
+       "how": "new",
+       "value": "low"
+      },
+      {
+       "field": "timeout",
+       "how": "new",
+       "value": 60000
+      },
+      {
+       "field": "provider",
+       "how": "new",
+       "value": "groq"
+      },
+      {
+       "field": "model",
+       "how": "new",
+       "value": "openai/gpt-oss-20b"
+      },
+      {
+       "field": "want_json",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "started",
+       "how": "new",
+       "value": 1803879000000
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "ASK THE AI",
+     "ran": true,
+     "steps_that_ran": [
+      "ALT: Ask AI with key"
+     ],
+     "steps_skipped": [
+      "ALT: Call Anthropic",
+      "MAIN: Ask our own AI"
+     ],
+     "changed": [
+      {
+       "field": "route",
+       "how": "gone"
+      },
+      {
+       "field": "url",
+       "how": "gone"
+      },
+      {
+       "field": "body",
+       "how": "gone"
+      },
+      {
+       "field": "timeout",
+       "how": "gone"
+      },
+      {
+       "field": "provider",
+       "how": "gone"
+      },
+      {
+       "field": "model",
+       "how": "changed",
+       "value": "stand-in (no AI was called)"
+      },
+      {
+       "field": "want_json",
+       "how": "gone"
+      },
+      {
+       "field": "started",
+       "how": "gone"
+      },
+      {
+       "field": "choices",
+       "how": "new",
+       "value": [
+        {
+         "message": {
+          "content": "{\"fields\": {\"bill_no\": \"PA/27-28/267\", \"bill_date\": \"2027-03-01\", \"total\": 5605}, \"line_items\": [], \"confidence\": 0.9}"
+         }
+        }
+       ]
+      },
+      {
+       "field": "usage",
+       "how": "new",
+       "value": {}
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": [
+      "The AI's answer is a stand-in: the true values of bill B001 from the demo data."
+     ]
+    },
+    {
+     "step": 3,
+     "title": "READ THE ANSWER",
+     "ran": true,
+     "steps_that_ran": [
+      "Read answer"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "model",
+       "how": "gone"
+      },
+      {
+       "field": "choices",
+       "how": "gone"
+      },
+      {
+       "field": "usage",
+       "how": "gone"
+      },
+      {
+       "field": "settings.system",
+       "how": "new",
+       "value": "FIN-2"
+      },
+      {
+       "field": "settings.stop_switch_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_run_on",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "settings.test_mode_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.business",
+       "how": "new",
+       "value": "Kaveri Home Store"
+      },
+      {
+       "field": "settings.alert_by",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "system",
+       "how": "new",
+       "value": "FIN-2"
+      },
+      {
+       "field": "document_request.kind",
+       "how": "new",
+       "value": "supplier bill (tax invoice)"
+      },
+      {
+       "field": "document_request.text",
+       "how": "new",
+       "value": "\"Patil and Associates\\nBill No: PA/27-28/267\\nBill Date: March 1, 2027\\nGSTIN: 27AAKFP3378H1ZU\\nCustomer: Kaveri Home Store GSTIN 27AAKCK4821M1Z4\\nDescription: Professional fees, GST filing March\\nAmount before tax 4,750.00\\nCGST 9% 427.50\\nSGST 9% 427.50\\nTotal Amount Payable Rs. 5,605.00\\nPay by N ...(cut)"
+      },
+      {
+       "field": "document_request.fields",
+       "how": "new",
+       "value": "[{\"name\":\"bill_no\",\"description\":\"the invoice or bill number, exactly as printed\",\"required\":true},{\"name\":\"bill_date\",\"description\":\"the invoice date as YYYY-MM-DD (day first in India: 05/03/2027 is 2027-03-05)\",\"required\":true},{\"name\":\"total\",\"description\":\"the grand total in rupees, a number\",\"r ...(cut)"
+      },
+      {
+       "field": "document_text",
+       "how": "new",
+       "value": "\"Patil and Associates\\nBill No: PA/27-28/267\\nBill Date: March 1, 2027\\nGSTIN: 27AAKFP3378H1ZU\\nCustomer: Kaveri Home Store GSTIN 27AAKCK4821M1Z4\\nDescription: Professional fees, GST filing March\\nAmount before tax 4,750.00\\nCGST 9% 427.50\\nSGST 9% 427.50\\nTotal Amount Payable Rs. 5,605.00\\nPay by N ...(cut)"
+      },
+      {
+       "field": "llm_request.json",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "llm_request.max_tokens",
+       "how": "new",
+       "value": 900
+      },
+      {
+       "field": "llm_request.temperature",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "llm_request.system",
+       "how": "new",
+       "value": "You copy facts from business documents exactly. If a field is not in the document, return null for it. Never guess."
+      },
+      {
+       "field": "llm_request.user",
+       "how": "new",
+       "value": "\"Document kind: supplier bill (tax invoice)\\nFields:\\n- bill_no: the invoice or bill number, exactly as printed\\n- bill_date: the invoice date as YYYY-MM-DD (day first in India: 05/03/2027 is 2027-03-05)\\n- total: the grand total in rupees, a number\\nReturn JSON {\\\"fields\\\": {<name>: <value or null> ...(cut)"
+      },
+      {
+       "field": "llm.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "llm.text",
+       "how": "new",
+       "value": "{\"fields\": {\"bill_no\": \"PA/27-28/267\", \"bill_date\": \"2027-03-01\", \"total\": 5605}, \"line_items\": [], \"confidence\": 0.9}"
+      },
+      {
+       "field": "llm.data.fields.bill_no",
+       "how": "new",
+       "value": "PA/27-28/267"
+      },
+      {
+       "field": "llm.data.fields.bill_date",
+       "how": "new",
+       "value": "2027-03-01"
+      },
+      {
+       "field": "llm.data.fields.total",
+       "how": "new",
+       "value": 5605
+      },
+      {
+       "field": "llm.data.line_items",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "llm.data.confidence",
+       "how": "new",
+       "value": 0.9
+      },
+      {
+       "field": "llm.error",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "llm.provider",
+       "how": "new",
+       "value": "groq"
+      },
+      {
+       "field": "llm.model_used",
+       "how": "new",
+       "value": "stand-in (no AI was called)"
+      },
+      {
+       "field": "llm.usage",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "llm.cost",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "llm.ms",
+       "how": "new",
+       "value": 250
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {},
+ "would_send": []
+}

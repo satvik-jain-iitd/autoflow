@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "68ad6d1a-15b3-78ec-bad6-73cfa4737bea",
-      "name": "Note 1: SHIP",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## SHIP\n**What:** Placed orders only, with courier and tracking; the packing task is done; stock down.\n**Needs:** Tables ops_orders, ops_stock, ops_tasks",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The store room fills in a form when a parcel leaves.\n**The job here:** We mark the order as sent, and take the goods off the shelf list.\n**If a person did this job, they would:**\n1. Find the order in the list.\n2. Write down the delivery company and the link to follow the parcel.\n3. Lower the number on the shelf list.\n**What goes back:** The result goes back: sent, or what was wrong in the form.\n**Our example:** The three curtains leave the store room.\n**People stay in charge:** A person packs the box and fills in the form.",
+        "width": 560,
+        "height": 480,
+        "color": 5
+      }
+    },
+    {
+      "id": "1fff3982-47a3-898b-b5fc-e8825500fb07",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 MARK IT AS SENT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 MARK IT AS SENT\n**Like a person:** You hand over the parcel and cross it off the shelf list.\n**What happens:**\n- Only an order that is packed can be sent.\n- We need the delivery company, and the link to follow the parcel.\n- The customer can then ask where the parcel is.\n- The packing task is done, and the shelf list goes down.\n**For the builder:** Tables ops_orders (status, courier, tracking_link), ops_tasks, ops_stock (on_hand, reserved). SUP-1 reads the link.",
         "width": 1520,
-        "height": 340,
+        "height": 480,
         "color": 3
+      }
+    },
+    {
+      "id": "3926bc74-a0c0-9a17-c7f8-04ca525bf82b",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about order **KH1007**, sent with **Demo Couriers**.\n**After this step:**\n- The result: **shipped**.\n- Pieces left on the shelf: **13**.",
+        "width": 1520,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "dacab9ac-a8bc-2d7a-6d4f-e6b0cd510910",
-      "name": "The order",
+      "name": "Find the order",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -82,8 +114,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -100,12 +132,12 @@
         }
       },
       "id": "e6405f41-3bf1-07b1-c7e9-6fcac3473079",
-      "name": "Stock",
+      "name": "Look at the stock",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -117,12 +149,12 @@
         "jsCode": "// Only a placed order ships, and only with a tracking link. Stock: on hand and reserved both go down by the quantity.\nconst ctx = Object.assign({}, $input.first().json); const O = ctx._order; const s = ctx.ship; const num = (x) => Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')) || 0;\nconst stock = Object.fromEntries(((ctx.store_result || {}).rows || []).map(r => [r.record_key, r]));\nconst why = !O ? 'no such order' : O.status !== 'placed' ? `order is ${O.status}` : !s.tracking_link ? 'a tracking link is needed' : !s.courier ? 'the courier is needed' : '';\nconst writes = [];\nif (!why) { let items = []; try { items = JSON.parse(O.items || '[]'); } catch (e) { items = []; }\n  writes.push({ action: 'update', table: 'orders', data: { record_key: O.record_key, status: 'shipped', shipped_at: ctx.now, courier: s.courier, tracking_link: s.tracking_link, expected_at: s.expected_at || O.expected_at || '', updated_at: ctx.now } });\n  writes.push({ action: 'update', table: 'tasks', data: { record_key: 'PACK-' + O.record_key, status: 'done' } });\n  for (const i of items) { const st = stock[i.sku]; if (!st) continue; writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, on_hand: String(Math.max(0, num(st.on_hand) - i.qty)), reserved: String(Math.max(0, num(st.reserved) - i.qty)), updated_at: ctx.now } }); } }\nctx.result = { status: why ? 'refused' : 'shipped', why, order: s.order_no };\nconst list = writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx._order; delete ctx.store_result;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "e97b0da7-8abf-7163-7ff2-d74ed12b1d35",
-      "name": "Plan",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        345
       ]
     },
     {
@@ -139,12 +171,12 @@
         }
       },
       "id": "9b9b3828-53ac-0909-2a76-0082e5f2742c",
-      "name": "Save",
+      "name": "Save the changes",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1220,
-        208
+        1980,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -153,15 +185,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: Object.assign({}, $('Plan').first().json, { store_request: undefined }) }];\n"
+        "jsCode": "return [{ json: Object.assign({}, $('List what to save').first().json, { store_request: undefined }) }];\n"
       },
       "id": "a93450f5-fbfc-25b6-1f46-fe1fc5ff33f8",
       "name": "Return",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1400,
-        208
+        2160,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -183,14 +215,14 @@
       "main": [
         [
           {
-            "node": "The order",
+            "node": "Find the order",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "The order": {
+    "Find the order": {
       "main": [
         [
           {
@@ -205,36 +237,36 @@
       "main": [
         [
           {
-            "node": "Stock",
+            "node": "Look at the stock",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stock": {
+    "Look at the stock": {
       "main": [
         [
           {
-            "node": "Plan",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the changes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the changes": {
       "main": [
         [
           {

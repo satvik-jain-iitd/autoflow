@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "2848a7f2-6be7-1c35-ee5d-1e014f2b4e6d",
-      "name": "Note 1: DECIDE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## DECIDE\n**What:** Release (stock reserved only if it is there) or cancel a held order.\n**Needs:** Tables ops_orders, ops_stock, ops_tasks",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A person decides about an order on hold.\n**The job here:** We let the order go out, or we cancel it.\n**If a person did this job, they would:**\n1. Find the order in the list.\n2. Look at the shelf again.\n3. Put the goods aside, or cross out the order.\n**What goes back:** The result goes back: go ahead, cancelled, or why it is not possible.\n**Our example:** A big order with payment at the door was on hold.\n**People stay in charge:** A person decides here, often after a call to the customer.",
+        "width": 560,
+        "height": 480,
+        "color": 5
+      }
+    },
+    {
+      "id": "03dbe010-fdc9-c0d5-6b7c-8f9af164075b",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 APPLY THE DECISION",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 APPLY THE DECISION\n**Like a person:** You ask your boss, and write the answer on the order.\n**What happens:**\n- The person says: let it go, or cancel it.\n- To let it go, all items must be on the shelf now.\n- Then the goods are put aside, and the store room gets a task.\n- We also save who decided.\n**For the builder:** Tables ops_orders (status, hold_reason), ops_stock (reserved), ops_tasks.",
         "width": 1520,
-        "height": 340,
+        "height": 480,
         "color": 3
+      }
+    },
+    {
+      "id": "ac161a91-d3f2-263e-3469-efe220eca2d3",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about order **KH1013**: **release**.\n**After this step:**\n- The order is now accepted, and it can be packed. It was decided by **Meera**.",
+        "width": 1520,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "7f503552-25ba-62c6-31bd-474e7020e242",
-      "name": "The order",
+      "name": "Find the order",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -82,8 +114,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -100,12 +132,12 @@
         }
       },
       "id": "89bdab22-89ae-072d-d023-14b012d0f109",
-      "name": "Stock",
+      "name": "Look at the stock",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -117,12 +149,12 @@
         "jsCode": "const ctx = Object.assign({}, $input.first().json); const O = ctx._order; const d = ctx.decide; const num = (x) => Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')) || 0;\nconst stock = Object.fromEntries(((ctx.store_result || {}).rows || []).map(r => [r.record_key, r])); const F = ctx.settings.fulfil || {};\nlet items = []; try { items = JSON.parse((O || {}).items || '[]'); } catch (e) { items = []; }\nlet why = !O ? 'no such order' : O.status !== 'on_hold' ? `order is ${O.status}` : ''; const writes = [];\nif (!why && d.action === 'cancel') writes.push({ action: 'update', table: 'orders', data: { record_key: O.record_key, status: 'cancelled', hold_reason: `${O.hold_reason} | cancelled by ${d.by}`, updated_at: ctx.now } });\nelse if (!why) { const short = items.filter(i => !stock[i.sku] || num(stock[i.sku].on_hand) - num(stock[i.sku].reserved) < i.qty);\n  if (short.length) why = 'still not enough stock: ' + short.map(i => i.sku).join(', ');\n  else { writes.push({ action: 'update', table: 'orders', data: { record_key: O.record_key, status: 'placed', hold_reason: `${O.hold_reason} | released by ${d.by}`, updated_at: ctx.now } });\n    for (const i of items) writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, reserved: String(num(stock[i.sku].reserved) + i.qty), updated_at: ctx.now } });\n    writes.push({ action: 'insert', table: 'tasks', data: { record_key: 'PACK-' + O.record_key, project_key: '', title: `Pack order ${O.record_key}`, role: 'warehouse', owner: F.warehouse || '', due_date: ctx.now, status: 'open', order: '' } }); } }\nctx.result = { status: why ? 'refused' : d.action === 'cancel' ? 'cancelled' : 'placed', why, order: d.order_no };\nconst list = writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx._order; delete ctx.store_result;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "2f337f36-6fce-c4b1-d50f-4dda194630a9",
-      "name": "Plan",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        345
       ]
     },
     {
@@ -139,12 +171,12 @@
         }
       },
       "id": "41eef0a5-bb21-ff6c-bfca-b017ca4aa5c0",
-      "name": "Save",
+      "name": "Save the changes",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1220,
-        208
+        1980,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -153,15 +185,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: Object.assign({}, $('Plan').first().json, { store_request: undefined }) }];\n"
+        "jsCode": "return [{ json: Object.assign({}, $('List what to save').first().json, { store_request: undefined }) }];\n"
       },
       "id": "1a057232-ee57-bd0a-6b00-af32c2100ffe",
       "name": "Return",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1400,
-        208
+        2160,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -183,14 +215,14 @@
       "main": [
         [
           {
-            "node": "The order",
+            "node": "Find the order",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "The order": {
+    "Find the order": {
       "main": [
         [
           {
@@ -205,36 +237,36 @@
       "main": [
         [
           {
-            "node": "Stock",
+            "node": "Look at the stock",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stock": {
+    "Look at the stock": {
       "main": [
         [
           {
-            "node": "Plan",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the changes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the changes": {
       "main": [
         [
           {

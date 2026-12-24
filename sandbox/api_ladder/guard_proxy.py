@@ -28,9 +28,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--port", type=int, default=5800)
     a = ap.parse_args()
-    key = os.environ.get("GROQ_API_KEY")
-    if not key:
-        raise SystemExit("GROQ_API_KEY is not set.")
+    key = L.api_key()
     os.makedirs(a.out, exist_ok=True)
     cache_path = os.path.join(a.out, "cache.jsonl")
     cache = {}
@@ -56,14 +54,14 @@ def main():
         def do_POST(self):
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
             model = body.get("model")
-            if model not in L.FREE_LADDER:
+            if model not in (L.PAID_MODELS if L.PAID else L.FREE_LADDER):
                 return self.reply(403, {"error": {"message": "guard: %s is not a free model on the list" % model}})
             k = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()
             with LOCK:                                  # one call at a time, like the box rule
                 if k in cache:
                     return self.reply(200, cache[k])
                 try:
-                    if (L.today(), model) not in checked:
+                    if not L.PAID and (L.today(), model) not in checked:
                         probe = {"model": model, "max_tokens": 1, "messages": [{"role": "user", "content": "OK"}]}
                         _, h = L.call(probe, key, a.out, model, last)
                         rpd = L.hdr(h, "x-ratelimit-limit-requests")

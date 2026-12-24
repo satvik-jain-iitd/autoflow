@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "dae63be9-efa0-9512-7044-93764018e601",
-      "name": "Note 1: START",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,74 +11,170 @@
         60
       ],
       "parameters": {
-        "content": "## START\n**What:** Takes the context from an intake MAIN.\n**Needs:** ctx from SAL1 MAIN 01, 02, 04 or 05",
-        "width": 440,
-        "height": 1080,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** One of the four entry workflows passes one new message to this one.\n**The job here:** We save the message, read it and get a reply ready for the owner.\n**If a person did this job, they would:**\n1. Pick up the new message from the inbox.\n2. Write the person down in the leads list.\n3. Work out what the person wants and what is still missing.\n4. Write a short reply that asks for the missing detail.\n5. Ask the owner to say yes, and then send the reply.\n6. Tell the team and note down what was done.\n**What goes back:** The result goes back: what kind of message it was and what we did.\n**Our example:** Arjun asks for full home interiors, and the cards under the boxes follow that message.\n**People stay in charge:** The owner says yes before a written reply goes out.",
+        "width": 560,
+        "height": 1380,
+        "color": 5
       }
     },
     {
       "id": "ebf81d73-80aa-7b30-57a8-5fda0c3b2793",
-      "name": "Note 2: READ AND RECORD",
+      "name": "Note 2: STEP 1 OF 5 \u00b7 TAKE THE MESSAGE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        700,
+        820,
         60
       ],
       "parameters": {
-        "content": "## READ AND RECORD\n**What:** Puts the message in one shape. Finds or adds the lead. Saves the enquiry.\n**Needs:** CORE SUB 51, CORE SUB 52, tables sal_leads and sal1_enquiries",
-        "width": 440,
-        "height": 1080,
-        "color": 3
+        "content": "## STEP 1 OF 5 \u00b7 TAKE THE MESSAGE\n**Like a person:** You pick up a new message from the inbox.\n**What happens:**\n- The message comes from the web form, email, WhatsApp or another tool.\n- We start one note for this message, and every later step adds to that note.\n**For the builder:** ctx from SAL1 MAIN 01, 02, 04 or 05. Sets ctx.match_request (tables leads and enquiries).",
+        "width": 480,
+        "height": 1380,
+        "color": 1
       }
     },
     {
       "id": "c4a5e0ac-5686-3cc7-a64d-5a607dacf374",
-      "name": "Note 3: UNDERSTAND AND ROUTE",
+      "name": "Note 3: STEP 2 OF 5 \u00b7 SAVE WHO WROTE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1340,
+        1500,
         60
       ],
       "parameters": {
-        "content": "## UNDERSTAND AND ROUTE\n**What:** Labels the message, then picks one of four paths.\n**Needs:** CORE SUB 53, settings.rules",
-        "width": 620,
-        "height": 1080,
-        "color": 6
+        "content": "## STEP 2 OF 5 \u00b7 SAVE WHO WROTE\n**Like a person:** You tidy the message and check if this person is already in the leads list.\n**What happens:**\n- The message is put in one clean shape, with a place for each detail.\n- We look for the person in the leads list by email first, and then by phone.\n- A new person gets a new row, and a person we know keeps the old row.\n- The message is saved in its own row and linked to that person.\n**If the same person writes again within two weeks:** No second lead is made, and the team sees the message as urgent.\n**For the builder:** CORE SUB 51, CORE SUB 52, tables sal_leads and sal1_enquiries",
+        "width": 480,
+        "height": 1380,
+        "color": 3
       }
     },
     {
       "id": "a96a4a3a-06c3-4f8a-330a-efb19907b7d9",
-      "name": "Note 4: WRITE, APPROVE, SEND",
+      "name": "Note 4: STEP 3 OF 5 \u00b7 WORK OUT WHAT THEY WANT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2160,
+        2180,
         60
       ],
       "parameters": {
-        "content": "## WRITE, APPROVE, SEND\n**What:** Rows from the top: spam is only logged. A customer goes to Support. AI down: fixed message. Sales: draft, approve if needed, send.\n**Needs:** CORE SUB 54, 55, 56",
-        "width": 1360,
-        "height": 1080,
-        "color": 3
+        "content": "## STEP 3 OF 5 \u00b7 WORK OUT WHAT THEY WANT\n**Like a person:** You read the message and note what they want and what is still missing.\n**What happens:**\n- Fixed rules look at the message first, and they catch spam and auto-replies.\n- Then the AI reads the message and gives it a few labels.\n- We check every label, and a price or advice question is always marked for a person.\n- At the end we pick one of four paths for the message.\n**For the builder:** CORE SUB 53, settings.rules, settings.services (owner of each service)",
+        "width": 620,
+        "height": 1380,
+        "color": 6
       }
     },
     {
       "id": "3ef15163-2c20-b42b-f152-25772d4f8c0d",
-      "name": "Note 5: FINISH",
+      "name": "Note 5: STEP 4 OF 5 \u00b7 WRITE, ASK, SEND",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3720,
+        3000,
         60
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** Updates the enquiry, alerts the team, writes the run log, returns ctx.result.\n**Needs:** CORE SUB 63, 61, 62",
-        "width": 1160,
-        "height": 1080,
+        "content": "## STEP 4 OF 5 \u00b7 WRITE, ASK, SEND\n**Like a person:** You write a short reply, show it to the owner and send it after a yes.\n**What happens:**\n- Each message takes one of four paths, and each path has its own row.\n**The four paths, from the top row down:**\n- Spam or not a sales message: we note it down, and send no reply.\n- A customer we know: we tell the support person, and send no sales reply.\n- The AI did not answer: a safe fixed reply goes out, and nobody is asked.\n- A new enquiry: the AI writes two lines, and we add a greeting and a question.\n**Before a written reply goes out:**\n- The owner must say yes first, unless the settings let short replies go alone.\n- A reply about price or advice always waits for a yes.\n**In a test run:** Nothing is really sent, and the reply is only saved for you to read.\n**For the builder:** CORE SUB 54, 55, 56. settings.rules: auto_send_simple_ack, price_needs_approval, advice_needs_approval. settings.dry_run.",
+        "width": 1360,
+        "height": 1380,
         "color": 3
+      }
+    },
+    {
+      "id": "120e9fcc-49d6-8758-7b8d-52a2159f0598",
+      "name": "Note 6: STEP 5 OF 5 \u00b7 TELL THE TEAM, NOTE IT DOWN",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4560,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 5 OF 5 \u00b7 TELL THE TEAM, NOTE IT DOWN\n**Like a person:** You update the message row, tell the team and write one line in the log book.\n**What happens:**\n- The message row gets its final status and the full text of the reply.\n- The team gets one alert with the name, the service and the owner of the lead.\n- One line goes in the run log, with what happened and how long it took.\n- The result goes back to the workflow that handed the message over.\n**For the builder:** CORE SUB 63, 61, 62. Returns ctx.result (used for scoring a demo run).",
+        "width": 1160,
+        "height": 1380,
+        "color": 3
+      }
+    },
+    {
+      "id": "0cd4dd5b-e318-4b75-7ad9-10ab0d3549f3",
+      "name": "Note 7: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1600
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One new message from **Arjun Reddy**, sent by **email**.\n- **Arjun** wrote: \"**We just got possession of our new place and want full interiors done. It is a duplex. The site is in Pune. Our budget is around Rs 15 lakh.**\"\n**After this step:**\n- One note is open for this message, and it holds the message as it came.\n- The sender will be looked up in the **leads** list.",
+        "width": 480,
+        "height": 320,
+        "color": 7
+      }
+    },
+    {
+      "id": "cf7a7167-17da-ff8c-8a58-95da0f75177c",
+      "name": "Note 8: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1500,
+        1600
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The message is tidy: from **Arjun Reddy**, **arjun.reddy50@example.com**, received on **2 Dec at 2:28 pm**.\n- **Arjun** is new, so the leads list gets a new row.\n- The message is saved in its own row with the status **received**.",
+        "width": 480,
+        "height": 320,
+        "color": 7
+      }
+    },
+    {
+      "id": "36a5f242-bb7f-e1db-6207-5199bd85ab56",
+      "name": "Note 9: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        1600
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Kind: **new enquiry**. Urgent: **no**. Service: **Full home interiors**.\n- **Arjun** told us: **It is a duplex, The site is in Pune and around Rs 15 lakh**.\n- Still missing: **timeline**.\n- Path: **a new enquiry**. Owner of the lead: **Studio coordinator**.\n- The AI's labels here are a stand-in from the demo data's answer sheet. No AI was called.",
+        "width": 620,
+        "height": 320,
+        "color": 7
+      }
+    },
+    {
+      "id": "ae1a1c6f-a89f-6503-7767-79f1f71a0524",
+      "name": "Note 10: DATA AFTER STEP 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3000,
+        1600
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 4\n**After this step:**\n- The reply says: \"**Thank you for your message about full home interiors for your new duplex in Pune. A member of our team will contact you soon.**\"\n- Then it asks: \"**To help us prepare, could you share: timeline?**\"\n- It is for **arjun.reddy50@example.com**, by **email**.\n- Must the owner say yes first? **yes**. The owner's answer: **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The AI's two sentences here are a stand-in. No AI was called.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1360,
+        "height": 320,
+        "color": 7
+      }
+    },
+    {
+      "id": "fcc3697c-f6d5-9ede-9023-abe48e784a28",
+      "name": "Note 11: DATA AFTER STEP 5",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4560,
+        1600
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 5\n**After this step:**\n- The message row is updated: the reply was written in a test run, not sent.\n- The team alert starts: \"**[DRY RUN] SAL-1 New enquiry**\"\n- It names the sender: \"**Arjun Reddy (arjun.reddy50@example.com)**\"\n- **2** new rows go in the log books.\n- What goes back: kind **new enquiry**. The team was told by **telegram**.",
+        "width": 1160,
+        "height": 320,
+        "color": 7
       }
     },
     {
@@ -90,8 +186,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        515
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -103,12 +199,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.started_at = ctx.started_at || Date.now();\n  ctx.match_request = { people_table: 'leads', messages_table: 'enquiries', follow_up_days: (ctx.settings.rules || {}).follow_up_days || 14 };\n  return { json: ctx }; });\n"
       },
       "id": "91055996-c5d8-380f-cbcb-1a5c54922f41",
-      "name": "Prepare context",
+      "name": "Prepare the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        515
       ]
     },
     {
@@ -125,12 +221,12 @@
         }
       },
       "id": "77bb9ad4-2c7e-0a76-0f4e-c960d202e0af",
-      "name": "Normalize message",
+      "name": "Tidy the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        780,
-        250
+        1580,
+        515
       ],
       "notes": "Calls CORE SUB 51 Normalize Message. The installer fills in its id.",
       "notesInFlow": false
@@ -153,8 +249,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        960,
-        250
+        1760,
+        515
       ],
       "notes": "Calls CORE SUB 52 Match and Save Record. The installer fills in its id.",
       "notesInFlow": false
@@ -173,12 +269,12 @@
         }
       },
       "id": "0a7949b7-41d9-b93d-4033-0940095dc1b6",
-      "name": "Classify message",
+      "name": "Label the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1420,
-        208
+        2260,
+        515
       ],
       "notes": "Calls CORE SUB 53 Classify Message. The installer fills in its id.",
       "notesInFlow": false
@@ -194,8 +290,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1600,
-        208
+        2440,
+        515
       ]
     },
     {
@@ -224,7 +320,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "log_only"
+              "outputKey": "Not a sales message"
             },
             {
               "conditions": {
@@ -248,7 +344,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "support_handoff"
+              "outputKey": "A customer we know"
             },
             {
               "conditions": {
@@ -272,7 +368,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "fallback"
+              "outputKey": "The AI did not answer"
             },
             {
               "conditions": {
@@ -296,7 +392,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "sales_reply"
+              "outputKey": "A new enquiry"
             }
           ]
         },
@@ -307,8 +403,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1780,
-        208
+        2620,
+        515
       ]
     },
     {
@@ -329,8 +425,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2240,
-        760
+        3080,
+        1067
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -342,12 +438,12 @@
         "jsCode": "const REPLY = { form: 'email', email: 'email', whatsapp: 'whatsapp', telegram: 'telegram', webhook: 'email' };\nreturn $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message; const s = ctx.settings; const d = ctx.draft || {};\n  const ch = REPLY[m.channel] || 'email';\n  ctx.outbound = { channel: ch, to: ch === 'email' ? m.sender.email : (ch === 'whatsapp' ? m.sender.phone_digits || m.sender.handle : m.sender.handle),\n    subject: d.subject || '', text: d.text || '' };\n  ctx.needs_approval = !!d.needs_approval || !(s.rules || {}).auto_send_simple_ack;\n  return { json: ctx };\n});\n"
       },
       "id": "cb2d3c59-b54c-1b8f-69dd-0d2b0ee51216",
-      "name": "Prepare outbound",
+      "name": "Prepare the reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2460,
-        760
+        3300,
+        1067
       ]
     },
     {
@@ -381,8 +477,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2680,
-        760
+        3520,
+        1067
       ]
     },
     {
@@ -392,12 +488,12 @@
         "jsCode": "// The model failed. A safe fixed message goes out and the team gets the raw message.\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const b = s.business || {}; const m = ctx.message;\n  const text = `Hi ${(m.sender.name || '').split(' ')[0] || 'there'},\\n\\nThank you for contacting ${b.name || 'us'}. We have your message and a member of our team will reply shortly.\\n\\n${b.signature || 'Team ' + (b.name || '')}`;\n  ctx.draft = { subject: `We have your message`, text, risk_flags: [], needs_approval: false, used_fallback: true, source: 'template_fallback', purpose: 'fallback' };\n  ctx.outbound = { channel: m.channel === 'whatsapp' ? 'whatsapp' : 'email', to: m.channel === 'whatsapp' ? m.sender.phone_digits : m.sender.email, subject: ctx.draft.subject, text };\n  ctx.needs_approval = false; return { json: ctx }; });\n"
       },
       "id": "fd023ddb-cb5c-4ff8-b690-145fc183580e",
-      "name": "Fixed acknowledgement",
+      "name": "Use the fixed reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2240,
-        576
+        3080,
+        883
       ]
     },
     {
@@ -418,8 +514,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2900,
-        944
+        3740,
+        1251
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -435,8 +531,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3120,
-        944
+        3960,
+        1251
       ]
     },
     {
@@ -457,8 +553,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3340,
-        576
+        4180,
+        883
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -474,19 +570,19 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2240,
-        392
+        3080,
+        699
       ]
     },
     {
       "parameters": {},
       "id": "28e05eda-b4b3-bea9-9c5a-5747cfb6404c",
-      "name": "Log only",
+      "name": "Skip: no reply needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2240,
-        208
+        3080,
+        515
       ],
       "notes": "Spam, auto-replies, job applications and sales pitches. No reply, no alert.",
       "notesInFlow": false
@@ -502,8 +598,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3800,
-        208
+        4640,
+        515
       ]
     },
     {
@@ -524,8 +620,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3980,
-        208
+        4820,
+        515
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -541,8 +637,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4160,
-        208
+        5000,
+        515
       ]
     },
     {
@@ -563,8 +659,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4340,
-        208
+        5180,
+        515
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -587,8 +683,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4520,
-        208
+        5360,
+        515
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -604,8 +700,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4700,
-        208
+        5540,
+        515
       ]
     }
   ],
@@ -614,25 +710,25 @@
       "main": [
         [
           {
-            "node": "Prepare context",
+            "node": "Prepare the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prepare context": {
+    "Prepare the note": {
       "main": [
         [
           {
-            "node": "Normalize message",
+            "node": "Tidy the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Normalize message": {
+    "Tidy the message": {
       "main": [
         [
           {
@@ -647,14 +743,14 @@
       "main": [
         [
           {
-            "node": "Classify message",
+            "node": "Label the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Classify message": {
+    "Label the message": {
       "main": [
         [
           {
@@ -680,7 +776,7 @@
       "main": [
         [
           {
-            "node": "Log only",
+            "node": "Skip: no reply needed",
             "type": "main",
             "index": 0
           }
@@ -694,7 +790,7 @@
         ],
         [
           {
-            "node": "Fixed acknowledgement",
+            "node": "Use the fixed reply",
             "type": "main",
             "index": 0
           }
@@ -712,14 +808,14 @@
       "main": [
         [
           {
-            "node": "Prepare outbound",
+            "node": "Prepare the reply",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prepare outbound": {
+    "Prepare the reply": {
       "main": [
         [
           {
@@ -770,7 +866,7 @@
         ]
       ]
     },
-    "Fixed acknowledgement": {
+    "Use the fixed reply": {
       "main": [
         [
           {
@@ -803,7 +899,7 @@
         ]
       ]
     },
-    "Log only": {
+    "Skip: no reply needed": {
       "main": [
         [
           {

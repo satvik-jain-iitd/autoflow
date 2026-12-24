@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "e05d40b1-41ec-d924-0a27-7dca2d4c37f8",
-      "name": "Note 1: SAVE THE REPLY TIME",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## SAVE THE REPLY TIME\n**What:** First reply time (and closed, if ticked) on the ticket.\n**Needs:** Table sup_tickets",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The owner of a ticket says that the customer got an answer.\n**The job here:** We write down the time of the answer, so the clock stops.\n**If a person did this job, they would:**\n1. Find the ticket and write the time of the answer on it.\n**What goes back:** The result goes back: answered, or answered and closed.\n**Our example:** The owner answers the ticket about the charger.\n**People stay in charge:** Only the owner knows if the answer was given, so a person fills in the form.",
+        "width": 560,
+        "height": 460,
+        "color": 5
+      }
+    },
+    {
+      "id": "c49dab75-212b-0aeb-e5bb-cec4e7164761",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 WRITE DOWN THE ANSWER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN THE ANSWER\n**Like a person:** You write the time on the card and put it on the done pile.\n**What happens:**\n- We save the time of the first answer on the ticket.\n- If the owner ticked close it, the ticket is closed too.\n- From now on the clock leaves this ticket alone.\n**For the builder:** Table sup_tickets: first_reply_at, status (CORE SUB 63). CORE SUB 62.",
         "width": 980,
-        "height": 340,
+        "height": 460,
         "color": 3
+      }
+    },
+    {
+      "id": "242f90fe-8fb0-6b6c-fc6d-6604ae62dd3a",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about ticket **SUP2-n0ot0mj8-0f63**. Close it? **Yes**.\n**After this step:**\n- The ticket is now **closed**.\n- The first answer was at **1 Mar at 12:25 pm**.",
+        "width": 980,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        320
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "e9d2c5cc-5289-b670-4717-9c4da8907283",
-      "name": "Save",
+      "name": "Save on the ticket",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -89,8 +121,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        680,
-        208
+        1440,
+        320
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -106,8 +138,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        860,
-        208
+        1620,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -129,14 +161,14 @@
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save on the ticket",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save on the ticket": {
       "main": [
         [
           {

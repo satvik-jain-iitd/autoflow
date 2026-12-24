@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "61d6d790-f089-96c1-a001-3adaa2744d59",
-      "name": "Note 1: PLAN",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## PLAN\n**What:** Tomorrow's jobs and the staff; skill, leave, shift, window, travel by PIN, urgent room, most jobs per person.\n**Needs:** Tables ops_jobs, ops_staff, settings.dispatch",
-        "width": 1160,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The evening run asks us to plan the next day.\n**The job here:** We decide who goes where tomorrow, and tell them all.\n**If a person did this job, they would:**\n1. Look at the jobs of tomorrow, and who is at work.\n2. Give each job to a person who can do it and is close by.\n3. Show the plan to the planner, then send it out.\n**What goes back:** The result goes back: who does what, and which jobs have no place.\n**Our example:** Four jobs are waiting for Monday, and one of them nobody can do.\n**People stay in charge:** The planner says yes before anything goes out, and looks after jobs with no place.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "591aecae-5f16-66b2-0be3-75867c6a0744",
-      "name": "Note 2: APPROVE",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 MAKE THE PLAN",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1420,
+        820,
         60
       ],
       "parameters": {
-        "content": "## APPROVE\n**What:** The dispatcher sees the plan, the jobs not placed with their reasons, and the notices (CORE SUB 55).\n**Needs:** settings.dispatch.dispatcher",
-        "width": 920,
-        "height": 520,
+        "content": "## STEP 1 OF 3 \u00b7 MAKE THE PLAN\n**Like a person:** You lay the job cards on the table, next to the names.\n**What happens:**\n- The most important jobs come first.\n- The person must know the work, and must not be on leave.\n- They must get there in the time we told the customer.\n- We pick the person with the shortest way.\n- Each person keeps a little time free, for urgent jobs.\n**For the builder:** Tables ops_jobs, ops_staff. settings.dispatch: travel_minutes (by PIN), buffer_minutes, urgent_room_minutes, max_jobs.",
+        "width": 1160,
+        "height": 680,
         "color": 1
       }
     },
     {
       "id": "b5bb88cc-255b-3194-a97f-ee027a0210c8",
-      "name": "Note 3: SAVE AND SEND",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 GET A YES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2540,
+        2180,
         60
       ],
       "parameters": {
-        "content": "## SAVE AND SEND\n**What:** Jobs saved with person and time; a day sheet per person and a time window per customer (CORE SUB 54, 56).\n**Needs:** settings.templates.ops4_*, Table ops_jobs",
+        "content": "## STEP 2 OF 3 \u00b7 GET A YES\n**Like a person:** You show the table to the person who plans the day.\n**What happens:**\n- The planner sees the plan, and the jobs that have no place.\n- One yes is enough for the plan and all its messages.\n- After a no, nothing is saved, and nobody gets a message.\n**For the builder:** settings.dispatch.dispatcher. CORE SUB 55 (approval).",
+        "width": 920,
+        "height": 680,
+        "color": 1
+      }
+    },
+    {
+      "id": "ca6d5c1f-7842-8498-042c-89f2425c5080",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 SAVE IT, TELL THEM ALL",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3300,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 SAVE IT, TELL THEM ALL\n**Like a person:** You give each worker a list, and call the customers.\n**What happens:**\n- Each job gets its person and its time.\n- Each worker gets a list of jobs for the day.\n- Each customer hears between which hours we come.\n**For the builder:** Table ops_jobs. settings.templates.ops4_day_sheet, ops4_window (CORE SUB 54). CORE SUB 56, CORE SUB 62.",
         "width": 1700,
-        "height": 520,
+        "height": 680,
         "color": 3
+      }
+    },
+    {
+      "id": "ddff2339-ead5-30b6-b2c6-3f9f44467549",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The evening run, on **14 Mar at 6:10 pm**.\n**After this step:**\n- The plan is for **15 Mar 2027**. Jobs with a person: **3**. With no person: **1**.\n- The first job goes to **Esha**, from **09:20** to **10:50**.\n- Why one has no person: \"**nobody has the skill 'gas_pipeline'**\"",
+        "width": 1160,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "01336fb2-7a30-c5e7-ea6c-ab6b43044b03",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The planner's answer: **approved**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 920,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "918280e0-7a0e-498b-8b42-b3f060085ccf",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3300,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Messages written: **6**.\n- One of them says: \"**13:00-14:00 Customer D1J2, 10, Lane 2, Pune (electrical, 60 min)**\"",
+        "width": 1700,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +135,12 @@
         "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const tz = (ctx.settings.business || {}).timezone;\n  ctx.plan_date = String(r.date || '') || localOf(Date.parse(ctx.now) + 864e5, tz).ymd;\n  ctx.store_request = { action: 'list', table: 'jobs', where: [{ field: 'date', value: ctx.plan_date }], limit: 10000 }; return { json: ctx }; });\n"
       },
       "id": "94b00e81-7b96-6922-9fb3-5ed317979519",
-      "name": "Which day?",
+      "name": "Choose the day",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        370
       ]
     },
     {
@@ -93,12 +157,12 @@
         }
       },
       "id": "230d6f23-19c2-5bc7-d2c3-eaa4b420484b",
-      "name": "Jobs",
+      "name": "List the jobs",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -110,12 +174,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._jobs = ((ctx.store_result || {}).rows || []).filter(j => ['open', 'planned', ''].includes(j.status || ''));\n  ctx.store_request = { action: 'list', table: 'staff', limit: 1000 }; return { json: ctx }; });\n"
       },
       "id": "3e765890-cd45-1d41-3d3d-af6ac5ac98ed",
-      "name": "Ask for staff",
+      "name": "Ask who works",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        370
       ]
     },
     {
@@ -132,12 +196,12 @@
         }
       },
       "id": "6a0a93ee-e3ce-6e74-50ac-9c3144197820",
-      "name": "Staff",
+      "name": "List who works",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -153,8 +217,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        370
       ]
     },
     {
@@ -171,12 +235,12 @@
         }
       },
       "id": "6ede668e-f052-143b-508c-8a70a95d033c",
-      "name": "Dispatcher approves",
+      "name": "Ask the planner",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1500,
-        208
+        2260,
+        370
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -208,12 +272,12 @@
         "options": {}
       },
       "id": "5b691c8a-a0ae-386d-e8f8-b7f651c0d3f8",
-      "name": "Approved?",
+      "name": "Did they say yes?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1720,
-        208
+        2480,
+        370
       ]
     },
     {
@@ -223,12 +287,12 @@
         "jsCode": "// Every job gets its person and time (or the reason it was not placed); then one notice per person and one per customer.\nconst ctx = Object.assign({}, $input.first().json); const p = ctx.plan; const by = ctx.approval.by || 'dispatcher';\nconst writes = p.assigned.map(a => ({ action: 'update', table: 'jobs', data: { record_key: a.job, assigned_to: a.to, start_at: `${ctx.plan_date} ${a.start}`, end_at: `${ctx.plan_date} ${a.end}`,\n  status: 'scheduled', reason: a.inside ? '' : 'outside the window', planned_by: by } }))\n  .concat(p.unassigned.map(u => ({ action: 'update', table: 'jobs', data: { record_key: u.job, assigned_to: '', status: 'not_placed', reason: u.reason, planned_by: by } })));\nconst doWrite = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = doWrite && writes.length ? writes : [{ action: 'find', table: 'jobs', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "5874a8f6-f135-4bd9-9fb6-e6d8b8badbe2",
-      "name": "Plan the writes",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2620,
-        208
+        3380,
+        370
       ]
     },
     {
@@ -249,8 +313,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2800,
-        208
+        3560,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -259,15 +323,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Plan the writes').first().json); const p = ctx.plan; const J = Object.fromEntries(ctx._jobs.map(j => [j.record_key, j]));\nconst S = Object.fromEntries(ctx._staff.map(s => [s.record_key, s]));\nconst out = p.days.map(d => ({ to: S[d.staff].email || S[d.staff].phone || '', channel: S[d.staff].email ? 'email' : 'whatsapp', name: d.name, template_key: 'ops4_day_sheet',\n  fields: { date: ctx.plan_date, lines: d.jobs.map(x => { const j = J[x.job] || {}; return `${x.start}-${x.end}  ${j.customer_name || ''}, ${j.address || j.pin || ''} (${j.skill}, ${j.minutes} min)`; }).join('\\n') } }))\n  .concat(p.assigned.map(a => { const j = J[a.job] || {}; const win = j.window_start && j.window_end ? [j.window_start, j.window_end] : [a.start, a.end];\n    return { to: j.customer_email || j.customer_phone || '', channel: j.customer_email ? 'email' : 'whatsapp', name: j.customer_name || '', template_key: 'ops4_window',\n      fields: { skill: String(j.skill || '').replace(/_/g, ' '), date: ctx.plan_date, from: win[0], to: win[1] } }; }));\nctx.notice_count = out.length;\nreturn out.map((n) => ({ json: Object.assign({}, ctx, { _notice: n, draft_request: { template_key: n.template_key, to_name: n.name, fields: n.fields } }) }));\n"
+        "jsCode": "const ctx = Object.assign({}, $('List what to save').first().json); const p = ctx.plan; const J = Object.fromEntries(ctx._jobs.map(j => [j.record_key, j]));\nconst S = Object.fromEntries(ctx._staff.map(s => [s.record_key, s]));\nconst out = p.days.map(d => ({ to: S[d.staff].email || S[d.staff].phone || '', channel: S[d.staff].email ? 'email' : 'whatsapp', name: d.name, template_key: 'ops4_day_sheet',\n  fields: { date: ctx.plan_date, lines: d.jobs.map(x => { const j = J[x.job] || {}; return `${x.start}-${x.end}  ${j.customer_name || ''}, ${j.address || j.pin || ''} (${j.skill}, ${j.minutes} min)`; }).join('\\n') } }))\n  .concat(p.assigned.map(a => { const j = J[a.job] || {}; const win = j.window_start && j.window_end ? [j.window_start, j.window_end] : [a.start, a.end];\n    return { to: j.customer_email || j.customer_phone || '', channel: j.customer_email ? 'email' : 'whatsapp', name: j.customer_name || '', template_key: 'ops4_window',\n      fields: { skill: String(j.skill || '').replace(/_/g, ' '), date: ctx.plan_date, from: win[0], to: win[1] } }; }));\nctx.notice_count = out.length;\nreturn out.map((n) => ({ json: Object.assign({}, ctx, { _notice: n, draft_request: { template_key: n.template_key, to_name: n.name, fields: n.fields } }) }));\n"
       },
       "id": "2b904997-e47f-acd3-f4fe-51c35094abd4",
-      "name": "One notice each",
+      "name": "Take each person",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2980,
-        208
+        3740,
+        370
       ]
     },
     {
@@ -284,12 +348,12 @@
         }
       },
       "id": "37f9e0e0-a90c-f6d8-8ae1-1dd289eda6cb",
-      "name": "Write the notice",
+      "name": "Write the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3160,
-        208
+        3920,
+        370
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -301,12 +365,12 @@
         "jsCode": "// The dispatcher's approval of the plan covers these fixed-wording notices (listed in the approval card).\nreturn $input.all().map((item) => { const ctx = item.json; const n = ctx._notice;\n  ctx.outbound = { channel: n.channel, to: n.to, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });\n"
       },
       "id": "daa074dc-2d15-71d3-147e-95b7af1127af",
-      "name": "Notice to send",
+      "name": "Prepare the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3340,
-        208
+        4100,
+        370
       ]
     },
     {
@@ -323,12 +387,12 @@
         }
       },
       "id": "16911b70-a5b2-197d-2ad7-1a6b224cb9ae",
-      "name": "Send",
+      "name": "Send the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3520,
-        208
+        4280,
+        370
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -337,15 +401,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || $('Plan the writes').first().json);\nctx.result = { status: 'planned', date: ctx.plan_date, assigned: ctx.plan.assigned, unassigned: ctx.plan.unassigned, days: ctx.plan.days,\n  notices: outs.map(o => (o.sent || {}).status || '').filter(Boolean).length };\nctx.path = `plan:${ctx.plan.assigned.length}:${ctx.plan.unassigned.length}`; ctx.record_id = ctx.plan_date;\ndelete ctx._jobs; delete ctx._staff; delete ctx._notice; delete ctx.draft; delete ctx.outbound; delete ctx.sent; delete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || $('List what to save').first().json);\nctx.result = { status: 'planned', date: ctx.plan_date, assigned: ctx.plan.assigned, unassigned: ctx.plan.unassigned, days: ctx.plan.days,\n  notices: outs.map(o => (o.sent || {}).status || '').filter(Boolean).length };\nctx.path = `plan:${ctx.plan.assigned.length}:${ctx.plan.unassigned.length}`; ctx.record_id = ctx.plan_date;\ndelete ctx._jobs; delete ctx._staff; delete ctx._notice; delete ctx.draft; delete ctx.outbound; delete ctx.sent; delete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "3ea89c65-3f0d-89dc-0da7-58e035ee187c",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3700,
-        208
+        4460,
+        370
       ]
     },
     {
@@ -366,8 +430,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3880,
-        208
+        4640,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -383,8 +447,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4060,
-        208
+        4820,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -396,12 +460,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'not_approved', date: ctx.plan_date, decision: (ctx.approval || {}).decision || '', assigned: ctx.plan.assigned, unassigned: ctx.plan.unassigned };\n  delete ctx._jobs; delete ctx._staff; return { json: ctx }; });\n"
       },
       "id": "0b629c9a-5d56-5d3a-2476-aa29096e9b41",
-      "name": "Not approved",
+      "name": "Note the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1940,
-        392
+        2700,
+        554
       ]
     },
     {
@@ -411,12 +475,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "8c9de266-140e-5003-391b-9272788f7b2f",
-      "name": "Not approved: Return",
+      "name": "Return (no)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        392
+        2920,
+        554
       ],
       "notes": "Ending when the plan is not approved. Nothing saved or sent.",
       "notesInFlow": false
@@ -427,47 +491,47 @@
       "main": [
         [
           {
-            "node": "Which day?",
+            "node": "Choose the day",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Which day?": {
+    "Choose the day": {
       "main": [
         [
           {
-            "node": "Jobs",
+            "node": "List the jobs",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Jobs": {
+    "List the jobs": {
       "main": [
         [
           {
-            "node": "Ask for staff",
+            "node": "Ask who works",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for staff": {
+    "Ask who works": {
       "main": [
         [
           {
-            "node": "Staff",
+            "node": "List who works",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Staff": {
+    "List who works": {
       "main": [
         [
           {
@@ -482,54 +546,54 @@
       "main": [
         [
           {
-            "node": "Dispatcher approves",
+            "node": "Ask the planner",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Dispatcher approves": {
+    "Ask the planner": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Did they say yes?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Did they say yes?": {
       "main": [
         [
           {
-            "node": "Plan the writes",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Not approved",
+            "node": "Note the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not approved": {
+    "Note the answer": {
       "main": [
         [
           {
-            "node": "Not approved: Return",
+            "node": "Return (no)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan the writes": {
+    "List what to save": {
       "main": [
         [
           {
@@ -544,47 +608,47 @@
       "main": [
         [
           {
-            "node": "One notice each",
+            "node": "Take each person",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One notice each": {
+    "Take each person": {
       "main": [
         [
           {
-            "node": "Write the notice",
+            "node": "Write the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Write the notice": {
+    "Write the message": {
       "main": [
         [
           {
-            "node": "Notice to send",
+            "node": "Prepare the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Notice to send": {
+    "Prepare the message": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the message": {
       "main": [
         [
           {

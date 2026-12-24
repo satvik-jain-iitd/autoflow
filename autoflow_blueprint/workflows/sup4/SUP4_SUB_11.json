@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "29ad24d9-9a92-7de6-c5d7-251d938b9c42",
-      "name": "Note 1: FIND THE CASE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## FIND THE CASE\n**What:** The one-time token finds the case; it must be waiting for a photo.\n**Needs:** Table sup_returns",
-        "width": 980,
-        "height": 520,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer adds a photo through the private link.\n**The job here:** We save the photo and check the return again.\n**If a person did this job, they would:**\n1. Find the case that waits for this photo.\n2. Save the photo, and check the case once more.\n**What goes back:** The result of the new check goes back, or why the link failed.\n**Our example:** Priya adds a photo of the broken lamp.\n**People stay in charge:** A person still decides the case after the new check.",
+        "width": 560,
+        "height": 640,
+        "color": 5
       }
     },
     {
       "id": "7eedf457-72b4-2f61-d213-0fa08c2e0adc",
-      "name": "Note 2: CHECK AGAIN",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 FIND THE CASE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## CHECK AGAIN\n**What:** Saves the photos (CORE SUB 66) and runs the policy again with the photo (SUP4 SUB 10).\n**Needs:** CORE SUB 66, SUP4 SUB 10",
-        "width": 920,
-        "height": 520,
+        "content": "## STEP 1 OF 2 \u00b7 FIND THE CASE\n**Like a person:** You look for the case that belongs to this photo.\n**What happens:**\n- The private code in the link belongs to one case.\n- The case must still be waiting for a photo.\n- If the link is wrong or old, the bottom row ends the run.\n**For the builder:** Table sup_returns, found by its token (CORE SUB 63).",
+        "width": 1580,
+        "height": 640,
+        "color": 4
+      }
+    },
+    {
+      "id": "bd4435d3-df12-98c2-512f-52d020a930db",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SAVE THE PHOTO, CHECK AGAIN",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2600,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 SAVE THE PHOTO, CHECK AGAIN\n**Like a person:** You put the photo in the file and pass it to the returns desk.\n**What happens:**\n- We save the photo in the folder of this case.\n- Then the returns desk checks the case again, now with the photo.\n**For the builder:** CORE SUB 66 (save files), SUP4 SUB 10.",
+        "width": 800,
+        "height": 640,
         "color": 3
+      }
+    },
+    {
+      "id": "8c8078d7-604d-ac01-1add-8db8cff83454",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form with a photo, sent through the private link.\n**After this step:**\n- It is the case of **Priya**, about order **KH1039**.\n- The case says: waiting for a photo.",
+        "width": 1580,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "bc19ab67-2cf2-3d82-482b-924153091f14",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2600,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- What the rules say now: take it back, and give the money back.\n- The decision: **approved**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 800,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.upload_token = String(r.token || '').trim();\n  ctx.store_request = { action: 'find', table: 'returns', where: [{ field: 'token', value: ctx.upload_token || '__none__' }] };\n  return { json: ctx, binary: item.binary }; });\n"
       },
       "id": "80fcb254-3610-3322-1800-ca42ed56d33f",
-      "name": "Read upload",
+      "name": "Read the upload",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1120,
+        320
       ]
     },
     {
@@ -81,8 +129,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1340,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -91,15 +139,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const up = $('Read upload').first();\nreturn $input.all().map((item) => { const ctx = item.json; const C = ((ctx.store_result || {}).rows || [])[0] || null; const raw = ctx.raw || {};\n  ctx.case = C; ctx.stop = !C ? 'invalid link' : C.status !== 'waiting_proof' ? 'this case is not waiting for a photo' : '';\n  ctx.intake_request = { action: 'save', folder: `SUP-4/${(C || {}).record_key || 'unknown'}`, files: (raw.photos || raw.files || []).map(f => ({ name: f.name, size: f.size, mime: f.mime })) };\n  delete ctx.store_result; return { json: ctx, binary: up.binary }; });\n"
+        "jsCode": "const up = $('Read the upload').first();\nreturn $input.all().map((item) => { const ctx = item.json; const C = ((ctx.store_result || {}).rows || [])[0] || null; const raw = ctx.raw || {};\n  ctx.case = C; ctx.stop = !C ? 'invalid link' : C.status !== 'waiting_proof' ? 'this case is not waiting for a photo' : '';\n  ctx.intake_request = { action: 'save', folder: `SUP-4/${(C || {}).record_key || 'unknown'}`, files: (raw.photos || raw.files || []).map(f => ({ name: f.name, size: f.size, mime: f.mime })) };\n  delete ctx.store_result; return { json: ctx, binary: up.binary }; });\n"
       },
       "id": "05645223-2444-d9a7-bef3-9c3266099d6c",
-      "name": "Case waiting?",
+      "name": "Check the link",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1560,
+        320
       ]
     },
     {
@@ -129,12 +177,12 @@
         "options": {}
       },
       "id": "1ed1e1ad-affe-d5c3-5879-e15453ca52a3",
-      "name": "Link valid?",
+      "name": "Is the link good?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        860,
-        208
+        1780,
+        320
       ]
     },
     {
@@ -155,8 +203,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1320,
-        208
+        2680,
+        320
       ],
       "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
       "notesInFlow": false
@@ -168,12 +216,12 @@
         "jsCode": "// The same request, now with the photo, goes through the policy again; the case keeps its key.\nreturn $input.all().map((item) => { const ctx = item.json; const C = ctx.case; const files = (ctx.intake || {}).files || [];\n  ctx.raw = { name: C.customer_name, email: C.customer_email, text: C.message, order: C.order_key, ticket_key: C.ticket_key, return_key: C.record_key,\n    has_photo: files.length > 0, photos: files.map(f => ({ name: f.name })) };\n  delete ctx.intake; delete ctx.intake_request; delete ctx.case; return { json: ctx }; });\n"
       },
       "id": "ff731ecf-45ae-feca-7026-5f59247dfd8f",
-      "name": "Check again",
+      "name": "Prepare a new check",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        208
+        2860,
+        320
       ]
     },
     {
@@ -194,8 +242,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1760,
-        208
+        3040,
+        320
       ],
       "notes": "Calls SUP4 SUB 10 Check Return. The installer fills in its id.",
       "notesInFlow": false
@@ -207,12 +255,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });\n"
       },
       "id": "5d843651-c35f-fb21-f3a4-8c5a2b111d89",
-      "name": "Refused",
+      "name": "Note the refusal",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        392
+        2000,
+        504
       ]
     },
     {
@@ -226,8 +274,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1980,
-        208
+        3220,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -239,12 +287,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "aafef50b-7c5c-d268-6232-f9f1397479db",
-      "name": "Refused: Return",
+      "name": "Return (refused)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        392
+        2220,
+        504
       ],
       "notes": "Ending for a bad link. ctx.result.",
       "notesInFlow": false
@@ -255,14 +303,14 @@
       "main": [
         [
           {
-            "node": "Read upload",
+            "node": "Read the upload",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read upload": {
+    "Read the upload": {
       "main": [
         [
           {
@@ -277,25 +325,25 @@
       "main": [
         [
           {
-            "node": "Case waiting?",
+            "node": "Check the link",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Case waiting?": {
+    "Check the link": {
       "main": [
         [
           {
-            "node": "Link valid?",
+            "node": "Is the link good?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Link valid?": {
+    "Is the link good?": {
       "main": [
         [
           {
@@ -306,7 +354,7 @@
         ],
         [
           {
-            "node": "Refused",
+            "node": "Note the refusal",
             "type": "main",
             "index": 0
           }
@@ -317,14 +365,14 @@
       "main": [
         [
           {
-            "node": "Check again",
+            "node": "Prepare a new check",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Check again": {
+    "Prepare a new check": {
       "main": [
         [
           {
@@ -346,11 +394,11 @@
         ]
       ]
     },
-    "Refused": {
+    "Note the refusal": {
       "main": [
         [
           {
-            "node": "Refused: Return",
+            "node": "Return (refused)",
             "type": "main",
             "index": 0
           }

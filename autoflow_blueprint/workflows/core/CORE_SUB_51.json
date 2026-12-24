@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "a0974e3f-652c-2e8b-0483-5d48c8568509",
-      "name": "Note 1: PICK THE READER",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## PICK THE READER\n**What:** Looks at ctx.channel and sends the message to its reader.\n**Needs:** ctx.channel, ctx.raw",
-        "width": 440,
-        "height": 1080,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The enquiry desk hands over one raw message from any channel.\n**The job here:** We put the message into one clean shape, so each later step can read it.\n**What goes back:** The same note goes back with the tidy message and a number for it.\n**Our example:** Arjun's email about a new home, just as it came from the inbox.",
+        "width": 560,
+        "height": 1300,
+        "color": 5
       }
     },
     {
       "id": "3983b3ce-64ff-95f8-4e05-f2caab58bc06",
-      "name": "Note 2: READ THE MESSAGE",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 READ THE MESSAGE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        700,
+        820,
         60
       ],
       "parameters": {
-        "content": "## READ THE MESSAGE\n**What:** MAIN: form. ALT: email, WhatsApp, Telegram, any webhook. Each makes ctx.message.\n**Needs:** Nothing",
-        "width": 980,
-        "height": 1080,
+        "content": "## STEP 1 OF 2 \u00b7 READ THE MESSAGE\n**Like a person:** You copy the name, the address and the text onto one form.\n**What happens:**\n- A message can come from the web form, email, WhatsApp or Telegram.\n- Each place has its own reader, and only that one row runs.\n- The reader finds the sender's name, email or phone, and the text.\n- The email reader also cuts off old replies quoted under the message.\n- It marks an auto-reply, so we never answer a machine.\n**For the builder:** ctx.channel (form, email, whatsapp, telegram; anything else = any webhook), ctx.raw (what the trigger received). Each reader writes ctx.message {channel, received_at, sender {name, email, phone, handle}, subject, text, service_selected, attachments, is_auto_reply, external_id}. A new channel = one new reader here.",
+        "width": 700,
+        "height": 1300,
         "color": 4
       }
     },
     {
       "id": "0f101838-64ba-4995-eb85-a7282cd3d41c",
-      "name": "Note 3: CHECK AND RETURN",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 CHECK AND NUMBER IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1880,
+        1720,
         60
       ],
       "parameters": {
-        "content": "## CHECK AND RETURN\n**What:** Cleans text, email and phone. Lists problems. Adds record_id.\n**Needs:** settings.limits (optional)",
-        "width": 260,
-        "height": 1080,
+        "content": "## STEP 2 OF 2 \u00b7 CHECK AND NUMBER IT\n**Like a person:** You check that the message can be answered and give it a number.\n**What happens:**\n- We trim the text and write the email in small letters.\n- We keep the last ten digits of the phone number.\n- We list any problem, such as an empty message or no way to reply.\n- Last, the message gets its own number, used in every list.\n**For the builder:** settings.limits.max_message_chars (optional, default 8000). Sets message.problems, message.sender.phone_digits, ctx.record_id.",
+        "width": 480,
+        "height": 1300,
         "color": 1
+      }
+    },
+    {
+      "id": "f819eb68-491c-9f07-b2ab-b4d11fe42bbd",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1520
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A raw message that came by **email**, from **Arjun Reddy**.\n- Its subject line is \"**Enquiry: Full home interiors**\".\n**After this step:**\n- It took the row for **email**.\n- Sender: **Arjun Reddy**, **arjun.reddy50@example.com**.\n- The text starts: \"**We just got possession of our new place and want full interiors done. ...**\"\n- Is it an auto-reply? **no**.",
+        "width": 700,
+        "height": 340,
+        "color": 7
+      }
+    },
+    {
+      "id": "7fe3856d-34fd-ac77-247c-fcd0427ce409",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1720,
+        1520
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Problems found: **nothing**.\n- The number of this message is **SAL1-mx5w8vsq-0f63**.",
+        "width": 480,
+        "height": 340,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        229
+        900,
+        433
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -90,7 +122,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "form"
+              "outputKey": "From the web form"
             },
             {
               "conditions": {
@@ -114,7 +146,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "email"
+              "outputKey": "From email"
             },
             {
               "conditions": {
@@ -138,7 +170,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "whatsapp"
+              "outputKey": "From WhatsApp"
             },
             {
               "conditions": {
@@ -162,13 +194,13 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "telegram"
+              "outputKey": "From Telegram"
             }
           ]
         },
         "options": {
           "fallbackOutput": "extra",
-          "renameFallbackOutput": "Other"
+          "renameFallbackOutput": "From any other place"
         }
       },
       "id": "ebe9da63-c731-914a-2fbe-503e07a18c4b",
@@ -176,8 +208,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        320,
-        229
+        1120,
+        433
       ]
     },
     {
@@ -191,8 +223,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        780,
-        208
+        1340,
+        433
       ]
     },
     {
@@ -206,8 +238,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        780,
-        392
+        1340,
+        617
       ]
     },
     {
@@ -221,8 +253,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        780,
-        576
+        1340,
+        801
       ]
     },
     {
@@ -236,8 +268,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        780,
-        760
+        1340,
+        985
       ]
     },
     {
@@ -247,12 +279,12 @@
         "jsCode": "const out = [];\nfor (const item of $input.all()) {\n  const ctx = item.json; const raw = ctx.raw || {};\n  const pick = (obj, names) => { for (const n of names) { for (const k of Object.keys(obj || {})) { if (k.toLowerCase().replace(/[^a-z]/g, '') === n) return obj[k]; } } return ''; };\n\n  // Generic JSON: website forms, CRMs, ad lead forms, the demo replay script.\n  const b = raw.body && typeof raw.body === 'object' ? raw.body : raw;\n  out.push({ json: Object.assign({}, ctx, { message: {\n    channel: b.channel || 'webhook', received_at: b.received_at || new Date().toISOString(),\n    sender: { name: String(b.name || pick(b, ['fullname']) || ''), email: String(b.email || ''), phone: String(b.phone || ''), handle: String(b.handle || '') },\n    subject: String(b.subject || ''), text: String(b.message || b.text || ''), service_selected: String(b.service_selected || b.service || ''),\n    attachments: [], is_auto_reply: false, external_id: String(b.enquiry_id || b.id || '') } }) });\n}\nreturn out;\n"
       },
       "id": "df3d5131-dac6-767a-9bba-839e98d62a9e",
-      "name": "ALT: Read any webhook",
+      "name": "ALT: Read other messages",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        780,
-        944
+        1340,
+        1169
       ]
     },
     {
@@ -266,8 +298,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1960,
-        271
+        1800,
+        433
       ]
     }
   ],
@@ -315,7 +347,7 @@
         ],
         [
           {
-            "node": "ALT: Read any webhook",
+            "node": "ALT: Read other messages",
             "type": "main",
             "index": 0
           }
@@ -366,7 +398,7 @@
         ]
       ]
     },
-    "ALT: Read any webhook": {
+    "ALT: Read other messages": {
       "main": [
         [
           {

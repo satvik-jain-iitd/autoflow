@@ -95,7 +95,7 @@ def called_workflow(node):
 
 def action_by_type_and_name(node):
     kind = node_type(node)
-    low = re.sub(r"^(main|alt): ", "", node["name"].lower())
+    low = re.sub(r"^(main|alt): ", "", node.get("first_name", node["name"]).lower())
     if kind == "executeWorkflow":
         target = called_workflow(node) or ""
         parts = target.split("_")
@@ -277,14 +277,21 @@ def load_workflows(build_dir):
     for path in glob.glob(os.path.join(build_dir, "workflows", "**", "*.json"), recursive=True):
         with open(path, encoding="utf-8") as handle:
             found[os.path.basename(path)[:-5]] = json.load(handle)
+    # Steps with a plain name (reader rounds) keep their first name for the action rules above, which were written for it.
+    renamed = os.path.join(build_dir, "blueprint", "reader", "renamed.json")
+    if os.path.exists(renamed):
+        with open(renamed, encoding="utf-8") as handle:
+            for key, names in json.load(handle)["workflows"].items():
+                for node in found.get(key, {}).get("nodes", []):
+                    node["first_name"] = names.get(node["name"], node["name"])
     return found
 
 
 def step_boxes(workflow):
-    """The step boxes of a workflow, left to right. The START HERE box is not a step."""
+    """The step boxes of a workflow, left to right. The overview box and the data cards are not steps (same rule as build_story.py)."""
     boxes = [node for node in workflow["nodes"]
              if node_type(node) == "stickyNote"
-             and "START HERE" not in node["parameters"].get("content", "").split("\n")[0]]
+             and not re.match(r"##\s*(START HERE|YOU ARE HERE|DATA AFTER STEP \d+)", node["parameters"].get("content", ""))]
     return sorted(boxes, key=lambda box: box["position"][0])
 
 

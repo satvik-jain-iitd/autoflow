@@ -68,7 +68,7 @@ def sub11(base):
            "the send. Saves the stage and a log row. The +30 stage is a phone call: the owner is told, nothing is sent.",
            folder=FOLDER, tables=["fin_invoices", "fin_reminder_log"])
     start(w)
-    code(w, "Plan the note", BALANCE_JS + r"""
+    code(w, "Work out the balance", BALANCE_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const I = ctx._each || {}; const c = ctx.settings.chase || {};
   ctx.invoice = I; ctx.record_id = I.record_key; ctx.balance = balanceOf(I);
   ctx.stage = I._attempt; ctx.stage_label = (c.labels || [])[I._attempt - 1] || String(I._attempt);
@@ -77,25 +77,25 @@ return $input.all().map((item) => { const ctx = item.json; const I = ctx._each |
     customer: { name: I.customer_name, email: I.customer_email } };
   return { json: ctx }; });
 """)
-    if_(w, "A call?", "={{ $json.is_call === true }}",
+    if_(w, "Is it a call?", "={{ $json.is_call === true }}",
         notes="True for the +30 stage: a person phones the customer. Nothing is sent to the customer.")
-    code(w, "Call note for the owner", FMT_TIME_JS + r"""
+    code(w, "Write to the owner", FMT_TIME_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice; const c = ctx.settings.chase || {};
   ctx.alert = { kind: 'info', urgent: true, title: 'Please call about an overdue invoice',
     text: `${I.customer_name} (${I.customer_email || 'no email'}): invoice ${I.invoice_no}, ${fmtMoney(ctx.balance, I.currency || c.currency)} due since ${fmtDate(I.due_date, (ctx.settings.business || {}).timezone)}. Please phone them and send a statement of account.` };
   return { json: ctx }; });
 """)
     run_sub(w, "Tell the owner", "CORE_SUB_61")
-    code(w, "Save the call stage", r"""
+    code(w, "List what to save (call)", r"""
 return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;
   ctx.store_request = { action: 'update', table: 'invoices', data: { record_key: I.record_key, last_stage: String(ctx.stage), last_reminder_at: ctx.now, status: 'with_owner', updated_at: ctx.now } };
   ctx.result = { record_key: I.record_key, invoice_no: I.invoice_no, stage: ctx.stage, label: ctx.stage_label, kind: 'call', balance: ctx.balance, outcome: 'owner_told' };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save call", "CORE_SUB_63")
-    code(w, "Call: Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending for the call stage.")
+    run_sub(w, "Save the call", "CORE_SUB_63")
+    code(w, "Return (call)", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending for the call stage.")
     run_sub(w, "Get the pay link", "CORE_SUB_65")
-    code(w, "Write note", FMT_TIME_JS + TZ_JS + r"""
+    code(w, "Collect the facts", FMT_TIME_JS + TZ_JS + r"""
 // Every number in the note comes from the row: the balance (amount minus paid), the invoice number, the due date.
 return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice; const s = ctx.settings; const c = s.chase || {};
   const tz = (s.business || {}).timezone; const cur = I.currency || c.currency || 'INR';
@@ -109,20 +109,20 @@ return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice
   return { json: ctx }; });
 """)
     run_sub(w, "Write the message", "CORE_SUB_54")
-    code(w, "Note to send", r"""
+    code(w, "Prepare the reminder", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.outbound = { channel: 'email', to: ctx.invoice.customer_email, subject: ctx.draft.subject, text: ctx.draft.text };
   ctx.draft.needs_approval = true; return { json: ctx }; });
 """)
-    run_sub(w, "Approve note", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
   else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
-    run_sub(w, "Send note", "CORE_SUB_56")
-    code(w, "Save the stage", r"""
+    run_sub(w, "Send the reminder", "CORE_SUB_56")
+    code(w, "Note what happened", r"""
 // Sent (or a dry run in test mode): the stage is saved. A person said no: the chase pauses with the owner. No answer: nothing
 // changes, so the note is due again on the next run.
 return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;
@@ -137,34 +137,48 @@ return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice
     text: ctx.test_mode ? ctx.draft.text : undefined };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save invoice", "CORE_SUB_63")
-    code(w, "Log the note", r"""
+    run_sub(w, "Save on the invoice", "CORE_SUB_63")
+    code(w, "Prepare the log", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.result;
   ctx.store_request = { action: 'insert', table: 'reminder_log', data: { record_key: r.record_key + '-' + r.stage + '-' + Date.parse(ctx.now).toString(36),
     invoice_key: r.record_key, invoice_no: r.invoice_no, stage: String(r.stage), stage_label: r.label, amount_due: String(r.balance),
     sent_at: r.outcome === 'sent' ? ctx.now : '', send_status: r.send_status, channel: 'email', approval: r.approval } };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save log row", "CORE_SUB_63")
+    run_sub(w, "Log the reminder", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Plan the note", "A call?")
-    w.link("A call?", "Call note for the owner", 0)
-    w.link("A call?", "Get the pay link", 1)
-    w.chain("Call note for the owner", "Tell the owner", "Save the call stage", "Save call", "Call: Return")
-    w.chain("Get the pay link", "Write note", "Write the message", "Note to send", "Approve note", "Approved?", "Send note",
-            "Save the stage", "Save invoice", "Log the note", "Save log row", "Return")
+    w.chain("Start", "Work out the balance", "Is it a call?")
+    w.link("Is it a call?", "Write to the owner", 0)
+    w.link("Is it a call?", "Get the pay link", 1)
+    w.chain("Write to the owner", "Tell the owner", "List what to save (call)", "Save the call", "Return (call)")
+    w.chain("Get the pay link", "Collect the facts", "Write the message", "Prepare the reminder", "Ask the approver", "Apply the answer", "Send the reminder",
+            "Note what happened", "Save on the invoice", "Prepare the log", "Log the reminder", "Return")
     N = None
-    w.step("PLAN", "The balance (amount minus paid) and the stage. The +30 stage is a call: the owner is told (bottom row) "
-           "and nothing goes to the customer.", "settings.chase", "logic",
-           [["Start", "Plan the note", "A call?", N, N, N, N, N],
-            [N, N, N, "Call note for the owner", "Tell the owner", "Save the call stage", "Save call", "Call: Return"]], grid=True)
-    w.step("WRITE", "Pay link (CORE SUB 65: the link on the row, or UPI), then the stage's template with every number "
-           "from the row (CORE SUB 54).", "settings.payments, settings.templates.fin1_*", "logic",
-           [["Get the pay link", "Write note", "Write the message", "Note to send"]])
-    w.step("APPROVE AND SEND", "A person approves every note (CORE SUB 55); CORE SUB 56 sends.", "settings.approval, settings.send",
-           "write", [["Approve note", "Approved?", "Send note"]])
-    w.step("SAVE", "The stage on the invoice and one row in the note log.", "Tables fin_invoices, fin_reminder_log", "write",
-           [["Save the stage", "Save invoice", "Log the note", "Save log row", "Return"]])
+    w.here = {"from": "The morning run hands over one invoice at a time.", "job": "We remind one customer about one invoice.",
+              "person": ["Look up how much is still owed.", "Write a polite reminder with the right numbers.", "Send it after a yes, and note the date."],
+              "back": "The result goes back: reminded, waiting, or a call for the owner.", "example": "Sunita Kumar owes Rs 11,800, and it was due three days ago.",
+              "people": "A person approves each reminder. For very late invoices the owner makes a call."}
+    w.example = {"case": "fin1_chase", "call": 0}
+    N = None
+    w.step("CHECK WHAT IS OWED",
+           ["We take the amount, and subtract what is already paid.", "The number of late days tells us which reminder to use.", "If it is very late, a letter is not enough.", "Then the bottom row asks the owner to call the customer."],
+           "settings.chase: days, labels, call_from_stage. CORE SUB 61 (alert). Table fin_invoices.", "logic",
+           [["Start", "Work out the balance", "Is it a call?", N, N, N, N, N],
+            [N, N, N, "Write to the owner", "Tell the owner", "List what to save (call)", "Save the call", "Return (call)"]], grid=True,
+           like="You open the invoice and see how much is still missing.",
+           comes_in=["Invoice {in._each.invoice_no} for {in._each.customer_name}."],
+           card=["Still owed: Rs {out.balance}.", "Is it time for a call? {out.is_call|yesno}, a reminder is enough."])
+    w.step("WRITE THE REMINDER",
+           ["We add a link to pay, or say where the bank details are.", "Each number comes from the invoice, and nothing is guessed.", "The later it is, the firmer the words get.", "We stay polite, and never threaten anyone."],
+           "settings.payments (CORE SUB 65), settings.templates.fin1_s1 to fin1_s5 (CORE SUB 54), settings.chase.msme_note.", "logic",
+           [["Get the pay link", "Collect the facts", "Write the message", "Prepare the reminder"]],
+           like="You write a short and polite letter.", card=["The subject line is \"{out.outbound.subject}\"", "It says how late it is: {out.draft_request.fields.days_overdue} days."])
+    w.step("GET A YES AND SEND IT",
+           ["A person reads each reminder before it goes out.", "After a yes, it goes to the customer by email.", "We note the date on the invoice and in the log book.", "With no answer, we ask again on the next working day."],
+           "CORE SUB 55 (approval), CORE SUB 56 (send). Tables fin_invoices, fin_reminder_log.", "write",
+           [["Ask the approver", "Apply the answer", "Send the reminder", "Note what happened", "Save on the invoice", "Prepare the log", "Log the reminder", "Return"]],
+           like="You show the letter to your boss, post it, and note the date.",
+           card=["Did a person say yes? {out.result.approval}.", "Was it sent? {out.result.send_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -206,7 +220,7 @@ return [{ json: ctx }];
 STOPS_JS = r"""
 // Saves the new status of paid, disputed and no-email invoices, so they are not read again. A new dispute tells the owner.
 const ctx = Object.assign({}, $('Plan the run').first().json);
-ctx.sent_list = []; try { ctx.sent_list = $('Chase one invoice').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }
+ctx.sent_list = []; try { ctx.sent_list = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }
 const writes = !ctx.settings.dry_run || ctx.test_mode === true;
 const ups = writes ? ctx.stops.map(x => ({ action: 'update', table: 'invoices', data: { record_key: x.record_key, status: x.status, updated_at: ctx.now } })) : [];
 const disputes = ctx.stops.filter(x => x.why === 'dispute');
@@ -230,31 +244,31 @@ return $input.all().map((item) => { const ctx = item.json; const biz = (ctx.sett
   return { json: ctx }; });
 """)
     if_(w, "Working time?", "={{ !$json.not_now }}")
-    code(w, "Not now: Build result", r"""
+    code(w, "Build result (not now)", r"""
 return $input.all().map((item) => { const ctx = Object.assign({}, item.json);
   ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'chase:not now'; ctx.record_id = ctx.today_local;
   delete ctx.store_request; return { json: ctx }; });
 """)
-    run_sub(w, "Not now: Write run log", "CORE_SUB_62")
-    code(w, "Not now: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
+    run_sub(w, "Write run log (not now)", "CORE_SUB_62")
+    code(w, "Return (not now)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
          notes="Ending outside working time: nothing was read or sent.")
     run_sub(w, "List invoices", "CORE_SUB_63")
-    code(w, "Prepare invoices", PREPARE_JS)
-    run_sub(w, "Who is due?", "CORE_SUB_57")
+    code(w, "Leave out paid ones", PREPARE_JS)
+    run_sub(w, "Check who is due", "CORE_SUB_57")
     code(w, "Plan the run", PLAN_JS)
     if_(w, "Anyone due?", "={{ ($json.due_invoices || []).length > 0 }}")
-    code(w, "One item per invoice", r"""
+    code(w, "Take each invoice", r"""
 const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };
 return ctx.due_invoices.map((I) => ({ json: Object.assign({}, slim, { _each: I }) }));
 """)
-    run_sub(w, "Chase one invoice", "FIN1_SUB_11", each=True)
-    noop(w, "Nobody due", notes="Lane node: no note due today.")
-    code(w, "Status updates", STOPS_JS)
-    run_sub(w, "Save statuses", "CORE_SUB_63", each=True)
-    code(w, "One alert", "return [{ json: $input.first().json }];", notes="Back to one item after the per-row saves.")
+    run_sub(w, "Remind one customer", "FIN1_SUB_11", each=True)
+    noop(w, "Skip: nobody due", notes="Lane node: no note due today.")
+    code(w, "List what to save", STOPS_JS)
+    run_sub(w, "Save the changes", "CORE_SUB_63", each=True)
+    code(w, "Join the changes", "return [{ json: $input.first().json }];", notes="Back to one item after the per-row saves.")
     run_sub(w, "Tell the owner", "CORE_SUB_61")
     code(w, "Build result", r"""
-const ctx = Object.assign({}, $('Status updates').first().json);
+const ctx = Object.assign({}, $('List what to save').first().json);
 ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });
 ctx.path = 'chase:done'; ctx.record_id = ctx.today_local;
 delete ctx.store_request; delete ctx.store_result; delete ctx.due_invoices; delete ctx.stops; delete ctx.alert;
@@ -265,27 +279,38 @@ return [{ json: ctx }];
          notes="Ending. ctx.result: today, due, sent, stopped, promised, waiting.")
     w.chain("Start", "Check the day", "Working time?")
     w.link("Working time?", "List invoices", 0)
-    w.link("Working time?", "Not now: Build result", 1)
-    w.chain("Not now: Build result", "Not now: Write run log", "Not now: Return")
-    w.chain("List invoices", "Prepare invoices", "Who is due?", "Plan the run", "Anyone due?")
-    w.link("Anyone due?", "One item per invoice", 0)
-    w.link("Anyone due?", "Nobody due", 1)
-    w.chain("One item per invoice", "Chase one invoice", "Status updates")
-    w.link("Nobody due", "Status updates")
-    w.chain("Status updates", "Save statuses", "One alert", "Tell the owner", "Build result", "Write run log", "Return")
+    w.link("Working time?", "Build result (not now)", 1)
+    w.chain("Build result (not now)", "Write run log (not now)", "Return (not now)")
+    w.chain("List invoices", "Leave out paid ones", "Check who is due", "Plan the run", "Anyone due?")
+    w.link("Anyone due?", "Take each invoice", 0)
+    w.link("Anyone due?", "Skip: nobody due", 1)
+    w.chain("Take each invoice", "Remind one customer", "List what to save")
+    w.link("Skip: nobody due", "List what to save")
+    w.chain("List what to save", "Save the changes", "Join the changes", "Tell the owner", "Build result", "Write run log", "Return")
     N = None
-    w.step("CHECK THE DAY", "Only on a working day, in business hours, not on a holiday. Otherwise the bottom row ends the run.",
-           "settings.business", "logic",
-           [["Start", "Check the day", "Working time?", N, N, N],
-            [N, N, N, "Not now: Build result", "Not now: Write run log", "Not now: Return"]], grid=True)
-    w.step("WHO IS DUE", "Open invoices. Paid, disputed or promised ones get no note. CORE SUB 57: the stage due today; an "
-           "invoice found late gets today's stage, not an old one.", "Table fin_invoices, settings.chase", "logic",
-           [["List invoices", "Prepare invoices", "Who is due?", "Plan the run", "Anyone due?"]])
-    w.step("CHASE", "FIN1 SUB 11 once per due invoice, one after another.", "FIN1 SUB 11", "write",
-           [["One item per invoice", "Chase one invoice"], [N, "Nobody due"]], grid=True)
-    w.step("SAVE AND FINISH", "Paid, disputed and no-email invoices get their new status; a new dispute tells the owner. "
-           "Then the result and a run-log row.", "Tables fin_invoices, core_run_log, settings.alert", "write",
-           [["Status updates", "Save statuses", "One alert", "Tell the owner", "Build result", "Write run log", "Return"]])
+    w.here = {"from": "The morning run asks us to look at the open invoices.", "job": "We find who is due for a reminder today, and write to each of them.",
+              "person": ["Check that the office is open.", "Look at each open invoice, and leave out the paid ones.", "Send a reminder to each customer who is due for one."],
+              "back": "The result goes back: who was reminded, and who was left out.", "example": "Sunita Kumar owes Rs 11,800, and it was due three days ago.",
+              "people": "A person approves each reminder. For very late invoices the owner makes a call."}
+    w.example = {"case": "fin1_chase", "call": 0}
+    N = None
+    w.step("CHECK THE DAY", ["We write to people only in working hours.", "At other times the run ends in the bottom row, and nobody hears from us."],
+           "settings.business: hours, timezone, holidays.", "logic",
+           [["Start", "Check the day", "Working time?", N, N, N], [N, N, N, "Build result (not now)", "Write run log (not now)", "Return (not now)"]], grid=True,
+           like="You look at the calendar before you write to anyone.", comes_in=["The morning run, on {in.now|when}."],
+           card=["Is it working time? {out.not_now|say:=Yes, the office is open;*=No, the office is closed}. The date is {out.today_local|day}."])
+    w.step("CHOOSE WHO TO REMIND",
+           ["We leave out invoices that are paid or in a dispute.", "If a customer named a day to pay, we wait for that day.", "The first note goes out a few days before the due date.", "Then we write on the due date, and a few times after it."],
+           "Table fin_invoices, status open. settings.chase: days, max_per_run. CORE SUB 57 (calendar days).", "logic",
+           [["List invoices", "Leave out paid ones", "Check who is due", "Plan the run"]],
+           like="You go through the unpaid bills in the folder.", card=["Invoices due for a reminder today: {out.summary.due}.", "The first is {out.due_invoices.0.invoice_no}, for {out.due_invoices.0.customer_name}."])
+    w.step("REMIND EACH ONE",
+           ["Each customer gets a reminder, one after another.", "Then we mark the paid invoices, and those in a dispute.", "The owner hears about each new dispute.", "At the end we write one line in the log book."],
+           "FIN1 SUB 11 once per invoice. CORE SUB 61, CORE SUB 62. Table fin_invoices.", "write",
+           [["Anyone due?", "Take each invoice", "Remind one customer", N, "List what to save", "Save the changes", "Join the changes", "Tell the owner", "Build result", "Write run log", "Return"],
+            [N, "Skip: nobody due", N, N, N, N, N, N, N, N, N]], grid=True,
+           like="You write to each person on your list, and tidy the folder.",
+           card=["Reminders written: {out.result.sent|count}.", "Was the first one sent? {out.result.sent.0.send_status|say:dry_run=No, this is a test run, so nothing is really sent;sent=Yes;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -333,7 +358,7 @@ def sub12(base):
            "'paid' asks the owner to check, a promise with a date pauses the chase until then, anything else goes to a person.",
            folder=FOLDER, tables=["fin_invoices", "core_run_log"])
     start(w)
-    code(w, "Read reply", TZ_JS + r"""
+    code(w, "Read the reply", TZ_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};
   ctx.reply = { from: String(r.from || r.email || '').trim().toLowerCase(), text: String(r.text || r.message || '').trim(), invoice_no: String(r.invoice_no || '').trim() };
   ctx.today_local = localOf(Date.parse(ctx.now), ((ctx.settings || {}).business || {}).timezone).ymd;
@@ -341,7 +366,7 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   return { json: ctx }; });
 """)
     run_sub(w, "Find their invoices", "CORE_SUB_63")
-    code(w, "Find the meaning", READ_REPLY_JS + BALANCE_JS + r"""
+    code(w, "Read the meaning", READ_REPLY_JS + BALANCE_JS + r"""
 // The invoice: the number written in the reply, else the one named by the forwarder, else the oldest open one.
 return $input.all().map((item) => { const ctx = item.json; const R = ctx.reply; const rows = ((ctx.store_result || {}).rows || []).filter(x => x.status === 'open' || x.status === 'with_owner');
   const named = rows.find(x => x.invoice_no && (R.text.toLowerCase().includes(String(x.invoice_no).toLowerCase()) || String(x.invoice_no) === R.invoice_no));
@@ -352,34 +377,35 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx.reply; 
   delete ctx.store_result;
   return { json: ctx }; });
 """)
-    switch(w, "What did they say?", "={{ $json.next }}", ["dispute", "paid", "promise", "person"], fallback=False)
-    code(w, "Stop for dispute", r"""
+    switch(w, "What did they say?", "={{ $json.next }}", ["dispute", "paid", "promise", "person"], fallback=False,
+           labels={"dispute": "They do not agree", "paid": "They say it is paid", "promise": "They name a day", "person": "Not clear"})
+    code(w, "Stop the reminders", r"""
 return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;
   ctx.store_request = { action: 'update', table: 'invoices', data: { record_key: I.record_key, dispute: 'yes', status: 'disputed', updated_at: ctx.now } };
   ctx.alert = { kind: 'info', urgent: true, title: 'Invoice disputed: chase stopped', text: `${I.customer_name}: invoice ${I.invoice_no}. They wrote: "${ctx.reply.text.slice(0, 300)}"` };
   ctx.reply_status = 'disputed'; return { json: ctx }; });
 """)
-    code(w, "Owner checks payment", r"""
+    code(w, "Ask for a check", r"""
 // The chase stops until the owner sees the money (then marks it paid) or puts the invoice back to open.
 return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;
   ctx.store_request = { action: 'update', table: 'invoices', data: { record_key: I.record_key, status: 'check_payment', updated_at: ctx.now } };
   ctx.alert = { kind: 'info', title: 'Customer says they paid: please check', text: `${I.customer_name}: invoice ${I.invoice_no}. They wrote: "${ctx.reply.text.slice(0, 300)}". Mark it paid, or set the status back to open.` };
   ctx.reply_status = 'check_payment'; return { json: ctx }; });
 """)
-    code(w, "Pause until the promise", r"""
+    code(w, "Wait for that day", r"""
 return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;
   ctx.store_request = { action: 'update', table: 'invoices', data: { record_key: I.record_key, promise_date: ctx.promise_date, updated_at: ctx.now } };
   ctx.alert = { kind: 'info', title: 'Promise to pay', text: `${I.customer_name}: invoice ${I.invoice_no} promised for ${ctx.promise_date}. The chase waits until then.` };
   ctx.reply_status = 'promised'; return { json: ctx }; });
 """)
-    code(w, "Hand to a person", r"""
+    code(w, "Write to the team", r"""
 return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice || {};
   ctx.alert = { kind: 'info', title: 'Invoice reply needs a person', text: `${I.customer_name || ctx.reply.from}${I.invoice_no ? ' (invoice ' + I.invoice_no + ')' : ' (no open invoice found)'}: "${ctx.reply.text.slice(0, 300)}"` };
   ctx.reply_status = 'to_person'; ctx.store_request = """ + NOOP_FIND + r"""; return { json: ctx }; });
 """)
-    noop(w, "To the save step", notes="Lane node: carries the 'paid' path along its own row.")
-    noop(w, "To the save step 2", notes="Lane node: carries the promise path along its own row.")
-    noop(w, "To the save step 3", notes="Lane node: carries the person path along its own row.")
+    noop(w, "Skip: save the check", notes="Lane node: carries the 'paid' path along its own row.")
+    noop(w, "Skip: save the day", notes="Lane node: carries the promise path along its own row.")
+    noop(w, "Skip: save nothing", notes="Lane node: carries the person path along its own row.")
     run_sub(w, "Save the change", "CORE_SUB_63")
     run_sub(w, "Tell the owner", "CORE_SUB_61")
     code(w, "Build result", r"""
@@ -390,29 +416,40 @@ return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read reply", "Find their invoices", "Find the meaning", "What did they say?")
-    w.link("What did they say?", "Stop for dispute", 0)
-    w.link("What did they say?", "Owner checks payment", 1)
-    w.link("What did they say?", "Pause until the promise", 2)
-    w.link("What did they say?", "Hand to a person", 3)
-    w.link("Stop for dispute", "Save the change")
-    w.link("Owner checks payment", "To the save step")
-    w.link("Pause until the promise", "To the save step 2")
-    w.link("Hand to a person", "To the save step 3")
-    w.link("To the save step", "Save the change")
-    w.link("To the save step 2", "Save the change")
-    w.link("To the save step 3", "Save the change")
+    w.chain("Start", "Read the reply", "Find their invoices", "Read the meaning", "What did they say?")
+    w.link("What did they say?", "Stop the reminders", 0)
+    w.link("What did they say?", "Ask for a check", 1)
+    w.link("What did they say?", "Wait for that day", 2)
+    w.link("What did they say?", "Write to the team", 3)
+    w.link("Stop the reminders", "Save the change")
+    w.link("Ask for a check", "Skip: save the check")
+    w.link("Wait for that day", "Skip: save the day")
+    w.link("Write to the team", "Skip: save nothing")
+    w.link("Skip: save the check", "Save the change")
+    w.link("Skip: save the day", "Save the change")
+    w.link("Skip: save nothing", "Save the change")
     w.chain("Save the change", "Tell the owner", "Build result", "Write run log", "Return")
     N = None
-    w.step("READ THE REPLY", "Finds the customer's open invoices and reads the reply with fixed rules (dispute, paid, "
-           "a promise with a date). Anything else goes to a person.", "Table fin_invoices (CORE SUB 63)", "logic",
-           [["Start", "Read reply", "Find their invoices", "Find the meaning", "What did they say?"]])
-    w.step("ACT", "Dispute: the chase stops. Paid: the owner checks. Promise: the chase waits for the date. Then the owner is told.",
-           "Table fin_invoices, settings.alert", "write",
-           [["Stop for dispute", N, "Save the change", "Tell the owner", "Build result", "Write run log", "Return"],
-            ["Owner checks payment", "To the save step", N, N, N, N, N],
-            ["Pause until the promise", "To the save step 2", N, N, N, N, N],
-            ["Hand to a person", "To the save step 3", N, N, N, N, N]], grid=True)
+    w.here = {"from": "A customer answers one of our reminders.", "job": "We read the answer and change how we follow up.",
+              "person": ["Find the invoice the customer writes about.", "Work out what the customer says.", "Change the invoice, and tell the owner."],
+              "back": "The result goes back: what the customer said, and what we did.", "example": "Sunita Kumar writes that the money will come on 10 October.",
+              "people": "The owner checks each payment. If the words are not clear, a person takes over."}
+    w.example = {"case": "fin1_reply", "call": 0}
+    N = None
+    w.step("READ THE REPLY",
+           ["We find the open invoice of this customer.", "Fixed words tell us if they paid, will pay, or do not agree.", "For a promise, we also look for the day.", "If the words are not clear, we do not guess."],
+           "Table fin_invoices, by customer_email (CORE SUB 63). The word rules are in the Code step.", "logic",
+           [["Start", "Read the reply", "Find their invoices", "Read the meaning"]],
+           like="You read the letter, and pull the invoice from the folder.", comes_in=["A reply from {in.raw.from}: \"{in.raw.text}\""],
+           card=["It is about invoice {out.invoice.invoice_no}, for {out.invoice.customer_name}.", "What it means: {out.meaning|say:promise=they will pay later;paid=they say it is paid;dispute=they do not agree;unclear=not clear}. The day they named: {out.promise_date|day}."])
+    w.step("CHANGE THE INVOICE",
+           ["They do not agree: we stop the reminders at once.", "They say it is paid: we stop, and the owner checks the bank.", "They name a day: we wait until that day.", "Not clear: a person in the team answers.", "The owner gets a message each time."],
+           "Table fin_invoices: status, dispute, promise_date. CORE SUB 61 (alert), CORE SUB 62.", "write",
+           [["What did they say?", "Stop the reminders", N, N, "Save the change", "Tell the owner", "Build result", "Write run log", "Return"],
+            [N, "Ask for a check", "Skip: save the check", N, N, N, N, N, N],
+            [N, "Wait for that day", "Skip: save the day", N, N, N, N, N, N],
+            [N, "Write to the team", "Skip: save nothing", N, N, N, N, N, N]], grid=True,
+           like="You write it on the invoice, and tell your boss.", card=["The result: {out.result.status|say:promised=we wait for the day they named;disputed=the reminders stop;check_payment=the owner checks the bank;to_person=a person answers}.", "No reminder goes out until {out.result.promise_date|day} is over."])
     return w
 
 
@@ -431,9 +468,28 @@ def build_fin1(base):
     m1 = main("FIN1_MAIN_01", "FIN1 MAIN 01 Invoice Chase", SYSTEM,
               "Each working morning sends the invoice notes that are due (5 days before, on the due day, +3, +7, +15) after "
               "a person approves each one, and tells the owner to call at +30. Paid, promised and disputed invoices are skipped.",
-              FOLDER, s, "FIN1_SUB_10", [sched], "fin1-main01-test", "Body: {now}. The result lists the notes and calls.")
+              FOLDER, s, "FIN1_SUB_10", [sched], "fin1-main01-test", "Body: {now}. The result lists the notes and calls.",
+              reader={
+                  "story": {"job": "Each working morning we remind customers about bills they have not paid.",
+                            "person": ["Start each working morning, at the same time.", "Ask the money desk to look at the open invoices.", "The desk writes to each customer who is due for a reminder."],
+                            "example": "Sunita Kumar owes Rs 11,800, and it was due three days ago.", "people": "A person approves each reminder. For very late invoices the owner makes a call."},
+                  "case": "fin1_chase", "title": "START EACH MORNING", "desk": "Run the money desk", "like": "You begin this job at the same time each working morning.",
+                  "what": ["A clock starts this workflow each morning from Monday to Saturday.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 50 10 * * 1-6.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE MONEY DESK", "like": "You ask someone to go through the unpaid bills.",
+                           "what": ["We start a note with the time and all the settings.", "The desk finds who is late and writes to them.", "Its result comes back here at the end."],
+                           "card": ["Invoices due for a reminder: {out.result.due}. Reminders written: {out.result.sent|count}."]}})
     m2 = main("FIN1_MAIN_02", "FIN1 MAIN 02 Customer Reply", SYSTEM,
               "Reads a customer's reply to an invoice note: a dispute stops the chase, 'paid' goes to the owner to check, a "
               "promise with a date pauses the chase until then.", FOLDER, s, "FIN1_SUB_12", [words], "fin1-main02-test",
-              "Body: {from, text, invoice_no, now}.")
+              "Body: {from, text, invoice_no, now}.",
+              reader={
+                  "story": {"job": "When a customer answers a reminder, we change how we follow up.", "person": ["Take the reply from the customer.", "Ask the reply desk to read it and change the invoice."],
+                            "example": "Sunita Kumar writes that the money will come on 10 October.", "people": "The owner checks each payment. If the words are not clear, a person takes over."},
+                  "case": "fin1_reply", "title": "TAKE THE REPLY", "desk": "Run the reply desk", "like": "You open the letter that came back.",
+                  "what": ["Another tool reads the mailbox and passes the reply to us.", "It sends the address, the words and maybe the invoice number."], "needs": "Webhook POST fin1-reply, Header Auth 'AutoFlow Intake Key'.",
+                  "comes_in": ["A reply from {in.body.from}."], "card": ["The reply goes on as it came: \"{out.body.text}\""],
+                  "hand": {"title": "HAND OVER TO THE REPLY DESK", "like": "You pass the letter to the person who keeps the invoices.",
+                           "what": ["We start a note with the reply and all the settings.", "The desk reads it and changes the invoice.", "Its result comes back here at the end."],
+                           "card": ["It is about invoice {out.result.invoice_no}.", "The day they named: {out.result.promise_date|day}. We wait until then."]}})
     return subs + [m1, m2]

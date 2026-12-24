@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Drafts a reply to a new public review; a person approves every one before it is posted (Google is ALT).\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup5-main03-test. Body: {review_id, rating, reviewer, text, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 560,
+        "content": "## START HERE\n**The job:** When a new public review comes in, we write a reply for the owner to approve.\n**If a person did this job, they would:**\n1. Take the new review from the tool that watches for them.\n2. Ask the review desk to write a reply and post it after a yes.\n**Our example:** Pia Das gives two stars because of a long wait.\n**People stay in charge:** A person approves every public reply. Nobody can switch that off.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Drafts a reply to a new public review; a person approves every one before it is posted (Google is ALT).\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup5-main03-test. Body: {review_id, rating, reviewer, text, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "a937b24d-3d5f-b742-6cfb-acd31372e952",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE REVIEW",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** A new public review, posted by a review alert or a polling tool as {review_id, rating, reviewer, text}. The test webhook replays a dataset row.\n**Needs:** Header Auth 'AutoFlow Intake Key'",
-        "width": 440,
-        "height": 560,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE REVIEW\n**Like a person:** You see a new review about the shop online.\n**What happens:**\n- Another tool watches for new reviews and passes them to us.\n- It sends the stars, the name and the words.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Webhook POST sup5-review, Header Auth 'AutoFlow Intake Key'. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "4cf688b4-e34e-04e0-b281-8ed426a30d11",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE REVIEW DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 560,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE REVIEW DESK\n**Like a person:** You pass the review to the person who writes the replies.\n**What happens:**\n- We start a note with the review and all the settings.\n- The desk writes a reply and asks for a yes.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "5c51a533-5ab1-5e1d-e48d-b51c04e69945",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SUP5 SUB 13 Reply to Review. The test webhook gets the result back.\n**Needs:** SUP5 SUB 13 Reply to Review id (install.py fills it)",
-        "width": 440,
-        "height": 560,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A review of **2** stars from **Pia Das**.\n**After this step:**\n- The review goes on as it came: \"**Long wait**\"\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "e3ab014c-a0ad-4b68-081e-ccbdf225bf20",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The owner's answer: **approved**. The reply is **saved, not posted**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -78,8 +94,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        700,
-        250
+        900,
+        391
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup5-review",
       "notesInFlow": false,
@@ -95,12 +111,12 @@
         "authentication": "headerAuth"
       },
       "id": "145e4fc4-2789-729f-c404-f760fc886c8e",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        434
+        900,
+        575
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup5-main03-test",
       "notesInFlow": false,
@@ -109,7 +125,7 @@
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SUP-5\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"feedback\": \"@@TABLE:sup_feedback@@\",\n        \"reviews\": \"@@TABLE:sup_reviews@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\",\n        \"orders\": \"@@TABLE:ops_orders@@\",\n        \"projects\": \"@@TABLE:ops_projects@@\",\n        \"tickets\": \"@@TABLE:sup_tickets@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sup5_ask\": \"Hi {name},\\n\\nThank you for {what}. How did we do? One question, ten seconds: {rating_link}\\n\\nIf you have a minute, you can also review us publicly here: {review_link}\\n\\n{signature}\",\n      \"sup5_ask_subject\": \"How did we do?\",\n      \"sup5_review_thanks\": \"Thank you, {reviewer}, for your kind words. We are glad you had a good experience and look forward to seeing you again. - {business}\",\n      \"sup5_review_sorry\": \"{reviewer}, we are sorry to hear this. We would like to make it right: please call or write to us at {contact} so we can talk it through. - {business}\"\n    },\n    \"feedback\": {\n      \"delay_days\": 1,\n      \"min_days_between_asks\": 60,\n      \"low_score_line\": 3,\n      \"max_per_run\": 100,\n      \"review_link\": \"https://review.example.com/brightsmile\",\n      \"form_path\": \"sup5-rating\",\n      \"themes\": {\n        \"waiting time\": \"\\\\bwait(ed|ing)?\\\\b|\\\\blate\\\\b|\\\\bdelay|\\\\bslow\\\\b|\\\\btook (too )?long\",\n        \"staff\": \"\\\\brude\\\\b|\\\\bstaff\\\\b|\\\\breceptionist\\\\b|\\\\bpolite\\\\b|\\\\bfriendly\\\\b|\\\\bbehaviou?r\",\n        \"price\": \"\\\\bprice|\\\\bexpensive|\\\\bcost|\\\\bcharges?\\\\b|\\\\bbill\\\\b|\\\\bvalue for money\",\n        \"quality\": \"\\\\bquality\\\\b|\\\\bbroke|\\\\bdamaged|\\\\bpoor\\\\b|\\\\bdefect|\\\\bworks? (well|great)\",\n        \"delivery\": \"\\\\bdeliver|\\\\bcourier|\\\\bpackag|\\\\barriv\",\n        \"cleanliness\": \"\\\\bclean|\\\\bdirty|\\\\bhygien\",\n        \"communication\": \"\\\\bcall(ed)? back\\\\b|\\\\breply|\\\\brespon|\\\\bupdate|\\\\binformed\\\\b|\\\\bcommunicat\"\n      },\n      \"complaint_owner\": \"\",\n      \"_doc\": \"delay_days: when to ask after the visit or delivery. min_days_between_asks: never ask the same customer again inside this gap. review_link: your public review link (Google: Business Profile, Ask for reviews); the SAME link goes to everyone. low_score_line: this score or lower opens a ticket. complaint_owner: who gets those tickets (empty: SUP-2's routing for complaints).\",\n      \"gbp_location\": \"\",\n      \"contact\": \"\"\n    },\n    \"triage\": {\n      \"routing\": {\n        \"status\": [\n          \"Asha\",\n          \"Ravi\"\n        ],\n        \"complaint\": [\n          \"Meera\"\n        ],\n        \"refund_or_return\": [\n          \"Ravi\",\n          \"Asha\"\n        ],\n        \"booking_change\": [\n          \"Asha\"\n        ],\n        \"how_to\": [\n          \"Asha\",\n          \"Ravi\"\n        ],\n        \"billing\": [\n          \"Kiran\"\n        ],\n        \"other\": [\n          \"Asha\",\n          \"Ravi\"\n        ]\n      }\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"_doc\": \"The public address of this n8n, for the rating link.\"\n    }\n  }\n}",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SUP-5\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"BrightSmile Dental\",\n      \"industry\": \"Dental clinic\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team BrightSmile Dental\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"feedback\": \"@@TABLE:sup_feedback@@\",\n        \"reviews\": \"@@TABLE:sup_reviews@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\",\n        \"orders\": \"@@TABLE:ops_orders@@\",\n        \"projects\": \"@@TABLE:ops_projects@@\",\n        \"tickets\": \"@@TABLE:sup_tickets@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sup5_ask\": \"Hi {name},\\n\\nThank you for {what}. How did we do? One question, ten seconds: {rating_link}\\n\\nIf you have a minute, you can also review us publicly here: {review_link}\\n\\n{signature}\",\n      \"sup5_ask_subject\": \"How did we do?\",\n      \"sup5_review_thanks\": \"Thank you, {reviewer}, for your kind words. We are glad you had a good experience and look forward to seeing you again. - {business}\",\n      \"sup5_review_sorry\": \"{reviewer}, we are sorry to hear this. We would like to make it right: please call or write to us at {contact} so we can talk it through. - {business}\"\n    },\n    \"feedback\": {\n      \"delay_days\": 1,\n      \"min_days_between_asks\": 60,\n      \"low_score_line\": 3,\n      \"max_per_run\": 100,\n      \"review_link\": \"https://review.example.com/brightsmile\",\n      \"form_path\": \"sup5-rating\",\n      \"themes\": {\n        \"waiting time\": \"\\\\bwait(ed|ing)?\\\\b|\\\\blate\\\\b|\\\\bdelay|\\\\bslow\\\\b|\\\\btook (too )?long\",\n        \"staff\": \"\\\\brude\\\\b|\\\\bstaff\\\\b|\\\\breceptionist\\\\b|\\\\bpolite\\\\b|\\\\bfriendly\\\\b|\\\\bbehaviou?r\",\n        \"price\": \"\\\\bprice|\\\\bexpensive|\\\\bcost|\\\\bcharges?\\\\b|\\\\bbill\\\\b|\\\\bvalue for money\",\n        \"quality\": \"\\\\bquality\\\\b|\\\\bbroke|\\\\bdamaged|\\\\bpoor\\\\b|\\\\bdefect|\\\\bworks? (well|great)\",\n        \"delivery\": \"\\\\bdeliver|\\\\bcourier|\\\\bpackag|\\\\barriv\",\n        \"cleanliness\": \"\\\\bclean|\\\\bdirty|\\\\bhygien\",\n        \"communication\": \"\\\\bcall(ed)? back\\\\b|\\\\breply|\\\\brespon|\\\\bupdate|\\\\binformed\\\\b|\\\\bcommunicat\"\n      },\n      \"complaint_owner\": \"\",\n      \"_doc\": \"delay_days: when to ask after the visit or delivery. min_days_between_asks: never ask the same customer again inside this gap. review_link: your public review link (Google: Business Profile, Ask for reviews); the SAME link goes to everyone. low_score_line: this score or lower opens a ticket. complaint_owner: who gets those tickets (empty: SUP-2's routing for complaints).\",\n      \"gbp_location\": \"\",\n      \"contact\": \"\"\n    },\n    \"triage\": {\n      \"routing\": {\n        \"status\": [\n          \"Asha\",\n          \"Ravi\"\n        ],\n        \"complaint\": [\n          \"Meera\"\n        ],\n        \"refund_or_return\": [\n          \"Ravi\",\n          \"Asha\"\n        ],\n        \"booking_change\": [\n          \"Asha\"\n        ],\n        \"how_to\": [\n          \"Asha\",\n          \"Ravi\"\n        ],\n        \"billing\": [\n          \"Kiran\"\n        ],\n        \"other\": [\n          \"Asha\",\n          \"Ravi\"\n        ]\n      }\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"_doc\": \"The public address of this n8n, for the rating link.\"\n    }\n  }\n}",
         "includeOtherFields": true,
         "include": "all",
         "options": {}
@@ -119,8 +135,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -152,38 +168,38 @@
         "options": {}
       },
       "id": "f3427c23-05f4-db92-b767-abb9ace08418",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "056c0dfc-9a20-1a66-7230-7c8a98e2236f",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"New review\", \"channel\": \"review\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"New review\", \"channel\": \"review\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "17659734-dad5-3f72-ba1f-6fdaba67e9d7",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        250
+        2020,
+        391
       ]
     },
     {
@@ -200,12 +216,12 @@
         }
       },
       "id": "fcd3afe6-da9e-ffe5-df45-9cb0fad8b640",
-      "name": "Run SUP5 SUB 13 Reply to Review",
+      "name": "Run the review desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        250
+        2200,
+        391
       ],
       "notes": "Calls SUP5 SUB 13 Reply to Review. The installer fills in its id.",
       "notesInFlow": false
@@ -223,7 +239,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -238,36 +254,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SUP5 SUB 13 Reply to Review",
+            "node": "Run the review desk",
             "type": "main",
             "index": 0
           }

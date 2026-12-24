@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "58e72e77-42f0-541b-5e2a-248cee3ec09d",
-      "name": "Note 1: READ",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,58 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## READ\n**What:** The order, earlier orders (for duplicates and returns to origin), stock and open purchase orders.\n**Needs:** Tables ops_orders, ops_stock, ops_purchase_orders",
-        "width": 1340,
-        "height": 520,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The store sends us a new order, or someone types it in.\n**The job here:** We check if an order can go out, and put the goods aside.\n**If a person did this job, they would:**\n1. Check the payment and the address.\n2. Look at the shelf, and put the goods aside.\n3. Order more from the supplier if the shelf gets empty.\n**What goes back:** The result goes back: go ahead, or on hold and why.\n**Our example:** An order for three curtains comes in, and the shelf is getting empty.\n**People stay in charge:** A person decides about each order on hold. The owner says yes before we buy.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "b8ece2e1-01b4-9379-ebf5-f10c8b849ac8",
-      "name": "Note 2: CHECK",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 CHECK THE ORDER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1600,
+        820,
         60
       ],
       "parameters": {
-        "content": "## CHECK\n**What:** Payment or the cash-on-delivery rules; stock for every line, reserved whole or held whole; reorder points.\n**Needs:** settings.fulfil",
-        "width": 440,
-        "height": 520,
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE ORDER\n**Like a person:** You read the order and walk to the shelf.\n**What happens:**\n- Paid online: the money must be in.\n- Pay at the door: we check the address, the phone, the amount and old returns.\n- Each item must be on the shelf.\n- If one item is missing, the whole order waits.\n- The same order number is never used twice.\n**For the builder:** Tables ops_orders, ops_stock, ops_purchase_orders. settings.fulfil: cod_max_value, cod_max_rto.",
+        "width": 1700,
+        "height": 680,
         "color": 1
       }
     },
     {
       "id": "8d8fee5f-a2bb-e0a3-8638-4f3f9b9e72ab",
-      "name": "Note 3: PURCHASE ORDER",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 ORDER MORE IF IT RUNS LOW",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2240,
+        2720,
         60
       ],
       "parameters": {
-        "content": "## PURCHASE ORDER\n**What:** A draft per SKU at its reorder point (CORE SUB 64); the owner approves (CORE SUB 55).\n**Needs:** settings.documents, settings.fulfil.owner",
-        "width": 920,
-        "height": 520,
+        "content": "## STEP 2 OF 3 \u00b7 ORDER MORE IF IT RUNS LOW\n**Like a person:** You see that the shelf is nearly empty, and write to the supplier.\n**What happens:**\n- We know how many we sell a day, and how long the supplier takes.\n- If the shelf would be empty before that, we write an order to the supplier.\n- The owner reads it and says yes or no.\n- We never write two orders for the same item.\n**For the builder:** ops_stock: daily_sales x (lead_days + safety_days). CORE SUB 64 (document), CORE SUB 55 (approval).",
+        "width": 1140,
+        "height": 680,
         "color": 3
       }
     },
     {
       "id": "21d17afb-1e64-70e1-848d-fa69ac25adaf",
-      "name": "Note 4: SAVE AND FINISH",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 SAVE IT, TELL THE TEAM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3360,
+        4060,
         60
       ],
       "parameters": {
-        "content": "## SAVE AND FINISH\n**What:** Order, stock, packing task and purchase orders saved; a held order goes to a person; result and a run-log row.\n**Needs:** Tables ops_orders, ops_stock, ops_tasks, ops_purchase_orders",
+        "content": "## STEP 3 OF 3 \u00b7 SAVE IT, TELL THE TEAM\n**Like a person:** You put the goods in a box with the name on it.\n**What happens:**\n- We save the order, and put the goods aside.\n- The store room gets a task to pack it.\n- If the order is on hold, a person gets a message with the reason.\n**For the builder:** Tables ops_orders, ops_stock (reserved), ops_tasks, ops_purchase_orders. CORE SUB 61, CORE SUB 62.",
         "width": 1340,
-        "height": 520,
+        "height": 680,
         "color": 3
+      }
+    },
+    {
+      "id": "af2787ad-e5cf-b3b6-4911-daac33e29046",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Order **KH1007** for Rs **6597**, **3** pieces of **CUR-B**.\n**After this step:**\n- Can it go out? **yes**. Problems: **0**.\n- Items that we must buy again: **1**.",
+        "width": 1700,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "8f09e57b-0d1c-c574-dca4-276e4098dfd3",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- We want to buy **27** pieces for Rs **29700**.\n- Why: \"**Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))**\"\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1140,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "954a4828-fa2e-6ca9-44ab-15b8289a62a1",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4060,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The order is now accepted, and it can be packed.\n- Did the owner say yes to buy more? **approved**.",
+        "width": 1340,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -74,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -91,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        370
       ]
     },
     {
@@ -109,12 +157,12 @@
         }
       },
       "id": "50174f72-c57b-3541-1ead-7b8b193bc338",
-      "name": "Orders",
+      "name": "List old orders",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -130,8 +178,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        370
       ]
     },
     {
@@ -148,12 +196,12 @@
         }
       },
       "id": "51ad88d5-b960-df9c-8465-8f07d0a86d95",
-      "name": "Stock",
+      "name": "Look at the stock",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -165,12 +213,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._stock = (ctx.store_result || {}).rows || [];\n  ctx.store_request = { action: 'list', table: 'pos', limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "9e2adcf8-8017-6a3c-6fc6-b12e860b6176",
-      "name": "Ask for purchase orders",
+      "name": "Ask what we bought",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        370
       ]
     },
     {
@@ -187,12 +235,12 @@
         }
       },
       "id": "6c9e179d-7c7e-8ef6-c6f0-969e6414a9d6",
-      "name": "Purchase orders",
+      "name": "List what we bought",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1220,
-        208
+        1980,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -208,8 +256,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        229
+        2160,
+        370
       ]
     },
     {
@@ -239,23 +287,23 @@
         "options": {}
       },
       "id": "59682f05-a935-0f58-396e-b5de5ddd9e2b",
-      "name": "Any purchase order?",
+      "name": "Is stock running low?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1860,
-        229
+        2340,
+        370
       ]
     },
     {
       "parameters": {},
       "id": "4b75c2bd-8664-f675-a70e-169c8a2214c7",
-      "name": "No reorder",
+      "name": "Skip: enough stock",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2980,
-        392
+        3020,
+        554
       ],
       "notes": "Lane node: no SKU of this order is at its reorder point (or it already has an open purchase order).",
       "notesInFlow": false
@@ -267,12 +315,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.reorder;\n  ctx.document_request = { template_key: 'ops3_po', file_name: r.map(x => x.po_no).join('_'), folder: 'OPS-3',\n    fields: { po_no: r.map(x => x.po_no).join(', '), date: String(ctx.now).slice(0, 10), supplier: [...new Set(r.map(x => x.supplier))].join(', '),\n      total: r.reduce((a, x) => a + x.total, 0).toFixed(2), reason: r.map(x => x.reason).join(' | ') },\n    lines: r.map(x => ({ sku: x.sku, name: x.name, qty: String(x.qty), rate: x.unit_cost.toFixed(2), amount: x.total.toFixed(2) })),\n    columns: [['SKU', 'sku'], ['Item', 'name'], ['Qty', 'qty'], ['Rate', 'rate'], ['Amount', 'amount']] };\n  return { json: ctx }; });\n"
       },
       "id": "ee05e51d-765f-f1aa-5fb7-4400cec66dd6",
-      "name": "Ask for the document",
+      "name": "Collect the facts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2320,
-        208
+        2800,
+        370
       ]
     },
     {
@@ -289,12 +337,12 @@
         }
       },
       "id": "9dfff02b-00e7-8cc7-1904-513dabac75e5",
-      "name": "Draft the purchase order",
+      "name": "Draft the paper",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2540,
-        208
+        3020,
+        370
       ],
       "notes": "Calls CORE SUB 64 Make Document. The installer fills in its id.",
       "notesInFlow": false
@@ -306,12 +354,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const F = ctx.settings.fulfil || {};\n  ctx.draft = { text: ctx.reorder.map(r => `${r.po_no}: ${r.qty} x ${r.name} from ${r.supplier}, Rs ${r.total.toFixed(2)}. ${r.reason}`).join('\\n'), needs_approval: true,\n    risk_flags: ['purchase order', `Decides: ${F.owner || 'the owner'}`] };\n  ctx.outbound = { channel: 'none', to: F.owner || '' }; return { json: ctx }; });\n"
       },
       "id": "e161d53d-a1cf-0e4d-14c2-cebd2823d019",
-      "name": "Purchase order to approve",
+      "name": "Prepare the question",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2760,
-        208
+        3240,
+        370
       ]
     },
     {
@@ -328,12 +376,12 @@
         }
       },
       "id": "47a1b728-b37a-9151-6fc0-a895987005c5",
-      "name": "Owner approves",
+      "name": "Ask the owner",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2980,
-        208
+        3460,
+        370
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -345,12 +393,12 @@
         "jsCode": "// The order, its stock and its packing task; each purchase order as draft, or approved with who approved it.\nconst ctx = Object.assign({}, $input.first().json); const a = ctx.approval || null;\nconst writes = (ctx._writes || []).concat((ctx.reorder || []).map(r => ({ action: 'insert', table: 'pos', data: { record_key: r.po_no, po_no: r.po_no, supplier: r.supplier,\n  supplier_email: r.supplier_email || '', sku: r.sku, qty: String(r.qty), unit_cost: String(r.unit_cost), total: String(r.total), status: a && a.decision === 'approved' ? 'approved' : 'draft',\n  reason: r.reason, pdf_ref: (ctx.document || {}).path || '', approved_by: a && a.decision === 'approved' ? (a.by || 'owner') : '', created_at: ctx.now } })));\nconst doWrite = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = doWrite && writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx._writes; delete ctx.document_request; delete ctx.draft; delete ctx.outbound;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "0eb4536e-1a1f-f4a8-e5ec-241042796802",
-      "name": "Plan the writes",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3440,
-        208
+        4140,
+        370
       ]
     },
     {
@@ -367,12 +415,12 @@
         }
       },
       "id": "a09bda28-ff60-2053-6dfb-ee74bc30b30d",
-      "name": "Save",
+      "name": "Save the changes",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3620,
-        208
+        4320,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -381,15 +429,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Plan the writes').first().json); const o = ctx.order; const c = ctx.check;\nctx.alert = c.ok ? { skip: true } : { kind: 'info', title: `Order ${o.order_no} on hold`, text: `${c.hold.join('; ')}\\n${o.name} ${o.phone} ${o.address}\\nItems: ${o.items.map(i => `${i.qty} x ${i.sku}`).join(', ')}, Rs ${o.total}. Use the Hold Decision form.` };\ndelete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('List what to save').first().json); const o = ctx.order; const c = ctx.check;\nctx.alert = c.ok ? { skip: true } : { kind: 'info', title: `Order ${o.order_no} on hold`, text: `${c.hold.join('; ')}\\n${o.name} ${o.phone} ${o.address}\\nItems: ${o.items.map(i => `${i.qty} x ${i.sku}`).join(', ')}, Rs ${o.total}. Use the Hold Decision form.` };\ndelete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];\n"
       },
       "id": "e34eb037-4ef8-5245-7c50-6bd5aa08ece6",
-      "name": "Held? Tell a person",
+      "name": "Write to the team",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3800,
-        208
+        4500,
+        370
       ]
     },
     {
@@ -406,12 +454,12 @@
         }
       },
       "id": "35afc957-7e0e-061b-c471-df3ee10a814d",
-      "name": "Alert",
+      "name": "Tell the team",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3980,
-        208
+        4680,
+        370
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -427,8 +475,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4160,
-        208
+        4860,
+        370
       ]
     },
     {
@@ -449,8 +497,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4340,
-        208
+        5040,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -466,8 +514,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4520,
-        208
+        5220,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -489,14 +537,14 @@
       "main": [
         [
           {
-            "node": "Orders",
+            "node": "List old orders",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Orders": {
+    "List old orders": {
       "main": [
         [
           {
@@ -511,36 +559,36 @@
       "main": [
         [
           {
-            "node": "Stock",
+            "node": "Look at the stock",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stock": {
+    "Look at the stock": {
       "main": [
         [
           {
-            "node": "Ask for purchase orders",
+            "node": "Ask what we bought",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for purchase orders": {
+    "Ask what we bought": {
       "main": [
         [
           {
-            "node": "Purchase orders",
+            "node": "List what we bought",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Purchase orders": {
+    "List what we bought": {
       "main": [
         [
           {
@@ -555,120 +603,120 @@
       "main": [
         [
           {
-            "node": "Any purchase order?",
+            "node": "Is stock running low?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Any purchase order?": {
+    "Is stock running low?": {
       "main": [
         [
           {
-            "node": "Ask for the document",
+            "node": "Collect the facts",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No reorder",
+            "node": "Skip: enough stock",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for the document": {
+    "Collect the facts": {
       "main": [
         [
           {
-            "node": "Draft the purchase order",
+            "node": "Draft the paper",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Draft the purchase order": {
+    "Draft the paper": {
       "main": [
         [
           {
-            "node": "Purchase order to approve",
+            "node": "Prepare the question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Purchase order to approve": {
+    "Prepare the question": {
       "main": [
         [
           {
-            "node": "Owner approves",
+            "node": "Ask the owner",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Owner approves": {
+    "Ask the owner": {
       "main": [
         [
           {
-            "node": "Plan the writes",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No reorder": {
+    "Skip: enough stock": {
       "main": [
         [
           {
-            "node": "Plan the writes",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan the writes": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the changes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the changes": {
       "main": [
         [
           {
-            "node": "Held? Tell a person",
+            "node": "Write to the team",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Held? Tell a person": {
+    "Write to the team": {
       "main": [
         [
           {
-            "node": "Alert",
+            "node": "Tell the team",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Alert": {
+    "Tell the team": {
       "main": [
         [
           {

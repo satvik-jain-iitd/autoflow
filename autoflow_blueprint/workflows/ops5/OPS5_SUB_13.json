@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "0933ff8d-f343-c456-b143-e86501f6a585",
-      "name": "Note 1: ERASE AFTER A YES",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## ERASE AFTER A YES\n**What:** Past the delete date: a person approves; then personal data is blanked.\n**Needs:** Table ops_candidates, settings.hiring.retention_days",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The night run asks us to look for old CVs.\n**The job here:** We clean out the data of people who applied long ago.\n**If a person did this job, they would:**\n1. Find the people whose time is over.\n2. Ask for a yes, and then clean out their data.\n**What goes back:** The result goes back: how many were cleaned.\n**Our example:** Half a year has passed since two people applied.\n**People stay in charge:** A person must say yes before any data is cleaned out.",
+        "width": 560,
+        "height": 660,
+        "color": 5
+      }
+    },
+    {
+      "id": "28e39bef-c63f-d0a9-b767-9934a3d01115",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 CLEAN OUT OLD DATA",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 CLEAN OUT OLD DATA\n**Like a person:** You take the old CVs out of the drawer and shred them.\n**What happens:**\n- Each person has a day after which we may not keep the data.\n- We ask first, since this cannot be undone.\n- After a yes, the name, the contact and the CV are gone.\n- The job, the points and the dates stay in the row.\n**For the builder:** settings.hiring.retention_days. Table ops_candidates: delete_after, erased_at. CORE SUB 55 (approval).",
         "width": 2020,
-        "height": 520,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "051cd098-5247-e2aa-5208-a253918b7db5",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The night run, on **1 Sep at 2:25 am**.\n**After this step:**\n- The result: **erased**. People cleaned out: **2**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2020,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        345
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "8155ab5d-69b4-48a7-afb1-e499a28db53c",
-      "name": "Candidates",
+      "name": "List candidates",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        580,
-        208
+        1340,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -78,12 +110,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const today = String(ctx.now).slice(0, 10);\n  ctx.due = ((ctx.store_result || {}).rows || []).filter(r => r.delete_after && r.delete_after < today && r.status !== 'erased').map(r => r.record_key);\n  ctx.draft = { needs_approval: true, text: `${ctx.due.length} candidates are past their delete date. Approve to erase their personal data (name, contact, CV, evidence):\\n` + ctx.due.join('\\n'), risk_flags: ['erase personal data'] };\n  ctx.outbound = { channel: 'none', to: '' }; delete ctx.store_result; return { json: ctx }; });\n"
       },
       "id": "73d907e1-cc17-1d1a-d373-d715841f891d",
-      "name": "Past the date",
+      "name": "Find who is due",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        208
+        1560,
+        345
       ]
     },
     {
@@ -117,19 +149,19 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1020,
-        208
+        1780,
+        345
       ]
     },
     {
       "parameters": {},
       "id": "5a8dfb2a-103d-a37a-fe49-873db71f2691",
-      "name": "Nobody due",
+      "name": "Skip: nobody due",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1240,
-        392
+        2000,
+        529
       ],
       "notes": "Lane node: nobody is past the delete date.",
       "notesInFlow": false
@@ -148,12 +180,12 @@
         }
       },
       "id": "44d37b85-91e7-1518-7113-6c442517d0ee",
-      "name": "Person approves",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1240,
-        208
+        2000,
+        345
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -165,12 +197,12 @@
         "jsCode": "const ctx = Object.assign({}, $input.first().json); const yes = (ctx.approval || {}).decision === 'approved';\nconst list = yes && ctx.due.length ? ctx.due.map(k => ({ action: 'update', table: 'candidates', data: { record_key: k, name: '', email: '', phone: '', cv_text: '', evidence: '', fields: '', status: 'erased', erased_at: ctx.now } }))\n  : [{ action: 'find', table: 'candidates', where: [{ field: 'record_key', value: '__none__' }] }];\nctx.result = { status: yes ? 'erased' : 'not approved', count: yes ? ctx.due.length : 0 };\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "d3b4e178-4dbc-8d31-efc8-543f6c2a270e",
-      "name": "Plan",
+      "name": "List what to clean",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1460,
-        208
+        2220,
+        345
       ]
     },
     {
@@ -187,12 +219,12 @@
         }
       },
       "id": "50eaa47b-dd13-698c-ccf6-ae7c9656e493",
-      "name": "Save",
+      "name": "Clean the rows",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        208
+        2440,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -201,15 +233,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: Object.assign({}, $('Plan').first().json, { store_request: undefined, draft: undefined }) }];\n"
+        "jsCode": "return [{ json: Object.assign({}, $('List what to clean').first().json, { store_request: undefined, draft: undefined }) }];\n"
       },
       "id": "e796cd2f-e2a5-7ec6-fff4-e46d05426e75",
       "name": "Return",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1900,
-        208
+        2660,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -221,12 +253,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'nobody due', count: 0 }; return { json: ctx }; });\n"
       },
       "id": "27bcfa75-0854-e9cb-9e34-6cfcae50d272",
-      "name": "Nobody: Return",
+      "name": "Return (nobody)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1460,
-        392
+        2220,
+        529
       ],
       "notes": "Ending when nobody is due.",
       "notesInFlow": false
@@ -248,25 +280,25 @@
       "main": [
         [
           {
-            "node": "Candidates",
+            "node": "List candidates",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Candidates": {
+    "List candidates": {
       "main": [
         [
           {
-            "node": "Past the date",
+            "node": "Find who is due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Past the date": {
+    "Find who is due": {
       "main": [
         [
           {
@@ -281,43 +313,43 @@
       "main": [
         [
           {
-            "node": "Person approves",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Nobody due",
+            "node": "Skip: nobody due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Person approves": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Plan",
+            "node": "List what to clean",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan": {
+    "List what to clean": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Clean the rows",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Clean the rows": {
       "main": [
         [
           {
@@ -328,11 +360,11 @@
         ]
       ]
     },
-    "Nobody due": {
+    "Skip: nobody due": {
       "main": [
         [
           {
-            "node": "Nobody: Return",
+            "node": "Return (nobody)",
             "type": "main",
             "index": 0
           }

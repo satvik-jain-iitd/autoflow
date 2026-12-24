@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "12246657-86b2-f9aa-618c-37571be2d875",
-      "name": "Note 1: READ",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,58 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## READ\n**What:** Labels, dates, amounts and the GSTIN by rules. The model (CORE SUB 59) only for a missing bill number, date or total.\n**Needs:** settings.bills.own_gstins, CORE SUB 59",
-        "width": 1140,
-        "height": 520,
-        "color": 6
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Bills come in, and we get one bill at a time.\n**The job here:** We read one bill, check it, and put it in our list of bills.\n**If a person did this job, they would:**\n1. Read the bill: who sent it, the number, the date and the total.\n2. Check it, and see if we have it already.\n3. Ask for a yes if it is big, and put it in the list.\n**What goes back:** The result goes back: saved, or waiting for a person to look at it.\n**Our example:** Deccan Cotton Mills sends a bill for Rs 63,158.\n**People stay in charge:** A person says yes to big bills, and looks at each bill that has a problem. No money is paid out here.",
+        "width": 560,
+        "height": 700,
+        "color": 5
       }
     },
     {
       "id": "e26954d2-5dd0-63e2-8ac2-5b7392275a9e",
-      "name": "Note 2: CHECK",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 READ THE BILL",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1400,
+        820,
         60
       ],
       "parameters": {
-        "content": "## CHECK\n**What:** Supplier by GSTIN or name; duplicate (same supplier and bill number); GSTIN check digit; tax sums; date; usual account; pay date (MSME 45 or 15 days).\n**Needs:** Tables fin_suppliers, fin_bills, settings.bills",
-        "width": 800,
-        "height": 520,
-        "color": 1
+        "content": "## STEP 1 OF 3 \u00b7 READ THE BILL\n**Like a person:** You pick up the bill and read it from top to bottom.\n**What happens:**\n- We look for the supplier, the number, the date, the tax and the total.\n- Fixed rules do this work, and most bills need no more.\n- If something is missing, the AI reads the bill too.\n- A photo has no words to read, so a person enters that bill.\n**For the builder:** settings.bills.own_gstins. CORE SUB 59 (Extract), only when bill_no, bill_date or total is not found.",
+        "width": 1360,
+        "height": 700,
+        "color": 6
       }
     },
     {
       "id": "830b7d49-36b5-75eb-81cb-b8967d740bf6",
-      "name": "Note 3: APPROVE AND SAVE",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 CHECK THE BILL",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2400,
+        2380,
         60
       ],
       "parameters": {
-        "content": "## APPROVE AND SAVE\n**What:** Above the limit and clean: the approver decides (CORE SUB 55). The bill is saved; a failed check alerts a person.\n**Needs:** settings.bills.approval_limit, Table fin_bills",
-        "width": 1360,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 2 OF 3 \u00b7 CHECK THE BILL\n**Like a person:** You add up the bill and look for it in the old folder.\n**What happens:**\n- We look up the supplier in our list.\n- If we have this bill already, we mark it as a copy.\n- We add up the numbers and check the tax number.\n- We pick the usual account, and the day to pay by.\n- Small suppliers must be paid sooner, so their day comes earlier.\n**For the builder:** Tables fin_suppliers, fin_bills. settings.bills: tolerance, max_age_days, accounts, msme_days_*, default_terms_days.",
+        "width": 800,
+        "height": 700,
+        "color": 1
       }
     },
     {
       "id": "da25eea1-d5d0-5a56-5d91-4db85cbdf1e1",
-      "name": "Note 4: FINISH",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 GET A YES AND SAVE IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3960,
+        3380,
         60
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** One result line for this bill.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 520,
-        "color": 1
+        "content": "## STEP 3 OF 3 \u00b7 GET A YES AND SAVE IT\n**Like a person:** You show a big bill to your boss, and put it in the folder.\n**What happens:**\n- A big bill with no problem goes to a person for a yes.\n- We save each bill in our list, whatever the answer is.\n- If there is a problem, the team gets a message.\n- A person pays the bill later, not this workflow.\n**For the builder:** settings.bills: approval_limit, approver. CORE SUB 55 (approval), CORE SUB 61 (alert). Table fin_bills.",
+        "width": 2020,
+        "height": 700,
+        "color": 3
+      }
+    },
+    {
+      "id": "f9e4a56f-6d3f-07f3-9c7b-9f5064df15e1",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The file **bill_011.pdf**, with the words from it.\n**After this step:**\n- Who sent it: **Deccan Cotton Mills**. Bill number **INV-6349**, from **15 Mar 2027**.\n- The total: Rs **63158**.",
+        "width": 1360,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "6e868a30-d7f5-6791-59e1-d94cf2ae519e",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Problems found: **0**.\n- The account: **5010 Purchases - stock**. We should pay by **30 Mar 2027**.\n- Is it above the limit? **yes**.",
+        "width": 800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "031a1a2d-e806-53ec-76fc-559c838bb936",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3380,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The state of the bill now: **approved**.\n- Saved in our list: **Deccan Cotton Mills**, Rs **63158**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2020,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -74,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        391
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -87,12 +135,12 @@
         "jsCode": "const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,\n  january: 1, february: 2, march: 3, april: 4, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };\nconst pad = (n) => String(n).padStart(2, '0');\nconst ymd = (y, m, d) => { y = Number(y); m = Number(m); d = Number(d); if (y < 100) y += 2000;\n  if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2000 && y <= 2100)) return null;\n  const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null; };\n// Indian bills write the day first: 05/03/2027 is 5 March.\nconst parseDate = (s) => { s = String(s || '').replace(/(\\d)(st|nd|rd|th)\\b/gi, '$1');\n  let m = s.match(/\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b/); if (m) return ymd(m[1], m[2], m[3]);\n  m = s.match(/\\b(\\d{1,2})\\s*[\\/.\\-]\\s*(\\d{1,2})\\s*[\\/.\\-]\\s*(\\d{4}|\\d{2})\\b/); if (m) return ymd(m[3], m[2], m[1]);\n  m = s.match(/\\b(\\d{1,2})[\\s\\-\\/.,]*([A-Za-z]{3,9})[\\s\\-\\/.,]*(\\d{4}|\\d{2})\\b/); if (m && MONTHS[m[2].toLowerCase()]) return ymd(m[3], MONTHS[m[2].toLowerCase()], m[1]);\n  m = s.match(/\\b([A-Za-z]{3,9})\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})\\b/); if (m && MONTHS[m[1].toLowerCase()]) return ymd(m[3], MONTHS[m[1].toLowerCase()], m[2]);\n  return null; };\n// A scan's O for 0 inside a number is read as 0. Commas are Indian or Western grouping.\nconst num = (s) => { if (s == null) return null; let t = String(s).replace(/rs\\.?|inr|\\u20b9|\\/-/gi, ' ').replace(/(?<=\\d)[Oo]|[Oo](?=[\\d,.]*\\d)/g, '0').replace(/[^\\d.\\-]/g, '');\n  if (!/\\d/.test(t)) return null; const v = parseFloat(t); return isFinite(v) ? Math.round(v * 100) / 100 : null; };\nconst AMOUNT_RE = /-?\\(?(?:rs\\.?|inr|\u20b9)?\\s*-?\\d[\\d,Oo]*(?:\\.\\d{1,2})?\\)?(?:\\s*\\/-)?/gi;\nconst lastAmount = (line) => { const all = String(line).match(AMOUNT_RE) || []; const nums = all.map(x => ({ raw: x, v: num(x) }))\n    .filter(x => x.v != null && !/%/.test(x.raw)); if (!nums.length) return null; const x = nums[nums.length - 1];\n  return /\\(.*\\)|^\\s*-/.test(x.raw) ? -Math.abs(x.v) : x.v; };\nconst GSTIN_RE = /\\b\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\\b/g;\nconst gstinOk = (g) => { const C = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'; g = String(g || '').toUpperCase();\n  if (!/^\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)) return false; let sum = 0;\n  for (let i = 0; i < 14; i++) { const p = C.indexOf(g[i]) * (i % 2 ? 2 : 1); sum += Math.floor(p / 36) + (p % 36); }\n  return C[(36 - (sum % 36)) % 36] === g[14]; };\nconst normNo = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(INV|INVOICE|BILL|NO)+/, '').replace(/^0+(?=\\d)/, '');\nconst normName = (s) => String(s || '').toLowerCase().replace(/\\b(m\\/s|messrs|pvt|private|ltd|limited|llp|co|company|and|&)\\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();\n\nconst readBill = (text, ownGstins) => {\n  const raw = String(text || ''); const own = new Set((ownGstins || []).map(g => String(g).toUpperCase()));\n  // OCR noise: 'lnvoice', 'N0.', 'T0tal' are read as the words they stand for.\n  const lines = raw.split(/\\r?\\n/).map(l => l.replace(/\\s+/g, ' ').trim()).filter(Boolean);\n  const fix = (l) => l.replace(/\\b[il1|]nv[o0]ice\\b/gi, 'Invoice').replace(/\\bn[o0]\\b\\.?/gi, 'No').replace(/\\bt[o0]ta[l1]\\b/gi, 'Total')\n    .replace(/\\bgst[il1]n\\b/gi, 'GSTIN').replace(/\\bdat[e3]\\b/gi, 'Date');\n  const L = lines.map(fix); const low = L.map(l => l.toLowerCase()); const f = { found: [] };\n  const all = L.join('\\n'); const lowAll = all.toLowerCase();\n  f.kind = /\\b(quotation|quote|estimate|pro ?-?forma)\\b/.test(lowAll) && !/\\btax invoice\\b/.test(lowAll) ? 'quote'\n    : /\\bcredit note\\b/.test(lowAll) ? 'credit_note' : /\\bdelivery challan\\b/.test(lowAll) && !/\\binvoice\\b/.test(lowAll) ? 'challan' : 'bill';\n  const gst = (all.toUpperCase().match(GSTIN_RE) || []).filter(g => !own.has(g));\n  // A GSTIN-like token that fails the pattern (a typo) is still kept, so the check can flag it.\n  const near = all.toUpperCase().match(/\\bGSTIN\\s*(?:NO)?\\.?\\s*[:\\-]?\\s*([0-9A-Z]{15})\\b/);\n  f.gstin = gst[0] || (near && !own.has(near[1]) ? near[1] : '');\n  if (f.gstin) f.found.push('gstin');\n  const skipName = /^(tax invoice|invoice|bill of supply|original|duplicate|triplicate|gst invoice|cash memo|bill|receipt|page \\d)/i;\n  const nameLine = L.find(l => !skipName.test(l) && /[A-Za-z]{3}/.test(l) && !/gstin|invoice|date|phone|email|@|www\\./i.test(l));\n  f.supplier_name = (nameLine || '').replace(/^(from|supplier|seller|sold by)\\s*[:\\-]\\s*/i, '').slice(0, 80);\n  for (let i = 0; i < L.length && !f.bill_no; i++) {\n    const m = L[i].match(/\\b(?:invoice|inv|bill|voucher)\\.?\\s*(?:no|number|num|#)\\.?\\s*(?:&\\s*date)?\\s*[:\\-#]?\\s*([A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24})/i)\n      || L[i].match(/\\b(?:invoice|bill)\\s*#\\s*([A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24})/i);\n    if (m && /\\d/.test(m[1]) && !/^(date|dated)$/i.test(m[1])) f.bill_no = m[1].replace(/[\\-\\/]+$/, '');\n    // A label on its own line (\"Invoice Number\") has its value on the next line.\n    else if (/^(?:invoice|inv|bill)\\.?\\s*(?:no|number|num|#)\\.?\\s*:?$/i.test(L[i]) && /^[A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24}$/.test(L[i + 1] || '') && /\\d/.test(L[i + 1])) f.bill_no = L[i + 1];\n  }\n  if (f.bill_no) f.found.push('bill_no');\n  const notBillDate = /\\b(due|po|order|delivery|challan|supply|dispatch|eway|e-way|ack|lr)\\b/i;\n  for (let i = 0; i < L.length && !f.bill_date; i++) { if (/\\bdate[d]?\\b/i.test(L[i]) && !notBillDate.test(L[i])) {\n    const after = L[i].slice(L[i].search(/\\bdate[d]?\\b/i)); f.bill_date = parseDate(after) || parseDate(L[i + 1] || ''); } }\n  if (f.bill_date) f.found.push('bill_date');\n  // The amount is the last one on the label's line, or the next line when the label stands alone (\"Invoice Total\" / \"3,024.00\").\n  const bare = /^\\s*-?\\(?(?:rs\\.?|inr|\\u20b9)?\\s*-?[\\d,Oo]+(?:\\.\\d{1,2})?\\)?(?:\\s*\\/-)?\\s*$/i;\n  const take = (re, not) => { let v = null; L.forEach((l, i) => { if (v == null && re.test(low[i]) && !(not && not.test(low[i]))) {\n    const here = l.replace(/\\(?\\d+(\\.\\d+)?\\s*%\\)?/g, ' '); v = /\\d/.test(here) ? lastAmount(l) : (bare.test(L[i + 1] || '') ? lastAmount(L[i + 1]) : null); } }); return v; };\n  f.taxable = take(/^taxable\\b(?! person)|\\b(taxable (value|amount|amt)|sub ?-?total|amount before tax|total before tax|assessable value)\\b/, /\\btax amount\\b/);\n  f.cgst = take(/\\bcgst\\b/, /\\b(total|sgst|igst)\\b.*\\b(total|sgst|igst)\\b/) || 0;\n  f.sgst = take(/\\b(sgst|utgst)\\b/, /\\bcgst\\b/) || 0;\n  f.igst = take(/\\bigst\\b/) || 0;\n  f.cess = take(/\\bcess\\b/) || 0;\n  f.round_off = take(/\\bround(ing)? ?-?off\\b/) || 0;\n  const totalRes = [/\\b(grand total|invoice total|total invoice value|total amount payable|amount payable|net payable|total payable)\\b/,\n    /\\b(net amount|total amount|amount due|bill amount|total \\(?(inr|rs)\\)?)\\b/, /^total\\b|\\btotal\\s*[:\\-]?\\s*(rs|inr|\u20b9)?\\s*[\\d(]/];\n  const notTotal = /\\b(sub ?-?total|total tax|total gst|total qty|total quantity|taxable|in words|total items|total cgst|total sgst|total igst|total discount)\\b/;\n  for (const re of totalRes) { if (f.total == null) f.total = take(re, notTotal); }\n  if (f.total != null) f.found.push('total');\n  // A bill of supply (composition dealer or exempt goods) carries no GST: its value before tax is its total.\n  f.bill_of_supply = /\\bbill of supply\\b/.test(lowAll);\n  if (f.bill_of_supply && f.taxable == null && !f.cgst && !f.sgst && !f.igst && f.total != null) f.taxable = f.total;\n  // Item rows: a serial number first and an amount with paise last.\n  f.lines = []; L.forEach((l) => { const m = l.match(/^\\s*(\\d{1,3})[.)]?\\s+(.*[A-Za-z].*?)\\s+(-?[\\d,]+\\.\\d{2})\\s*$/);\n    if (m && !/\\b(cgst|sgst|igst|total|round|taxable|cess)\\b/i.test(m[2])) f.lines.push({ description: m[2].replace(/\\s+[\\d,.]+(\\s*(kg|pcs|nos|units|mtr|m|hrs?))?\\b.*$/i, '').trim(), amount: num(m[3]) }); });\n  f.text_chars = raw.replace(/\\s+/g, '').length;\n  return f;\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const B = ctx.settings.bills || {}; const f = ctx.bill_file || {};\n  const bill = readBill(f.text || '', B.own_gstins); bill.file_ref = f.path || f.name || ''; bill.file_name = f.name || '';\n  ctx.bill = bill; bill.read_by = 'rules';\n  const need = ['bill_no', 'bill_date', 'total'].filter(k => bill[k] == null || bill[k] === '');\n  ctx.need_model = !!f.text && bill.kind === 'bill' && bill.text_chars >= 40 && need.length > 0;\n  if (ctx.need_model) ctx.document_request = { kind: 'supplier bill (tax invoice)', text: f.text,\n    fields: [{ name: 'bill_no', description: 'the invoice or bill number, exactly as printed', required: true },\n             { name: 'bill_date', description: 'the invoice date as YYYY-MM-DD (day first in India: 05/03/2027 is 2027-03-05)', required: true },\n             { name: 'total', description: 'the grand total in rupees, a number', required: true }] };\n  return { json: ctx }; });\n"
       },
       "id": "c29e3207-a7b9-09d3-801b-4d0107b46f37",
-      "name": "Read with rules",
+      "name": "Read by fixed rules",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        391
       ]
     },
     {
@@ -122,23 +170,23 @@
         "options": {}
       },
       "id": "256e5f11-adf7-d78b-dd16-14b367a143b0",
-      "name": "All found by rules?",
+      "name": "Did we find everything?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "f61e8a42-95d4-4f2f-740a-518a7c5d37c6",
-      "name": "Skip the model",
+      "name": "Skip: no AI needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        800,
-        208
+        1560,
+        391
       ],
       "notes": "Lane node: the rules found the bill number, the date and the total.",
       "notesInFlow": false
@@ -157,12 +205,12 @@
         }
       },
       "id": "c88fd279-fa86-6bf3-fc84-1bcdee458530",
-      "name": "Read with the model",
+      "name": "Ask the AI",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        800,
-        392
+        1560,
+        575
       ],
       "notes": "Calls CORE SUB 59 Read Document. The installer fills in its id.",
       "notesInFlow": false
@@ -174,12 +222,12 @@
         "jsCode": "const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,\n  january: 1, february: 2, march: 3, april: 4, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };\nconst pad = (n) => String(n).padStart(2, '0');\nconst ymd = (y, m, d) => { y = Number(y); m = Number(m); d = Number(d); if (y < 100) y += 2000;\n  if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2000 && y <= 2100)) return null;\n  const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null; };\n// Indian bills write the day first: 05/03/2027 is 5 March.\nconst parseDate = (s) => { s = String(s || '').replace(/(\\d)(st|nd|rd|th)\\b/gi, '$1');\n  let m = s.match(/\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b/); if (m) return ymd(m[1], m[2], m[3]);\n  m = s.match(/\\b(\\d{1,2})\\s*[\\/.\\-]\\s*(\\d{1,2})\\s*[\\/.\\-]\\s*(\\d{4}|\\d{2})\\b/); if (m) return ymd(m[3], m[2], m[1]);\n  m = s.match(/\\b(\\d{1,2})[\\s\\-\\/.,]*([A-Za-z]{3,9})[\\s\\-\\/.,]*(\\d{4}|\\d{2})\\b/); if (m && MONTHS[m[2].toLowerCase()]) return ymd(m[3], MONTHS[m[2].toLowerCase()], m[1]);\n  m = s.match(/\\b([A-Za-z]{3,9})\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})\\b/); if (m && MONTHS[m[1].toLowerCase()]) return ymd(m[3], MONTHS[m[1].toLowerCase()], m[2]);\n  return null; };\n// A scan's O for 0 inside a number is read as 0. Commas are Indian or Western grouping.\nconst num = (s) => { if (s == null) return null; let t = String(s).replace(/rs\\.?|inr|\\u20b9|\\/-/gi, ' ').replace(/(?<=\\d)[Oo]|[Oo](?=[\\d,.]*\\d)/g, '0').replace(/[^\\d.\\-]/g, '');\n  if (!/\\d/.test(t)) return null; const v = parseFloat(t); return isFinite(v) ? Math.round(v * 100) / 100 : null; };\nconst AMOUNT_RE = /-?\\(?(?:rs\\.?|inr|\u20b9)?\\s*-?\\d[\\d,Oo]*(?:\\.\\d{1,2})?\\)?(?:\\s*\\/-)?/gi;\nconst lastAmount = (line) => { const all = String(line).match(AMOUNT_RE) || []; const nums = all.map(x => ({ raw: x, v: num(x) }))\n    .filter(x => x.v != null && !/%/.test(x.raw)); if (!nums.length) return null; const x = nums[nums.length - 1];\n  return /\\(.*\\)|^\\s*-/.test(x.raw) ? -Math.abs(x.v) : x.v; };\nconst GSTIN_RE = /\\b\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\\b/g;\nconst gstinOk = (g) => { const C = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'; g = String(g || '').toUpperCase();\n  if (!/^\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)) return false; let sum = 0;\n  for (let i = 0; i < 14; i++) { const p = C.indexOf(g[i]) * (i % 2 ? 2 : 1); sum += Math.floor(p / 36) + (p % 36); }\n  return C[(36 - (sum % 36)) % 36] === g[14]; };\nconst normNo = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(INV|INVOICE|BILL|NO)+/, '').replace(/^0+(?=\\d)/, '');\nconst normName = (s) => String(s || '').toLowerCase().replace(/\\b(m\\/s|messrs|pvt|private|ltd|limited|llp|co|company|and|&)\\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();\n\nconst readBill = (text, ownGstins) => {\n  const raw = String(text || ''); const own = new Set((ownGstins || []).map(g => String(g).toUpperCase()));\n  // OCR noise: 'lnvoice', 'N0.', 'T0tal' are read as the words they stand for.\n  const lines = raw.split(/\\r?\\n/).map(l => l.replace(/\\s+/g, ' ').trim()).filter(Boolean);\n  const fix = (l) => l.replace(/\\b[il1|]nv[o0]ice\\b/gi, 'Invoice').replace(/\\bn[o0]\\b\\.?/gi, 'No').replace(/\\bt[o0]ta[l1]\\b/gi, 'Total')\n    .replace(/\\bgst[il1]n\\b/gi, 'GSTIN').replace(/\\bdat[e3]\\b/gi, 'Date');\n  const L = lines.map(fix); const low = L.map(l => l.toLowerCase()); const f = { found: [] };\n  const all = L.join('\\n'); const lowAll = all.toLowerCase();\n  f.kind = /\\b(quotation|quote|estimate|pro ?-?forma)\\b/.test(lowAll) && !/\\btax invoice\\b/.test(lowAll) ? 'quote'\n    : /\\bcredit note\\b/.test(lowAll) ? 'credit_note' : /\\bdelivery challan\\b/.test(lowAll) && !/\\binvoice\\b/.test(lowAll) ? 'challan' : 'bill';\n  const gst = (all.toUpperCase().match(GSTIN_RE) || []).filter(g => !own.has(g));\n  // A GSTIN-like token that fails the pattern (a typo) is still kept, so the check can flag it.\n  const near = all.toUpperCase().match(/\\bGSTIN\\s*(?:NO)?\\.?\\s*[:\\-]?\\s*([0-9A-Z]{15})\\b/);\n  f.gstin = gst[0] || (near && !own.has(near[1]) ? near[1] : '');\n  if (f.gstin) f.found.push('gstin');\n  const skipName = /^(tax invoice|invoice|bill of supply|original|duplicate|triplicate|gst invoice|cash memo|bill|receipt|page \\d)/i;\n  const nameLine = L.find(l => !skipName.test(l) && /[A-Za-z]{3}/.test(l) && !/gstin|invoice|date|phone|email|@|www\\./i.test(l));\n  f.supplier_name = (nameLine || '').replace(/^(from|supplier|seller|sold by)\\s*[:\\-]\\s*/i, '').slice(0, 80);\n  for (let i = 0; i < L.length && !f.bill_no; i++) {\n    const m = L[i].match(/\\b(?:invoice|inv|bill|voucher)\\.?\\s*(?:no|number|num|#)\\.?\\s*(?:&\\s*date)?\\s*[:\\-#]?\\s*([A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24})/i)\n      || L[i].match(/\\b(?:invoice|bill)\\s*#\\s*([A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24})/i);\n    if (m && /\\d/.test(m[1]) && !/^(date|dated)$/i.test(m[1])) f.bill_no = m[1].replace(/[\\-\\/]+$/, '');\n    // A label on its own line (\"Invoice Number\") has its value on the next line.\n    else if (/^(?:invoice|inv|bill)\\.?\\s*(?:no|number|num|#)\\.?\\s*:?$/i.test(L[i]) && /^[A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24}$/.test(L[i + 1] || '') && /\\d/.test(L[i + 1])) f.bill_no = L[i + 1];\n  }\n  if (f.bill_no) f.found.push('bill_no');\n  const notBillDate = /\\b(due|po|order|delivery|challan|supply|dispatch|eway|e-way|ack|lr)\\b/i;\n  for (let i = 0; i < L.length && !f.bill_date; i++) { if (/\\bdate[d]?\\b/i.test(L[i]) && !notBillDate.test(L[i])) {\n    const after = L[i].slice(L[i].search(/\\bdate[d]?\\b/i)); f.bill_date = parseDate(after) || parseDate(L[i + 1] || ''); } }\n  if (f.bill_date) f.found.push('bill_date');\n  // The amount is the last one on the label's line, or the next line when the label stands alone (\"Invoice Total\" / \"3,024.00\").\n  const bare = /^\\s*-?\\(?(?:rs\\.?|inr|\\u20b9)?\\s*-?[\\d,Oo]+(?:\\.\\d{1,2})?\\)?(?:\\s*\\/-)?\\s*$/i;\n  const take = (re, not) => { let v = null; L.forEach((l, i) => { if (v == null && re.test(low[i]) && !(not && not.test(low[i]))) {\n    const here = l.replace(/\\(?\\d+(\\.\\d+)?\\s*%\\)?/g, ' '); v = /\\d/.test(here) ? lastAmount(l) : (bare.test(L[i + 1] || '') ? lastAmount(L[i + 1]) : null); } }); return v; };\n  f.taxable = take(/^taxable\\b(?! person)|\\b(taxable (value|amount|amt)|sub ?-?total|amount before tax|total before tax|assessable value)\\b/, /\\btax amount\\b/);\n  f.cgst = take(/\\bcgst\\b/, /\\b(total|sgst|igst)\\b.*\\b(total|sgst|igst)\\b/) || 0;\n  f.sgst = take(/\\b(sgst|utgst)\\b/, /\\bcgst\\b/) || 0;\n  f.igst = take(/\\bigst\\b/) || 0;\n  f.cess = take(/\\bcess\\b/) || 0;\n  f.round_off = take(/\\bround(ing)? ?-?off\\b/) || 0;\n  const totalRes = [/\\b(grand total|invoice total|total invoice value|total amount payable|amount payable|net payable|total payable)\\b/,\n    /\\b(net amount|total amount|amount due|bill amount|total \\(?(inr|rs)\\)?)\\b/, /^total\\b|\\btotal\\s*[:\\-]?\\s*(rs|inr|\u20b9)?\\s*[\\d(]/];\n  const notTotal = /\\b(sub ?-?total|total tax|total gst|total qty|total quantity|taxable|in words|total items|total cgst|total sgst|total igst|total discount)\\b/;\n  for (const re of totalRes) { if (f.total == null) f.total = take(re, notTotal); }\n  if (f.total != null) f.found.push('total');\n  // A bill of supply (composition dealer or exempt goods) carries no GST: its value before tax is its total.\n  f.bill_of_supply = /\\bbill of supply\\b/.test(lowAll);\n  if (f.bill_of_supply && f.taxable == null && !f.cgst && !f.sgst && !f.igst && f.total != null) f.taxable = f.total;\n  // Item rows: a serial number first and an amount with paise last.\n  f.lines = []; L.forEach((l) => { const m = l.match(/^\\s*(\\d{1,3})[.)]?\\s+(.*[A-Za-z].*?)\\s+(-?[\\d,]+\\.\\d{2})\\s*$/);\n    if (m && !/\\b(cgst|sgst|igst|total|round|taxable|cess)\\b/i.test(m[2])) f.lines.push({ description: m[2].replace(/\\s+[\\d,.]+(\\s*(kg|pcs|nos|units|mtr|m|hrs?))?\\b.*$/i, '').trim(), amount: num(m[3]) }); });\n  f.text_chars = raw.replace(/\\s+/g, '').length;\n  return f;\n};\n\n// The rules win; the model only fills a field the rules did not find, and that bill is marked read by the model.\nreturn $input.all().map((item) => { const ctx = item.json; const b = ctx.bill; const d = ((ctx.document || {}).fields) || {};\n  if (ctx.need_model) { let used = false;\n    if (!b.bill_no && d.bill_no) { const t = String(d.bill_no).trim().match(/[A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24}/); if (t) { b.bill_no = t[0]; used = true; } }\n    if (!b.bill_date && d.bill_date) { b.bill_date = parseDate(String(d.bill_date)); used = !!b.bill_date || used; }\n    if (b.total == null && d.total != null) { b.total = num(d.total); used = b.total != null || used; }\n    if (used) b.read_by = 'rules + model'; }\n  delete ctx.document; delete ctx.document_request; delete ctx.llm;\n  ctx.store_request = { action: 'list', table: 'suppliers', limit: 5000 };\n  return { json: ctx }; });\n"
       },
       "id": "b7c65997-01c4-b907-580b-8e7e622881bf",
-      "name": "Merge and find supplier",
+      "name": "Join what we found",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1020,
-        208
+        2000,
+        391
       ]
     },
     {
@@ -200,8 +248,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1480,
-        229
+        2460,
+        391
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -213,12 +261,12 @@
         "jsCode": "const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12,\n  january: 1, february: 2, march: 3, april: 4, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };\nconst pad = (n) => String(n).padStart(2, '0');\nconst ymd = (y, m, d) => { y = Number(y); m = Number(m); d = Number(d); if (y < 100) y += 2000;\n  if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31 && y >= 2000 && y <= 2100)) return null;\n  const t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : null; };\n// Indian bills write the day first: 05/03/2027 is 5 March.\nconst parseDate = (s) => { s = String(s || '').replace(/(\\d)(st|nd|rd|th)\\b/gi, '$1');\n  let m = s.match(/\\b(\\d{4})-(\\d{1,2})-(\\d{1,2})\\b/); if (m) return ymd(m[1], m[2], m[3]);\n  m = s.match(/\\b(\\d{1,2})\\s*[\\/.\\-]\\s*(\\d{1,2})\\s*[\\/.\\-]\\s*(\\d{4}|\\d{2})\\b/); if (m) return ymd(m[3], m[2], m[1]);\n  m = s.match(/\\b(\\d{1,2})[\\s\\-\\/.,]*([A-Za-z]{3,9})[\\s\\-\\/.,]*(\\d{4}|\\d{2})\\b/); if (m && MONTHS[m[2].toLowerCase()]) return ymd(m[3], MONTHS[m[2].toLowerCase()], m[1]);\n  m = s.match(/\\b([A-Za-z]{3,9})\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})\\b/); if (m && MONTHS[m[1].toLowerCase()]) return ymd(m[3], MONTHS[m[1].toLowerCase()], m[2]);\n  return null; };\n// A scan's O for 0 inside a number is read as 0. Commas are Indian or Western grouping.\nconst num = (s) => { if (s == null) return null; let t = String(s).replace(/rs\\.?|inr|\\u20b9|\\/-/gi, ' ').replace(/(?<=\\d)[Oo]|[Oo](?=[\\d,.]*\\d)/g, '0').replace(/[^\\d.\\-]/g, '');\n  if (!/\\d/.test(t)) return null; const v = parseFloat(t); return isFinite(v) ? Math.round(v * 100) / 100 : null; };\nconst AMOUNT_RE = /-?\\(?(?:rs\\.?|inr|\u20b9)?\\s*-?\\d[\\d,Oo]*(?:\\.\\d{1,2})?\\)?(?:\\s*\\/-)?/gi;\nconst lastAmount = (line) => { const all = String(line).match(AMOUNT_RE) || []; const nums = all.map(x => ({ raw: x, v: num(x) }))\n    .filter(x => x.v != null && !/%/.test(x.raw)); if (!nums.length) return null; const x = nums[nums.length - 1];\n  return /\\(.*\\)|^\\s*-/.test(x.raw) ? -Math.abs(x.v) : x.v; };\nconst GSTIN_RE = /\\b\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\\b/g;\nconst gstinOk = (g) => { const C = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'; g = String(g || '').toUpperCase();\n  if (!/^\\d{2}[A-Z]{5}\\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(g)) return false; let sum = 0;\n  for (let i = 0; i < 14; i++) { const p = C.indexOf(g[i]) * (i % 2 ? 2 : 1); sum += Math.floor(p / 36) + (p % 36); }\n  return C[(36 - (sum % 36)) % 36] === g[14]; };\nconst normNo = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^(INV|INVOICE|BILL|NO)+/, '').replace(/^0+(?=\\d)/, '');\nconst normName = (s) => String(s || '').toLowerCase().replace(/\\b(m\\/s|messrs|pvt|private|ltd|limited|llp|co|company|and|&)\\b/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();\n\nconst readBill = (text, ownGstins) => {\n  const raw = String(text || ''); const own = new Set((ownGstins || []).map(g => String(g).toUpperCase()));\n  // OCR noise: 'lnvoice', 'N0.', 'T0tal' are read as the words they stand for.\n  const lines = raw.split(/\\r?\\n/).map(l => l.replace(/\\s+/g, ' ').trim()).filter(Boolean);\n  const fix = (l) => l.replace(/\\b[il1|]nv[o0]ice\\b/gi, 'Invoice').replace(/\\bn[o0]\\b\\.?/gi, 'No').replace(/\\bt[o0]ta[l1]\\b/gi, 'Total')\n    .replace(/\\bgst[il1]n\\b/gi, 'GSTIN').replace(/\\bdat[e3]\\b/gi, 'Date');\n  const L = lines.map(fix); const low = L.map(l => l.toLowerCase()); const f = { found: [] };\n  const all = L.join('\\n'); const lowAll = all.toLowerCase();\n  f.kind = /\\b(quotation|quote|estimate|pro ?-?forma)\\b/.test(lowAll) && !/\\btax invoice\\b/.test(lowAll) ? 'quote'\n    : /\\bcredit note\\b/.test(lowAll) ? 'credit_note' : /\\bdelivery challan\\b/.test(lowAll) && !/\\binvoice\\b/.test(lowAll) ? 'challan' : 'bill';\n  const gst = (all.toUpperCase().match(GSTIN_RE) || []).filter(g => !own.has(g));\n  // A GSTIN-like token that fails the pattern (a typo) is still kept, so the check can flag it.\n  const near = all.toUpperCase().match(/\\bGSTIN\\s*(?:NO)?\\.?\\s*[:\\-]?\\s*([0-9A-Z]{15})\\b/);\n  f.gstin = gst[0] || (near && !own.has(near[1]) ? near[1] : '');\n  if (f.gstin) f.found.push('gstin');\n  const skipName = /^(tax invoice|invoice|bill of supply|original|duplicate|triplicate|gst invoice|cash memo|bill|receipt|page \\d)/i;\n  const nameLine = L.find(l => !skipName.test(l) && /[A-Za-z]{3}/.test(l) && !/gstin|invoice|date|phone|email|@|www\\./i.test(l));\n  f.supplier_name = (nameLine || '').replace(/^(from|supplier|seller|sold by)\\s*[:\\-]\\s*/i, '').slice(0, 80);\n  for (let i = 0; i < L.length && !f.bill_no; i++) {\n    const m = L[i].match(/\\b(?:invoice|inv|bill|voucher)\\.?\\s*(?:no|number|num|#)\\.?\\s*(?:&\\s*date)?\\s*[:\\-#]?\\s*([A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24})/i)\n      || L[i].match(/\\b(?:invoice|bill)\\s*#\\s*([A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24})/i);\n    if (m && /\\d/.test(m[1]) && !/^(date|dated)$/i.test(m[1])) f.bill_no = m[1].replace(/[\\-\\/]+$/, '');\n    // A label on its own line (\"Invoice Number\") has its value on the next line.\n    else if (/^(?:invoice|inv|bill)\\.?\\s*(?:no|number|num|#)\\.?\\s*:?$/i.test(L[i]) && /^[A-Za-z0-9][A-Za-z0-9\\/\\-]{0,24}$/.test(L[i + 1] || '') && /\\d/.test(L[i + 1])) f.bill_no = L[i + 1];\n  }\n  if (f.bill_no) f.found.push('bill_no');\n  const notBillDate = /\\b(due|po|order|delivery|challan|supply|dispatch|eway|e-way|ack|lr)\\b/i;\n  for (let i = 0; i < L.length && !f.bill_date; i++) { if (/\\bdate[d]?\\b/i.test(L[i]) && !notBillDate.test(L[i])) {\n    const after = L[i].slice(L[i].search(/\\bdate[d]?\\b/i)); f.bill_date = parseDate(after) || parseDate(L[i + 1] || ''); } }\n  if (f.bill_date) f.found.push('bill_date');\n  // The amount is the last one on the label's line, or the next line when the label stands alone (\"Invoice Total\" / \"3,024.00\").\n  const bare = /^\\s*-?\\(?(?:rs\\.?|inr|\\u20b9)?\\s*-?[\\d,Oo]+(?:\\.\\d{1,2})?\\)?(?:\\s*\\/-)?\\s*$/i;\n  const take = (re, not) => { let v = null; L.forEach((l, i) => { if (v == null && re.test(low[i]) && !(not && not.test(low[i]))) {\n    const here = l.replace(/\\(?\\d+(\\.\\d+)?\\s*%\\)?/g, ' '); v = /\\d/.test(here) ? lastAmount(l) : (bare.test(L[i + 1] || '') ? lastAmount(L[i + 1]) : null); } }); return v; };\n  f.taxable = take(/^taxable\\b(?! person)|\\b(taxable (value|amount|amt)|sub ?-?total|amount before tax|total before tax|assessable value)\\b/, /\\btax amount\\b/);\n  f.cgst = take(/\\bcgst\\b/, /\\b(total|sgst|igst)\\b.*\\b(total|sgst|igst)\\b/) || 0;\n  f.sgst = take(/\\b(sgst|utgst)\\b/, /\\bcgst\\b/) || 0;\n  f.igst = take(/\\bigst\\b/) || 0;\n  f.cess = take(/\\bcess\\b/) || 0;\n  f.round_off = take(/\\bround(ing)? ?-?off\\b/) || 0;\n  const totalRes = [/\\b(grand total|invoice total|total invoice value|total amount payable|amount payable|net payable|total payable)\\b/,\n    /\\b(net amount|total amount|amount due|bill amount|total \\(?(inr|rs)\\)?)\\b/, /^total\\b|\\btotal\\s*[:\\-]?\\s*(rs|inr|\u20b9)?\\s*[\\d(]/];\n  const notTotal = /\\b(sub ?-?total|total tax|total gst|total qty|total quantity|taxable|in words|total items|total cgst|total sgst|total igst|total discount)\\b/;\n  for (const re of totalRes) { if (f.total == null) f.total = take(re, notTotal); }\n  if (f.total != null) f.found.push('total');\n  // A bill of supply (composition dealer or exempt goods) carries no GST: its value before tax is its total.\n  f.bill_of_supply = /\\bbill of supply\\b/.test(lowAll);\n  if (f.bill_of_supply && f.taxable == null && !f.cgst && !f.sgst && !f.igst && f.total != null) f.taxable = f.total;\n  // Item rows: a serial number first and an amount with paise last.\n  f.lines = []; L.forEach((l) => { const m = l.match(/^\\s*(\\d{1,3})[.)]?\\s+(.*[A-Za-z].*?)\\s+(-?[\\d,]+\\.\\d{2})\\s*$/);\n    if (m && !/\\b(cgst|sgst|igst|total|round|taxable|cess)\\b/i.test(m[2])) f.lines.push({ description: m[2].replace(/\\s+[\\d,.]+(\\s*(kg|pcs|nos|units|mtr|m|hrs?))?\\b.*$/i, '').trim(), amount: num(m[3]) }); });\n  f.text_chars = raw.replace(/\\s+/g, '').length;\n  return f;\n};\n\n// The supplier is found by GSTIN, else by name. Its key also finds earlier bills for the duplicate check.\nreturn $input.all().map((item) => { const ctx = item.json; const b = ctx.bill; const rows = (ctx.store_result || {}).rows || [];\n  const s = rows.find(r => b.gstin && String(r.gstin || '').toUpperCase() === String(b.gstin).toUpperCase())\n    || rows.find(r => normName(r.name) && normName(r.name) === normName(b.supplier_name)) || null;\n  ctx.supplier = s; b.supplier_key = s ? s.record_key : (b.gstin ? String(b.gstin).toUpperCase() : 'name:' + normName(b.supplier_name));\n  if (s && s.name) b.supplier_name = s.name;\n  ctx.store_request = { action: 'list', table: 'bills', where: [{ field: 'supplier_key', value: b.supplier_key }], limit: 5000 };\n  delete ctx.store_result; return { json: ctx }; });\n"
       },
       "id": "8198fd0f-11ba-6205-0604-f5c0bacc07a2",
-      "name": "Which supplier?",
+      "name": "Find the supplier",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1660,
-        229
+        2640,
+        391
       ]
     },
     {
@@ -235,12 +283,12 @@
         }
       },
       "id": "d73a3239-a3c9-c69c-b17c-ad8e3168abc7",
-      "name": "Earlier bills",
+      "name": "Find earlier bills",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1840,
-        229
+        2820,
+        391
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -256,8 +304,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        229
+        3000,
+        391
       ]
     },
     {
@@ -287,23 +335,23 @@
         "options": {}
       },
       "id": "5bfedf88-9694-31ba-86b4-cb45f3d62f21",
-      "name": "Needs the approver?",
+      "name": "Is it a big bill?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2480,
-        208
+        3460,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "64af814e-69d3-0eb8-26f3-976ac30cc27b",
-      "name": "No approval needed",
+      "name": "Skip: no yes needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2700,
-        208
+        3680,
+        575
       ],
       "notes": "Lane node: under the limit, or it already goes to a person for a failed check.",
       "notesInFlow": false
@@ -322,12 +370,12 @@
         }
       },
       "id": "37f0ed2b-b931-dd3e-7bad-c11a2513d940",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2700,
-        392
+        3680,
+        391
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -339,12 +387,12 @@
         "jsCode": "// Approved only by the approver's answer. No answer keeps it waiting; a rejection is kept as rejected.\nreturn $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const row = ctx.bill_row;\n  if (row.status === 'awaiting_approval') { if (a.decision === 'approved') { row.status = 'approved'; row.approved_by = a.by || 'approver'; }\n    else if (a.decision === 'rejected') { row.status = 'rejected'; row.check_notes = ('rejected by the approver ' + (a.note || '')).trim(); } }\n  ctx.store_request = { action: 'insert', table: 'bills', data: row };\n  return { json: ctx }; });\n"
       },
       "id": "a4c2e19a-dff6-50a8-6cb4-e8fffaffdd5f",
-      "name": "Read the decision",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2920,
-        208
+        4120,
+        391
       ]
     },
     {
@@ -365,8 +413,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3140,
-        208
+        4340,
+        391
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -378,12 +426,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.bill_row; const B = ctx.settings.bills || {};\n  const person = ['needs_review', 'duplicate', 'not_a_bill', 'credit_note', 'challan'].includes(r.status);\n  ctx.alert = person ? { kind: 'info', urgent: false, title: `Bill to check: ${r.supplier_name || r.file_ref} ${r.bill_no}`.trim(),\n    text: `${r.status.replace('_', ' ')}: ${r.check_notes}\\nFile: ${r.file_ref}\\nTotal: ${r.total}  Account: ${r.account || '-'}  Pay by: ${r.pay_by || '-'}`,\n    to_chat_id: B.alert_chat_id || '' } : { skip: true };\n  return { json: ctx }; });\n"
       },
       "id": "73442f5d-02f7-7c17-4db5-ac20991aab45",
-      "name": "Tell a person?",
+      "name": "Write to the team",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3360,
-        208
+        4560,
+        391
       ]
     },
     {
@@ -400,12 +448,12 @@
         }
       },
       "id": "df47314e-f631-1123-1121-cfd1e9fdc95b",
-      "name": "Alert",
+      "name": "Tell the team",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3580,
-        208
+        4780,
+        391
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -421,8 +469,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4040,
-        208
+        5000,
+        391
       ]
     },
     {
@@ -436,8 +484,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4220,
-        208
+        5220,
+        391
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -448,65 +496,65 @@
       "main": [
         [
           {
-            "node": "Read with rules",
+            "node": "Read by fixed rules",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read with rules": {
+    "Read by fixed rules": {
       "main": [
         [
           {
-            "node": "All found by rules?",
+            "node": "Did we find everything?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "All found by rules?": {
+    "Did we find everything?": {
       "main": [
         [
           {
-            "node": "Skip the model",
+            "node": "Skip: no AI needed",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Read with the model",
+            "node": "Ask the AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip the model": {
+    "Skip: no AI needed": {
       "main": [
         [
           {
-            "node": "Merge and find supplier",
+            "node": "Join what we found",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read with the model": {
+    "Ask the AI": {
       "main": [
         [
           {
-            "node": "Merge and find supplier",
+            "node": "Join what we found",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Merge and find supplier": {
+    "Join what we found": {
       "main": [
         [
           {
@@ -521,25 +569,25 @@
       "main": [
         [
           {
-            "node": "Which supplier?",
+            "node": "Find the supplier",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Which supplier?": {
+    "Find the supplier": {
       "main": [
         [
           {
-            "node": "Earlier bills",
+            "node": "Find earlier bills",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Earlier bills": {
+    "Find earlier bills": {
       "main": [
         [
           {
@@ -554,54 +602,54 @@
       "main": [
         [
           {
-            "node": "Needs the approver?",
+            "node": "Is it a big bill?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Needs the approver?": {
+    "Is it a big bill?": {
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No approval needed",
+            "node": "Skip: no yes needed",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Read the decision",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No approval needed": {
+    "Skip: no yes needed": {
       "main": [
         [
           {
-            "node": "Read the decision",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read the decision": {
+    "Apply the answer": {
       "main": [
         [
           {
@@ -616,25 +664,25 @@
       "main": [
         [
           {
-            "node": "Tell a person?",
+            "node": "Write to the team",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Tell a person?": {
+    "Write to the team": {
       "main": [
         [
           {
-            "node": "Alert",
+            "node": "Tell the team",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Alert": {
+    "Tell the team": {
       "main": [
         [
           {

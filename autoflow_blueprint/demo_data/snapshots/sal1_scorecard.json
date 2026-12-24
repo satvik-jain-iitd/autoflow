@@ -1,0 +1,826 @@
+{
+ "case": "sal1_scorecard",
+ "about": "The morning after: the daily scorecard counts the four demo enquiries above and posts the numbers to the team.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": "demo_data/sal1/interior_design",
+  "row": "the lists as the four SAL-1 cases above left them"
+ },
+ "clock": "2026-12-03T09:00:00+05:30",
+ "stand_ins": [
+  "The demo studio's own words (name, services, owners, team chat) stand in the Config values, as a client would set them. Source: demo_data/sal1/interior_design/settings.json."
+ ],
+ "input": {},
+ "output": {
+  "system": "SAL-1",
+  "settings": {
+   "system": "SAL-1",
+   "stop_switch_on": false,
+   "test_run_on": true,
+   "test_mode_on": false,
+   "business": "Studio Northlight",
+   "alert_by": "telegram"
+  },
+  "store_request": {
+   "action": "list",
+   "table": "enquiries",
+   "limit": 5000
+  },
+  "alerted": {
+   "channel": "telegram",
+   "skipped": false,
+   "reason": "",
+   "at": "2026-12-03T03:30:00.250Z"
+  }
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "SAL1_MAIN_03",
+   "name": "SAL1 MAIN 03 Daily Scorecard",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Post scorecard",
+   "steps": [
+    {
+     "step": 1,
+     "title": "START EACH MORNING",
+     "ran": true,
+     "steps_that_ran": [
+      "Every day at 9:00",
+      "Config",
+      "Stop switch on?"
+     ],
+     "steps_skipped": [
+      "Stop: switch is on"
+     ],
+     "changed": [
+      {
+       "field": "settings.system",
+       "how": "new",
+       "value": "SAL-1"
+      },
+      {
+       "field": "settings.stop_switch_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_run_on",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "settings.test_mode_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.business",
+       "how": "new",
+       "value": "Studio Northlight"
+      },
+      {
+       "field": "settings.alert_by",
+       "how": "new",
+       "value": "telegram"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "COUNT AND TELL THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Ask for enquiries",
+      "Read enquiries",
+      "Count the day",
+      "Post scorecard"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "system",
+       "how": "new",
+       "value": "SAL-1"
+      },
+      {
+       "field": "store_request.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_request.table",
+       "how": "new",
+       "value": "enquiries"
+      },
+      {
+       "field": "store_request.limit",
+       "how": "new",
+       "value": 5000
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2026-12-03T03:30:00.250Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 0,
+   "called_by": "SAL1_MAIN_03 > Read enquiries",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "enquiries"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:sal1_enquiries"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 5000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":7,\"record_key\":\"SAL1-mx5ofoca-75jw\",\"person_key\":\"P-261202-UN639\",\"external_id\":\"wamid.E-0009\",\"channel\":\"whatsapp\",\"received_at\":\"2026-12-02T05:19:51.000Z\",\"sender_email\":\"\",\"subject\":\"\",\"message\":\"We have to move in within three weeks. Can you start right away?\\nThanks\\nSneha\",\"status\":\"dry ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 4
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "enquiries"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "SAL1_MAIN_03 > Post scorecard",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>[DRY RUN] SAL-1</b> Daily scorecard\nEnquiries in the last 24 hours: 4\nBy status: {\"dry_run\":3,\"sent_to_support\":1}\nBy intent: {\"new_enquiry\":3,\"existing_customer\":1}\nNot finished yet (waiting for approval, or stopped): 0\nAverage seconds to first reply: no replies sent"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "[DRY RUN] SAL-1 Daily scorecard\nEnquiries in the last 24 hours: 4\nBy status: {\"dry_run\":3,\"sent_to_support\":1}\nBy intent: {\"new_enquiry\":3,\"existing_customer\":1}\nNot finished yet (waiting for approval, or stopped): 0\nAverage seconds to first reply: no replies sent"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "[DRY RUN] SAL-1: Daily scorecard"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2026-12-03T03:30:00.250Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {
+  "sal_leads": [
+   {
+    "id": 1,
+    "record_key": "L-SEED-001",
+    "name": "Meera Iyer",
+    "email": "meera.iyer60@example.com",
+    "phone": "+91 91815 90830",
+    "phone_digits": "919181590830",
+    "status": "customer",
+    "service_interest": "Full home interiors",
+    "first_contact_at": "2026-07-23T00:00:00",
+    "last_contact_at": "2026-07-23T00:00:00",
+    "message_count": "1",
+    "source_channel": "seed"
+   },
+   {
+    "id": 2,
+    "record_key": "L-SEED-002",
+    "name": "Sanjay Verma",
+    "email": "sanjay.verma31@example.com",
+    "phone": "+91 98609 13909",
+    "phone_digits": "919860913909",
+    "status": "customer",
+    "service_interest": "Office fit-out",
+    "first_contact_at": "2026-08-02T00:00:00",
+    "last_contact_at": "2026-08-02T00:00:00",
+    "message_count": "1",
+    "source_channel": "seed"
+   },
+   {
+    "id": 3,
+    "record_key": "L-SEED-003",
+    "name": "Rahul Patel",
+    "email": "rahul.patel08@example.com",
+    "phone": "+91 92462 81948",
+    "phone_digits": "919246281948",
+    "status": "customer",
+    "service_interest": "Office fit-out",
+    "first_contact_at": "2026-09-26T00:00:00",
+    "last_contact_at": "2026-09-26T00:00:00",
+    "message_count": "1",
+    "source_channel": "seed"
+   },
+   {
+    "id": 4,
+    "record_key": "L-SEED-004",
+    "name": "Vikram Joshi",
+    "email": "vikram.joshi93@example.com",
+    "phone": "+91 95181 90937",
+    "phone_digits": "919518190937",
+    "status": "customer",
+    "service_interest": "Office fit-out",
+    "first_contact_at": "2026-06-28T00:00:00",
+    "last_contact_at": "2026-12-02T08:36:05.500Z",
+    "message_count": 2,
+    "source_channel": "seed",
+    "handle": "",
+    "last_inbound_at": "2026-12-02T08:36:05.500Z",
+    "updatedAt": "2026-12-02T08:36:06.000Z"
+   },
+   {
+    "id": 5,
+    "record_key": "L-SEED-005",
+    "name": "Sanjay Desai",
+    "email": "sanjay.desai57@example.com",
+    "phone": "+91 99754 32319",
+    "phone_digits": "919975432319",
+    "status": "customer",
+    "service_interest": "Kitchen remodel",
+    "first_contact_at": "2026-06-30T00:00:00",
+    "last_contact_at": "2026-06-30T00:00:00",
+    "message_count": "1",
+    "source_channel": "seed"
+   },
+   {
+    "id": 6,
+    "record_key": "P-261202-UN639",
+    "name": "Sneha Iyer",
+    "email": "",
+    "phone": "919918058887",
+    "phone_digits": "9918058887",
+    "handle": "919918058887",
+    "status": "new",
+    "owner": "",
+    "service_interest": "",
+    "first_contact_at": "2026-12-02T05:20:00.500Z",
+    "last_contact_at": "2026-12-02T05:20:00.500Z",
+    "last_inbound_at": "2026-12-02T05:20:00.500Z",
+    "last_outbound_at": "",
+    "message_count": 1,
+    "follow_up_attempts": 0,
+    "source_channel": "whatsapp",
+    "createdAt": "2026-12-02T05:20:00.750Z",
+    "updatedAt": "2026-12-02T05:20:00.750Z"
+   },
+   {
+    "id": 13,
+    "record_key": "P-261202-28AQ2",
+    "name": "Arjun Reddy",
+    "email": "arjun.reddy50@example.com",
+    "phone": "",
+    "phone_digits": "",
+    "handle": "",
+    "status": "new",
+    "owner": "",
+    "service_interest": "",
+    "first_contact_at": "2026-12-02T08:58:40.500Z",
+    "last_contact_at": "2026-12-02T08:58:40.500Z",
+    "last_inbound_at": "2026-12-02T08:58:40.500Z",
+    "last_outbound_at": "",
+    "message_count": 1,
+    "follow_up_attempts": 0,
+    "source_channel": "email",
+    "createdAt": "2026-12-02T08:58:40.750Z",
+    "updatedAt": "2026-12-02T08:58:40.750Z"
+   },
+   {
+    "id": 17,
+    "record_key": "P-261202-MI8YX",
+    "name": "Aditya Iyer",
+    "email": "aditya.iyer80@example.com",
+    "phone": "+91 98414 85253",
+    "phone_digits": "9841485253",
+    "handle": "",
+    "status": "new",
+    "owner": "",
+    "service_interest": "Office fit-out",
+    "first_contact_at": "2026-12-02T12:31:20.500Z",
+    "last_contact_at": "2026-12-02T12:31:20.500Z",
+    "last_inbound_at": "2026-12-02T12:31:20.500Z",
+    "last_outbound_at": "",
+    "message_count": 1,
+    "follow_up_attempts": 0,
+    "source_channel": "form",
+    "createdAt": "2026-12-02T12:31:20.750Z",
+    "updatedAt": "2026-12-02T12:31:20.750Z"
+   }
+  ],
+  "sal1_enquiries": [
+   {
+    "id": 7,
+    "record_key": "SAL1-mx5ofoca-75jw",
+    "person_key": "P-261202-UN639",
+    "external_id": "wamid.E-0009",
+    "channel": "whatsapp",
+    "received_at": "2026-12-02T05:19:51.000Z",
+    "sender_email": "",
+    "subject": "",
+    "message": "We have to move in within three weeks. Can you start right away?\nThanks\nSneha",
+    "status": "dry_run",
+    "intent": "new_enquiry",
+    "urgency": "high",
+    "service": "",
+    "missing_fields": "",
+    "reply_text": "Hi Sneha,\n\nThank you for your message about moving in within three weeks. Our team has been told and will contact you as soon as possible.\n\nTeam Studio Northlight",
+    "reply_status": "dry_run",
+    "approved_by": "approver",
+    "replied_at": "",
+    "seconds_to_first_reply": "",
+    "createdAt": "2026-12-02T05:20:01.000Z",
+    "updatedAt": "2026-12-02T05:20:03.250Z"
+   },
+   {
+    "id": 10,
+    "record_key": "SAL1-mx5vfu9u-i2kx",
+    "person_key": "L-SEED-004",
+    "external_id": "E-0010",
+    "channel": "email",
+    "received_at": "2026-12-02T14:05:59",
+    "sender_email": "vikram.joshi93@example.com",
+    "subject": "Question about my booking",
+    "message": "Hi there,\nWhen will the carpenter come back to fix the wardrobe door?\nPlease let me know.\nVikram",
+    "status": "sent_to_support",
+    "intent": "existing_customer",
+    "urgency": "normal",
+    "service": "",
+    "missing_fields": "",
+    "reply_text": "",
+    "reply_status": "",
+    "approved_by": "",
+    "replied_at": "",
+    "seconds_to_first_reply": "",
+    "createdAt": "2026-12-02T08:36:06.250Z",
+    "updatedAt": "2026-12-02T08:36:06.750Z"
+   },
+   {
+    "id": 14,
+    "record_key": "SAL1-mx5w8vsq-0f63",
+    "person_key": "P-261202-28AQ2",
+    "external_id": "<E-0011@mail.example.com>",
+    "channel": "email",
+    "received_at": "2026-12-02T14:28:32+05:30",
+    "sender_email": "arjun.reddy50@example.com",
+    "subject": "Enquiry: Full home interiors",
+    "message": "Hi there,\nWe just got possession of our new place and want full interiors done. It is a duplex. The site is in Pune. Our budget is around Rs 15 lakh.\nThank you",
+    "status": "dry_run",
+    "intent": "new_enquiry",
+    "urgency": "normal",
+    "service": "Full home interiors",
+    "missing_fields": "timeline",
+    "reply_text": "Hi Arjun,\n\nThank you for your message about full home interiors for your new duplex in Pune. A member of our team will contact you soon.\n\nTo help us prepare, could you share: timeline?\n\nTeam Studio Northlight",
+    "reply_status": "dry_run",
+    "approved_by": "approver",
+    "replied_at": "",
+    "seconds_to_first_reply": "",
+    "createdAt": "2026-12-02T08:58:41.000Z",
+    "updatedAt": "2026-12-02T08:58:43.250Z"
+   },
+   {
+    "id": 18,
+    "record_key": "SAL1-mx63udh6-5mk3",
+    "person_key": "P-261202-MI8YX",
+    "external_id": "",
+    "channel": "form",
+    "received_at": "2026-12-02T18:01:13+05:30",
+    "sender_email": "aditya.iyer80@example.com",
+    "subject": "",
+    "message": "Dear team,\nWe are moving to a new office and need the fit-out designed. The site is in Pune. Our budget is around Rs 15 lakh.\nRegards",
+    "status": "dry_run",
+    "intent": "new_enquiry",
+    "urgency": "normal",
+    "service": "Office fit-out",
+    "missing_fields": "area|timeline",
+    "reply_text": "Hi Aditya,\n\nThank you for your message about the fit-out of your new office in Pune. A member of our team will contact you soon.\n\nTo help us prepare, could you share: area, timeline?\n\nTeam Studio Northlight",
+    "reply_status": "dry_run",
+    "approved_by": "approver",
+    "replied_at": "",
+    "seconds_to_first_reply": "",
+    "createdAt": "2026-12-02T12:31:21.000Z",
+    "updatedAt": "2026-12-02T12:31:23.250Z"
+   }
+  ],
+  "core_run_log": [
+   {
+    "id": 8,
+    "record_key": "R-mx5ofr1i53q",
+    "system": "SAL-1",
+    "record_id": "SAL1-mx5ofoca-75jw",
+    "path": "sales_reply",
+    "status": "dry_run",
+    "settings_version": "1",
+    "model_used": "stand-in (no AI was called)",
+    "ms": 4000,
+    "used_fallback": false,
+    "dry_run": true,
+    "error": "",
+    "at": "2026-12-02T05:20:04.250Z",
+    "createdAt": "2026-12-02T05:20:04.500Z",
+    "updatedAt": "2026-12-02T05:20:04.500Z"
+   },
+   {
+    "id": 11,
+    "record_key": "R-mx5vfvtex12",
+    "system": "SAL-1",
+    "record_id": "SAL1-mx5vfu9u-i2kx",
+    "path": "support_handoff",
+    "status": "sent_to_support",
+    "settings_version": "1",
+    "model_used": "",
+    "ms": 2500,
+    "used_fallback": false,
+    "dry_run": true,
+    "error": "",
+    "at": "2026-12-02T08:36:07.750Z",
+    "createdAt": "2026-12-02T08:36:08.000Z",
+    "updatedAt": "2026-12-02T08:36:08.000Z"
+   },
+   {
+    "id": 15,
+    "record_key": "R-mx5w8yhyz62",
+    "system": "SAL-1",
+    "record_id": "SAL1-mx5w8vsq-0f63",
+    "path": "sales_reply",
+    "status": "dry_run",
+    "settings_version": "1",
+    "model_used": "stand-in (no AI was called)",
+    "ms": 4000,
+    "used_fallback": false,
+    "dry_run": true,
+    "error": "",
+    "at": "2026-12-02T08:58:44.250Z",
+    "createdAt": "2026-12-02T08:58:44.500Z",
+    "updatedAt": "2026-12-02T08:58:44.500Z"
+   },
+   {
+    "id": 19,
+    "record_key": "R-mx63ug6eatn",
+    "system": "SAL-1",
+    "record_id": "SAL1-mx63udh6-5mk3",
+    "path": "sales_reply",
+    "status": "dry_run",
+    "settings_version": "1",
+    "model_used": "stand-in (no AI was called)",
+    "ms": 4000,
+    "used_fallback": false,
+    "dry_run": true,
+    "error": "",
+    "at": "2026-12-02T12:31:24.250Z",
+    "createdAt": "2026-12-02T12:31:24.500Z",
+    "updatedAt": "2026-12-02T12:31:24.500Z"
+   }
+  ],
+  "core_decision_log": [
+   {
+    "id": 9,
+    "record_key": "D-mx5ofrtatkv",
+    "system": "SAL-1",
+    "record_id": "SAL1-mx5ofoca-75jw",
+    "source": "model",
+    "intent": "new_enquiry",
+    "urgency": "high",
+    "service": "",
+    "confidence": 0.8,
+    "reason": "must move in soon",
+    "corrected_intent": "",
+    "at": "2026-12-02T05:20:05.000Z",
+    "createdAt": "2026-12-02T05:20:05.250Z",
+    "updatedAt": "2026-12-02T05:20:05.250Z"
+   },
+   {
+    "id": 12,
+    "record_key": "D-mx5vfwl6ovy",
+    "system": "SAL-1",
+    "record_id": "SAL1-mx5vfu9u-i2kx",
+    "source": "rules",
+    "intent": "existing_customer",
+    "urgency": "normal",
+    "service": "",
+    "confidence": 1,
+    "reason": "sender is a customer",
+    "corrected_intent": "",
+    "at": "2026-12-02T08:36:08.500Z",
+    "createdAt": "2026-12-02T08:36:08.750Z",
+    "updatedAt": "2026-12-02T08:36:08.750Z"
+   },
+   {
+    "id": 16,
+    "record_key": "D-mx5w8z9qp5x",
+    "system": "SAL-1",
+    "record_id": "SAL1-mx5w8vsq-0f63",
+    "source": "model",
+    "intent": "new_enquiry",
+    "urgency": "normal",
+    "service": "Full home interiors",
+    "confidence": 0.9,
+    "reason": "wants full home interiors",
+    "corrected_intent": "",
+    "at": "2026-12-02T08:58:45.000Z",
+    "createdAt": "2026-12-02T08:58:45.250Z",
+    "updatedAt": "2026-12-02T08:58:45.250Z"
+   },
+   {
+    "id": 20,
+    "record_key": "D-mx63ugy6p1y",
+    "system": "SAL-1",
+    "record_id": "SAL1-mx63udh6-5mk3",
+    "source": "model",
+    "intent": "new_enquiry",
+    "urgency": "normal",
+    "service": "Office fit-out",
+    "confidence": 0.9,
+    "reason": "wants an office fit-out",
+    "corrected_intent": "",
+    "at": "2026-12-02T12:31:25.000Z",
+    "createdAt": "2026-12-02T12:31:25.250Z",
+    "updatedAt": "2026-12-02T12:31:25.250Z"
+   }
+  ]
+ },
+ "would_send": [
+  {
+   "by": "telegram",
+   "to": "demo-team-chat",
+   "subject": "",
+   "text": "<b>[DRY RUN] SAL-1</b> Daily scorecard\nEnquiries in the last 24 hours: 4\nBy status: {\"dry_run\":3,\"sent_to_support\":1}\nBy intent: {\"new_enquiry\":3,\"existing_customer\":1}\nNot finished yet (waiting for approval, or stopped): 0\nAverage seconds to first reply: no replies sent"
+  }
+ ]
+}

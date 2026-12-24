@@ -1,0 +1,2220 @@
+{
+ "case": "fin4_gateway",
+ "about": "A customer pays an invoice with the pay link.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": "demo_data/fin4",
+  "row": "invoice I2806 (scenarios.json); the message was written by hand in the shape of a Razorpay event"
+ },
+ "clock": "2027-03-05T18:00:00+05:30",
+ "stand_ins": [
+  "The two chat names stand in the Config values, and the safe test switch is off, so the demo lists are really changed. The rest is the built demo firm."
+ ],
+ "input": {
+  "headers": {
+   "content-type": "application/json"
+  },
+  "params": {},
+  "query": {},
+  "body": {
+   "event": "payment.captured",
+   "payload": {
+    "payment": {
+     "entity": {
+      "id": "pay_DEMO2806",
+      "amount": 4720000,
+      "currency": "INR",
+      "email": "c19@example.com",
+      "description": "Invoice payment",
+      "notes": {
+       "invoice_no": "INV-2806"
+      },
+      "created_at": 1804249800
+     }
+    }
+   }
+  }
+ },
+ "output": {
+  "system": "FIN-4",
+  "channel": "webhook",
+  "raw": {
+   "event": "payment.captured",
+   "payload": {
+    "payment": {
+     "entity": {
+      "id": "pay_DEMO2806",
+      "amount": 4720000,
+      "currency": "INR",
+      "email": "c19@example.com",
+      "description": "Invoice payment",
+      "notes": {
+       "invoice_no": "INV-2806"
+      },
+      "created_at": 1804249800
+     }
+    }
+   }
+  },
+  "settings": {
+   "system": "FIN-4",
+   "stop_switch_on": false,
+   "test_run_on": false,
+   "test_mode_on": false,
+   "business": "Mehta and Co, Chartered Accountants",
+   "alert_by": "telegram"
+  },
+  "test_mode": false,
+  "now": "2027-03-05T12:30:00.000Z",
+  "started_at": 1804249800250,
+  "file_kind": "none",
+  "repeat_lines": 0,
+  "match_summary": {
+   "sure": 1,
+   "maybe": 0,
+   "unmatched": 0,
+   "right_unused": 4
+  },
+  "plan": {
+   "lines": 1,
+   "invoices_updated": 1
+  },
+  "person_list": {
+   "maybe": [],
+   "unmatched": []
+  },
+  "alerted": {
+   "channel": "telegram",
+   "skipped": true,
+   "reason": "not needed",
+   "at": "2027-03-05T12:30:01.000Z"
+  },
+  "result": {
+   "status": "done",
+   "lines": 1,
+   "repeat_lines": 0,
+   "summary": {
+    "sure": 1,
+    "maybe": 0,
+    "unmatched": 0,
+    "right_unused": 4
+   },
+   "invoices_updated": 1,
+   "matches": [
+    {
+     "line": "PAY-bchnl8",
+     "status": "sure",
+     "invoices": [
+      "I2806"
+     ],
+     "score": 100,
+     "reason": "invoice number in the narration; amount equals the balance of INV-2806",
+     "parts": [
+      {
+       "key": "I2806",
+       "cash": 47200,
+       "kind": "exact",
+       "tds": 0,
+       "fee": 0
+      }
+     ]
+    }
+   ],
+   "person_list": {
+    "maybe": [],
+    "unmatched": []
+   }
+  },
+  "path": "match:1",
+  "record_id": "2027-03-05"
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "FIN4_MAIN_03",
+   "name": "FIN4 MAIN 03 Gateway Payment",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Run the matching desk",
+   "steps": [
+    {
+     "step": 1,
+     "title": "TAKE THE PAYMENT NEWS",
+     "ran": true,
+     "steps_that_ran": [
+      "ALT: Gateway payment",
+      "Config",
+      "Stop switch on?"
+     ],
+     "steps_skipped": [
+      "Stop: switch is on",
+      "Test link"
+     ],
+     "changed": [
+      {
+       "field": "settings.system",
+       "how": "new",
+       "value": "FIN-4"
+      },
+      {
+       "field": "settings.stop_switch_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_run_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_mode_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.business",
+       "how": "new",
+       "value": "Mehta and Co, Chartered Accountants"
+      },
+      {
+       "field": "settings.alert_by",
+       "how": "new",
+       "value": "telegram"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "HAND OVER TO THE MATCHING DESK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start the note",
+      "Run the matching desk"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "headers",
+       "how": "gone"
+      },
+      {
+       "field": "params",
+       "how": "gone"
+      },
+      {
+       "field": "query",
+       "how": "gone"
+      },
+      {
+       "field": "body",
+       "how": "gone"
+      },
+      {
+       "field": "system",
+       "how": "new",
+       "value": "FIN-4"
+      },
+      {
+       "field": "channel",
+       "how": "new",
+       "value": "webhook"
+      },
+      {
+       "field": "raw.event",
+       "how": "new",
+       "value": "payment.captured"
+      },
+      {
+       "field": "raw.payload.payment.entity.id",
+       "how": "new",
+       "value": "pay_DEMO2806"
+      },
+      {
+       "field": "raw.payload.payment.entity.amount",
+       "how": "new",
+       "value": 4720000
+      },
+      {
+       "field": "raw.payload.payment.entity.currency",
+       "how": "new",
+       "value": "INR"
+      },
+      {
+       "field": "raw.payload.payment.entity.email",
+       "how": "new",
+       "value": "c19@example.com"
+      },
+      {
+       "field": "raw.payload.payment.entity.description",
+       "how": "new",
+       "value": "Invoice payment"
+      },
+      {
+       "field": "raw.payload.payment.entity.notes.invoice_no",
+       "how": "new",
+       "value": "INV-2806"
+      },
+      {
+       "field": "raw.payload.payment.entity.created_at",
+       "how": "new",
+       "value": 1804249800
+      },
+      {
+       "field": "test_mode",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "now",
+       "how": "new",
+       "value": "2027-03-05T12:30:00.000Z"
+      },
+      {
+       "field": "started_at",
+       "how": "new",
+       "value": 1804249800250
+      },
+      {
+       "field": "file_kind",
+       "how": "new",
+       "value": "none"
+      },
+      {
+       "field": "repeat_lines",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "match_summary.sure",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "match_summary.maybe",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "match_summary.unmatched",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "match_summary.right_unused",
+       "how": "new",
+       "value": 4
+      },
+      {
+       "field": "plan.lines",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "plan.invoices_updated",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "person_list.maybe",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "person_list.unmatched",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-05T12:30:01.000Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "result.lines",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "result.repeat_lines",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.summary.sure",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "result.summary.maybe",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.summary.unmatched",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.summary.right_unused",
+       "how": "new",
+       "value": 4
+      },
+      {
+       "field": "result.invoices_updated",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "result.matches",
+       "how": "new",
+       "value": [
+        {
+         "line": "PAY-bchnl8",
+         "status": "sure",
+         "invoices": [
+          "I2806"
+         ],
+         "score": 100,
+         "reason": "invoice number in the narration; amount equals the balance of INV-2806",
+         "parts": [
+          {
+           "key": "I2806",
+           "cash": 47200,
+           "kind": "exact",
+           "tds": 0,
+           "fee": 0
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "field": "result.person_list.maybe",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "result.person_list.unmatched",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "match:1"
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "2027-03-05"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "fin_payments",
+       "record_key": "PAY-bchnl8"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0uzqwiq0f6"
+      }
+     ],
+     "rows_updated": [
+      {
+       "table": "fin_invoices",
+       "record_key": "I2806",
+       "changed": [
+        "status",
+        "paid_amount",
+        "updated_at",
+        "tds_deducted",
+        "fee",
+        "paid_at",
+        "payment_refs"
+       ]
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "workflow": "FIN4_SUB_10",
+   "name": "FIN4 SUB 10 Match Statement",
+   "call": 0,
+   "called_by": "FIN4_MAIN_03 > Run the matching desk",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE STATEMENT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Look for a file",
+      "Which file?",
+      "Skip: no file",
+      "Clean the lines"
+     ],
+     "steps_skipped": [
+      "Read CSV",
+      "Read Excel"
+     ],
+     "changed": [
+      {
+       "field": "file_kind",
+       "how": "new",
+       "value": "none"
+      },
+      {
+       "field": "lines",
+       "how": "new",
+       "value": [
+        {
+         "record_key": "PAY-bchnl8",
+         "date": "2027-03-05",
+         "amount": 47200,
+         "narration": "RAZORPAY pay_DEMO2806 Invoice payment INV-2806",
+         "ref": "pay_DEMO2806",
+         "payer": "c19@example.com",
+         "source": "gateway"
+        }
+       ]
+      },
+      {
+       "field": "store_request.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_request.table",
+       "how": "new",
+       "value": "payments"
+      },
+      {
+       "field": "store_request.limit",
+       "how": "new",
+       "value": 100000
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "MATCH EACH PAYMENT",
+     "ran": true,
+     "steps_that_ran": [
+      "Find old lines",
+      "Ask for invoices",
+      "List invoices",
+      "Prepare to match",
+      "Match to invoices"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "store_request",
+       "how": "gone"
+      },
+      {
+       "field": "repeat_lines",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "_invoices",
+       "how": "new",
+       "value": "[{\"id\":1,\"record_key\":\"I2721\",\"invoice_no\":\"MC/27-28/2721\",\"customer_key\":\"C03\",\"customer_name\":\"Deepak Motors\",\"customer_email\":\"c03@example.com\",\"customer_type\":\"business\",\"amount\":\"47200.00\",\"currency\":\"INR\",\"issue_date\":\"2027-02-04\",\"due_date\":\"2027-03-04\",\"status\":\"paid\",\"paid_amount\":\"47200\",\" ...(cut)"
+      },
+      {
+       "field": "matches",
+       "how": "new",
+       "value": [
+        {
+         "left_key": "PAY-bchnl8",
+         "amount": 47200,
+         "status": "sure",
+         "right_keys": [
+          "I2806"
+         ],
+         "parts": [
+          {
+           "key": "I2806",
+           "cash": 47200,
+           "kind": "exact",
+           "tds": 0,
+           "fee": 0
+          }
+         ],
+         "score": 100,
+         "reason": "invoice number in the narration; amount equals the balance of INV-2806"
+        }
+       ]
+      },
+      {
+       "field": "match_summary.sure",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "match_summary.maybe",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "match_summary.unmatched",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "match_summary.right_unused",
+       "how": "new",
+       "value": 4
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "SAVE IT, LIST THE REST",
+     "ran": true,
+     "steps_that_ran": [
+      "List what to save",
+      "Save the lines",
+      "List the open ones",
+      "Tell the team",
+      "Build result",
+      "Write run log",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "lines",
+       "how": "gone"
+      },
+      {
+       "field": "_invoices",
+       "how": "gone"
+      },
+      {
+       "field": "matches",
+       "how": "gone"
+      },
+      {
+       "field": "plan.lines",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "plan.invoices_updated",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "person_list.maybe",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "person_list.unmatched",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-05T12:30:01.000Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "result.lines",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "result.repeat_lines",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.summary.sure",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "result.summary.maybe",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.summary.unmatched",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.summary.right_unused",
+       "how": "new",
+       "value": 4
+      },
+      {
+       "field": "result.invoices_updated",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "result.matches",
+       "how": "new",
+       "value": [
+        {
+         "line": "PAY-bchnl8",
+         "status": "sure",
+         "invoices": [
+          "I2806"
+         ],
+         "score": 100,
+         "reason": "invoice number in the narration; amount equals the balance of INV-2806",
+         "parts": [
+          {
+           "key": "I2806",
+           "cash": 47200,
+           "kind": "exact",
+           "tds": 0,
+           "fee": 0
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "field": "result.person_list.maybe",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "result.person_list.unmatched",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "match:1"
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "2027-03-05"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "fin_payments",
+       "record_key": "PAY-bchnl8"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0uzqwiq0f6"
+      }
+     ],
+     "rows_updated": [
+      {
+       "table": "fin_invoices",
+       "record_key": "I2806",
+       "changed": [
+        "status",
+        "paid_amount",
+        "updated_at",
+        "tds_deducted",
+        "fee",
+        "paid_at",
+        "payment_refs"
+       ]
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 0,
+   "called_by": "FIN4_SUB_10 > Find old lines",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "payments"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:fin_payments"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":6,\"record_key\":\"PAY-bs72t7\",\"date\":\"2027-03-01\",\"amount\":\"6490\",\"payer\":\"\",\"narration\":\"RTGS WADIA PLASTICS BILL NO MC/27-28/2814\",\"ref\":\"482785708519\",\"source\":\"bank\",\"match_status\":\"sure\",\"invoice_keys\":\"I2814\",\"score\":\"100\",\"reason\":\"invoice number in the narration; amount equals the balan ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 4
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "payments"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 1,
+   "called_by": "FIN4_SUB_10 > List invoices",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "invoices"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:fin_invoices"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.rows",
+       "how": "changed",
+       "value": "[{\"id\":1,\"record_key\":\"I2721\",\"invoice_no\":\"MC/27-28/2721\",\"customer_key\":\"C03\",\"customer_name\":\"Deepak Motors\",\"customer_email\":\"c03@example.com\",\"customer_type\":\"business\",\"amount\":\"47200.00\",\"currency\":\"INR\",\"issue_date\":\"2027-02-04\",\"due_date\":\"2027-03-04\",\"status\":\"paid\",\"paid_amount\":\"47200\",\" ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "changed",
+       "value": 5
+      },
+      {
+       "field": "store_result.table",
+       "how": "changed",
+       "value": "invoices"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "workflow": "CORE_SUB_70",
+   "name": "CORE SUB 70 Match Records",
+   "call": 0,
+   "called_by": "FIN4_SUB_10 > Match to invoices",
+   "ended_at": "Match the lists",
+   "steps": [
+    {
+     "step": 1,
+     "title": "MATCH THE TWO LISTS",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Match the lists"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "match_request",
+       "how": "gone"
+      },
+      {
+       "field": "matches",
+       "how": "new",
+       "value": [
+        {
+         "left_key": "PAY-bchnl8",
+         "amount": 47200,
+         "status": "sure",
+         "right_keys": [
+          "I2806"
+         ],
+         "parts": [
+          {
+           "key": "I2806",
+           "cash": 47200,
+           "kind": "exact",
+           "tds": 0,
+           "fee": 0
+          }
+         ],
+         "score": 100,
+         "reason": "invoice number in the narration; amount equals the balance of INV-2806"
+        }
+       ]
+      },
+      {
+       "field": "match_summary.sure",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "match_summary.maybe",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "match_summary.unmatched",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "match_summary.right_unused",
+       "how": "new",
+       "value": 4
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 2,
+   "called_by": "FIN4_SUB_10 > Save the lines",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "payments"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:fin_payments"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "PAY-bchnl8"
+      },
+      {
+       "field": "_store.data.date",
+       "how": "new",
+       "value": "2027-03-05"
+      },
+      {
+       "field": "_store.data.amount",
+       "how": "new",
+       "value": "47200"
+      },
+      {
+       "field": "_store.data.payer",
+       "how": "new",
+       "value": "c19@example.com"
+      },
+      {
+       "field": "_store.data.narration",
+       "how": "new",
+       "value": "RAZORPAY pay_DEMO2806 Invoice payment INV-2806"
+      },
+      {
+       "field": "_store.data.ref",
+       "how": "new",
+       "value": "pay_DEMO2806"
+      },
+      {
+       "field": "_store.data.source",
+       "how": "new",
+       "value": "gateway"
+      },
+      {
+       "field": "_store.data.match_status",
+       "how": "new",
+       "value": "sure"
+      },
+      {
+       "field": "_store.data.invoice_keys",
+       "how": "new",
+       "value": "I2806"
+      },
+      {
+       "field": "_store.data.score",
+       "how": "new",
+       "value": "100"
+      },
+      {
+       "field": "_store.data.reason",
+       "how": "new",
+       "value": "invoice number in the narration; amount equals the balance of INV-2806"
+      },
+      {
+       "field": "_store.data.tds",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "_store.data.fee",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "_store.data.person_status",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.imported_at",
+       "how": "new",
+       "value": "2027-03-05T12:30:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":11,\"record_key\":\"PAY-bchnl8\",\"date\":\"2027-03-05\",\"amount\":\"47200\",\"payer\":\"c19@example.com\",\"narration\":\"RAZORPAY pay_DEMO2806 Invoice payment INV-2806\",\"ref\":\"pay_DEMO2806\",\"source\":\"gateway\",\"match_status\":\"sure\",\"invoice_keys\":\"I2806\",\"score\":\"100\",\"reason\":\"invoice number in the narration ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "payments"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "fin_payments",
+       "record_key": "PAY-bchnl8"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 3,
+   "called_by": "FIN4_SUB_10 > Save the lines",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "invoices"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:fin_invoices"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "I2806"
+      },
+      {
+       "field": "_store.data.paid_amount",
+       "how": "new",
+       "value": "47200"
+      },
+      {
+       "field": "_store.data.tds_deducted",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "_store.data.fee",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "paid"
+      },
+      {
+       "field": "_store.data.paid_at",
+       "how": "new",
+       "value": "2027-03-05T12:30:00.000Z"
+      },
+      {
+       "field": "_store.data.payment_refs",
+       "how": "new",
+       "value": "PAY-bchnl8"
+      },
+      {
+       "field": "_store.data.updated_at",
+       "how": "new",
+       "value": "2027-03-05T12:30:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Update row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add the row",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":2,\"record_key\":\"I2806\",\"invoice_no\":\"INV-2806\",\"customer_key\":\"C19\",\"customer_name\":\"Uday Ceramics\",\"customer_email\":\"c19@example.com\",\"customer_type\":\"business\",\"amount\":\"47200.00\",\"currency\":\"INR\",\"issue_date\":\"2027-02-04\",\"due_date\":\"2027-03-04\",\"status\":\"paid\",\"paid_amount\":\"47200\",\"taxab ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "invoices"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [
+      {
+       "table": "fin_invoices",
+       "record_key": "I2806",
+       "changed": [
+        "status",
+        "paid_amount",
+        "updated_at",
+        "tds_deducted",
+        "fee",
+        "paid_at",
+        "payment_refs"
+       ]
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "FIN4_SUB_10 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>FIN-4</b> \n"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "FIN-4 \n"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "FIN-4: info"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: no alert",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "MAIN: Post to Telegram",
+      "Which alert channel?"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-05T12:30:01.000Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "workflow": "CORE_SUB_62",
+   "name": "CORE SUB 62 Write Run Log",
+   "call": 0,
+   "called_by": "FIN4_SUB_10 > Write run log",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE IN THE LOG BOOK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Build log row",
+      "Save run log",
+      "Decision to log?",
+      "Skip: no decision",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "Build decision row",
+      "Save decision"
+     ],
+     "changed": [],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0uzqwiq0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 9,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 4,
+   "called_by": "CORE_SUB_62 > Save run log",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "run_log"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:core_run_log"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "R-n0uzqwiq0f6"
+      },
+      {
+       "field": "_store.data.system",
+       "how": "new",
+       "value": "FIN-4"
+      },
+      {
+       "field": "_store.data.record_id",
+       "how": "new",
+       "value": "2027-03-05"
+      },
+      {
+       "field": "_store.data.path",
+       "how": "new",
+       "value": "match:1"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "_store.data.settings_version",
+       "how": "new",
+       "value": "1"
+      },
+      {
+       "field": "_store.data.model_used",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.ms",
+       "how": "new",
+       "value": 1250
+      },
+      {
+       "field": "_store.data.used_fallback",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.dry_run",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.error",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.at",
+       "how": "new",
+       "value": "2027-03-05T12:30:01.750Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":12,\"record_key\":\"R-n0uzqwiq0f6\",\"system\":\"FIN-4\",\"record_id\":\"2027-03-05\",\"path\":\"match:1\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1250,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-05T12:30:01.750Z\",\"createdAt\":\"2027-03-05T12:30:02.000Z\",\"updatedAt\":\"2027 ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "run_log"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0uzqwiq0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {
+  "fin_invoices": [
+   {
+    "id": 1,
+    "record_key": "I2721",
+    "invoice_no": "MC/27-28/2721",
+    "customer_key": "C03",
+    "customer_name": "Deepak Motors",
+    "customer_email": "c03@example.com",
+    "customer_type": "business",
+    "amount": "47200.00",
+    "currency": "INR",
+    "issue_date": "2027-02-04",
+    "due_date": "2027-03-04",
+    "status": "paid",
+    "paid_amount": "47200",
+    "taxable": "40000.00",
+    "last_stage": "0",
+    "updated_at": "2027-03-04T04:30:00.000Z",
+    "tds_deducted": "800",
+    "fee": "0",
+    "paid_at": "2027-03-04T04:30:00.000Z",
+    "payment_refs": "PAY-r3jw71",
+    "updatedAt": "2027-03-04T04:30:01.750Z"
+   },
+   {
+    "id": 2,
+    "record_key": "I2806",
+    "invoice_no": "INV-2806",
+    "customer_key": "C19",
+    "customer_name": "Uday Ceramics",
+    "customer_email": "c19@example.com",
+    "customer_type": "business",
+    "amount": "47200.00",
+    "currency": "INR",
+    "issue_date": "2027-02-04",
+    "due_date": "2027-03-04",
+    "status": "paid",
+    "paid_amount": "47200",
+    "taxable": "40000.00",
+    "last_stage": "0",
+    "updated_at": "2027-03-05T12:30:00.000Z",
+    "tds_deducted": "0",
+    "fee": "0",
+    "paid_at": "2027-03-05T12:30:00.000Z",
+    "payment_refs": "PAY-bchnl8",
+    "updatedAt": "2027-03-05T12:30:00.750Z"
+   },
+   {
+    "id": 3,
+    "record_key": "I2814",
+    "invoice_no": "MC/27-28/2814",
+    "customer_key": "C21",
+    "customer_name": "Wadia Plastics",
+    "customer_email": "c21@example.com",
+    "customer_type": "business",
+    "amount": "6490.00",
+    "currency": "INR",
+    "issue_date": "2027-02-03",
+    "due_date": "2027-03-03",
+    "status": "paid",
+    "paid_amount": "6490",
+    "taxable": "5500.00",
+    "last_stage": "0",
+    "updated_at": "2027-03-04T04:30:00.000Z",
+    "tds_deducted": "0",
+    "fee": "0",
+    "paid_at": "2027-03-04T04:30:00.000Z",
+    "payment_refs": "PAY-bs72t7",
+    "updatedAt": "2027-03-04T04:30:01.500Z"
+   },
+   {
+    "id": 4,
+    "record_key": "I2904",
+    "invoice_no": "INV-2904",
+    "customer_key": "CX",
+    "customer_name": "Jyoti Electricals",
+    "customer_email": "x@example.com",
+    "customer_type": "business",
+    "amount": "10856.00",
+    "currency": "INR",
+    "issue_date": "2027-02-10",
+    "due_date": "2027-03-10",
+    "status": "paid",
+    "paid_amount": "10856",
+    "taxable": "9200.00",
+    "last_stage": "0",
+    "updated_at": "2027-03-04T06:40:00.000Z",
+    "paid_at": "2027-03-04T06:40:00.000Z",
+    "payment_refs": "PAY-zdhey7",
+    "updatedAt": "2027-03-04T06:40:00.500Z"
+   },
+   {
+    "id": 5,
+    "record_key": "I2905",
+    "invoice_no": "INV-2905",
+    "customer_key": "CX",
+    "customer_name": "Jyoti Electricals",
+    "customer_email": "x@example.com",
+    "customer_type": "business",
+    "amount": "10856.00",
+    "currency": "INR",
+    "issue_date": "2027-02-10",
+    "due_date": "2027-03-10",
+    "status": "open",
+    "paid_amount": "0",
+    "taxable": "9200.00",
+    "last_stage": "0"
+   }
+  ],
+  "fin_payments": [
+   {
+    "id": 6,
+    "record_key": "PAY-bs72t7",
+    "date": "2027-03-01",
+    "amount": "6490",
+    "payer": "",
+    "narration": "RTGS WADIA PLASTICS BILL NO MC/27-28/2814",
+    "ref": "482785708519",
+    "source": "bank",
+    "match_status": "sure",
+    "invoice_keys": "I2814",
+    "score": "100",
+    "reason": "invoice number in the narration; amount equals the balance of MC/27-28/2814",
+    "tds": "0",
+    "fee": "0",
+    "person_status": "",
+    "imported_at": "2027-03-04T04:30:00.000Z",
+    "createdAt": "2027-03-04T04:30:00.500Z",
+    "updatedAt": "2027-03-04T04:30:00.500Z"
+   },
+   {
+    "id": 7,
+    "record_key": "PAY-r3jw71",
+    "date": "2027-03-01",
+    "amount": "46400",
+    "payer": "",
+    "narration": "UPI/540106049278/DEEPAK MOTORS/PAYMENT FOR MC/27-28/2721",
+    "ref": "441479110350",
+    "source": "bank",
+    "match_status": "sure",
+    "invoice_keys": "I2721",
+    "score": "95",
+    "reason": "invoice number in the narration; balance of MC/27-28/2721 less TDS at 2% (Rs 800)",
+    "tds": "800",
+    "fee": "0",
+    "person_status": "",
+    "imported_at": "2027-03-04T04:30:00.000Z",
+    "createdAt": "2027-03-04T04:30:00.750Z",
+    "updatedAt": "2027-03-04T04:30:00.750Z"
+   },
+   {
+    "id": 8,
+    "record_key": "PAY-zdhey7",
+    "date": "2027-03-03",
+    "amount": "10856",
+    "payer": "",
+    "narration": "IMPS-749525211812-JYOTI ELECTRICALS",
+    "ref": "505404023983",
+    "source": "bank",
+    "match_status": "confirmed",
+    "invoice_keys": "I2904",
+    "score": "50",
+    "reason": "payer name matches and 2 invoices fit the amount (INV-2904, INV-2905): which one?",
+    "tds": "0",
+    "fee": "0",
+    "person_status": "done by Meera",
+    "imported_at": "2027-03-04T04:30:00.000Z",
+    "createdAt": "2027-03-04T04:30:01.000Z",
+    "updatedAt": "2027-03-04T06:40:00.750Z"
+   },
+   {
+    "id": 9,
+    "record_key": "PAY-wgx8t2",
+    "date": "2027-03-02",
+    "amount": "1500",
+    "payer": "",
+    "narration": "CASH DEPOSIT BY SELF",
+    "ref": "145926650704",
+    "source": "bank",
+    "match_status": "unmatched",
+    "invoice_keys": "",
+    "score": "0",
+    "reason": "no invoice number, no known payer and no invoice with this amount",
+    "tds": "0",
+    "fee": "0",
+    "person_status": "to check",
+    "imported_at": "2027-03-04T04:30:00.000Z",
+    "createdAt": "2027-03-04T04:30:01.250Z",
+    "updatedAt": "2027-03-04T04:30:01.250Z"
+   },
+   {
+    "id": 11,
+    "record_key": "PAY-bchnl8",
+    "date": "2027-03-05",
+    "amount": "47200",
+    "payer": "c19@example.com",
+    "narration": "RAZORPAY pay_DEMO2806 Invoice payment INV-2806",
+    "ref": "pay_DEMO2806",
+    "source": "gateway",
+    "match_status": "sure",
+    "invoice_keys": "I2806",
+    "score": "100",
+    "reason": "invoice number in the narration; amount equals the balance of INV-2806",
+    "tds": "0",
+    "fee": "0",
+    "person_status": "",
+    "imported_at": "2027-03-05T12:30:00.000Z",
+    "createdAt": "2027-03-05T12:30:00.500Z",
+    "updatedAt": "2027-03-05T12:30:00.500Z"
+   }
+  ],
+  "core_run_log": [
+   {
+    "id": 10,
+    "record_key": "R-n0t35sei9la",
+    "system": "FIN-4",
+    "record_id": "2027-03-04",
+    "path": "match:4",
+    "status": "done",
+    "settings_version": "1",
+    "model_used": "",
+    "ms": 2250,
+    "used_fallback": false,
+    "dry_run": false,
+    "error": "",
+    "at": "2027-03-04T04:30:02.750Z",
+    "createdAt": "2027-03-04T04:30:03.000Z",
+    "updatedAt": "2027-03-04T04:30:03.000Z"
+   },
+   {
+    "id": 12,
+    "record_key": "R-n0uzqwiq0f6",
+    "system": "FIN-4",
+    "record_id": "2027-03-05",
+    "path": "match:1",
+    "status": "done",
+    "settings_version": "1",
+    "model_used": "",
+    "ms": 1250,
+    "used_fallback": false,
+    "dry_run": false,
+    "error": "",
+    "at": "2027-03-05T12:30:01.750Z",
+    "createdAt": "2027-03-05T12:30:02.000Z",
+    "updatedAt": "2027-03-05T12:30:02.000Z"
+   }
+  ]
+ },
+ "would_send": []
+}

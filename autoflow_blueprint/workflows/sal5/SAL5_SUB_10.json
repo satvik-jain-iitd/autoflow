@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "16acda9f-292b-8d80-6e46-b9d485447aa1",
-      "name": "Note 1: READ THE LIST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## READ THE LIST\n**What:** A CSV upload, or rows from the test webhook, in one clean shape.\n**Needs:** Nothing",
-        "width": 1140,
-        "height": 520,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The owner uploads a list of companies that may need our help.\n**The job here:** We check each company on the list, and save who fits and who does not.\n**If a person did this job, they would:**\n1. Read the list, one company on each line.\n2. Check the trade, the city and the size of each company.\n3. Cross out old customers and everyone who said stop.\n4. Save the list with a reason next to each crossed out name.\n**What goes back:** The result goes back: how many companies are new, and how many were skipped.\n**Our example:** A list of four clinics, and only one of them fits.\n**People stay in charge:** This workflow sends nothing to anyone, and only prepares the list.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "1a18973f-c32d-37a8-f6fc-d1f1f32ea210",
-      "name": "Note 2: CHECK EVERY ROW",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 READ THE LIST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1400,
+        820,
         60
       ],
       "parameters": {
-        "content": "## CHECK EVERY ROW\n**What:** Email, filters, twice in the list, already on the list, already a lead, opted out.\n**Needs:** settings.outbound.icp, Tables sal_leads, sal_prospects, sal_optouts",
-        "width": 1160,
-        "height": 520,
-        "color": 1
+        "content": "## STEP 1 OF 3 \u00b7 READ THE LIST\n**Like a person:** You open the list and copy the names into one neat table.\n**What happens:**\n- We open the file and read one company from each line.\n- The names on top may differ, because we know the usual ones.\n- Each company is known by its website, or else by its email address.\n**For the builder:** Extract From File (CSV, binary field data). The test webhook sends raw.rows instead.",
+        "width": 1140,
+        "height": 660,
+        "color": 4
       }
     },
     {
       "id": "44a6ae4d-df5c-2987-4cb4-9271326e75a5",
-      "name": "Note 3: SAVE",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 CHECK EACH COMPANY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2760,
+        2160,
         60
       ],
       "parameters": {
-        "content": "## SAVE\n**What:** New and skipped rows with the reason; result and run log. Nothing is sent.\n**Needs:** Table sal_prospects",
+        "content": "## STEP 2 OF 3 \u00b7 CHECK EACH COMPANY\n**Like a person:** You go down the table and cross out the names that do not fit.\n**What happens:**\n- Is there a correct email address that we can write to?\n- Is it the right trade, in the right city, and the right size?\n- Is this company already a customer, or already on our list?\n- Did anyone there ever ask us to stop?\n**For the builder:** settings.outbound.icp (industries, cities, min and max employees). Tables sal_leads, sal_prospects, sal_optouts.",
+        "width": 1160,
+        "height": 660,
+        "color": 1
+      }
+    },
+    {
+      "id": "4501792b-df64-afa6-8189-c9395df72158",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 SAVE THE LIST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 SAVE THE LIST\n**Like a person:** You put the finished table in the folder, with your notes on it.\n**What happens:**\n- Each company is saved once, marked as new or as skipped.\n- A skipped company keeps its reason, so nobody has to check it again.\n- At the end we write the result and one line in the log book.\n**For the builder:** Tables sal_prospects and core_run_log (CORE SUB 63, 62).",
         "width": 800,
-        "height": 520,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "278eb63e-1e77-c984-4c7f-3a53444fd0cc",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A file with a list of companies.\n**After this step:**\n- We read **4** companies.\n- The first one is **Om Lotus Dental**, a **dental clinic** in **Pune** with **39** people.",
+        "width": 1140,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "69b81d7f-4b14-19c6-c089-f8f6036da4c2",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Companies that fit: **1**. The key is **omlotusdentala.example.com**.\n- Crossed out: **3**. The reasons are \"**outside the filters: city \"nashik\"**\", \"**already a lead**\" and \"**opted out before**\".",
+        "width": 1160,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "4fbe612c-5986-a5d2-38e7-809db2768191",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Rows added to the company list: **4**.\n- The first row is **Om Lotus Dental**, marked **new**.\n- Nothing was sent to anyone.",
+        "width": 800,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +135,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const b = item.binary || {}; const k = Object.keys(b)[0];\n  ctx.file_kind = k ? 'csv' : 'none'; return { json: ctx, binary: k ? { data: b[k] } : undefined }; });\n"
       },
       "id": "2dfba79b-141a-9fed-014f-0c54c25472bc",
-      "name": "Is there a file?",
+      "name": "Look for a file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        345
       ]
     },
     {
@@ -105,7 +169,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "csv"
+              "outputKey": "A file came in"
             },
             {
               "conditions": {
@@ -129,19 +193,19 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "none"
+              "outputKey": "The rows are typed in"
             }
           ]
         },
         "options": {}
       },
       "id": "11744bfd-24d0-b7ff-6fe9-acc190ed1dd0",
-      "name": "Which file?",
+      "name": "File or typed rows?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        580,
-        208
+        1340,
+        345
       ]
     },
     {
@@ -153,12 +217,12 @@
         }
       },
       "id": "61a7b009-67e4-a0b2-3d3c-052c3b52f67e",
-      "name": "Read CSV",
+      "name": "Read the file",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        800,
-        208
+        1560,
+        345
       ],
       "notes": "One item per company, with the list's own column names.",
       "notesInFlow": false
@@ -166,12 +230,12 @@
     {
       "parameters": {},
       "id": "1f0e7869-e763-2c22-e9e3-8f6e236c70aa",
-      "name": "Rows in the request",
+      "name": "Skip: rows are given",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        800,
-        392
+        1560,
+        529
       ],
       "notes": "Lane node: the test webhook sends the rows.",
       "notesInFlow": false
@@ -180,15 +244,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Any column names in, one shape out. The key is the website's domain, else a company email's domain, else the email.\nconst pick = (r, names) => { for (const n of names) for (const k of Object.keys(r)) if (k.toLowerCase().replace(/[^a-z]/g, '') === n) { const v = String(r[k] ?? '').trim(); if (v) return v; } return ''; };\nconst hostOf = (u) => String(u || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split(/[\\/?#]/)[0];\nconst cleanRows = (rows, O) => rows.map((r, i) => { const email = pick(r, ['email', 'emailaddress', 'contactemail']).toLowerCase();\n  const site = pick(r, ['website', 'site', 'url', 'web']); const host = hostOf(site); const ed = email.includes('@') ? email.split('@')[1] : '';\n  const domain = host || ((O.free_mail || []).includes(ed) ? '' : ed);\n  const emp = pick(r, ['employees', 'staff', 'size', 'teamsize', 'headcount']);\n  return { row: i + 1, company: pick(r, ['company', 'companyname', 'name', 'business']), website: host ? 'https://' + host : '', domain, email,\n    first_name: pick(r, ['firstname', 'contactname', 'contact', 'person']).split(/\\s+/)[0] || '', city: pick(r, ['city', 'town', 'location']).toLowerCase(),\n    industry: pick(r, ['industry', 'trade', 'category', 'type']).toLowerCase(), employees: emp === '' ? null : Number(String(emp).replace(/[^0-9.]/g, '')),\n    key: domain || email }; });\n\nconst ctx = Object.assign({}, $('Is there a file?').first().json);\nconst rows = ctx.file_kind === 'none' ? ((ctx.raw || {}).rows || []) : $input.all().map(x => x.json);\nctx.rows = cleanRows(rows, ctx.settings.outbound || {}); ctx.store_request = { action: 'list', table: 'leads', limit: 100000 };\nreturn [{ json: ctx }];\n"
+        "jsCode": "// Any column names in, one shape out. The key is the website's domain, else a company email's domain, else the email.\nconst pick = (r, names) => { for (const n of names) for (const k of Object.keys(r)) if (k.toLowerCase().replace(/[^a-z]/g, '') === n) { const v = String(r[k] ?? '').trim(); if (v) return v; } return ''; };\nconst hostOf = (u) => String(u || '').trim().toLowerCase().replace(/^https?:\\/\\//, '').replace(/^www\\./, '').split(/[\\/?#]/)[0];\nconst cleanRows = (rows, O) => rows.map((r, i) => { const email = pick(r, ['email', 'emailaddress', 'contactemail']).toLowerCase();\n  const site = pick(r, ['website', 'site', 'url', 'web']); const host = hostOf(site); const ed = email.includes('@') ? email.split('@')[1] : '';\n  const domain = host || ((O.free_mail || []).includes(ed) ? '' : ed);\n  const emp = pick(r, ['employees', 'staff', 'size', 'teamsize', 'headcount']);\n  return { row: i + 1, company: pick(r, ['company', 'companyname', 'name', 'business']), website: host ? 'https://' + host : '', domain, email,\n    first_name: pick(r, ['firstname', 'contactname', 'contact', 'person']).split(/\\s+/)[0] || '', city: pick(r, ['city', 'town', 'location']).toLowerCase(),\n    industry: pick(r, ['industry', 'trade', 'category', 'type']).toLowerCase(), employees: emp === '' ? null : Number(String(emp).replace(/[^0-9.]/g, '')),\n    key: domain || email }; });\n\nconst ctx = Object.assign({}, $('Look for a file').first().json);\nconst rows = ctx.file_kind === 'none' ? ((ctx.raw || {}).rows || []) : $input.all().map(x => x.json);\nctx.rows = cleanRows(rows, ctx.settings.outbound || {}); ctx.store_request = { action: 'list', table: 'leads', limit: 100000 };\nreturn [{ json: ctx }];\n"
       },
       "id": "4a3a1636-b81c-310b-b108-3d8f55479c4c",
-      "name": "Clean the rows",
+      "name": "Tidy the rows",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1020,
-        208
+        1780,
+        345
       ]
     },
     {
@@ -205,12 +269,12 @@
         }
       },
       "id": "234f1c22-1860-5087-7cd1-a1fa2c5372cd",
-      "name": "Leads",
+      "name": "List the leads",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1480,
-        208
+        2240,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -222,12 +286,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._leads = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "43209af3-236a-a143-e14c-faa699327a20",
-      "name": "Ask for prospects",
+      "name": "Ask for companies",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1660,
-        208
+        2420,
+        345
       ]
     },
     {
@@ -244,12 +308,12 @@
         }
       },
       "id": "7ecbacf8-efea-1765-8ab0-42a20ace9d05",
-      "name": "Prospects",
+      "name": "List the companies",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1840,
-        208
+        2600,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -261,12 +325,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._prospects = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'optouts', limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "2e343cb6-ecc5-d49a-1a55-07a290a970e8",
-      "name": "Ask for opt-outs",
+      "name": "Ask who said stop",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        208
+        2780,
+        345
       ]
     },
     {
@@ -283,12 +347,12 @@
         }
       },
       "id": "54a91380-ef50-f21c-90f2-bdc26519655b",
-      "name": "Opt-outs",
+      "name": "List who said stop",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        208
+        2960,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -300,12 +364,12 @@
         "jsCode": "// The seller's checks, in order: an email to write to, the ideal-customer filters, the list itself, existing prospects,\n// existing leads (same email, or same company domain unless it is free mail), and every opt-out.\nconst sortRows = (rows, leads, prospects, optouts, O) => {\n  const I = O.icp || {}; const ind = (I.industries || []).map(x => x.toLowerCase()), cities = (I.cities || []).map(x => x.toLowerCase());\n  const free = new Set(O.free_mail || []); const leadEmails = new Set(), leadDomains = new Set();\n  for (const l of leads) { const e = String(l.email || '').toLowerCase().trim(); if (!e) continue; leadEmails.add(e); const d = e.split('@')[1]; if (d && !free.has(d)) leadDomains.add(d); }\n  const have = new Set(prospects.map(p => p.record_key)); const opt = new Set(optouts.flatMap(o => [String(o.email || '').toLowerCase(), String(o.domain || '').toLowerCase(), String(o.record_key || '').toLowerCase()]).filter(Boolean));\n  const seen = new Set(); const out = [];\n  for (const r of rows) { let why = '';\n    if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(r.email)) why = 'no valid email';\n    else if (!ind.includes(r.industry)) why = `outside the filters: trade \"${r.industry || '-'}\"`;\n    else if (!cities.includes(r.city)) why = `outside the filters: city \"${r.city || '-'}\"`;\n    else if (r.employees == null || !isFinite(r.employees)) why = 'outside the filters: staff not known';\n    else if (r.employees < Number(I.min_employees || 0) || r.employees > Number(I.max_employees || 1e9)) why = `outside the filters: ${r.employees} staff`;\n    if (!why && seen.has(r.key)) why = 'twice in this list';\n    else if (!why && have.has(r.key)) why = 'already in the prospect list';\n    else if (!why && (leadEmails.has(r.email) || (r.domain && leadDomains.has(r.domain)))) why = 'already a lead';\n    else if (!why && (opt.has(r.email) || (r.domain && opt.has(r.domain)))) why = 'opted out before';\n    if (!['twice in this list', 'already in the prospect list'].includes(why) && r.key) seen.add(r.key);\n    out.push(Object.assign({}, r, { why })); }\n  return out; };\n\n// New and skipped rows are saved (one row per company); a second copy in the list and a company already on the list are\n// counted, not saved again.\nconst ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {};\nconst sorted = sortRows(ctx.rows, ctx._leads, ctx._prospects, (ctx.store_result || {}).rows || [], O);\nconst count = {}; for (const r of sorted) { const k = r.why ? r.why.replace(/:.*/, '') : 'new'; count[k] = (count[k] || 0) + 1; }\nconst save = sorted.filter(r => r.key && !['twice in this list', 'already in the prospect list'].includes(r.why));\nctx.import = { rows: sorted.length, counts: count, new_keys: sorted.filter(r => !r.why).map(r => r.key), skipped: sorted.filter(r => r.why).map(r => ({ row: r.row, key: r.key, why: r.why })) };\ndelete ctx._leads; delete ctx._prospects; delete ctx.store_result; delete ctx.rows;\nconst list = save.length ? save.map(r => ({ action: 'insert', table: 'prospects', data: { record_key: r.key, company: r.company, website: r.website, email: r.email,\n  first_name: r.first_name, city: r.city, industry: r.industry, employees: r.employees == null ? '' : String(r.employees), status: r.why ? 'skipped' : 'new', skip_reason: r.why,\n  touches: '0', source_file: String((ctx.raw || {}).source || 'upload'), created_at: ctx.now, updated_at: ctx.now } }))\n  : [{ action: 'find', table: 'prospects', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map(s => ({ json: Object.assign({}, ctx, { store_request: s }) }));\n"
       },
       "id": "c0f31910-ac91-af44-d9c0-2f7a431301a8",
-      "name": "Sort the rows",
+      "name": "Check each company",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2380,
-        208
+        3140,
+        345
       ]
     },
     {
@@ -322,12 +386,12 @@
         }
       },
       "id": "494e6ed3-07ba-413d-1669-7846e9e14291",
-      "name": "Save",
+      "name": "Save each company",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2840,
-        208
+        3600,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -336,15 +400,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Sort the rows').first().json);\nctx.result = Object.assign({ status: 'imported' }, ctx.import); ctx.path = 'import'; ctx.record_id = String((ctx.raw || {}).source || 'upload');\ndelete ctx.store_request; delete ctx.import; return [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Check each company').first().json);\nctx.result = Object.assign({ status: 'imported' }, ctx.import); ctx.path = 'import'; ctx.record_id = String((ctx.raw || {}).source || 'upload');\ndelete ctx.store_request; delete ctx.import; return [{ json: ctx }];\n"
       },
       "id": "68334794-4a6d-8066-8c9f-d6494b5830c9",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3020,
-        208
+        3780,
+        345
       ]
     },
     {
@@ -365,8 +429,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3200,
-        208
+        3960,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -382,8 +446,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3380,
-        208
+        4140,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -394,142 +458,142 @@
       "main": [
         [
           {
-            "node": "Is there a file?",
+            "node": "Look for a file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Is there a file?": {
+    "Look for a file": {
       "main": [
         [
           {
-            "node": "Which file?",
+            "node": "File or typed rows?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Which file?": {
+    "File or typed rows?": {
       "main": [
         [
           {
-            "node": "Read CSV",
+            "node": "Read the file",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Rows in the request",
+            "node": "Skip: rows are given",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read CSV": {
+    "Read the file": {
       "main": [
         [
           {
-            "node": "Clean the rows",
+            "node": "Tidy the rows",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rows in the request": {
+    "Skip: rows are given": {
       "main": [
         [
           {
-            "node": "Clean the rows",
+            "node": "Tidy the rows",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Clean the rows": {
+    "Tidy the rows": {
       "main": [
         [
           {
-            "node": "Leads",
+            "node": "List the leads",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Leads": {
+    "List the leads": {
       "main": [
         [
           {
-            "node": "Ask for prospects",
+            "node": "Ask for companies",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for prospects": {
+    "Ask for companies": {
       "main": [
         [
           {
-            "node": "Prospects",
+            "node": "List the companies",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prospects": {
+    "List the companies": {
       "main": [
         [
           {
-            "node": "Ask for opt-outs",
+            "node": "Ask who said stop",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for opt-outs": {
+    "Ask who said stop": {
       "main": [
         [
           {
-            "node": "Opt-outs",
+            "node": "List who said stop",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Opt-outs": {
+    "List who said stop": {
       "main": [
         [
           {
-            "node": "Sort the rows",
+            "node": "Check each company",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sort the rows": {
+    "Check each company": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save each company",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save each company": {
       "main": [
         [
           {

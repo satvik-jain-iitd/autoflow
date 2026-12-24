@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "1d104fd4-e099-e243-31ca-30d4f2877ade",
-      "name": "Note 1: READ",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,58 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## READ\n**What:** The request, and this customer's orders and earlier returns (CORE SUB 63).\n**Needs:** Tables ops_orders, sup_returns",
-        "width": 980,
-        "height": 740,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer wants to return something, or wants the money back.\n**The job here:** We check the request against our rules, and a person decides.\n**If a person did this job, they would:**\n1. Read the request and find the order.\n2. Check the date, the item and the photo against the rules.\n3. Answer the customer after a yes, and tell the finance team.\n**What goes back:** The result goes back: what the rules say, and what we did.\n**Our example:** Priya writes that a lamp arrived broken, and then adds a photo.\n**People stay in charge:** A person decides every case, and no money moves here.",
+        "width": 560,
+        "height": 880,
+        "color": 5
       }
     },
     {
       "id": "80944879-3785-29ee-2f79-9de2f1077160",
-      "name": "Note 2: POLICY",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 READ THE REQUEST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## POLICY\n**What:** Order (a number, or their one recent delivery), item, reason code, days since delivery, item type, photo. Clear: a recommendation. Photo missing: ask for it. Unclear: a person, with the question.\n**Needs:** settings.returns",
-        "width": 1360,
-        "height": 740,
-        "color": 1
+        "content": "## STEP 1 OF 3 \u00b7 READ THE REQUEST\n**Like a person:** You read the letter and take out the file of this customer.\n**What happens:**\n- We read what the customer wrote, and look for a photo.\n- Then we look up their orders and their earlier returns.\n**For the builder:** Tables ops_orders, sup_returns (CORE SUB 63).",
+        "width": 980,
+        "height": 880,
+        "color": 4
       }
     },
     {
       "id": "c8c96df4-058a-dbe3-a24f-41ca9b055254",
-      "name": "Note 3: REPLY AND DECIDE",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 CHECK IT AGAINST THE RULES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2800,
+        2000,
         60
       ],
       "parameters": {
-        "content": "## REPLY AND DECIDE\n**What:** The policy's reply (CORE SUB 54); a person approves it and so decides the case (CORE SUB 55); an approved refund is a request row for Finance; then it is sent (CORE SUB 56).\n**Needs:** settings.templates.sup4_*, Table fin_refund_requests",
+        "content": "## STEP 2 OF 3 \u00b7 CHECK IT AGAINST THE RULES\n**Like a person:** You put the request next to the rule book and check line by line.\n**What happens:**\n- We find the order and the item, and count the days since it came.\n- Our written rules say what can be returned, and for how long.\n- If a photo is needed and missing, we ask for one with a private link.\n- If something is not clear, we do not guess, and a person gets the question.\n**For the builder:** settings.returns: return_window_days, exchange_window_days, reason_words, non_returnable_categories, proof_needed_for, simple_case_limit. CORE SUB 66 (photo link), CORE SUB 61.",
         "width": 1360,
-        "height": 740,
-        "color": 3
+        "height": 880,
+        "color": 1
       }
     },
     {
       "id": "f36161c0-7ec8-f128-787d-a8e4c0efa66e",
-      "name": "Note 4: SAVE AND FINISH",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 ANSWER THE CUSTOMER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4360,
+        3560,
         60
       ],
       "parameters": {
-        "content": "## SAVE AND FINISH\n**What:** One row per case with its reason code; result and a run-log row. (An unclear case is saved in the row below the reply, with the open question.)\n**Needs:** Table sup_returns, core_run_log",
-        "width": 980,
-        "height": 740,
+        "content": "## STEP 3 OF 3 \u00b7 ANSWER THE CUSTOMER\n**Like a person:** You write the answer, show it to your boss, and file the case.\n**What happens:**\n- We write the answer that fits the rules.\n- A person says yes or no, and that decides the case.\n- If the money goes back, the finance team gets a request to pay it.\n- Then the answer goes out, and we save the case.\n- The bottom row saves a case that a person must still look at.\n**For the builder:** settings.templates.sup4_* (CORE SUB 54), CORE SUB 55, tables fin_refund_requests, sup_returns (CORE SUB 63), CORE SUB 56, CORE SUB 62.",
+        "width": 2460,
+        "height": 880,
         "color": 3
+      }
+    },
+    {
+      "id": "fc2797b9-ec50-5bcc-904c-7c7a6d446fe5",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A request from **Priya**: \"**Lamp from KH1039 arrived broken. I want a refund.**\"\n**After this step:**\n- Is there a photo? **yes**.\n- Orders of this customer: **1**.",
+        "width": 980,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "4c7fbad7-e046-315f-64e7-920ae0daaafb",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The item: **Ceramic table lamp**, Rs **1899**. Days since it came: **1**.\n- What the rules say: take it back, and give the money back.\n- The reason: **damaged with a photo (day 1)**.",
+        "width": 1360,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "78119980-8ea5-44b8-6a9e-8c0640f24920",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3560,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The answer says: \"**We can take back your Ceramic table lamp from order KH1039.**\"\n- The decision: **approved**. Did finance get a request? **yes**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2460,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -74,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -91,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        370
       ]
     },
     {
@@ -109,12 +157,12 @@
         }
       },
       "id": "1bf12af2-6e89-fc40-77ed-27230b7b59d5",
-      "name": "Their orders",
+      "name": "List their orders",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -130,8 +178,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        370
       ]
     },
     {
@@ -148,12 +196,12 @@
         }
       },
       "id": "7b3f4346-4461-f984-3647-f55fab4813d4",
-      "name": "Their returns",
+      "name": "List their returns",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -169,8 +217,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        229
+        2080,
+        370
       ]
     },
     {
@@ -199,7 +247,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "recommend"
+              "outputKey": "The rules are clear"
             },
             {
               "conditions": {
@@ -223,7 +271,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "ask_proof"
+              "outputKey": "A photo is missing"
             },
             {
               "conditions": {
@@ -247,30 +295,30 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "person"
+              "outputKey": "A person must look"
             }
           ]
         },
         "options": {}
       },
       "id": "a7db85fb-8710-963d-fc59-d9f702699e4f",
-      "name": "What next?",
+      "name": "Are the rules clear?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1540,
-        229
+        2300,
+        370
       ]
     },
     {
       "parameters": {},
       "id": "ade7d7f8-76dd-0b73-79e3-a52fee8bd53b",
-      "name": "Recommend",
+      "name": "Skip: rules are clear",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1760,
-        229
+        2520,
+        370
       ],
       "notes": "Lane node: the policy gives a clear recommendation; the reply says it, and a person approves.",
       "notesInFlow": false
@@ -283,12 +331,12 @@
         "stringLength": 32
       },
       "id": "92a3c849-9254-d852-c89c-356cd210d1e7",
-      "name": "Make a token",
+      "name": "Make private code",
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        1760,
-        413
+        2520,
+        554
       ],
       "notes": "Random token for the one-time photo link.",
       "notesInFlow": false
@@ -304,8 +352,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1980,
-        413
+        2740,
+        554
       ]
     },
     {
@@ -322,12 +370,12 @@
         }
       },
       "id": "b846dac8-5181-2927-bc25-d1b6f2d81651",
-      "name": "Photo link",
+      "name": "Make the photo link",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        413
+        2960,
+        554
       ],
       "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
       "notesInFlow": false
@@ -339,12 +387,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.return_row.upload_link = (ctx.intake || {}).link || '';\n  ctx.draft_request = { template_key: 'sup4_ask_photo', to_name: ctx.req.name, fields: { item: ctx.policy.item || 'item', link: ctx.return_row.upload_link } };\n  return { json: ctx }; });\n"
       },
       "id": "e3b66ec4-141a-9908-a66e-dfb2f90ae692",
-      "name": "Photo request",
+      "name": "Ask for a photo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
-        413
+        3180,
+        554
       ]
     },
     {
@@ -365,8 +413,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2880,
-        208
+        3640,
+        370
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -378,12 +426,12 @@
         "jsCode": "// The card names the recommendation, the reason and who decides. Every reply waits for a person.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.policy;\n  ctx.draft.needs_approval = true;\n  ctx.draft.risk_flags = [p.next === 'ask_proof' ? 'photo request' : `Recommendation: ${p.rec.replace('_', ' ')} (${p.reason})`, `Order ${p.order}, ${p.item}, Rs ${p.amount}`]\n    .concat(p.exception ? [p.exception] : [`Decides: ${ctx.return_row.approver}`]);\n  ctx.outbound = { channel: 'email', to: ctx.req.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  return { json: ctx }; });\n"
       },
       "id": "3151a512-bc96-c085-bf82-e0c78d10e261",
-      "name": "Reply to approve",
+      "name": "Prepare the reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3100,
-        208
+        3860,
+        370
       ]
     },
     {
@@ -400,12 +448,12 @@
         }
       },
       "id": "2879f96f-7fcc-e35d-eb23-c56b4d61508c",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3320,
-        208
+        4080,
+        370
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -421,8 +469,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3540,
-        208
+        4300,
+        370
       ]
     },
     {
@@ -439,12 +487,12 @@
         }
       },
       "id": "651de3b4-7543-7f18-26e7-b7b99572cdfc",
-      "name": "Request for Finance",
+      "name": "Save finance request",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3760,
-        208
+        4520,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -463,12 +511,12 @@
         }
       },
       "id": "a658f469-4aa1-60c2-0d0c-1bc663f3c111",
-      "name": "Send",
+      "name": "Send the reply",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3980,
-        208
+        4740,
+        370
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -480,12 +528,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {}; const r = ctx.return_row;\n  const who = r.reason_code === 'late_claim' ? (R.manager || '') : (R.desk_owner || '');\n  r.approver = who;\n  ctx.alert = { kind: 'info', title: `Return request needs ${who || 'a person'}: ${r.reason_code.replace('_', ' ')}`,\n    text: `Open question: ${r.open_question}\\nCustomer: ${r.customer_name || r.customer_email}${r.order_key ? ', order ' + r.order_key : ''}\\nThey wrote: \"${String(r.message).slice(0, 300)}\"` };\n  return { json: ctx }; });\n"
       },
       "id": "1ccb19d7-24ba-ae5e-8a74-e7028e6a7741",
-      "name": "Question for a person",
+      "name": "Write the question",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1760,
-        597
+        2520,
+        738
       ]
     },
     {
@@ -506,8 +554,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        597
+        2740,
+        738
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -519,12 +567,12 @@
         "jsCode": "// One row per case: inserted the first time, updated after a photo arrives.\nreturn $input.all().map((item) => { const ctx = item.json; const row = Object.assign({}, ctx.return_row); const exists = row.exists === 'yes'; delete row.exists;\n  for (const k of Object.keys(row)) row[k] = row[k] == null ? '' : String(row[k]);\n  if (exists) delete row.created_at;\n  ctx.store_request = { action: exists ? 'update' : 'insert', table: 'returns', data: row };\n  return { json: ctx }; });\n"
       },
       "id": "b7b72724-5452-48c3-2d4c-d6df1df94876",
-      "name": "Save the case",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4440,
-        229
+        4960,
+        370
       ]
     },
     {
@@ -541,12 +589,12 @@
         }
       },
       "id": "7b30c560-886b-6c5b-bd8a-ecf687339a27",
-      "name": "Save it",
+      "name": "Save the case",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4620,
-        229
+        5180,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -562,8 +610,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4800,
-        229
+        5400,
+        370
       ]
     },
     {
@@ -584,8 +632,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4980,
-        229
+        5620,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -601,8 +649,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5160,
-        229
+        5840,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -614,12 +662,12 @@
         "jsCode": "// One row per case: inserted the first time, updated after a photo arrives.\nreturn $input.all().map((item) => { const ctx = item.json; const row = Object.assign({}, ctx.return_row); const exists = row.exists === 'yes'; delete row.exists;\n  for (const k of Object.keys(row)) row[k] = row[k] == null ? '' : String(row[k]);\n  if (exists) delete row.created_at;\n  ctx.store_request = { action: exists ? 'update' : 'insert', table: 'returns', data: row };\n  return { json: ctx }; });\n"
       },
       "id": "8afcbc87-227a-ad8c-ee9b-27b0145384c0",
-      "name": "Person: Save the case",
+      "name": "List what to save (person)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
-        576
+        3640,
+        738
       ]
     },
     {
@@ -636,12 +684,12 @@
         }
       },
       "id": "f5d0b344-8aea-3d78-9a5d-f440b4870fcd",
-      "name": "Person: Save it",
+      "name": "Save the case (person)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3100,
-        576
+        3860,
+        738
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -653,12 +701,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const p = ctx.policy || {}; const r = ctx.return_row;\n  ctx.result = { return_key: r.record_key, next: p.next, recommendation: r.recommendation, reason: r.reason, reason_code: r.reason_code, question: r.open_question,\n    order: r.order_key, item: r.item, amount: Number(r.amount || 0), exception: p.exception || '', decision: r.decision || '', refund_requested: !!ctx.refund_requested,\n    upload_link: r.upload_link || '', token: r.token || '', send_status: (ctx.sent || {}).status || '', text: ctx.test_mode ? (ctx.draft || {}).text : undefined };\n  ctx.path = 'return:' + (p.next === 'recommend' ? p.rec : p.next); delete ctx.store_request; delete ctx.store_result; delete ctx.alert;\n  return { json: ctx }; });\n"
       },
       "id": "386001a8-d01d-6f9b-dc6f-38713cb8a15a",
-      "name": "Person: Build result",
+      "name": "Build result (person)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3320,
-        576
+        4080,
+        738
       ]
     },
     {
@@ -675,12 +723,12 @@
         }
       },
       "id": "fce387b2-7172-9aac-2ca1-27105b843edc",
-      "name": "Person: Write run log",
+      "name": "Write run log (person)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3540,
-        576
+        4300,
+        738
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -692,12 +740,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "084a4e76-f1a8-4faf-4ffd-20dcd888e8ec",
-      "name": "Person: Return",
+      "name": "Return (person)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3760,
-        576
+        4520,
+        738
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -719,14 +767,14 @@
       "main": [
         [
           {
-            "node": "Their orders",
+            "node": "List their orders",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Their orders": {
+    "List their orders": {
       "main": [
         [
           {
@@ -741,14 +789,14 @@
       "main": [
         [
           {
-            "node": "Their returns",
+            "node": "List their returns",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Their returns": {
+    "List their returns": {
       "main": [
         [
           {
@@ -763,39 +811,39 @@
       "main": [
         [
           {
-            "node": "What next?",
+            "node": "Are the rules clear?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "What next?": {
+    "Are the rules clear?": {
       "main": [
         [
           {
-            "node": "Recommend",
+            "node": "Skip: rules are clear",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Make a token",
+            "node": "Make private code",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Question for a person",
+            "node": "Write the question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Recommend": {
+    "Skip: rules are clear": {
       "main": [
         [
           {
@@ -806,7 +854,7 @@
         ]
       ]
     },
-    "Make a token": {
+    "Make private code": {
       "main": [
         [
           {
@@ -821,25 +869,25 @@
       "main": [
         [
           {
-            "node": "Photo link",
+            "node": "Make the photo link",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Photo link": {
+    "Make the photo link": {
       "main": [
         [
           {
-            "node": "Photo request",
+            "node": "Ask for a photo",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Photo request": {
+    "Ask for a photo": {
       "main": [
         [
           {
@@ -854,25 +902,25 @@
       "main": [
         [
           {
-            "node": "Reply to approve",
+            "node": "Prepare the reply",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Reply to approve": {
+    "Prepare the reply": {
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
@@ -887,36 +935,36 @@
       "main": [
         [
           {
-            "node": "Request for Finance",
+            "node": "Save finance request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Request for Finance": {
+    "Save finance request": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the reply",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the reply": {
       "main": [
         [
           {
-            "node": "Save the case",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Question for a person": {
+    "Write the question": {
       "main": [
         [
           {
@@ -931,51 +979,62 @@
       "main": [
         [
           {
-            "node": "Person: Save the case",
+            "node": "List what to save (person)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Person: Save the case": {
+    "List what to save (person)": {
       "main": [
         [
           {
-            "node": "Person: Save it",
+            "node": "Save the case (person)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Person: Save it": {
+    "Save the case (person)": {
       "main": [
         [
           {
-            "node": "Person: Build result",
+            "node": "Build result (person)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Person: Build result": {
+    "Build result (person)": {
       "main": [
         [
           {
-            "node": "Person: Write run log",
+            "node": "Write run log (person)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Person: Write run log": {
+    "Write run log (person)": {
       "main": [
         [
           {
-            "node": "Person: Return",
+            "node": "Return (person)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List what to save": {
+      "main": [
+        [
+          {
+            "node": "Save the case",
             "type": "main",
             "index": 0
           }
@@ -983,17 +1042,6 @@
       ]
     },
     "Save the case": {
-      "main": [
-        [
-          {
-            "node": "Save it",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Save it": {
       "main": [
         [
           {

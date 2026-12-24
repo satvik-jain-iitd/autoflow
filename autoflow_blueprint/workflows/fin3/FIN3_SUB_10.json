@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "3350b3d7-7bb3-a5ea-de5c-86f86cf39aa1",
-      "name": "Note 1: WHO NEEDS A CHECKLIST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## WHO NEEDS A CHECKLIST\n**What:** Last month (or the period on the owner form). Active clients of that period type without a request yet.\n**Needs:** Tables fin_clients, fin_doc_requests",
-        "width": 1340,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A new month starts, or the owner names one client.\n**The job here:** We ask each client for the papers of last month.\n**If a person did this job, they would:**\n1. Choose the month we need papers for.\n2. Find the clients we did not ask yet.\n3. Send each of them a list.\n**What goes back:** The result goes back: who was asked, and for which month.\n**Our example:** Khan Logistics must send four papers for June.\n**People stay in charge:** A person approves each email, unless the owner switched that off.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "3b285374-646d-dac8-c8d8-27fcf24f5a98",
-      "name": "Note 2: REQUEST",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 FIND WHO TO ASK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1600,
+        820,
         60
       ],
       "parameters": {
-        "content": "## REQUEST\n**What:** FIN3 SUB 11 once per client.\n**Needs:** FIN3 SUB 11",
-        "width": 480,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 1 OF 2 \u00b7 FIND WHO TO ASK\n**Like a person:** You go through the client list and tick who still needs a letter.\n**What happens:**\n- On the first of the month we ask for the month before.\n- The owner can also name one client and one month.\n- Clients who left us stay out.\n- A client with a request for this month stays out too.\n**For the builder:** Tables fin_clients (active, period_type), fin_doc_requests.",
+        "width": 1160,
+        "height": 660,
+        "color": 1
       }
     },
     {
       "id": "b00ea73e-b8af-f689-f863-162753821137",
-      "name": "Note 3: FINISH",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 ASK EACH ONE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2280,
+        2180,
         60
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** Result and a run-log row.\n**Needs:** Table core_run_log",
-        "width": 620,
-        "height": 520,
-        "color": 1
+        "content": "## STEP 2 OF 2 \u00b7 ASK EACH ONE\n**Like a person:** You write to each client on your list.\n**What happens:**\n- Each client gets one email with a list, one after another.\n- If nobody is new, we only write the result.\n- At the end we write one line in the log book.\n**For the builder:** FIN3 SUB 11 once per client, CORE SUB 62.",
+        "width": 1580,
+        "height": 660,
+        "color": 3
+      }
+    },
+    {
+      "id": "676eda63-3317-4c53-62a2-3c9c1b1bcdf6",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The monthly run, on **1 Jul at 10:55 am**.\n**After this step:**\n- The month: **2027-06**. Clients to ask: **1**.\n- The first is **Khan Logistics**.",
+        "width": 1160,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "0ad1d5e9-dbb8-d263-4ccb-a2fe84b44812",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Requests written: **1**.\n- The first one asks for **4** papers.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1580,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +103,12 @@
         "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// The schedule on the 1st asks for last month's documents. The owner form names the client and the period.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const tz = ((ctx.settings || {}).business || {}).timezone;\n  const l = localOf(Date.parse(ctx.now), tz); const prev = new Date(Date.UTC(l.y, l.m - 1, 1));\n  ctx.period = String(r.period || r.Period || '').trim() || prev.toISOString().slice(0, 7);\n  ctx.only_client = String(r.client_key || r.Client || '').trim();\n  ctx.period_type = /^FY /.test(ctx.period) ? 'yearly' : 'monthly';\n  ctx.store_request = { action: 'list', table: 'clients', limit: 100000 }; ctx.record_id = ctx.period;\n  return { json: ctx }; });\n"
       },
       "id": "e922a859-c099-01c8-6740-d1a1f2df527f",
-      "name": "Which period?",
+      "name": "Choose the month",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -97,8 +129,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -110,12 +142,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'requests', where: [{ field: 'period', value: ctx.period }], limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "d14e2dd8-c68e-4fe0-8f41-fe90f00a31a7",
-      "name": "Ask for requests",
+      "name": "Ask for old requests",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -132,12 +164,12 @@
         }
       },
       "id": "aad7be96-c646-3c5b-8ca9-e86798009b5f",
-      "name": "List requests",
+      "name": "List old requests",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -149,12 +181,12 @@
         "jsCode": "const ctx = Object.assign({}, $input.first().json);\nconst clients = ($('List clients').first().json.store_result || {}).rows || []; const have = new Set(((ctx.store_result || {}).rows || []).map(r => r.client_key));\nconst yes = (x) => !['false', 'no', '0', 'n'].includes(String(x ?? 'true').trim().toLowerCase());\nctx.todo = clients.filter(c => yes(c.active) && (c.period_type || 'monthly') === ctx.period_type && (!ctx.only_client || c.record_key === ctx.only_client) && !have.has(c.record_key))\n  .map(c => ({ record_key: c.record_key, name: c.name, email: c.email, client_type: c.client_type, period_type: c.period_type || 'monthly', _period: ctx.period }));\nctx.summary = { period: ctx.period, clients: clients.length, already: have.size, new_requests: ctx.todo.length };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "fe002a0a-3754-0e35-9729-e30d880d95b2",
-      "name": "Who needs one?",
+      "name": "Find who needs one",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        345
       ]
     },
     {
@@ -184,12 +216,12 @@
         "options": {}
       },
       "id": "178ef003-a072-3154-5bbc-274fb97281b8",
-      "name": "Anyone?",
+      "name": "Anyone to ask?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1220,
-        208
+        2260,
+        345
       ]
     },
     {
@@ -199,12 +231,12 @@
         "jsCode": "const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.todo.map((C) => ({ json: Object.assign({}, slim, { _each: C }) }));\n"
       },
       "id": "8c99bb4c-32b0-c01d-6a35-2b07902aa174",
-      "name": "One item per client",
+      "name": "Take each client",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        208
+        2480,
+        345
       ]
     },
     {
@@ -221,12 +253,12 @@
         }
       },
       "id": "81d66d93-21d2-f25c-09cd-2e3f9688592a",
-      "name": "Request one client",
+      "name": "Ask one client",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1900,
-        208
+        2700,
+        345
       ],
       "notes": "Calls FIN3 SUB 11 Send One Request. The installer fills in its id.",
       "notesInFlow": false
@@ -234,12 +266,12 @@
     {
       "parameters": {},
       "id": "2c4f62a0-0d51-34a3-cb11-1dbded66c32c",
-      "name": "Nobody new",
+      "name": "Skip: nobody new",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1900,
-        392
+        2480,
+        529
       ],
       "notes": "Lane node: every client already has a request for this period.",
       "notesInFlow": false
@@ -248,15 +280,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Who needs one?').first().json);\nlet made = []; try { made = $('Request one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { made = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { requests: made }); ctx.path = 'requests:' + made.length; delete ctx.todo;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Find who needs one').first().json);\nlet made = []; try { made = $('Ask one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { made = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { requests: made }); ctx.path = 'requests:' + made.length; delete ctx.todo;\nreturn [{ json: ctx }];\n"
       },
       "id": "2ac6dcea-cab2-848b-190a-c114f6d936ac",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2360,
-        208
+        3140,
+        345
       ]
     },
     {
@@ -277,8 +309,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2540,
-        208
+        3360,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -294,8 +326,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2720,
-        208
+        3580,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -306,14 +338,14 @@
       "main": [
         [
           {
-            "node": "Which period?",
+            "node": "Choose the month",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Which period?": {
+    "Choose the month": {
       "main": [
         [
           {
@@ -328,76 +360,76 @@
       "main": [
         [
           {
-            "node": "Ask for requests",
+            "node": "Ask for old requests",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for requests": {
+    "Ask for old requests": {
       "main": [
         [
           {
-            "node": "List requests",
+            "node": "List old requests",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List requests": {
+    "List old requests": {
       "main": [
         [
           {
-            "node": "Who needs one?",
+            "node": "Find who needs one",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Who needs one?": {
+    "Find who needs one": {
       "main": [
         [
           {
-            "node": "Anyone?",
+            "node": "Anyone to ask?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Anyone?": {
+    "Anyone to ask?": {
       "main": [
         [
           {
-            "node": "One item per client",
+            "node": "Take each client",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Nobody new",
+            "node": "Skip: nobody new",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per client": {
+    "Take each client": {
       "main": [
         [
           {
-            "node": "Request one client",
+            "node": "Ask one client",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Request one client": {
+    "Ask one client": {
       "main": [
         [
           {
@@ -408,7 +440,7 @@
         ]
       ]
     },
-    "Nobody new": {
+    "Skip: nobody new": {
       "main": [
         [
           {

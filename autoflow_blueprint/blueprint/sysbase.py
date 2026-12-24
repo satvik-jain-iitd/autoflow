@@ -57,12 +57,18 @@ return out;
 """
 
 
+# The page after a form, when the SUB puts its words in ctx.page = {title, text}.
+FORM_PAGE = ("={{ ($json.page || {}).title }}", "={{ ($json.page || {}).text }}")
+
+
 def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path, test_note,
-         link_reply=None, wf_settings=None, reader=None):
+         link_reply=None, wf_settings=None, reader=None, form_reply=None):
     """reader: the plain notes (blueprint/reader/README.md) = {"story", "case", "call", "title", "like", "what", "needs", "comes_in",
     "card", "desk" (the plain name of the step that runs the SUB), "hand" {"title", "like", "what", "card"}}.
     triggers: [{"make": fn(w) -> node name, "channel": text, "what": text, "needs": text}].
-    link_reply: an expression for the HTML page, when a trigger is a link a person clicks (channel 'link')."""
+    link_reply: an expression for the HTML page, when a trigger is a link a person clicks (channel 'link').
+    form_reply: (title, message), two expressions for the page a person sees after sending the form (channel 'form'). The SUB must
+    not wait for an approval before it returns, or the page comes late (reader format only)."""
     w = WF(key, name, "MAIN", system, desc,
            start=start_box(desc, f"POST a JSON body to the test webhook {test_path}. {test_note} "
                                  "Test mode: nothing is sent, approvals are automatic.".strip()),
@@ -82,7 +88,9 @@ def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path
     code(w, note, HAND_OVER.replace("__TRIGGERS__", json.dumps(tmap)).replace("$('Test webhook')", f"$('{test}')"))
     sub_title = NAMES.get(sub_key, sub_key)  # the SUB is built first, so its full name is known
     desk = reader["desk"] if reader else f"Run {sub_title}"
-    run_sub(w, desk, sub_key)
+    # The mailbox step hands over all new mails at once (seen on n8n 2.34.6, 24 Dec 2026), so the SUB runs once for each mail.
+    mailbox = any(n["name"] in names and n["type"].endswith("emailReadImap") for n in w.nodes)
+    run_sub(w, desk, sub_key, each=mailbox)
     for n in names:
         w.link(n, "Config")
     w.link(test, "Config")
@@ -91,7 +99,7 @@ def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path
     w.link(switch, note, 1)
     w.chain(note, desk)
     if reader:
-        return _reader_steps(w, reader, names, test, switch, stopped, note, desk, link_reply)
+        return _reader_steps(w, reader, names, test, switch, stopped, note, desk, link_reply, form_reply)
     w.step("TRIGGERS", "; ".join(t["what"] for t in triggers) + ". The test webhook replays a dataset row.",
            "; ".join(t["needs"] for t in triggers if t.get("needs")) or "Nothing", "input",
            [[n] for n in names] + [["Test webhook"]])
@@ -117,8 +125,8 @@ def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path
     return w
 
 
-def _reader_steps(w, r, names, test, switch, stopped, note, desk, link_reply):
-    """The two boxes every MAIN has: take it (with the settings and the stop switch), and hand it over (and answer a link)."""
+def _reader_steps(w, r, names, test, switch, stopped, note, desk, link_reply, form_reply=None):
+    """The two boxes every MAIN has: take it (with the settings and the stop switch), and hand it over (and answer a link or a form)."""
     from lib import SETTINGS_WHAT, SETTINGS_NEEDS, SETTINGS_CARD, TEST_DOOR, first_rows
     w.step(r["title"], r["what"] + SETTINGS_WHAT + [TEST_DOOR],
            r.get("needs", "Nothing to set.") + " Test webhook: Header Auth 'AutoFlow Test Key'." + SETTINGS_NEEDS, "input",
@@ -138,7 +146,18 @@ def _reader_steps(w, r, names, test, switch, stopped, note, desk, link_reply):
         w.link("Answer a link?", "Return result", 1)
         rows = [[note, desk, "Answer a link?", "Show the page"], [None, None, None, "Return result"]]
         needs += " The person who clicked gets a page; the test webhook gets the JSON result."
-    w.step(h["title"], h["what"], needs, "logic", rows, grid=bool(link_reply), like=h["like"], card=h["card"])
+    if form_reply:
+        from lib import form_page
+        if_(w, "Answer a person?", "={{ $json.channel === 'form' }}",
+            notes="True when a person sent the form: they get a page. The test webhook gets the result.")
+        form_page(w, "Show the page", *form_reply)
+        noop(w, "Return result", notes="Ending for the test webhook: it answers with the result.")
+        w.chain(desk, "Answer a person?")
+        w.link("Answer a person?", "Show the page", 0)
+        w.link("Answer a person?", "Return result", 1)
+        rows = [[note, desk, "Answer a person?", "Show the page"], [None, None, None, "Return result"]]
+        needs += " The person who sent the form gets a page; the test webhook gets the result."
+    w.step(h["title"], h["what"], needs, "logic", rows, grid=bool(link_reply or form_reply), like=h["like"], card=h["card"])
     return w
 
 

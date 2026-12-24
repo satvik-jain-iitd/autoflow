@@ -8,8 +8,9 @@
  },
  "clock": "2027-03-20T14:57:00+05:30",
  "stand_ins": [
-  "The web address and the two chat names stand in the Config values. The rest is the built demo store.",
+  "The web address and the two chat names stand in the Config values, and the safe test switch is off, so the demo list is really changed. The rest is the built demo store.",
   "The photo is an empty file with a name. Nobody looks inside the photo in this workflow.",
+  "No mail left the simulator: the mail step only notes what it would send.",
   "CORE_SUB_55/Wait for decision: The owner's answer on the approval form is a stand-in: Approve, with no edit."
  ],
  "input": {
@@ -34,6 +35,7 @@
    "order": "KH1039",
    "ticket_key": "",
    "return_key": "RET-20270320082700-s40",
+   "asked_at": "2027-03-20T08:27:00.000Z",
    "has_photo": true,
    "photos": [
     {
@@ -44,7 +46,7 @@
   "settings": {
    "system": "SUP-4",
    "stop_switch_on": false,
-   "test_run_on": true,
+   "test_run_on": false,
    "test_mode_on": false,
    "business": "Kaveri Home Store",
    "alert_by": "telegram"
@@ -61,6 +63,7 @@
    "order": "KH1039",
    "ticket_key": "",
    "return_key": "RET-20270320082700-s40",
+   "asked_at": "2027-03-20T08:27:00.000Z",
    "has_photo": true
   },
   "record_id": "RET-20270320082700-s40",
@@ -143,8 +146,8 @@
   },
   "refund_requested": true,
   "sent": {
-   "status": "dry_run",
-   "reason": "dry run",
+   "status": "sent",
+   "reason": "",
    "channel": "email",
    "to": "s40@example.com",
    "at": "2027-03-20T09:27:01.250Z"
@@ -164,7 +167,7 @@
    "refund_requested": true,
    "upload_link": "",
    "token": "",
-   "send_status": "dry_run"
+   "send_status": "sent"
   },
   "path": "return:return_refund"
  },
@@ -204,7 +207,7 @@
       {
        "field": "settings.test_run_on",
        "how": "new",
-       "value": true
+       "value": false
       },
       {
        "field": "settings.test_mode_on",
@@ -294,6 +297,11 @@
        "value": "RET-20270320082700-s40"
       },
       {
+       "field": "raw.asked_at",
+       "how": "new",
+       "value": "2027-03-20T08:27:00.000Z"
+      },
+      {
        "field": "raw.has_photo",
        "how": "new",
        "value": true
@@ -361,6 +369,11 @@
        "field": "req.return_key",
        "how": "new",
        "value": "RET-20270320082700-s40"
+      },
+      {
+       "field": "req.asked_at",
+       "how": "new",
+       "value": "2027-03-20T08:27:00.000Z"
       },
       {
        "field": "req.has_photo",
@@ -526,16 +539,6 @@
        "field": "return_row.decision",
        "how": "new",
        "value": "approved"
-      },
-      {
-       "field": "return_row.decided_by",
-       "how": "new",
-       "value": "approver"
-      },
-      {
-       "field": "return_row.decided_at",
-       "how": "new",
-       "value": "2027-03-20T09:27:00.000Z"
       }
      ],
      "rows_added": [
@@ -569,6 +572,10 @@
       {
        "by": "telegram",
        "to": "demo-owner-chat"
+      },
+      {
+       "by": "email",
+       "to": "s40@example.com"
       }
      ],
      "stand_ins": [
@@ -831,6 +838,11 @@
        "value": "RET-20270320082700-s40"
       },
       {
+       "field": "raw.asked_at",
+       "how": "new",
+       "value": "2027-03-20T08:27:00.000Z"
+      },
+      {
        "field": "raw.has_photo",
        "how": "new",
        "value": true
@@ -885,6 +897,11 @@
        "field": "req.return_key",
        "how": "new",
        "value": "RET-20270320082700-s40"
+      },
+      {
+       "field": "req.asked_at",
+       "how": "new",
+       "value": "2027-03-20T08:27:00.000Z"
       },
       {
        "field": "req.has_photo",
@@ -1070,16 +1087,6 @@
        "field": "draft_request.to_name",
        "how": "new",
        "value": "Priya"
-      },
-      {
-       "field": "draft_request.fields.item",
-       "how": "new",
-       "value": "Ceramic table lamp"
-      },
-      {
-       "field": "draft_request.fields.order_no",
-       "how": "new",
-       "value": "KH1039"
       }
      ],
      "rows_added": [
@@ -1113,6 +1120,10 @@
       {
        "by": "telegram",
        "to": "demo-owner-chat"
+      },
+      {
+       "by": "email",
+       "to": "s40@example.com"
       }
      ],
      "stand_ins": [
@@ -1461,6 +1472,11 @@
        "value": "RET-20270320082700-s40"
       },
       {
+       "field": "req.asked_at",
+       "how": "new",
+       "value": "2027-03-20T08:27:00.000Z"
+      },
+      {
        "field": "req.has_photo",
        "how": "new",
        "value": true
@@ -1725,6 +1741,8 @@
       "Send the reply",
       "List what to save",
       "Save the case",
+      "Mark the ticket",
+      "Save on the ticket",
       "Build result",
       "Write run log",
       "Return"
@@ -1874,12 +1892,12 @@
       {
        "field": "sent.status",
        "how": "new",
-       "value": "dry_run"
+       "value": "sent"
       },
       {
        "field": "sent.reason",
        "how": "new",
-       "value": "dry run"
+       "value": ""
       },
       {
        "field": "sent.channel",
@@ -1969,7 +1987,7 @@
       {
        "field": "result.send_status",
        "how": "new",
-       "value": "dry_run"
+       "value": "sent"
       },
       {
        "field": "path",
@@ -2008,6 +2026,10 @@
       {
        "by": "telegram",
        "to": "demo-owner-chat"
+      },
+      {
+       "by": "email",
+       "to": "s40@example.com"
       }
      ],
      "stand_ins": [
@@ -2612,17 +2634,17 @@
       {
        "field": "_alert.html",
        "how": "new",
-       "value": "\"<b>[DRY RUN] SUP-4</b> Approval needed\\nTo: s40@example.com (email)\\nWhy: Recommendation: return refund (damaged with a photo (day 1)), Order KH1039, Ceramic table lamp, Rs 1899, Decides: Asha\\n\\nHi Priya,\\n\\nWe can take back your Ceramic table lamp from order KH1039. Our courier will collect it wi ...(cut)"
+       "value": "\"<b>SUP-4</b> Approval needed\\nTo: s40@example.com (email)\\nWhy: Recommendation: return refund (damaged with a photo (day 1)), Order KH1039, Ceramic table lamp, Rs 1899, Decides: Asha\\n\\nHi Priya,\\n\\nWe can take back your Ceramic table lamp from order KH1039. Our courier will collect it within 3 wor ...(cut)"
       },
       {
        "field": "_alert.plain",
        "how": "new",
-       "value": "\"[DRY RUN] SUP-4 Approval needed\\nTo: s40@example.com (email)\\nWhy: Recommendation: return refund (damaged with a photo (day 1)), Order KH1039, Ceramic table lamp, Rs 1899, Decides: Asha\\n\\nHi Priya,\\n\\nWe can take back your Ceramic table lamp from order KH1039. Our courier will collect it within 3  ...(cut)"
+       "value": "\"SUP-4 Approval needed\\nTo: s40@example.com (email)\\nWhy: Recommendation: return refund (damaged with a photo (day 1)), Order KH1039, Ceramic table lamp, Rs 1899, Decides: Asha\\n\\nHi Priya,\\n\\nWe can take back your Ceramic table lamp from order KH1039. Our courier will collect it within 3 working da ...(cut)"
       },
       {
        "field": "_alert.subject",
        "how": "new",
-       "value": "[DRY RUN] SUP-4: Approval needed"
+       "value": "SUP-4: Approval needed"
       }
      ],
      "rows_added": [],
@@ -2910,12 +2932,12 @@
       {
        "field": "_send.status",
        "how": "new",
-       "value": "dry_run"
+       "value": "go"
       },
       {
        "field": "_send.reason",
        "how": "new",
-       "value": "dry run"
+       "value": ""
       },
       {
        "field": "_send.from",
@@ -2978,7 +3000,8 @@
      "title": "SEND IT AND NOTE IT",
      "ran": true,
      "steps_that_ran": [
-      "Skip: not sending",
+      "Which channel?",
+      "MAIN: Send by email",
       "Record result"
      ],
      "steps_skipped": [
@@ -2986,8 +3009,7 @@
       "ALT: Send by WhatsApp",
       "ALT: Send by text",
       "ALT: Send by web link",
-      "MAIN: Send by email",
-      "Which channel?"
+      "Skip: not sending"
      ],
      "changed": [
       {
@@ -2997,12 +3019,12 @@
       {
        "field": "sent.status",
        "how": "new",
-       "value": "dry_run"
+       "value": "sent"
       },
       {
        "field": "sent.reason",
        "how": "new",
-       "value": "dry run"
+       "value": ""
       },
       {
        "field": "sent.channel",
@@ -3022,7 +3044,12 @@
      ],
      "rows_added": [],
      "rows_updated": [],
-     "would_send": [],
+     "would_send": [
+      {
+       "by": "email",
+       "to": "s40@example.com"
+      }
+     ],
      "stand_ins": []
     }
    ]
@@ -3296,6 +3323,162 @@
   },
   {
    "run": 13,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 5,
+   "called_by": "SUP4_SUB_10 > Save on the ticket",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "tickets"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:sup_tickets"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "record_key",
+         "value": "__none__"
+        }
+       ]
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Take each condition",
+      "MAIN: Find rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.rows",
+       "how": "changed",
+       "value": []
+      },
+      {
+       "field": "store_result.count",
+       "how": "changed",
+       "value": 0
+      },
+      {
+       "field": "store_result.action",
+       "how": "changed",
+       "value": "find"
+      },
+      {
+       "field": "store_result.table",
+       "how": "changed",
+       "value": "tickets"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 14,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -3332,10 +3515,10 @@
    ]
   },
   {
-   "run": 14,
+   "run": 15,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 5,
+   "call": 6,
    "called_by": "CORE_SUB_62 > Save run log",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -3423,7 +3606,7 @@
       {
        "field": "_store.data.dry_run",
        "how": "new",
-       "value": true
+       "value": false
       },
       {
        "field": "_store.data.error",
@@ -3488,7 +3671,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":5,\"record_key\":\"R-n1g8tcom0f6\",\"system\":\"SUP-4\",\"record_id\":\"RET-20270320082700-s40\",\"path\":\"return:return_refund\",\"status\":\"\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1750,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-20T09:27:02.250Z\",\"createdAt\":\"2027-03-20T09:27:02.500Z ...(cut)"
+       "value": "[{\"id\":5,\"record_key\":\"R-n1g8tcom0f6\",\"system\":\"SUP-4\",\"record_id\":\"RET-20270320082700-s40\",\"path\":\"return:return_refund\",\"status\":\"\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1750,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-20T09:27:02.250Z\",\"createdAt\":\"2027-03-20T09:27:02.500 ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -3606,6 +3789,7 @@
     "updatedAt": "2027-03-20T09:27:01.000Z"
    }
   ],
+  "sup_tickets": [],
   "core_run_log": [
    {
     "id": 3,
@@ -3618,7 +3802,7 @@
     "model_used": "",
     "ms": 1500,
     "used_fallback": false,
-    "dry_run": true,
+    "dry_run": false,
     "error": "",
     "at": "2027-03-20T08:27:02.000Z",
     "createdAt": "2027-03-20T08:27:02.250Z",
@@ -3635,7 +3819,7 @@
     "model_used": "",
     "ms": 1750,
     "used_fallback": false,
-    "dry_run": true,
+    "dry_run": false,
     "error": "",
     "at": "2027-03-20T09:27:02.250Z",
     "createdAt": "2027-03-20T09:27:02.500Z",
@@ -3648,7 +3832,13 @@
    "by": "telegram",
    "to": "demo-owner-chat",
    "subject": "",
-   "text": "<b>[DRY RUN] SUP-4</b> Approval needed\nTo: s40@example.com (email)\nWhy: Recommendation: return refund (damaged with a photo (day 1)), Order KH1039, Ceramic table lamp, Rs 1899, Decides: Asha\n\nHi Priya,\n\nWe can take back your Ceramic table lamp from order KH1039. Our courier will collect it within 3 working days. Once it reaches us, we will refund Rs 1899 to your original payment method.\n\nTeam Kaveri Home Store\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
+   "text": "<b>SUP-4</b> Approval needed\nTo: s40@example.com (email)\nWhy: Recommendation: return refund (damaged with a photo (day 1)), Order KH1039, Ceramic table lamp, Rs 1899, Decides: Asha\n\nHi Priya,\n\nWe can take back your Ceramic table lamp from order KH1039. Our courier will collect it within 3 working days. Once it reaches us, we will refund Rs 1899 to your original payment method.\n\nTeam Kaveri Home Store\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
+  },
+  {
+   "by": "email",
+   "to": "s40@example.com",
+   "subject": "Your return for order KH1039",
+   "text": "Hi Priya,\n\nWe can take back your Ceramic table lamp from order KH1039. Our courier will collect it within 3 working days. Once it reaches us, we will refund Rs 1899 to your original payment method.\n\nTeam Kaveri Home Store"
   }
  ]
 }

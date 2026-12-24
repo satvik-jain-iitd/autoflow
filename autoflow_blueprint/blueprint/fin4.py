@@ -14,7 +14,7 @@ stops FIN-1's chase for it. Maybes and leftovers wait for a person, in one list.
 The month-end summary arrives with CORE SUB 67 Report Builder (wave 4); until then the person list is the summary.
 """
 from lib import WF, code, if_, noop, run_sub, start, switch, webhook, form_trigger
-from sysbase import settings_for, main
+from sysbase import settings_for, main, FORM_PAGE
 
 SYSTEM = "FIN-4"
 FOLDER = "Blueprint / FIN-4 Payments Matched"
@@ -34,12 +34,24 @@ READ_JS = r"""
 const pick = (keys, res) => keys.find(k => res.some(re => re.test(k)));
 const amt = (x) => { const s = String(x ?? '').replace(/,/g, '').trim(); if (!s || s === '-') return 0; const n = Number(s.replace(/[^0-9.\-]/g, '')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };
 const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-const day = (s) => { s = String(s || '').trim(); let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+const day = (s) => { s = String(s || '').trim();
+  if (/^\d{5}(\.\d+)?$/.test(s)) return new Date(Math.round((Number(s) - 25569) * 864e5)).toISOString().slice(0, 10);  // Excel keeps a date as a count of days
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;
   m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
   m = s.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[a-z]*[\s\-,]+(\d{2,4})/); if (m && MON[m[2].toLowerCase()]) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${String(MON[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
   return s.slice(0, 10); };
 const hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };
-const cleanLines = (rows, source) => {
+// A bank file often starts with the bank's name, the address and the account number. The headings are the first row that names a
+// date and an amount. Everything above that row is left out. Rows that already carry column names pass as they are.
+const COL = { date: /date/i, money: /deposit|credit|withdrawal|debit|amount|^(cr|dr)$/i };
+const withHeadings = (rows) => {
+  if (!rows.length || !rows.every(r => r && typeof r.row === 'object' && r.row !== null)) return rows;
+  const cells = rows.map(r => Array.isArray(r.row) ? r.row : Object.keys(r.row).reduce((a, k) => { a[Number(k)] = r.row[k]; return a; }, []));
+  const at = cells.findIndex(c => c.some(x => COL.date.test(String(x ?? '')) && String(x).length < 40) && c.some(x => COL.money.test(String(x ?? '').trim()) && String(x).length < 40) && c.filter(x => String(x ?? '').trim()).length >= 3);
+  if (at < 0) return [];
+  const heads = Array.from(cells[at], (h, i) => String(h ?? '').replace(/\s+/g, ' ').trim() || 'column ' + (i + 1));
+  return cells.slice(at + 1).map(c => Object.fromEntries(heads.map((h, i) => [h, c[i] ?? '']))); };
+const cleanLines = (rows, source, fromFile) => {
   if (!rows.length) return [];
   const keys = Object.keys(rows[0]);
   const kDate = pick(keys, [/^(txn|transaction|tran)\.? ?date/i, /^date$/i, /date/i]);
@@ -52,7 +64,7 @@ const cleanLines = (rows, source) => {
     if (!kCr && kAmt) { const t = String(r[kType] || '').toLowerCase(); credit = (!kType || /^c/.test(t)) ? amt(r[kAmt]) : 0; if (kDr && amt(r[kDr]) > 0) credit = 0; }
     const narration = String(r[kNarr] || '').trim(); const ref = String(r[kRef] || '').trim(); const date = day(r[kDate]);
     return { record_key: 'PAY-' + hash(`${date}|${credit}|${narration}|${ref}`), date, amount: credit, narration, ref, payer: String(r.payer || ''), source: r.source || source || 'bank' }; })
-    .filter(l => l.amount > 0);
+    .filter(l => l.amount > 0 && (!fromFile || /^\d{4}-\d{2}-\d{2}$/.test(l.date)));  // a total at the foot of the file has no date
 };
 """
 
@@ -72,21 +84,25 @@ return $input.all().map((item) => { const ctx = item.json; const b = item.binary
 """)
     switch(w, "Which file?", "={{ $json.file_kind }}", ["csv", "xlsx", "none"], fallback=False,
            labels={"csv": "A CSV file", "xlsx": "An Excel file", "none": "No file"})
-    w.add("Read CSV", "n8n-nodes-base.extractFromFile", 1, {"operation": "csv", "binaryPropertyName": "data", "options": {"headerRow": True}},
-          notes="One item per statement row, with the bank's own column names.")
-    w.add("Read Excel", "n8n-nodes-base.extractFromFile", 1, {"operation": "xlsx", "binaryPropertyName": "data", "options": {"headerRow": True}},
-          notes="One item per statement row, with the bank's own column names.")
+    w.add("Read CSV", "n8n-nodes-base.extractFromFile", 1, {"operation": "csv", "binaryPropertyName": "data", "options": {"headerRow": False}},
+          notes="One item per row, as a plain list of cells. The row with the headings is found in the next step.")
+    w.add("Read Excel", "n8n-nodes-base.extractFromFile", 1, {"operation": "xlsx", "binaryPropertyName": "data", "options": {"headerRow": False}},
+          notes="One item per row, as a plain list of cells. The row with the headings is found in the next step.")
     noop(w, "Skip: no file", notes="Lane node: test lines, or one gateway event.")
     code(w, "Clean the lines", READ_JS + r"""
 const ctx = Object.assign({}, $('Look for a file').first().json); const raw = ctx.raw || {};
 let rows;
 if (ctx.file_kind === 'none') {
   // ALT gateway event: one captured payment becomes one line (source gateway, net of fee arrives later in the settlement).
-  const e = ((raw.payload || {}).payment || {}).entity;
-  rows = e ? [{ date: new Date((e.created_at || 0) * 1000).toISOString().slice(0, 10), narration: `RAZORPAY ${e.id} ${e.description || ''} ${(e.notes || {}).invoice_no || ''}`, amount: (e.amount || 0) / 100, ref: e.id, payer: e.email || '', source: 'gateway' }]
+  // Failed, authorized and refund events carry the same payment details, but no money came in: they are left out.
+  const e = ((raw.payload || {}).payment || {}).entity; const ev = String(raw.event || '');
+  const paid = e && (!e.status || e.status === 'captured') && (!ev || /^(payment\.captured|payment_link\.paid|order\.paid|invoice\.paid)$/.test(ev));
+  if (e && !paid) ctx.not_paid = `${ev || 'payment'} ${e.status || ''}`.trim();
+  rows = e && !paid ? [] : e ? [{ date: new Date((e.created_at || 0) * 1000).toISOString().slice(0, 10), narration: `RAZORPAY ${e.id} ${e.description || ''} ${(e.notes || {}).invoice_no || ''}`, amount: (e.amount || 0) / 100, ref: e.id, payer: e.email || '', source: 'gateway' }]
     : (raw.lines || []);
-} else rows = $input.all().map(x => x.json);
-ctx.lines = cleanLines(rows, ctx.file_kind === 'none' ? (raw.source || 'bank') : 'bank');
+} else rows = withHeadings($input.all().map(x => x.json));
+ctx.lines = cleanLines(rows, ctx.file_kind === 'none' ? (raw.source || 'bank') : 'bank', ctx.file_kind !== 'none');
+ctx.empty_file = ctx.file_kind !== 'none' && !ctx.lines.length;
 ctx.store_request = { action: 'list', table: 'payments', limit: 100000 };
 return [{ json: ctx }];
 """)
@@ -136,14 +152,15 @@ const line = (m) => { const l = byLine[m.left_key]; return `${l.date} Rs ${l.amo
 const text = (maybe.length ? 'To confirm:\n' + maybe.map(m => `- ${line(m)} -> ${m.right_keys.join(', ')}: ${m.reason}`).join('\n') : '') +
   (left.length ? '\n\nNot matched:\n' + left.map(m => `- ${line(m)}: ${m.reason}`).join('\n') : '');
 ctx.person_list = { maybe: maybe.map(m => m.left_key), unmatched: left.map(m => m.left_key) };
-ctx.alert = maybe.length + left.length ? { kind: 'info', title: `Bank lines to check: ${maybe.length} to confirm, ${left.length} not matched`, text: text.trim() + '\n\nUse the Person Decides form for each.' } : { skip: true };
+ctx.alert = maybe.length + left.length ? { kind: 'info', title: `Bank lines to check: ${maybe.length} to confirm, ${left.length} not matched`, text: text.trim() + '\n\nUse the Person Decides form for each.' }
+  : ctx.empty_file ? { kind: 'info', title: 'No payment found in the bank file', text: 'We could not find a row with money that came in. Please check that the file has a row of headings (date, narration, deposit) and upload it again. Nothing was changed.' } : { skip: true };
 delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
     run_sub(w, "Tell the team", "CORE_SUB_61")
     code(w, "Build result", r"""
 return $input.all().map((item) => { const ctx = item.json;
-  ctx.result = { status: 'done', lines: ctx.plan.lines, repeat_lines: ctx.repeat_lines || 0, summary: ctx.match_summary, invoices_updated: ctx.plan.invoices_updated,
+  ctx.result = { status: ctx.not_paid ? 'left out, no money came in: ' + ctx.not_paid : ctx.empty_file ? 'no payment found in the file' : 'done', lines: ctx.plan.lines, repeat_lines: ctx.repeat_lines || 0, summary: ctx.match_summary, invoices_updated: ctx.plan.invoices_updated,
     matches: ctx.matches.map(m => ({ line: m.left_key, status: m.status, invoices: m.right_keys, score: m.score, reason: m.reason, parts: m.parts })), person_list: ctx.person_list };
   ctx.path = 'match:' + ctx.plan.lines; ctx.record_id = String(ctx.now || '').slice(0, 10); delete ctx.alert; delete ctx.matches; delete ctx.lines; return { json: ctx }; });
 """)
@@ -162,7 +179,7 @@ return $input.all().map((item) => { const ctx = item.json;
               "back": "The result goes back: how many payments matched, and how many need a person.", "example": "Wadia Plastics pays Rs 6,490 and names the invoice.",
               "people": "A person decides on each payment we are not sure about. No money moves in this workflow."}
     w.example = {"case": "fin4_statement", "call": 0}
-    w.step("READ THE STATEMENT", ["Each bank has its own columns, so we find them by name.", "We keep the money that came in, and drop the money that went out.", "A payment from the pay link comes with no file."],
+    w.step("READ THE STATEMENT", ["Many files start with the name of the bank. We look for the row with the headings.", "Each bank has its own columns, so we find them by name.", "We keep the money that came in, and drop the money that went out.", "A payment from the pay link comes with no file. If it failed, we leave it out."],
            "Binary file from the form (csv, xls, xlsx), or raw lines, or a Razorpay event.", "input",
            [["Start", "Look for a file", "Which file?", "Read CSV", "Clean the lines"], [N, N, N, "Read Excel", N], [N, N, N, "Skip: no file", N]], grid=True,
            like="You take the bank statement and a pen.", comes_in=["The file {in.raw.Statement.0.filename}."], card=["Payments found: {out.lines|count}.", "The first is Rs {out.lines.0.amount}, with the words \"{out.lines.0.narration}\""])
@@ -170,7 +187,7 @@ return $input.all().map((item) => { const ctx = item.json;
            "settings.matching: tolerance, tds_rates, fee_rate, name_min. CORE SUB 70. Tables fin_payments, fin_invoices.", "logic",
            [["Find old lines", "Ask for invoices", "List invoices", "Prepare to match", "Match to invoices"]],
            like="You look for the invoice behind each payment.", card=["Sure: {out.match_summary.sure}. Maybe: {out.match_summary.maybe}. Not matched: {out.match_summary.unmatched}.", "Why the first one is sure: \"{out.matches.0.reason}\""])
-    w.step("SAVE IT, LIST THE REST", ["We save each payment, with the reason for the match.", "Each sure invoice is marked as paid, or as paid in part.", "The team gets one list of the payments that need a person.", "In a test run nothing is saved."],
+    w.step("SAVE IT, LIST THE REST", ["We save each payment, with the reason for the match.", "Each sure invoice is marked as paid, or as paid in part.", "The team gets one list of the payments that need a person.", "If a file has no payment in it, the team hears that too.", "In a test run nothing is saved."],
            "Tables fin_payments, fin_invoices. settings.dry_run. CORE SUB 61 (alert), CORE SUB 62.", "write",
            [["List what to save", "Save the lines", "List the open ones", "Tell the team", "Build result", "Write run log", "Return"]],
            like="You tick the paid invoices, and put the rest on a list.", card=["Invoices changed: {out.result.invoices_updated}.", "Payments that need a person: {out.result.person_list.maybe|count} to confirm, {out.result.person_list.unmatched|count} not matched."])
@@ -200,6 +217,7 @@ const ctx = Object.assign({}, $input.first().json); const L = ctx._line; const d
 const num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; }; const r2 = (x) => Math.round(x * 100) / 100;
 const writes = []; let status = '';
 if (!L) status = 'no such line';
+else if (['sure', 'confirmed'].includes(L.match_status)) status = 'already settled';   // the money is on an invoice: a second time would count it twice
 else if (d.not_ours) { status = 'not a customer payment'; writes.push({ action: 'update', table: 'payments', data: { record_key: L.record_key, match_status: 'not_customer', person_status: 'done by ' + d.by } }); }
 else { const pick = d.invoices.map(no => inv.find(I => String(I.invoice_no).toUpperCase() === no.toUpperCase() || I.record_key === no)).filter(Boolean);
   if (!pick.length || pick.length !== d.invoices.length) status = 'invoice not found';
@@ -210,6 +228,10 @@ else { const pick = d.invoices.map(no => inv.find(I => String(I.invoice_no).toUp
     writes.push({ action: 'update', table: 'payments', data: { record_key: L.record_key, match_status: 'confirmed', invoice_keys: pick.map(I => I.record_key).join(','), person_status: 'done by ' + d.by } });
     status = 'confirmed'; } }
 ctx.result = { status, line: d.line, invoices: d.invoices };
+ctx.page = { confirmed: { title: 'Saved', text: `Payment ${d.line} is now on ${d.invoices.join(', ')}.` }, 'not a customer payment': { title: 'Saved', text: `Payment ${d.line} is marked as not from a customer.` },
+  'already settled': { title: 'Nothing was changed', text: `Payment ${d.line} is already on an invoice (${(L || {}).invoice_keys || ''}).` },
+  'no such line': { title: 'Nothing was saved', text: `There is no payment "${d.line}" in our list. Please copy the number in square brackets from the list, and send the form again.` },
+  'invoice not found': { title: 'Nothing was saved', text: `We could not find each invoice you named: ${d.invoices.join(', ') || 'none was given'}. Please check the numbers, and send the form again.` } }[status];
 const list = writes.length ? writes : [{ action: 'find', table: 'payments', where: [{ field: 'record_key', value: '__none__' }] }];
 delete ctx.store_result; delete ctx._line;
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
@@ -221,7 +243,7 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
               "person": ["Find the payment in our list.", "Put it on the invoice that the person named."], "back": "The result goes back: done, or what was wrong in the form.",
               "example": "A payment from Jyoti Electricals fits two invoices, so a person picks one.", "people": "A person always decides this. This workflow only writes it down."}
     w.example = {"case": "fin4_decide", "call": 0}
-    w.step("WRITE DOWN THE ANSWER", ["The person names one or more invoices for this payment.", "Those invoices are marked as paid, or as paid in part.", "The person can also say that it is not from a customer.", "If an invoice number is wrong, nothing is saved.", "We also save who decided."],
+    w.step("WRITE DOWN THE ANSWER", ["The person names one or more invoices for this payment.", "Those invoices are marked as paid, or as paid in part.", "The person can also say that it is not from a customer.", "If a number is wrong, or the payment is already on an invoice, nothing is saved.", "The person sees that on the page. We also save who decided."],
            "Tables fin_payments (match_status, person_status), fin_invoices (paid_amount, status).", "write",
            [["Start", "Read the form", "Find the line", "Ask for invoices", "List invoices", "Match the line", "Save the answer", "Return"]],
            like="You ask a colleague, and write the answer on the statement.", comes_in=["The form says: this payment is for invoice {in.raw.Invoice numbers (comma)}."],
@@ -259,7 +281,7 @@ def build_fin4(base):
                            "what": ["We start a note with the file and all the settings.", "The desk matches the payments and marks the invoices.", "Its result comes back here at the end."], "card": ["Payments read: {out.result.lines}. Invoices changed: {out.result.invoices_updated}."]}})
     m2 = main("FIN4_MAIN_02", "FIN4 MAIN 02 Person Decides", SYSTEM,
               "A person confirms a bank line against invoices or marks it as not a customer payment.", FOLDER, s, "FIN4_SUB_11",
-              [decide], "fin4-main02-test", "Body: {line, invoices, not_ours, by, now}.",
+              [decide], "fin4-main02-test", "Body: {line, invoices, not_ours, by, now}.", form_reply=FORM_PAGE,
               reader={
                   "story": {"job": "A person tells us which invoice a payment belongs to, and we write it down.", "person": ["Take the short form from the person.", "Ask the answer desk to write it on the invoice."],
                             "example": "A payment from Jyoti Electricals fits two invoices, so a person picks one.", "people": "A person always decides this. This workflow only writes it down."},
@@ -267,7 +289,7 @@ def build_fin4(base):
                   "what": ["The person copies the payment number from the list.", "Then they type the invoice number, or say it is not from a customer."], "needs": "Form Trigger, path fin4-decide.",
                   "comes_in": ["A form from {in.Your name}, about invoice {in.Invoice numbers (comma)}."], "card": ["The form goes on as it came, about payment {out.Bank line}."],
                   "hand": {"title": "HAND OVER TO THE ANSWER DESK", "like": "You pass it to the person who keeps the invoices.",
-                           "what": ["We start a note with the form and all the settings.", "The desk writes the answer on the payment and the invoice.", "Its result comes back here at the end."], "card": ["The desk's result: {out.result.status}."]}})
+                           "what": ["We start a note with the form and all the settings.", "The desk writes the answer on the payment and the invoice.", "The person sees a page: saved, or what is wrong.", "Its result comes back here at the end."], "card": ["The desk's result: {out.result.status}."]}})
     m3 = main("FIN4_MAIN_03", "FIN4 MAIN 03 Gateway Payment", SYSTEM,
               "ALT: a payment gateway event (Razorpay payment.captured) is matched like a statement line.", FOLDER, s, "FIN4_SUB_10",
               [gw], "fin4-main03-test", "Body: {payload: {payment: {entity}}, now}.",

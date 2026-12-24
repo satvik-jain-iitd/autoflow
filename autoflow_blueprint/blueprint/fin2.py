@@ -85,8 +85,13 @@ const readBill = (text, ownGstins) => {
     .replace(/\bgst[il1]n\b/gi, 'GSTIN').replace(/\bdat[e3]\b/gi, 'Date');
   const L = lines.map(fix); const low = L.map(l => l.toLowerCase()); const f = { found: [] };
   const all = L.join('\n'); const lowAll = all.toLowerCase();
-  f.kind = /\b(quotation|quote|estimate|pro ?-?forma)\b/.test(lowAll) && !/\btax invoice\b/.test(lowAll) ? 'quote'
-    : /\bcredit note\b/.test(lowAll) ? 'credit_note' : /\bdelivery challan\b/.test(lowAll) && !/\binvoice\b/.test(lowAll) ? 'challan' : 'bill';
+  // The heading says what the paper is. Lower down, an invoice may name a quotation or a credit note, and it is still an invoice.
+  const HEADS = [['quote', /^(quotation|quote|estimate|pro ?-?forma)\b|^(tax )?invoice +pro ?-?forma\b/], ['credit_note', /^credit note\b/], ['challan', /^delivery challan\b/],
+    ['bill', /^((original|duplicate|triplicate)[^a-z]*(for \w+)?[^a-z]*)?(gst |tax |retail )*(invoice|bill of supply|cash memo|bill)\b(?!.*\bpro ?-?forma\b)/]];
+  const head = low.slice(0, 8).map(l => l.replace(/[^a-z ]+/g, ' ').trim()).map(l => (HEADS.find(([, re]) => re.test(l)) || [''])[0]).find(Boolean) || '';
+  const hasNo = /\b(invoice|bill)\.?\s*(no|number|#)\b/.test(lowAll);
+  f.kind = head || (hasNo ? 'bill' : '') || (/\b(quotation|quote|estimate|pro ?-?forma)\b/.test(lowAll) && !/\btax invoice\b/.test(lowAll) ? 'quote'
+    : /\bcredit note\b/.test(lowAll) ? 'credit_note' : /\bdelivery challan\b/.test(lowAll) && !/\binvoice\b/.test(lowAll) ? 'challan' : 'bill');
   const gst = (all.toUpperCase().match(GSTIN_RE) || []).filter(g => !own.has(g));
   // A GSTIN-like token that fails the pattern (a typo) is still kept, so the check can flag it.
   const near = all.toUpperCase().match(/\bGSTIN\s*(?:NO)?\.?\s*[:\-]?\s*([0-9A-Z]{15})\b/);
@@ -143,7 +148,10 @@ const checkBill = (b, supplier, sameSupplierRows, B, today) => {
   const missing = ['bill_no', 'bill_date', 'total'].filter(k => b[k] == null || b[k] === '');
   if (missing.length) flags.push('not found: ' + missing.join(', '));
   const key = normNo(b.bill_no);
-  const dup = key && (sameSupplierRows || []).find(r => normNo(r.bill_no) === key && !['duplicate', 'not_a_bill', 'rejected'].includes(r.status));
+  // Many suppliers start again from bill no. 1 each April, so the same number in another tax year is another bill.
+  const taxYear = (d) => { const m = String(d || '').match(/^(\d{4})-(\d{2})/); return m ? Number(m[1]) - (Number(m[2]) < 4 ? 1 : 0) : null; };
+  const sameYear = (r) => { const x = taxYear(r.bill_date); const y = taxYear(b.bill_date); return x == null || y == null || x === y; };
+  const dup = key && (sameSupplierRows || []).find(r => normNo(r.bill_no) === key && sameYear(r) && !['duplicate', 'not_a_bill', 'rejected'].includes(r.status));
   if (dup) return { status: 'duplicate', flags: [`already entered as ${dup.record_key} (${dup.bill_no}, ${dup.bill_date})`], duplicate_of: dup.record_key };
   if (b.gstin && !gstinOk(b.gstin)) flags.push(`GSTIN ${b.gstin} fails the format or check digit`);
   const tax = r2(b.cgst) + r2(b.sgst) + r2(b.igst);
@@ -316,9 +324,13 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
     code(w, "Write to the team", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.bill_row; const B = ctx.settings.bills || {};
   const person = ['needs_review', 'duplicate', 'not_a_bill', 'credit_note', 'challan'].includes(r.status);
+  // A big bill that nobody answered in time must not get lost: it stays out of the books until someone says yes.
+  const waits = r.status === 'awaiting_approval';
   ctx.alert = person ? { kind: 'info', urgent: false, title: `Bill to check: ${r.supplier_name || r.file_ref} ${r.bill_no}`.trim(),
     text: `${r.status.replace('_', ' ')}: ${r.check_notes}\nFile: ${r.file_ref}\nTotal: ${r.total}  Account: ${r.account || '-'}  Pay by: ${r.pay_by || '-'}`,
-    to_chat_id: B.alert_chat_id || '' } : { skip: true };
+    to_chat_id: B.alert_chat_id || '' }
+    : waits ? { kind: 'info', urgent: true, title: `Bill to check: nobody said yes to ${r.supplier_name} ${r.bill_no}`.trim(),
+      text: `Rs ${r.total}, above the limit of Rs ${B.approval_limit}. It is not in the books yet.\nTo go on, set its status to approved or rejected in the bills list.\nPay by: ${r.pay_by || '-'}`, to_chat_id: B.alert_chat_id || '' } : { skip: true };
   return { json: ctx }; });
 """)
     run_sub(w, "Tell the team", "CORE_SUB_61")
@@ -354,12 +366,12 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.bill_ro
            like="You pick up the bill and read it from top to bottom.", comes_in=["The file {in.bill_file.name}, with the words from it."],
            card=["Who sent it: {out.bill.supplier_name}. Bill number {out.bill.bill_no}, from {out.bill.bill_date|day}.", "The total: Rs {out.bill.total}."])
     w.step("CHECK THE BILL",
-           ["We look up the supplier in our list.", "If we have this bill already, we mark it as a copy.", "We add up the numbers and check the tax number.", "We pick the usual account, and the day to pay by.", "Small suppliers must be paid sooner, so their day comes earlier."],
+           ["We look up the supplier in our list.", "If we have this bill already, we mark it as a copy.", "The same number in a new tax year is a new bill.", "We add up the numbers and check the tax number.", "We pick the usual account, and the day to pay by.", "Small suppliers must be paid sooner, so their day comes earlier."],
            "Tables fin_suppliers, fin_bills. settings.bills: tolerance, max_age_days, accounts, msme_days_*, default_terms_days.", "logic",
            [["List suppliers", "Find the supplier", "Find earlier bills", "Check the bill"]],
            like="You add up the bill and look for it in the old folder.", card=["Problems found: {out.check.flags|count}.", "The account: {out.bill_row.account}. We should pay by {out.bill_row.pay_by|day}.", "Is it above the limit? {out.check.over_limit|yesno}."])
     w.step("GET A YES AND SAVE IT",
-           ["A big bill with no problem goes to a person for a yes.", "We save each bill in our list, whatever the answer is.", "If there is a problem, the team gets a message.", "A person pays the bill later, not this workflow."],
+           ["A big bill with no problem goes to a person for a yes.", "We save each bill in our list, whatever the answer is.", "If there is a problem, the team gets a message.", "If nobody answers in time, the team hears that too.", "A person pays the bill later, not this workflow."],
            "settings.bills: approval_limit, approver. CORE SUB 55 (approval), CORE SUB 61 (alert). Table fin_bills.", "write",
            [["Is it a big bill?", "Ask the approver", N, "Apply the answer", "Save the bill", "Write to the team", "Tell the team", "Build result", "Return"], [N, "Skip: no yes needed", N, N, N, N, N, N, N]], grid=True,
            like="You show a big bill to your boss, and put it in the folder.", card=["The state of the bill now: {out.result.status}.", "Saved in our list: {rows_added.0.row.supplier_name}, Rs {rows_added.0.row.total}."])
@@ -383,6 +395,8 @@ const fmt = (k, v) => { if (/date|pay_by/.test(k) && /^\d{4}-\d{2}-\d{2}$/.test(
 const cell = (v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
 const csv = [cols.map(c => cell(c[0])).join(',')].concat(rows.map(r => cols.map(c => cell(fmt(c[1], r[c[1]]))).join(','))).join('\n') + '\n';
 const day = String(ctx.now || new Date().toISOString()).slice(0, 10);
+// Bills that still wait for a yes are not in the file, so the message names them each week.
+ctx.waiting_bills = ((ctx.store_result || {}).rows || []).filter(r => r.status === 'awaiting_approval').map(r => `- ${r.supplier_name} ${r.bill_no}: Rs ${r.total}, pay by ${r.pay_by || '-'}`);
 ctx.export = { file_name: `bills-${day}.csv`, rows: rows.length, keys: rows.map(r => r.record_key), csv };
 const root = String((ctx.settings.intake || {}).files_root || '/home/node/.n8n-files/autoflow').replace(/\/$/, '');
 ctx.export.path = `${root}/FIN-2/exports/bills-${day}.csv`; ctx.write_file = rows.length > 0 && ctx.test_mode !== true && !ctx.settings.dry_run;
@@ -395,7 +409,8 @@ return [{ json: ctx, binary: { data: { data: Buffer.from(csv, 'utf8').toString('
           {"operation": "write", "fileName": "={{ $json.export.path }}", "dataPropertyName": "data", "options": {}},
           notes="Writes the CSV on the n8n machine (inside N8N_RESTRICT_FILE_ACCESS_TO).")
     code(w, "Mark the bills", r"""
-const ctx = Object.assign({}, $('Make the list').first().json); const writes = !ctx.settings.dry_run || ctx.test_mode === true;
+// A bill is marked only when the file with it was really written. The test link and a dry run write no file, so they mark nothing.
+const ctx = Object.assign({}, $('Make the list').first().json); const writes = ctx.write_file === true;
 const list = writes && ctx.export.keys.length ? ctx.export.keys.map(k => ({ action: 'update', table: 'bills', data: { record_key: k, exported_at: ctx.now } }))
   : [{ action: 'find', table: 'bills', where: [{ field: 'record_key', value: '__none__' }] }];
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
@@ -403,9 +418,11 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
     run_sub(w, "Save the marks", "CORE_SUB_63", each=True)
     code(w, "Build result", r"""
 const ctx = Object.assign({}, $('Make the list').first().json);
-ctx.alert = ctx.export.rows ? { kind: 'info', title: `${ctx.export.rows} bills ready to import`, text: `File: ${ctx.write_file ? ctx.export.path : ctx.export.file_name + ' (test: not written)'}` } : { skip: true };
+const waits = ctx.waiting_bills || []; const waitText = waits.length ? `Big bills that still wait for a yes (not in the file):\n${waits.join('\n')}` : '';
+ctx.alert = ctx.export.rows ? { kind: 'info', title: `${ctx.export.rows} bills ready to import`, text: `File: ${ctx.write_file ? ctx.export.path : ctx.export.file_name + ' (test: not written)'}${waitText ? '\n\n' + waitText : ''}` }
+  : waits.length ? { kind: 'info', title: `${waits.length} big bills wait for a yes`, text: waitText } : { skip: true };
 ctx.result = { status: 'done', rows: ctx.export.rows, file: ctx.write_file ? ctx.export.path : '', csv: ctx.export.csv };
-ctx.path = 'export:' + ctx.export.rows; ctx.record_id = ctx.export.file_name; delete ctx.export; delete ctx.write_file; delete ctx.store_request;
+ctx.path = 'export:' + ctx.export.rows; ctx.record_id = ctx.export.file_name; delete ctx.export; delete ctx.waiting_bills; delete ctx.write_file; delete ctx.store_request;
 return [{ json: ctx }];
 """)
     run_sub(w, "Tell the owner", "CORE_SUB_61")
@@ -424,7 +441,7 @@ return [{ json: ctx }];
     w.step("MAKE THE LIST", ["We take the bills that are ready and not in a list yet.", "Bills that wait for a person stay out.", "The file has the same columns as the books of the business."],
            "Table fin_bills: status draft or approved, exported_at empty. settings.bills.export (columns, date_format).", "logic", [["Start", "Ask for bills", "List bills", "Make the list"]],
            like="You take the new bills out of the folder and list them.", comes_in=["The Monday run, on {in.now|when}."], card=["Bills in the list: {out.export.rows}. The file is {out.export.file_name}.", "The first line of the file: \"{out.export.csv|line:1}\""])
-    w.step("SAVE IT, TELL THE OWNER", ["We save the file in a folder on the server.", "We mark each bill, so it is not in the next list.", "The owner gets a message that the file is ready.", "In a test run no file is saved, and no bill is marked."],
+    w.step("SAVE IT, TELL THE OWNER", ["We save the file in a folder on the server.", "We mark each bill, so it is not in the next list.", "The owner gets a message that the file is ready.", "It also names the big bills that still wait for a yes.", "In a test run no file is saved, and no bill is marked."],
            "settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO), settings.dry_run. Table fin_bills: exported_at. CORE SUB 61, CORE SUB 62.", "write",
            [["Save it for real?", "Save the file", N, "Mark the bills", "Save the marks", "Build result", "Tell the owner", "Write run log", "Return"], [N, "Skip: test run", N, N, N, N, N, N, N]], grid=True,
            like="You hand the list to your boss and tick the bills.", card=["Bills in the file: {out.result.rows}.", "Bills marked, so they are not listed again: {rows_updated|count}."])

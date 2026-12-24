@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 POST IT\n**Like a person:** You put the post up and tick it in the calendar.\n**What happens:**\n- We send each post to its place.\n- If it went out, we save the time and the link.\n- If it failed, we save why, and the owner gets a message.\n- Known problem: a test run also marks the post as posted.\n- The bottom row is for a run with nothing to post.\n\n**For the builder:** CORE SUB 69 (settings.social, settings.dry_run), CORE SUB 63, CORE SUB 61.",
+        "content": "## STEP 2 OF 3 \u00b7 POST IT\n**Like a person:** You put the post up and tick it in the calendar.\n**What happens:**\n- We send each post to its place.\n- If it went out, we save the time and the link.\n- If it failed, we save why, and the owner gets a message.\n- In a test run nothing goes out, and the list stays as it is.\n- The bottom row is for a run with nothing to post.\n\n**For the builder:** CORE SUB 69 (settings.social, settings.dry_run), CORE SUB 63, CORE SUB 61.",
         "width": 920,
         "height": 700,
         "color": 3
@@ -91,7 +91,7 @@
         920
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The place: **linkedin**. Did it work? **yes**.\n- This is a test run, so nothing was really posted.\n- But the list now says: **posted**.",
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The place: **linkedin**. Did it work? **yes**.\n- The list now says: **posted**.\n- LinkedIn's answer here is a stand-in. Nothing was posted.",
         "width": 920,
         "height": 240,
         "color": 7
@@ -245,7 +245,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Posted: serial, link, time. Failed: status failed, the error, and an alert to the owner.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request; const r = ctx.published || {};\n  const serial = (ctx._serials[p.channel] || 0) + 1;\n  ctx.store_request = r.ok ? { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'posted', posted_at: ctx.now, channel_post_id: r.id || '', url: r.url || '', serial: String(serial), error: '' } }\n    : { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'failed', error: (r.errors || []).join('; ').slice(0, 500), failed_at: ctx.now } };\n  ctx.alert = r.ok ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\\nFix it and set it back to approved.' };\n  ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, error: (r.errors || []).join('; ') };\n  return { json: ctx }; });\n"
+        "jsCode": "// Posted: serial, link, time. Failed: status failed, the error, and an alert to the owner.\n// A dry run outside test mode posts nothing, so it changes nothing: the post still goes out once we are live.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request; const r = ctx.published || {}; const dry = !!ctx.settings.dry_run && ctx.test_mode !== true;\n  const serial = (ctx._serials[p.channel] || 0) + 1;\n  ctx.store_request = dry ? { action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }\n    : r.ok ? { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'posted', posted_at: ctx.now, channel_post_id: r.id || '', url: r.url || '', serial: String(serial), error: '' } }\n    : { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'failed', error: (r.errors || []).join('; ').slice(0, 500), failed_at: ctx.now } };\n  ctx.alert = r.ok || dry ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\\nFix it and set it back to approved.' };\n  ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, dry_run: dry, error: (r.errors || []).join('; ') };\n  return { json: ctx }; });\n"
       },
       "id": "a44141df-ac53-c017-1084-5f196112ace1",
       "name": "Note how it went",
@@ -334,7 +334,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Held near copies are marked once and the owner is told; posted and failed results are gathered.\nconst outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});\nctx.results = outs.map(o => o.post_result).filter(Boolean);\nconst held = ((ctx.run_plan || {}).held) || [];\nctx.alert = held.length ? { kind: 'info', title: `${held.length} post(s) held: too close to a recent post`, text: held.map(h => `${h.key}: ${h.why}`).join('\\n') } : { skip: true };\nconst list = held.length ? held.map(h => ({ action: 'update', table: 'posts', data: { record_key: h.key, status: 'held_similar', error: h.why } })) : [{ action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.post_result; delete ctx.published; delete ctx.publish_request;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+        "jsCode": "// Held near copies are marked once and the owner is told; posted and failed results are gathered.\nconst outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});\nctx.results = outs.map(o => o.post_result).filter(Boolean);\nconst held = ctx.settings.dry_run && ctx.test_mode !== true ? [] : ((ctx.run_plan || {}).held) || [];  // a dry run marks nothing\nctx.alert = held.length ? { kind: 'info', title: `${held.length} post(s) held: too close to a recent post`, text: held.map(h => `${h.key}: ${h.why}`).join('\\n') } : { skip: true };\nconst list = held.length ? held.map(h => ({ action: 'update', table: 'posts', data: { record_key: h.key, status: 'held_similar', error: h.why } })) : [{ action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.post_result; delete ctx.published; delete ctx.publish_request;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "a6976e07-d425-9440-0271-bafde7de5c81",
       "name": "List the held posts",
@@ -414,7 +414,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'done', local: (ctx.run_plan || {}).local, posted: (ctx.results || []).filter(r => r.ok).map(r => r.key),\n  failed: (ctx.results || []).filter(r => !r.ok), held: ((ctx.run_plan || {}).held || []) };\n  ctx.path = `post:${ctx.result.posted.length}:${ctx.result.failed.length}`; ctx.record_id = ctx.result.local; delete ctx.alert; delete ctx.store_request; delete ctx.store_result; delete ctx._serials; return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'done', local: (ctx.run_plan || {}).local, posted: (ctx.results || []).filter(r => r.ok && !r.dry_run).map(r => r.key),\n  would_post: (ctx.results || []).filter(r => r.ok && r.dry_run).map(r => r.key),\n  failed: (ctx.results || []).filter(r => !r.ok), held: ((ctx.run_plan || {}).held || []) };\n  ctx.path = `post:${ctx.result.posted.length}:${ctx.result.failed.length}`; ctx.record_id = ctx.result.local; delete ctx.alert; delete ctx.store_request; delete ctx.store_result; delete ctx._serials; return { json: ctx }; });\n"
       },
       "id": "4b8e04d3-8c0d-7c28-9860-6a2d0632d3ba",
       "name": "Build result",

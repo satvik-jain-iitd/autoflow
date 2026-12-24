@@ -59,7 +59,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 REMIND EACH ONE\n**Like a person:** You write to each customer on your list.\n**What happens:**\n- Each customer gets a reminder, one after another.\n- After the last reminder, the owner hears about it and calls them.\n- At the end we write one line in the log book.\n\n**For the builder:** OPS2 SUB 14 once per customer. CORE SUB 61, CORE SUB 62.",
+        "content": "## STEP 3 OF 3 \u00b7 REMIND EACH ONE\n**Like a person:** You write to each customer on your list.\n**What happens:**\n- After the last reminder, the owner hears about it and calls the customer.\n- Each customer who is due gets a reminder, and nobody waits for the others.\n- At the end we write one line in the log book.\n\n**For the builder:** OPS2 SUB 14 once per customer. CORE SUB 61, CORE SUB 62.",
         "width": 1800,
         "height": 640,
         "color": 3
@@ -301,7 +301,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = $input.first().json; const d = ctx.due || {};\nconst keep = ['record_key', 'name', 'email', 'service', 'intake_link', '_missing', '_attempt'];\nctx.due_list = (d.due || []).map(r => Object.fromEntries(keep.map(k => [k, r[k]])));\nctx.summary = { today: d.today, due: ctx.due_list.length, waiting: (d.waiting || []).length, all_used: (d.escalate || []).map(x => x.record_key) };\ndelete ctx.due; delete ctx.due_request;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = $input.first().json; const d = ctx.due || {};\nconst keep = ['record_key', 'name', 'email', 'service', 'intake_link', '_missing', '_attempt'];\nctx.due_list = (d.due || []).map(r => Object.fromEntries(keep.map(k => [k, r[k]])));\nctx.summary = { today: d.today, due: ctx.due_list.length, waiting: (d.waiting || []).length, all_used: (d.escalate || []).map(x => x.record_key) };\n// The owner hears this before anyone is written to: a reminder may wait for a person's yes.\nctx.alert = ctx.summary.all_used.length ? { kind: 'info', title: 'Intake still not complete after every reminder', text: ctx.summary.all_used.join(', ') } : { skip: true };\ndelete ctx.due; delete ctx.due_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "47a4c4d1-526b-d715-7fc1-1f266e28fdc7",
       "name": "Plan the run",
@@ -343,7 +343,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3460,
+        3680,
         330.5
       ]
     },
@@ -358,7 +358,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3680,
+        3900,
         330.5
       ]
     },
@@ -380,7 +380,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3900,
+        4120,
         330.5
       ],
       "notes": "Calls OPS2 SUB 14 Send One Reminder. The installer fills in its id.",
@@ -393,7 +393,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        3680,
+        3900,
         514.5
       ],
       "notes": "Lane node: no reminder due today.",
@@ -403,14 +403,14 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Plan the run').first().json);\nlet sent = []; try { sent = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }\nctx.alert = ctx.summary.all_used.length ? { kind: 'info', title: 'Intake still not complete after every reminder', text: ctx.summary.all_used.join(', ') } : { skip: true };\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent }); ctx.path = 'remind:done'; ctx.record_id = ctx.today_local; delete ctx.due_list;\nreturn [{ json: ctx }];\n"
+        "jsCode": "// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then. Each reminder saves its own result.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nlet sent = []; try { sent = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent }); ctx.path = 'remind:done'; ctx.record_id = ctx.today_local; delete ctx.due_list; delete ctx.alert;\nreturn [{ json: ctx }];\n"
       },
       "id": "372fdf04-c97b-8ee6-3a4c-42eee188f765",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4340,
+        4560,
         330.5
       ]
     },
@@ -432,7 +432,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4560,
+        3460,
         330.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
@@ -580,6 +580,17 @@
       "main": [
         [
           {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
             "node": "Anyone due?",
             "type": "main",
             "index": 0
@@ -639,17 +650,6 @@
       ]
     },
     "Build result": {
-      "main": [
-        [
-          {
-            "node": "Tell the owner",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Tell the owner": {
       "main": [
         [
           {

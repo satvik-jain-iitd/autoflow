@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** A new customer says yes, and we start.\n**The job here:** We welcome a new customer, and ask for all we need in one form.\n**If a person did this job, they would:**\n1. Look if we know this customer already.\n2. Open a file for them.\n3. Send a warm letter with the next steps and one form.\n\n**What goes back:** The result goes back: the welcome went out, or why not.\n**Our example:** Arjun Nair wants a new website.\n**People stay in charge:** A person approves the letter, unless the owner switched that off.",
         "width": 560,
-        "height": 680,
+        "height": 700,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 3 \u00b7 CHECK THE CUSTOMER\n**Like a person:** You look in the drawer for a file with this name.\n**What happens:**\n- We need an email, and a service that we offer.\n- If we have a file for this customer, we do not start again.\n- If something is missing, the bottom row tells the owner.\n\n**For the builder:** settings.onboarding.services. Table ops_onboarding (CORE SUB 63).",
-        "width": 2240,
-        "height": 680,
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE CUSTOMER\n**Like a person:** You look in the drawer for a file with this name.\n**What happens:**\n- We need an email, and a service that we offer.\n- If we have a file for this service, we do not start again.\n- A second service gets a file of its own.\n- If the first letter never went out, we start again.\n- If something is missing, the bottom row tells the owner.\n\n**For the builder:** settings.onboarding.services. Table ops_onboarding (CORE SUB 63).",
+        "width": 2460,
+        "height": 700,
         "color": 1
       }
     },
@@ -39,13 +39,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3260,
+        3480,
         60
       ],
       "parameters": {
         "content": "## STEP 2 OF 3 \u00b7 OPEN A FILE FOR THEM\n**Like a person:** You take a new file and write the name on it.\n**What happens:**\n- The file keeps all we get from this customer.\n- Their form has a private link, made only for them.\n\n**For the builder:** CORE SUB 66 (link), settings.intake.base_url. Table ops_onboarding.",
         "width": 620,
-        "height": 680,
+        "height": 700,
         "color": 3
       }
     },
@@ -55,13 +55,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4080,
+        4300,
         60
       ],
       "parameters": {
         "content": "## STEP 3 OF 3 \u00b7 SEND THE WELCOME LETTER\n**Like a person:** You write a warm letter to the new customer.\n**What happens:**\n- The letter says what happens next, and who does what.\n- It has one form for all we need, and they can fill it in slowly.\n- A person reads the letter first, unless the owner switched that off.\n- We note the time, since later reminders count from it.\n\n**For the builder:** settings.templates.ops2_welcome (CORE SUB 54), settings.onboarding: team, auto_send. CORE SUB 55, CORE SUB 56, CORE SUB 62.",
         "width": 2680,
-        "height": 680,
+        "height": 700,
         "color": 3
       }
     },
@@ -72,11 +72,11 @@
       "typeVersion": 1,
       "position": [
         820,
-        900
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A new customer: **Arjun Nair**, for **Website build**.\n\n**After this step:**\n- The customer is **Arjun Nair**. The service: **Website build**.\n- Problems: **none**.",
-        "width": 2240,
+        "width": 2460,
         "height": 240,
         "color": 7
       }
@@ -87,8 +87,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3260,
-        900
+        3480,
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Saved in our list: **Arjun Nair**, **Website build**.",
@@ -103,8 +103,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4080,
-        900
+        4300,
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- What happens first: \"**1. Kickoff call in the first week**\"\n- Was it sent? **Yes**.\n- The owner's yes here is a stand-in. No person was asked.",
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        355.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -141,7 +141,7 @@
       "typeVersion": 2,
       "position": [
         1120,
-        355.5
+        380.5
       ],
       "notes": "Makes a random token for a one-time link.",
       "notesInFlow": false
@@ -150,7 +150,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// raw = { name, email, service, owner, customer_key, source } from the owner form or another system (a won deal, a payment).\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const O = ctx.settings.onboarding || {};\n  const c = { name: String(r.name || r.Name || '').trim(), email: String(r.email || r.Email || '').trim().toLowerCase(),\n    service: String(r.service || r.Service || '').trim(), owner: String(r.owner || r.Owner || '').trim(), source: String(r.source || ctx.channel || '').trim() };\n  c.customer_key = String(r.customer_key || '').trim() || ('CU-' + (c.email || 'unknown'));\n  const svc = (O.services || {})[c.service];\n  ctx.customer = c; ctx.record_id = 'OB-' + c.customer_key;\n  ctx.bad = !c.email ? 'no email' : !svc ? 'unknown service: ' + c.service : '';\n  ctx.intake_request = { action: 'make_link', form_path: ((O.form_paths || {})[c.service]) || 'ops2-intake', token: ctx.token };\n  ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: ctx.record_id }] };\n  return { json: ctx }; });\n"
+        "jsCode": "// raw = { name, email, service, owner, customer_key, source } from the owner form or another system (a won deal, a payment).\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const O = ctx.settings.onboarding || {};\n  const c = { name: String(r.name || r.Name || '').trim(), email: String(r.email || r.Email || '').trim().toLowerCase(),\n    service: String(r.service || r.Service || '').trim(), owner: String(r.owner || r.Owner || '').trim(), source: String(r.source || ctx.channel || '').trim() };\n  c.customer_key = String(r.customer_key || '').trim() || ('CU-' + (c.email || 'unknown'));\n  const svc = (O.services || {})[c.service];\n  ctx.customer = c; ctx.record_id = 'OB-' + c.customer_key;\n  ctx.bad = !c.email ? 'no email' : !svc ? 'unknown service: ' + c.service : '';\n  ctx.intake_request = { action: 'make_link', form_path: ((O.form_paths || {})[c.service]) || 'ops2-intake', token: ctx.token };\n  ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'customer_key', value: c.customer_key }] };\n  return { json: ctx }; });\n"
       },
       "id": "e24da2c1-39a2-5ad6-9bfd-286d7f45e4b5",
       "name": "Read the customer",
@@ -158,7 +158,7 @@
       "typeVersion": 2,
       "position": [
         1340,
-        355.5
+        380.5
       ]
     },
     {
@@ -180,10 +180,25 @@
       "typeVersion": 1.2,
       "position": [
         1560,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One file for each service. The same service is not started twice, but a second service gets its own file, and a welcome\n// that never went out (nobody said yes in time) is started again with the same private link.\nreturn $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const same = rows.find(r => r.service === ctx.customer.service);\n  ctx.old_file = same || null; ctx.again = !!same && same.status === 'not_sent';\n  if (same) { ctx.record_id = same.record_key; if (ctx.again && same.token) { ctx.token = same.token; ctx.intake_request.token = same.token; } }\n  else if (rows.length) ctx.record_id += '-' + ctx.customer.service.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);\n  ctx.can_start = !ctx.bad && (!same || ctx.again);\n  return { json: ctx }; });\n"
+      },
+      "id": "278fcb52-ce1d-2faf-ca64-6502c6382c3e",
+      "name": "Pick the right file",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1780,
+        380.5
+      ]
     },
     {
       "parameters": {
@@ -196,8 +211,8 @@
           },
           "conditions": [
             {
-              "id": "d83541e8-35fc-f2e1-c0c1-7e4fc77aa577",
-              "leftValue": "={{ !$json.bad && !(($json.store_result || {}).rows || []).length }}",
+              "id": "84ba012a-3010-96bb-b771-67994f494099",
+              "leftValue": "={{ $json.can_start === true }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -216,8 +231,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1780,
-        355.5
+        2000,
+        380.5
       ]
     },
     {
@@ -238,8 +253,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3340,
-        355.5
+        3560,
+        380.5
       ],
       "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
       "notesInFlow": false
@@ -248,15 +263,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const c = ctx.customer;\n  ctx.onboarding = { record_key: ctx.record_id, customer_key: c.customer_key, name: c.name, email: c.email, service: c.service, owner: c.owner,\n    status: 'welcome_sent', missing: '', received: '{}', owner_checks: '', token: ctx.token, intake_link: ctx.intake.link, welcome_sent_at: '',\n    reminder_count: '0', started_at: ctx.now, source: c.source, updated_at: ctx.now };\n  ctx.store_request = { action: 'insert', table: 'onboarding', data: ctx.onboarding };\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const c = ctx.customer;\n  ctx.onboarding = { record_key: ctx.record_id, customer_key: c.customer_key, name: c.name, email: c.email, service: c.service, owner: c.owner,\n    status: 'welcome_sent', missing: '', received: '{}', owner_checks: '', token: ctx.token, intake_link: ctx.intake.link, welcome_sent_at: '',\n    reminder_count: '0', started_at: ctx.now, source: c.source, updated_at: ctx.now };\n  ctx.store_request = { action: ctx.again ? 'update' : 'insert', table: 'onboarding', data: ctx.onboarding };\n  return { json: ctx }; });\n"
       },
       "id": "c647a672-0bd2-628a-b61f-aa143f3c5ac2",
       "name": "Open their file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3520,
-        355.5
+        3740,
+        380.5
       ]
     },
     {
@@ -277,8 +292,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3700,
-        355.5
+        3920,
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -294,8 +309,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4160,
-        355.5
+        4380,
+        380.5
       ]
     },
     {
@@ -316,8 +331,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4380,
-        355.5
+        4600,
+        380.5
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -333,8 +348,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4600,
-        355.5
+        4820,
+        380.5
       ]
     },
     {
@@ -368,8 +383,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        4820,
-        355.5
+        5040,
+        380.5
       ]
     },
     {
@@ -390,8 +405,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5040,
-        355.5
+        5260,
+        380.5
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -407,8 +422,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5260,
-        355.5
+        5480,
+        380.5
       ]
     },
     {
@@ -418,8 +433,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        5040,
-        539.5
+        5260,
+        564.5
       ],
       "notes": "Lane node: the owner switched these messages to send without approval.",
       "notesInFlow": false
@@ -431,8 +446,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        5260,
-        539.5
+        5480,
+        564.5
       ],
       "notes": "Lane node: carries the no-approval path along the empty row.",
       "notesInFlow": false
@@ -455,8 +470,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5480,
-        355.5
+        5700,
+        380.5
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -472,8 +487,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5700,
-        355.5
+        5920,
+        380.5
       ]
     },
     {
@@ -494,8 +509,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5920,
-        355.5
+        6140,
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -511,8 +526,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2000,
-        539.5
+        2220,
+        564.5
       ]
     },
     {
@@ -533,8 +548,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2220,
-        539.5
+        2440,
+        564.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -550,8 +565,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6140,
-        355.5
+        6360,
+        380.5
       ]
     },
     {
@@ -572,8 +587,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6360,
-        355.5
+        6580,
+        380.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -589,8 +604,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6580,
-        355.5
+        6800,
+        380.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -606,8 +621,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2440,
-        539.5
+        2660,
+        564.5
       ]
     },
     {
@@ -628,8 +643,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2660,
-        539.5
+        2880,
+        564.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -645,8 +660,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
-        539.5
+        3100,
+        564.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -782,6 +797,17 @@
       ]
     },
     "Look for them": {
+      "main": [
+        [
+          {
+            "node": "Pick the right file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick the right file": {
       "main": [
         [
           {

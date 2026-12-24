@@ -194,7 +194,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $input.first().json); const yes = (ctx.approval || {}).decision === 'approved';\nconst list = yes && ctx.due.length ? ctx.due.map(k => ({ action: 'update', table: 'candidates', data: { record_key: k, name: '', email: '', phone: '', cv_text: '', evidence: '', fields: '', status: 'erased', erased_at: ctx.now } }))\n  : [{ action: 'find', table: 'candidates', where: [{ field: 'record_key', value: '__none__' }] }];\nctx.result = { status: yes ? 'erased' : 'not approved', count: yes ? ctx.due.length : 0 };\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+        "jsCode": "const ctx = Object.assign({}, $input.first().json); const yes = (ctx.approval || {}).decision === 'approved';\nconst list = yes && ctx.due.length ? ctx.due.map(k => ({ action: 'update', table: 'candidates', data: { record_key: k, name: '', email: '', phone: '', cv_text: '', evidence: '', fields: '', reason: '', knockouts: '', unknown: '', status: 'erased', erased_at: ctx.now } }))\n  : [{ action: 'find', table: 'candidates', where: [{ field: 'record_key', value: '__none__' }] }];\nctx.result = { status: yes ? 'erased' : 'not approved', count: yes ? ctx.due.length : 0 };\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "d3b4e178-4dbc-8d31-efc8-543f6c2a270e",
       "name": "List what to clean",

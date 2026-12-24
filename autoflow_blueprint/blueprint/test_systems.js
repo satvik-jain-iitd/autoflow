@@ -171,11 +171,14 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('SUP-3 save: a live dry run is marked, so the approver is not asked every 15 minutes', sv('dry_run', false).store_request.data.reminder_24_sent_at === 'dry run NOW', 0);
   check('SUP-3 save: rejected -> not sent, with the reason', sv('cancelled', false, 'rejected').store_request.data.reminder_24_sent_at === 'not sent: not approved: rejected', sv('cancelled', false, 'rejected').store_request.data);
 
-  const OUT = code('SUP3_SUB_12', 'Read the form');
-  let oc = run(OUT, [{ now: 'NOW', raw: { Booking: 'O-1-0', Outcome: 'No-show' } }])[0];
+  // Two steps: read the form and look for the visit, then write (only a visit that is in the list).
+  const outcome = (raw, rows) => run(code('SUP3_SUB_12', 'Write the outcome'), [Object.assign(run(code('SUP3_SUB_12', 'Read the form'), [{ now: 'NOW', raw }])[0], { store_result: { rows } })])[0];
+  let oc = outcome({ Booking: 'O-1-0', Outcome: 'No-show' }, [{ record_key: 'O-1-0' }]);
   check('SUP-3 outcome: the form saves no_show', oc.store_request.action === 'update' && oc.store_request.data.outcome === 'no_show', oc.store_request);
-  oc = run(OUT, [{ now: 'NOW', raw: { Booking: 'O-1-0', Outcome: 'maybe' } }])[0];
+  oc = outcome({ Booking: 'O-1-0', Outcome: 'maybe' }, [{ record_key: 'O-1-0' }]);
   check('SUP-3 outcome: an unknown outcome writes nothing', oc.store_request.action === 'find', oc.store_request);
+  oc = outcome({ Booking: 'O-9-9', Outcome: 'Attended' }, []);
+  check('SUP-3 outcome: a visit that is not in the list writes nothing', oc.store_request.action === 'find' && oc.page.title === 'Nothing was saved', oc);
 }
 
 // ---------------- FIN-1
@@ -503,11 +506,13 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('FIN-5 reminders: overdue rows not yet alerted today are listed, today\'s alerted ones are not', p.overdue.map(r => r.record_key).join(',') === 'B', p.overdue);
   check('FIN-5 reminders: only rows due today or later go to the countdown, every day of the week', p.due_request.items.map(r => r.record_key).join(',') === 'A' && p.due_request.business.hours.days.length === 7, p.due_request.items);
 
-  const FORM = code('FIN5_SUB_12', 'Read the form');
-  const f = (raw) => run(FORM, [{ settings: S, now: '2027-05-05T04:00:00.000Z', raw }])[0];
+  // Two steps: read the form and look for the deadline, then write (only a deadline that is in the list).
+  const f = (raw, rows) => run(code('FIN5_SUB_12', 'Write the change'), [Object.assign(run(code('FIN5_SUB_12', 'Read the form'), [{ settings: S, now: '2027-05-05T04:00:00.000Z', raw }])[0],
+    { store_result: { rows: rows || [{ record_key: 'E1|GSTR-1|2027-04' }] } })])[0];
   check('FIN-5 done: an acknowledgement number marks it done', f({ deadline: 'E1|GSTR-1|2027-04', ack_no: 'AA123' }).store_request.data.status === 'done', 0);
   const mv = f({ deadline: 'E1|GSTR-1|2027-04', new_date: '2027-05-31', notice: 'CBIC notice 12/2027' }).store_request.data;
   check('FIN-5 moved: a new date from a notice replaces the rule date and restarts the reminders', mv.due_date === '2027-05-31' && mv.overridden === 'CBIC notice 12/2027' && mv.reminders_sent === '0', mv);
+  check('FIN-5 form: a deadline that is not in the list -> nothing is changed', f({ deadline: 'E1|GSTR-1|2027-99', ack_no: 'AA123' }, []).store_request.action === 'find', 0);
   check('FIN-5 form: neither a number nor a date -> nothing is changed', f({ deadline: 'E1|GSTR-1|2027-04' }).store_request.action === 'find', 0);
 }
 
@@ -587,10 +592,12 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('SUP-4 policy: above Rs 5,000 the manager decides', !!pol('KH1001 not needed', [order('KH1001', [{ name: 'Winter quilt king', category: 'bedding', price: 6499, qty: 1 }], 2)]).policy.exception, 0);
 
   const DEC = code('SUP4_SUB_10', 'Read the decision');
-  const dec = (decision, rec) => run(DEC, [{ settings: S, now, policy: { next: 'recommend', rec, amount: 1450 }, approval: { decision, by: 'Asha' }, outbound: {},
+  const dec = (decision, rec, dryRun) => run(DEC, [{ settings: S, now, test_mode: !dryRun, policy: { next: 'recommend', rec, amount: 1450 }, approval: { decision, by: 'Asha' }, outbound: {},
     return_row: { record_key: 'RET-1', order_key: 'KH1001', customer_email: 'a@example.com' } }])[0];
   let x = dec('approved', 'return_refund');
   check('SUP-4 decide: an approved refund is a request row for Finance (status requested), never a payment', x.store_request.action === 'insert' && x.store_request.table === 'refunds' && x.store_request.data.status === 'requested' && x.store_request.data.approved_by === 'Asha', x.store_request);
+  x = dec('approved', 'return_refund', true);
+  check('SUP-4 decide: a dry run reaches no customer, so Finance gets no request and the case stays open', S.dry_run === true && x.store_request.action === 'find' && x.return_row.status === 'with_person' && !x.return_row.decision, x);
   check('SUP-4 decide: a rejected case asks Finance for nothing and sends nothing', dec('rejected', 'return_refund').store_request.action === 'find' && dec('rejected', 'return_refund').outbound.cancelled === true, 0);
   check('SUP-4 decide: an approved exchange asks Finance for nothing', dec('approved', 'exchange').store_request.action === 'find', 0);
 }
@@ -872,13 +879,18 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
   check('SAL-5 sort: new rows saved as new, skipped saved with the reason, copies not saved twice', o.length === 7 && o.filter(x => x.store_request.data.status === 'new').length === 2, o.map(x => x.store_request.data.record_key + ':' + x.store_request.data.status));
   const PK = code('SAL5_SUB_11', "Pick today's list");
   const P = (k, o2) => Object.assign({ record_key: k, email: k + '@x.example.com', status: 'new', created_at: '2027-03-01T00:00:00.000Z', touches: '0' }, o2);
-  const day = (ps, opts, cap) => run(PK, [{ settings: Object.assign({}, S, { outbound: Object.assign({}, S.outbound, { daily_cap: cap || 3 }) }), now: '2027-03-08T04:40:00.000Z', _prospects: ps, store_result: { rows: opts || [] } }]);
+  // Two steps: mark who wrote back (from the leads list), then pick.
+  const day = (ps, opts, cap, wrote) => { const seen = run(code('SAL5_SUB_11', 'Find who answered'), [{ settings: Object.assign({}, S, { outbound: Object.assign({}, S.outbound, { daily_cap: cap || 3 }) }), now: '2027-03-08T04:40:00.000Z', _prospects: ps, _optouts: opts || [], store_result: { rows: wrote || [] } }]);
+    return run(PK, seen, { 'Find who answered': seen }); };
   let d = day([P('a'), P('b'), P('c'), P('d'), P('f', { status: 'sent', touches: '1', next_touch_at: '2027-03-07T00:00:00.000Z', last_sent_at: '2027-03-03T05:00:00.000Z' })]);
   check('SAL-5 day: the due follow-up goes first, then new ones, up to the cap', d.map(x => x.prospect.record_key).join() === 'f,a,b', d.map(x => x.prospect && x.prospect.record_key));
   d = day([P('a'), P('b', { status: 'sent', touches: '1', last_sent_at: '2027-03-08T04:00:00.000Z' }), P('c', { status: 'sent', touches: '1', last_sent_at: '2027-03-08T04:10:00.000Z' }), P('e')]);
   check('SAL-5 day: messages already sent today count against the cap', d.map(x => x.prospect.record_key).join() === 'a', d.map(x => x.prospect && x.prospect.record_key));
   d = day([P('a'), P('b', { status: 'opted_out' }), P('c', { status: 'sent', touches: '2', next_touch_at: '' }), P('g', { status: 'sent', touches: '1', next_touch_at: '2027-03-07T00:00:00.000Z' })], [{ email: 'a@x.example.com' }, { record_key: 'g' }]);
   check('SAL-5 day: opted out (by email, by key or status) and after the last touch: never picked', d.length === 1 && d[0]._none === true, d.map(x => x.prospect && x.prospect.record_key));
+  const due = { status: 'sent', touches: '1', last_sent_at: '2027-03-03T05:00:00.000Z', next_touch_at: '2027-03-07T00:00:00.000Z' };
+  d = day([P('a.example', due), P('b.example', due), P('c.example', due)], [], 9, [{ email: 'boss@a.example', last_inbound_at: '2027-03-04T05:00:00.000Z' }, { email: 'boss@b.example', last_inbound_at: '2027-02-04T05:00:00.000Z' }, { email: 'someone@gmail.com', last_inbound_at: '2027-03-04T05:00:00.000Z' }]);
+  check('SAL-5 day: a company that wrote back after our note is left out; one that wrote before it is not', d.map(x => x.prospect.record_key).join() === 'b.example,c.example', d.map(x => x.prospect && x.prospect.record_key));
   const F = code('SAL5_SUB_12', 'Write the note');
   const page = '<html><head><title>Smile Dental</title><script>var x = "We have 99 branches since 1900 in every city";</script></head><body><nav>Home About Login</nav>' +
     '<h1>Gentle care for the whole family!</h1><p>We use cookies to improve your visit, see our privacy policy for 2024.</p>' +

@@ -81,7 +81,7 @@ TEMPLATES = {
     "ops2_reminder_subject": "A few things we still need for your {service}",
     # The kickoff offer reuses SAL2 SUB 10 with these words.
     "sal2_offer": "Hi {name},\n\nThank you, we have everything we need. Please pick a time for your kickoff call:\n\n{slot_lines}\n\n"
-                  "Each link books that time straight away. These times are held for {hold_hours} hours.\n\n{signature}",
+                  "Each link books that time straight away. The first person to pick a time gets it. The links work for {hold_hours} hours.\n\n{signature}",
     "sal2_offer_subject": "Pick a time for your kickoff call",
     "sal2_confirm": "Hi {name},\n\nYour kickoff call is booked for {when} ({timezone}).\nPlace: {place}\n\n{signature}",
     "sal2_confirm_subject": "Kickoff call booked: {when}",
@@ -155,18 +155,28 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   ctx.customer = c; ctx.record_id = 'OB-' + c.customer_key;
   ctx.bad = !c.email ? 'no email' : !svc ? 'unknown service: ' + c.service : '';
   ctx.intake_request = { action: 'make_link', form_path: ((O.form_paths || {})[c.service]) || 'ops2-intake', token: ctx.token };
-  ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: ctx.record_id }] };
+  ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'customer_key', value: c.customer_key }] };
   return { json: ctx }; });
 """)
     run_sub(w, "Look for them", "CORE_SUB_63")
-    if_(w, "Can we start?", "={{ !$json.bad && !(($json.store_result || {}).rows || []).length }}")
+    code(w, "Pick the right file", r"""
+// One file for each service. The same service is not started twice, but a second service gets its own file, and a welcome
+// that never went out (nobody said yes in time) is started again with the same private link.
+return $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const same = rows.find(r => r.service === ctx.customer.service);
+  ctx.old_file = same || null; ctx.again = !!same && same.status === 'not_sent';
+  if (same) { ctx.record_id = same.record_key; if (ctx.again && same.token) { ctx.token = same.token; ctx.intake_request.token = same.token; } }
+  else if (rows.length) ctx.record_id += '-' + ctx.customer.service.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30);
+  ctx.can_start = !ctx.bad && (!same || ctx.again);
+  return { json: ctx }; });
+""")
+    if_(w, "Can we start?", "={{ $json.can_start === true }}")
     run_sub(w, "Make the form link", "CORE_SUB_66")
     code(w, "Open their file", r"""
 return $input.all().map((item) => { const ctx = item.json; const c = ctx.customer;
   ctx.onboarding = { record_key: ctx.record_id, customer_key: c.customer_key, name: c.name, email: c.email, service: c.service, owner: c.owner,
     status: 'welcome_sent', missing: '', received: '{}', owner_checks: '', token: ctx.token, intake_link: ctx.intake.link, welcome_sent_at: '',
     reminder_count: '0', started_at: ctx.now, source: c.source, updated_at: ctx.now };
-  ctx.store_request = { action: 'insert', table: 'onboarding', data: ctx.onboarding };
+  ctx.store_request = { action: ctx.again ? 'update' : 'insert', table: 'onboarding', data: ctx.onboarding };
   return { json: ctx }; });
 """)
     run_sub(w, "Save their file", "CORE_SUB_63")
@@ -200,7 +210,7 @@ return $input.all().map((item) => { const ctx = item.json;
              "delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });")
         run_sub(w, f"Write run log{end}", "CORE_SUB_62")
         code(w, f"Return{end}", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Make private code", "Read the customer", "Look for them", "Can we start?")
+    w.chain("Start", "Make private code", "Read the customer", "Look for them", "Pick the right file", "Can we start?")
     w.link("Can we start?", "Make the form link", 0)
     w.link("Can we start?", "Write to the owner", 1)
     w.chain("Write to the owner", "Tell the owner", "Build result (stop)", "Write run log (stop)", "Return (stop)")
@@ -212,9 +222,9 @@ return $input.all().map((item) => { const ctx = item.json;
               "example": "Arjun Nair wants a new website.", "people": "A person approves the letter, unless the owner switched that off."}
     w.example = {"case": "ops2_start", "call": 0}
     N = None
-    w.step("CHECK THE CUSTOMER", ["We need an email, and a service that we offer.", "If we have a file for this customer, we do not start again.", "If something is missing, the bottom row tells the owner."],
+    w.step("CHECK THE CUSTOMER", ["We need an email, and a service that we offer.", "If we have a file for this service, we do not start again.", "A second service gets a file of its own.", "If the first letter never went out, we start again.", "If something is missing, the bottom row tells the owner."],
            "settings.onboarding.services. Table ops_onboarding (CORE SUB 63).", "logic",
-           [["Start", "Make private code", "Read the customer", "Look for them", "Can we start?", N, N, N, N, N], [N, N, N, N, N, "Write to the owner", "Tell the owner", "Build result (stop)", "Write run log (stop)", "Return (stop)"]], grid=True,
+           [["Start", "Make private code", "Read the customer", "Look for them", "Pick the right file", "Can we start?", N, N, N, N, N], [N, N, N, N, N, N, "Write to the owner", "Tell the owner", "Build result (stop)", "Write run log (stop)", "Return (stop)"]], grid=True,
            like="You look in the drawer for a file with this name.", comes_in=["A new customer: {in.raw.Name}, for {in.raw.Service}."], card=["The customer is {out.customer.name}. The service: {out.customer.service}.", "Problems: {out.bad|say:=none;*=yes}."])
     w.step("OPEN A FILE FOR THEM", ["The file keeps all we get from this customer.", "Their form has a private link, made only for them."], "CORE SUB 66 (link), settings.intake.base_url. Table ops_onboarding.", "write",
            [["Make the form link", "Open their file", "Save their file"]], like="You take a new file and write the name on it.", card=["Saved in our list: {rows_added.0.row.name}, {rows_added.0.row.service}."])
@@ -238,7 +248,7 @@ def sub15(base):
     code(w, "Plan the project", TZ_JS + r"""
 const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const ctx = $input.first().json; const O = ctx.settings.onboarding || {}; const B = ctx.onboarding; const svc = O.services[B.service];
-const day = localOf(Date.parse(ctx.now), (ctx.settings.business || {}).timezone).ymd; const key = 'PR-' + B.customer_key;
+const day = localOf(Date.parse(ctx.now), (ctx.settings.business || {}).timezone).ymd; const key = 'PR-' + String(B.record_key).replace(/^OB-/, '');
 ctx.project = { record_key: key, onboarding_key: B.record_key, customer_key: B.customer_key, name: `${B.name}: ${B.service}`, service: B.service,
   owner: B.owner || (O.team || {})['Account manager'] || '', status: 'open', created_at: ctx.now };
 ctx.tasks = svc.tasks.map((t, i) => ({ record_key: `${key}-T${String(i + 1).padStart(2, '0')}`, project_key: key, title: t.title, role: t.role,
@@ -294,7 +304,7 @@ return $input.all().map((item) => { const ctx = item.json; const O = ctx.setting
   ctx.state = Object.assign({ status }, st);
   ctx.store_request = { action: 'update', table: 'onboarding', data: { record_key: B.record_key, received: B.received, owner_checks: B.owner_checks,
     missing: st.missing.map(x => x.key).concat(st.owner_missing.map(x => x.key)).join(','), status, ready_at: st.ready ? (B.ready_at || ctx.now) : '',
-    project_key: B.project_key || (st.customer_done ? 'PR-' + B.customer_key : ''), updated_at: ctx.now } };
+    project_key: B.project_key || (st.customer_done ? 'PR-' + String(B.record_key).replace(/^OB-/, '') : ''), updated_at: ctx.now } };
   return { json: ctx }; });
 """
 
@@ -522,6 +532,8 @@ const ctx = $input.first().json; const d = ctx.due || {};
 const keep = ['record_key', 'name', 'email', 'service', 'intake_link', '_missing', '_attempt'];
 ctx.due_list = (d.due || []).map(r => Object.fromEntries(keep.map(k => [k, r[k]])));
 ctx.summary = { today: d.today, due: ctx.due_list.length, waiting: (d.waiting || []).length, all_used: (d.escalate || []).map(x => x.record_key) };
+// The owner hears this before anyone is written to: a reminder may wait for a person's yes.
+ctx.alert = ctx.summary.all_used.length ? { kind: 'info', title: 'Intake still not complete after every reminder', text: ctx.summary.all_used.join(', ') } : { skip: true };
 delete ctx.due; delete ctx.due_request;
 return [{ json: ctx }];
 """)
@@ -533,10 +545,10 @@ return ctx.due_list.map((B) => ({ json: Object.assign({}, slim, { _each: B }) })
     run_sub(w, "Remind one customer", "OPS2_SUB_14", each=True)
     noop(w, "Skip: nobody due", notes="Lane node: no reminder due today.")
     code(w, "Build result", r"""
+// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then. Each reminder saves its own result.
 const ctx = Object.assign({}, $('Plan the run').first().json);
 let sent = []; try { sent = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }
-ctx.alert = ctx.summary.all_used.length ? { kind: 'info', title: 'Intake still not complete after every reminder', text: ctx.summary.all_used.join(', ') } : { skip: true };
-ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent }); ctx.path = 'remind:done'; ctx.record_id = ctx.today_local; delete ctx.due_list;
+ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent }); ctx.path = 'remind:done'; ctx.record_id = ctx.today_local; delete ctx.due_list; delete ctx.alert;
 return [{ json: ctx }];
 """)
     run_sub(w, "Tell the owner", "CORE_SUB_61")
@@ -546,12 +558,12 @@ return [{ json: ctx }];
     w.link("Working time?", "List open files", 0)
     w.link("Working time?", "Build result (not now)", 1)
     w.chain("Build result (not now)", "Write run log (not now)", "Return (not now)")
-    w.chain("List open files", "Find what is missing", "Check who is due", "Plan the run", "Anyone due?")
+    w.chain("List open files", "Find what is missing", "Check who is due", "Plan the run", "Tell the owner", "Anyone due?")
     w.link("Anyone due?", "Take each customer", 0)
     w.link("Anyone due?", "Skip: nobody due", 1)
     w.chain("Take each customer", "Remind one customer", "Build result")
     w.link("Skip: nobody due", "Build result")
-    w.chain("Build result", "Tell the owner", "Write run log", "Return")
+    w.chain("Build result", "Write run log", "Return")
     N = None
     w.here = {"from": "The morning run asks us to look at the open files.", "job": "We find who still has to send us something, and remind each of them.", "person": ["Check that the office is open.", "Find the files with something missing.", "Remind each customer who is due."],
               "back": "The result goes back: who was reminded.", "example": "Arjun Nair has not sent the logo yet.", "people": "A person approves each email. After the last reminder the owner takes over."}
@@ -562,8 +574,8 @@ return [{ json: ctx }];
            like="You look at the calendar before you write to anyone.", comes_in=["The morning run, on {in.now|when}."], card=["Is it working time? {out.not_now|say:=Yes, the office is open;*=No, the office is closed}. The date is {out.today_local|day}."])
     w.step("FIND WHO TO REMIND", ["We take the customers who still have to send something.", "The settings say how many days we wait before each reminder."], "Table ops_onboarding (waiting_intake). settings.onboarding.reminder_days. CORE SUB 57 (calendar days).", "logic",
            [["List open files", "Find what is missing", "Check who is due", "Plan the run"]], like="You go through the files, and look for empty places.", card=["Customers to remind today: {out.summary.due}. The first is {out.due_list.0.name}."])
-    w.step("REMIND EACH ONE", ["Each customer gets a reminder, one after another.", "After the last reminder, the owner hears about it and calls them.", "At the end we write one line in the log book."], "OPS2 SUB 14 once per customer. CORE SUB 61, CORE SUB 62.", "write",
-           [["Anyone due?", "Take each customer", "Remind one customer", N, "Build result", "Tell the owner", "Write run log", "Return"], [N, "Skip: nobody due", N, N, N, N, N, N]], grid=True,
+    w.step("REMIND EACH ONE", ["After the last reminder, the owner hears about it and calls the customer.", "Each customer who is due gets a reminder, and nobody waits for the others.", "At the end we write one line in the log book."], "OPS2 SUB 14 once per customer. CORE SUB 61, CORE SUB 62.", "write",
+           [["Tell the owner", "Anyone due?", "Take each customer", "Remind one customer", N, "Build result", "Write run log", "Return"], [N, N, "Skip: nobody due", N, N, N, N, N]], grid=True,
            like="You write to each customer on your list.", card=["Reminders written: {out.result.sent|count}. Customers with no reminders left: {out.result.all_used|count}."])
     return w
 

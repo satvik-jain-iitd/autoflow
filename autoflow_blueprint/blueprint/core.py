@@ -6,7 +6,7 @@ Number rule: CORE SUB 50 + the shared sub-workflow number from the blueprint
 MAIN path = the option shown in the demo. ALT path = built, off until its
 credential is added. Every adapter Switch lists the MAIN option first.
 """
-from lib import (whatsapp_send, WF, code, config, if_, switch, run_sub, start, noop, http, telegram,
+from lib import (V, whatsapp_send, WF, code, config, if_, switch, run_sub, start, noop, http, telegram,
                  email_send, slack, dt_get, dt_write, sheets, wait_form, extract_pdf, gcal)
 
 CORE_KEYS = {}
@@ -25,9 +25,9 @@ def llm_call():
     w = core("CORE_SUB_50", 50, "LLM Call",
              "Sends one prompt to the AI model named in settings.ai and returns the answer as text and, if asked, as JSON. "
              "MAIN: OpenAI-compatible without a key (Ollama on the laptop). ALT: OpenAI-compatible with a key "
-             "(OpenRouter, OpenAI, Groq) and Anthropic.",
+             "(OpenRouter, OpenAI, Groq) and Anthropic. An answer that should be JSON and cannot be read is asked again once.",
              credentials=["httpHeaderAuth: 'AutoFlow AI Key' (Authorization: Bearer <key>) for ALT keyed",
-                          "httpHeaderAuth: 'AutoFlow Anthropic Key' (x-api-key: <key>) for ALT Anthropic"])
+                          "anthropicApi: 'AutoFlow Anthropic Key' (n8n's own Anthropic credential) for ALT Anthropic"])
     start(w)
     code(w, "Build request", r"""
 // Builds one AI request per item. Reads settings.ai and llm_request from the context.
@@ -39,17 +39,25 @@ return $input.all().map((item) => {
     temperature: 0.2, max_tokens: 800, timeout_ms: 60000, json_mode: true }, (ctx.settings || {}).ai || {});
   // 17 Dec 2026: clients use an API key; settings.ai.local is the box model, a backup for demos (settings.ai.use_local).
   if (ai.use_local && ai.local) Object.assign(ai, ai.local);
+  // Claude switch. When settings.ai.use_claude is true, the values in settings.ai.claude win. Off by default.
+  if (ai.use_claude && ai.claude) Object.assign(ai, { provider: 'anthropic', base_url: 'https://api.anthropic.com/v1' }, ai.claude);
   const req = ctx.llm_request || {};
   if (!req.user) throw new Error('CORE SUB 50: llm_request.user is empty');
   const system = (req.system || 'You are a careful assistant for a small business.') +
-    (req.json ? '\nReply with one JSON object only. No text before or after it.' : '');
+    (req.json ? '\nReply with one JSON object only. No text before or after it.' : '') +
+    (req.again ? '\nYour last answer was not valid JSON. Check the quotes, commas and brackets, and send the whole JSON object again.' : '');
   const maxTokens = req.max_tokens || ai.max_tokens;
   const temperature = req.temperature ?? ai.temperature;
   let route, url, body;
   if (ai.provider === 'anthropic') {
     route = 'alt_anthropic';
     url = (ai.base_url || 'https://api.anthropic.com/v1').replace(/\/$/, '') + '/messages';
-    body = { model: ai.model, max_tokens: maxTokens, temperature, system, messages: [{ role: 'user', content: req.user }] };
+    // Today's Claude models think before they answer and refuse a custom temperature.
+    // So: no temperature, and thinking_room extra tokens on top of the answer's own limit.
+    body = { model: ai.model, max_tokens: maxTokens + Number(ai.thinking_room ?? 1024), system, messages: [{ role: 'user', content: req.user }] };
+    const effort = req.effort || ai.effort;
+    if (effort) body.output_config = { effort };
+    if (ai.thinking) body.thinking = ai.thinking;
   } else {
     route = KEYLESS.includes(ai.provider) ? 'main_no_key' : 'alt_with_key';
     url = String(ai.base_url).replace(/\/$/, '') + '/chat/completions';
@@ -65,7 +73,9 @@ return $input.all().map((item) => {
       body.max_tokens = maxTokens + Number(ai.thinking_room || 0);
     }
   }
-  return { json: { route, url, body, timeout: ai.timeout_ms, provider: ai.provider, model: ai.model, want_json: !!req.json, started: Date.now() } };
+  const out = { route, url, body, timeout: ai.timeout_ms, provider: ai.provider, model: ai.model, want_json: !!req.json, started: Date.now() };
+  if (ai.price_per_mtok) out.price = ai.price_per_mtok;
+  return { json: out };
 });
 """)
     switch(w, "Which AI route?", "={{ $json.route }}", ["main_no_key", "alt_with_key", "alt_anthropic"],
@@ -75,39 +85,76 @@ return $input.all().map((item) => {
     http(w, "ALT: Ask AI with key", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
          auth="httpHeaderAuth", notes="ALT. Credential: Header Auth 'AutoFlow AI Key' = Authorization: Bearer <key>. OpenRouter, OpenAI, Groq.")
     http(w, "ALT: Call Anthropic", "POST", "={{ $json.url }}", "={{ JSON.stringify($json.body) }}",
-         auth="httpHeaderAuth", headers={"anthropic-version": "2023-06-01"},
-         notes="ALT. Credential: Header Auth 'AutoFlow Anthropic Key' = x-api-key: <key>.")
+         auth="anthropicApi", headers={"anthropic-version": "2023-06-01"},
+         notes="ALT. Credential: n8n's own Anthropic credential 'AutoFlow Anthropic Key'. Used when settings.ai.use_claude is on.")
     code(w, "Read answer", r"""
-// Turns any provider's answer into one shape: ctx.llm = { ok, text, data, error, provider, model_used, usage, ms }.
+// Turns any provider's answer into one shape: ctx.llm = { ok, text, data, error, provider, model_used, usage, cost, ms }.
 const reqs = $('Build request').all();
 const starts = $('Start').all();
 return $input.all().map((item, i) => {
   const r = item.json || {};
   const q = (reqs[i] || reqs[0]).json;
   const ctx = (starts[i] || starts[0]).json;
-  let text = '', err = null;
+  let text = '', err = null, noAnswer = false;
   if (r.error) err = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));
   else if (Array.isArray(r.choices)) text = (r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '';
-  else if (Array.isArray(r.content)) text = r.content.filter(c => c.type === 'text').map(c => c.text).join('');
+  else if (Array.isArray(r.content)) {
+    text = r.content.filter(c => c.type === 'text').map(c => c.text).join('');
+    // Claude says why it stopped. Two of its reasons mean there is no answer to use.
+    if (r.stop_reason === 'refusal') { noAnswer = true;
+      err = 'the model declined this request' + (r.stop_details && r.stop_details.category ? ' (' + r.stop_details.category + ')' : ''); }
+    else if (r.stop_reason === 'max_tokens') { noAnswer = true;
+      err = text.trim() ? 'the answer was cut off by the token limit (raise max_tokens)'
+        : 'no answer: thinking used every token (raise settings.ai.thinking_room or lower settings.ai.effort)'; }
+  }
   else if (r.message && r.message.content) text = r.message.content;
   else if (typeof r.response === 'string') text = r.response;
   // Some models put their thinking inside the answer: <think> ... </think>. Only the part after it is the answer.
   text = String(text || '').replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/^[\s\S]*<\/think>/i, '').trim();
-  let data = null;
-  if (q.want_json && text) {
+  let data = null, broken = false;
+  if (q.want_json && text && !noAnswer) {
     const clean = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '').trim();
     try { data = JSON.parse(clean); } catch (e) {
       const m = clean.match(/\{[\s\S]*\}/);
       if (m) { try { data = JSON.parse(m[0]); } catch (e2) { /* stays null */ } }
     }
-    if (data === null && !err) err = 'answer was not valid JSON';
+    if (data === null && !err) { err = 'answer was not valid JSON'; broken = true; }
   }
   if (!text && !err) err = 'empty answer';
   const usage = r.usage || {};
+  // Cost: the provider's own number when it sends one. Else tokens times the price in settings (USD per million tokens).
+  const tin = usage.input_tokens ?? usage.prompt_tokens ?? 0;
+  const tout = usage.output_tokens ?? usage.completion_tokens ?? 0;
+  const priced = (q.price && (tin || tout))
+    ? Math.round((tin * Number(q.price.in || 0) + tout * Number(q.price.out || 0)) * 100) / 1e8 : null;
+  // _broken: words came back that should be JSON and are not. "Ask once more?" looks at it; it never leaves this workflow.
   return { json: Object.assign({}, ctx, { llm: { ok: !err, text, data, error: err, provider: q.provider,
-    model_used: r.model || q.model, usage, cost: usage.cost ?? null, ms: Date.now() - q.started } }) };
+    model_used: r.model || q.model, usage, cost: usage.cost ?? priced, ms: Date.now() - q.started }, _broken: broken }) };
 });
 """)
+    if_(w, "Ask once more?", "={{ $('Read answer').all().some(i => i.json._broken && !i.json.llm_request.again) }}",
+        notes="Yes only when an answer that should be JSON could not be read, and this is not already the second ask.")
+    code(w, "Write it again", r"""
+// Only the questions with a broken answer. llm_request.again tells "Build request" to say what was wrong.
+return $input.all().filter(i => i.json._broken).map((item) => { const { _broken, ...ctx } = item.json;
+  return { json: Object.assign(ctx, { llm_request: Object.assign({}, ctx.llm_request, { again: true }) }) }; });
+""")
+    w.add("Ask the AI again", "n8n-nodes-base.executeWorkflow", V["execWf"],
+          {"workflowId": {"__rl": True, "value": "={{ $workflow.id }}", "mode": "id"}, "mode": "once", "options": {"waitForSubWorkflow": True}},
+          notes="Calls this same workflow one more time, with again = true. That call never asks again, so it cannot go round and round.",
+          onError="continueRegularOutput")
+    code(w, "Put the answers together", r"""
+// The new answers take the place of the broken ones, in the same order. Both asks are counted in the tokens and the cost.
+const add = (a, b) => { const o = Object.assign({}, a); for (const k of Object.keys(b || {})) o[k] = typeof b[k] === 'number' && typeof o[k] === 'number' ? o[k] + b[k] : b[k]; return o; };
+const news = $input.all(); let n = 0;
+return $('Read answer').all().map((item) => { const { _broken, ...ctx } = item.json; if (!_broken) return { json: ctx };
+  const second = ((news[n++] || {}).json || {}).llm; const old = ctx.llm; if (!second) return { json: ctx };
+  const cost = old.cost == null && second.cost == null ? null : Number(old.cost || 0) + Number(second.cost || 0);
+  return { json: Object.assign(ctx, { llm: Object.assign({}, second, { usage: add(old.usage, second.usage), cost, ms: old.ms + second.ms, tries: 2 }) }) }; });
+""")
+    noop(w, "Skip: no need", notes="Lane node: every answer could be read, or this is already the second ask.")
+    code(w, "Hand back the answer", "return $input.all().map((item) => { const { _broken, ...ctx } = item.json; return { json: ctx }; });",
+         notes="Ending. ctx.llm: ok, text, data, error, usage, cost, and tries: 2 when it was asked twice.")
     w.link("Start", "Build request")
     w.link("Build request", "Which AI route?")
     w.link("Which AI route?", "MAIN: Ask our own AI", 0)
@@ -116,6 +163,11 @@ return $input.all().map((item, i) => {
     w.link("Which AI route?", "MAIN: Ask our own AI", 3)
     for n in ("MAIN: Ask our own AI", "ALT: Ask AI with key", "ALT: Call Anthropic"):
         w.link(n, "Read answer")
+    w.link("Read answer", "Ask once more?")
+    w.link("Ask once more?", "Write it again", 0)
+    w.link("Ask once more?", "Skip: no need", 1)
+    w.chain("Write it again", "Ask the AI again", "Put the answers together", "Hand back the answer")
+    w.link("Skip: no need", "Hand back the answer")
     w.here = {"from": "Any workflow that needs the AI hands over one question at a time.",
               "job": "We send the question to the AI and bring back its answer.",
               "back": "The answer goes back as plain text and, when asked, as sorted facts.",
@@ -126,7 +178,7 @@ return $input.all().map((item, i) => {
            ["We read which AI service the business has chosen in its settings.",
             "When we need sorted facts, we also tell the AI to answer with those facts only.",
             "Then we pick one of three ways to reach that AI."],
-           "settings.ai (provider, base_url, model, json_mode, use_local, local), ctx.llm_request {system, user, json, max_tokens, temperature}. Throws if llm_request.user is empty.",
+           "settings.ai (provider, base_url, model, json_mode, use_local, local, use_claude, claude), ctx.llm_request {system, user, json, max_tokens, temperature}. Throws if llm_request.user is empty.",
            "logic",
            [["Start", "Build request", "Which AI route?"]],
            like="You pick which AI to ask and write the question in its form.",
@@ -139,7 +191,7 @@ return $input.all().map((item, i) => {
             "The top row asks an AI that runs on our own computer, without a private key.",
             "The other two rows ask an outside AI service that needs a private key.",
             "If the AI does not answer, we try again two more times before giving up."],
-           "MAIN: no credential. ALT: Header Auth 'AutoFlow AI Key' or 'AutoFlow Anthropic Key'. 3 tries, 3 seconds apart. A failed call goes on as an error item, it does not stop the run.",
+           "MAIN: no credential. ALT: Header Auth 'AutoFlow AI Key', or the Anthropic credential 'AutoFlow Anthropic Key'. 3 tries, 3 seconds apart. A failed call goes on as an error item, it does not stop the run.",
            "model",
            [["MAIN: Ask our own AI"], ["ALT: Ask AI with key"], ["ALT: Call Anthropic"]],
            stack=True,
@@ -155,8 +207,18 @@ return $input.all().map((item, i) => {
            [["Read answer"]],
            like="You read the answer and copy the facts onto the note.",
            card=["Did the AI answer well? {out.llm.ok|yesno}.",
-                 "Facts read from the answer: kind {out.llm.data.intent|words}, service {out.llm.data.service}.",
-                 "They go back on the note for the message from {out.message.sender.name}."])
+                 "Facts read from the answer: kind {out.llm.data.intent|words}, service {out.llm.data.service}."])
+    N = None
+    w.step("ASK ONE MORE TIME IF NEEDED",
+           ["Now and then the AI writes its facts with a mistake, so we cannot read them.",
+            "Then we ask the same question once more, and say what was wrong.",
+            "If the second answer cannot be read either, we stop and mark it as failed."],
+           "Runs only when llm_request.json is on and the answer was not valid JSON. One extra ask at most (llm_request.again). Adds ctx.llm.tries = 2.",
+           "logic",
+           [["Ask once more?", "Write it again", "Ask the AI again", "Put the answers together"], [N, "Skip: no need", N, N, "Hand back the answer"]], grid=True,
+           like="You say: I cannot read this, please write it again.",
+           card=["The AI's answer could be read, so there is no second ask.",
+                 "The facts go back on the note for the message from {out.message.sender.name}."])
     return w
 
 
@@ -264,7 +326,7 @@ for (const item of $input.all()) {
   out.push({ json: Object.assign({}, ctx, { message: {
     channel: 'form', received_at: raw.submittedAt || new Date().toISOString(),
     sender: { name: String(pick(raw, ['name', 'fullname', 'yourname'])), email: String(pick(raw, ['email', 'emailaddress', 'youremail'])), phone: String(pick(raw, ['phone', 'phonenumber', 'mobile', 'whatsapp'])), handle: '' },
-    subject: '', text: String(pick(raw, ['message', 'enquiry', 'yourmessage', 'details', 'howcanwehelp'])),
+    subject: String(pick(raw, ['subject'])), text: String(pick(raw, ['message', 'enquiry', 'yourmessage', 'details', 'howcanwehelp'])),
     service_selected: String(pick(raw, ['service', 'serviceinterestedin', 'whatdoyouneed'])), attachments: [], is_auto_reply: false, external_id: '' } }) });
 }
 return out;
@@ -274,7 +336,7 @@ return out;
   if (raw.from && raw.from.value && raw.from.value[0]) { fromName = raw.from.value[0].name || ''; fromEmail = raw.from.value[0].address || ''; }
   else if (typeof raw.from === 'string') { const m = raw.from.match(/^(.*?)\s*<([^>]+)>/); if (m) { fromName = m[1].replace(/"/g, ''); fromEmail = m[2]; } else fromEmail = raw.from; }
   const h = raw.headers || {}; const hs = JSON.stringify(h).toLowerCase();
-  const auto = /auto-submitted":"auto|x-autoreply|precedence":"(bulk|auto_reply|junk)|x-auto-response-suppress/.test(hs) || /^(auto(matic)?[ -]?reply|out of office)/i.test(raw.subject || '');
+  const auto = /auto-submitted[^,]{0,30}auto-(replied|generated|notified)|x-autoreply|precedence[^,]{0,20}(bulk|auto_reply|junk)|x-auto-response-suppress/.test(hs) || /^(auto(matic)?[ -]?reply|out of office)/i.test(raw.subject || '');
   const text = String(raw.text || raw.textPlain || (raw.html || '').replace(/<[^>]+>/g, ' ') || '');
   out.push({ json: Object.assign({}, ctx, { message: {
     channel: 'email', received_at: raw.date || new Date().toISOString(),
@@ -321,6 +383,9 @@ return $input.all().map((item) => {
   const problems = [];
   m.text = String(m.text || '').replace(/\s+\n/g, '\n').trim().slice(0, (ctx.settings?.limits?.max_message_chars) || 8000);
   m.sender.email = String(m.sender.email || '').trim().toLowerCase();
+  // An out-of-office note or a failed-delivery note is written by a machine, whatever channel brings it here.
+  if (/^\s*(re: *)?(auto(matic)?[ -]?(reply|response)|out of (the )?office|undeliver(able|ed)|delivery (status notification|failure)|mail delivery (failed|subsystem)|returned mail)/i.test(m.subject || '')
+    || /^(mailer-daemon|postmaster)@/.test(m.sender.email)) m.is_auto_reply = true;
   m.sender.phone_digits = String(m.sender.phone || '').replace(/\D/g, '').slice(-10);
   if (!m.text) problems.push('empty message');
   if (m.sender.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m.sender.email)) problems.push('email looks wrong');
@@ -694,7 +759,10 @@ def classify():
     code(w, "Check the fixed rules", SERVICE_BY_WORDS_JS + r"""
 // Clear cases never reach the model. settings.classify can add patterns.
 const SPAM = [/crypto|bitcoin|forex|casino|lottery|passive income/i, /page one of google|seo (audit|services)|rank(ing)? (higher|on google)/i,
-  /pre-?approved .*loan|loan (is )?approved/i, /click here to claim/i, /attached invoice and confirm payment/i];
+  /pre-?approved .*loan|your loan (is |has been )?approved/i, /click here to claim/i, /attached invoice and confirm payment/i];
+// A person who asks for something ("we need SEO services") is not sending spam, even if the words are the same. The AI looks at it then.
+const ASKS = /\b(we|i) (also |really |urgently )?(need|want|require|am looking for|are looking for|would like)\b|\band (need|want) (to|a|an|some|help)\b|(?<!\byou )\b(looking for|in need of)\b|\bchahi(ye|e)\b|\bchaht[aie]\b|\b(can|could|do|will) you (please )?(help|do|offer|provide|give|share|send|also)\b/i;
+const OFFERS = /\b(want|like|love|happy|wish) to (offer|propose|introduce|present|share|discuss|help you)\b|\b(we|i) (can |will )?(offer|provide|guarantee|boost|help (you|your)|get you|rank (you|your))|\b(our|my) (team|agency|company|experts?|services|packages?)\b|\byour (website|site|business|ranking|page|google)|\bclick here\b|\blowest price|\bwe are (an? )?[a-z ]{0,30}(agency|company)\b/i;
 // "Not a sales message" by rule: only a job seeker or a vendor pitch, said in so many words. A single word such as "job" or
 // "opening" is not enough ("I have a job offer" is a visa enquiry). The rule also stands down when the message names one of
 // our services or a service was picked on the form: then the model decides.
@@ -712,7 +780,7 @@ return $input.all().map((item) => {
   let c = null;
   if (m.is_auto_reply) c = { intent: 'auto_reply', reason: 'auto-reply headers' };
   else if (!m.text) c = { intent: 'empty', reason: 'empty message' };
-  else if (SPAM.concat(extra).some(r => r.test(t))) c = { intent: 'spam', reason: 'spam pattern' };
+  else if (SPAM.concat(extra).some(r => r.test(t)) && !(ASKS.test(t) && !OFFERS.test(t))) c = { intent: 'spam', reason: 'spam pattern' };
   else if (notSales.some(r => r.test(t)) && !p.is_customer && !named) c = { intent: 'other', reason: 'not a sales message' };
   else if (p.is_customer) c = { intent: 'existing_customer', reason: 'sender is a customer' };
   else if (p.is_follow_up) c = { intent: 'follow_up', urgency: 'high', service: p.service_interest || '', reason: 'same person wrote again' };
@@ -753,20 +821,59 @@ return $input.all().map((item) => {
     code(w, "Check answer", SERVICE_BY_WORDS_JS + r"""
 // Never trust the model blindly: labels must be from the allowed lists.
 const URGENT = /\b(today|right away|urgent(ly)?|asap|emergency|severe|within (two|three|five|\d+) days|expires in)\b/i;
-// Detectors for typed details. Words a customer uses for a day or a time of day.
+// Detectors for typed details. Words a customer uses for a day, a time of day, a time frame or a year.
+// 24 Dec 2026: relative days ("in two weeks"), events ("before the wedding"), Hinglish and Hindi. Before, the AI read these
+// right and this step threw them away, so the customer was asked again (27 times in 301 enquiries). test_ai_steps.js holds the
+// words that must count, and the ones that must not ("pain for two weeks", "after 5 days").
+const D = {
+  num: '(?:a|an|one|two|three|four|five|six|seven|eight|nine|ten|twelve|a few|few|a couple of|couple of|\\d{1,3})',
+  numHi: '(?:ek|do|teen|char|chaar|paanch|panch|chhe|cheh|saat|aath|das|kuch|\\d{1,3})',
+  mon: '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)',
+  day: '(?:mon|tues|wednes|thurs|fri|satur|sun)day',
+  dayHi: '(?:som|mangal|budh|guru|shukra|shani|ravi|it)(?:v|w)aa?r',
+  fest: '(?:diwali|deepavali|dussehra|navratri|holi|eid|christmas|xmas|new year|pongal|onam|rakhi|raksha bandhan|ganesh chaturthi)',
+  event: '(?:deadline|announcement|launch|event|wedding|shaadi|opening|inauguration|exams?|season|meeting|trip|journey|travel|function|festival|audit|hearing|interview|party|birthday|conference|expo|exhibition|admission|due date)',
+  // not a day to come: "kal se dard hai" (since yesterday), "aaj tak" (until now), "kal ki meeting" (one that is there already)
+  from: '(?! (?:(?:raat |subah |shaam |sham )?se|tak koi|tak nahi|ki|ka|jo|mila|hua|ke (?!liye|baad|pehle|andar)[a-z]+)\\b)',
+};
+const RELATIVE = [
+  `(?:with)?in (?:about |around |roughly |under |the )?(?:next |coming )?${D.num}(?: ?(?:to|or|-) ?${D.num})? (?:day|week|month)s?\\b(?! ago)`,
+  `(?:by|before|till|until|around|at|towards) (?:the )?(?:(?:very )?(?:end|start|beginning|middle) of |early |mid |late )(?:the |this |next )?(?:day|week|month|quarter|year|${D.mon})`,
+  `(?:by|before|till|until) (?:the |this |next )?(?:week|month|quarter|year)[ -]?end`,
+  `(?:before|by|around|till|until|on) ${D.fest}`,
+  `(?:aaj|kal|parso|parson)\\b${D.from}`,
+  `(?:is|iss|agle|agla|agli) (?:hafte|hafta|week|mahine|mahina|month)(?: ke)?(?: (?:end|aakhir|akhir|shuru))?(?: (?:tak|mein|me|main))?`,
+  `(?:is|iss) (?:hafte|mahine) ke (?:end|aakhir) tak`,
+  `${D.numHi} (?:din|dino|dinon|hafte|hafton|mahine|mahino|mahinon) (?:mein|me|main|ke andar|ke bheetar|tak)`,
+];
+const HINDI_DAY = '(?:आज|कल|परसों)(?! (?:रात |सुबह |शाम )?से)|(?:इस|अगले) (?:हफ्ते|हफ़्ते|सप्ताह|महीने)|(?:सोम|मंगल|बुध|गुरु|शुक्र|शनि|रवि)वार';
+const words = (list, hindi) => new RegExp(`\\b(?:${list.join('|')})(?![a-z0-9])${hindi ? '|' + hindi : ''}`, 'i');
 const TYPE_RX = {
-  date: /\b(today|tomorrow|tonight|day after tomorrow|this (week|weekend|month)|next (week|month)|(next |this |coming |on )?(mon|tues|wednes|thurs|fri|satur|sun)day|weekend|any ?day|\d{1,2}(st|nd|rd|th)|\d{1,2}[\/.-]\d{1,2}([\/.-]\d{2,4})?|(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2}|\d{1,2} (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*)\b/i,
-  time: /\b(\d{1,2}(:\d{2})? ?(am|pm)|\d{1,2}:\d{2}|morning|afternoon|evening|(?<!last )night|noon|midday|lunch ?time|after (work|office|school|lunch))\b/i,
-  // a time frame: "as early as possible", "within two months", "before September", "next quarter"
-  when: /\b(as (soon|early) as possible|asap|immediately|at the earliest|urgent(ly)?|today|tomorrow|(this|next|coming) (week|month|quarter|year)|(with)?in (a|an|one|two|three|four|five|six|\d+) (day|week|month|year)s?|(by|before|after|from|until|till|in|around) (the )?(end of |early |mid |late |next |this )?((jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(mon|tues|wednes|thurs|fri|satur|sun)day|week|month|quarter|year|(19|20)\d{2})|no (rush|hurry)|whenever)\b/i,
-  year: /\b((last|this|current|previous|past|next|coming) ((two|three|four|five|\d+) )?(financial |tax |fiscal |assessment )?years?|(fy|ay) ?\d{2,4}(-\d{2,4})?|(19|20)\d{2}(-\d{2,4})?)\b/i,
+  date: words([...RELATIVE, 'today', 'tomorrow', 'tomm?orr?ow', 'tmrw', 'tmr', 'tmrow', '2mrw', 'tonight', 'day after tomorrow', 'this (?:week|weekend|month)', 'next (?:week|month)',
+    `(?:next |this |coming |on )?${D.day}`, `(?:agle |is )?${D.dayHi}`, 'weekend', 'any ?day', '\\d{1,2}(?:st|nd|rd|th)', '\\d{1,2}[\\/.-]\\d{1,2}(?:[\\/.-]\\d{2,4})?',
+    '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.? \\d{1,2}', '\\d{1,2} (?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*'], HINDI_DAY),
+  time: words(['\\d{1,2}(?::\\d{2})? ?(?:am|pm)', '\\d{1,2}:\\d{2}', '\\d{1,2}(?::\\d{2})? baje', 'morning', 'afternoon', 'evening', '(?<!last )night', 'noon', 'midday', 'lunch ?time', 'after (?:work|office|school|lunch)',
+    // "after 5", "before 6 is best": a clock time only when no thing is counted after the number ("after 5 days", "around 11 people").
+    `(?:after|before|around|post|by) (?:1[0-2]|[1-9])(?:ish)?(?=$|[.,;!?)](?!\\d)| (?:works?|is|would|will|if|please|on|or|and|suits?|onwards?|ideally|only|baje|today|tomorrow|any|o'?clock|in the (?:morning|evening|afternoon)|${D.day})\\b)`,
+    '(?:subah|shaam|sham|dopahar)(?! se\\b)', '(?<!kal )raat(?! se\\b)'], '(?:सुबह|शाम|दोपहर)(?! से)'),
+  // a time frame: "as early as possible", "within two months", "before September", "before the wedding", "next quarter"
+  when: words([...RELATIVE, 'as (?:soon|early) as possible', 'asap', 'immediately', 'at the earliest', 'urgent(?:ly)?', 'today', 'tomorrow', 'jald[i]? se jald[i]?', 'jitni jaldi', 'turant',
+    `(?:over |during |in )?(?:the )?(?:next|coming) ${D.num} (?:day|week|month|year)s?`, '(?:this|next|coming) (?:week|month|quarter|year)',
+    '(?:with)?in (?:a|an|one|two|three|four|five|six|\\d+) (?:day|week|month|year)s?',
+    '(?:by|before|after|from|until|till|in|around) (?:the )?(?:end of |early |mid |late |next |this )?(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*|(?:mon|tues|wednes|thurs|fri|satur|sun)day|week|month|quarter|year|(?:19|20)\\d{2})',
+    `(?:before|by|ahead of|in time for|till|until) (?:the |our |my |his |her |their |this |next |an? )(?:[a-z]+ ){0,3}?${D.event}`,
+    `(?:\\d{1,2}(?:st|nd|rd|th)? )?${D.mon} (?:se|tak|mein|ke baad|ke pehle|se pehle)`,
+    '(?:timelines?|deadline|dates?|timings?) (?:is |are |hai )?(?:quite |very |fully |pretty )?flexible', 'flexible (?:timeline|deadline|(?:on|with|about) (?:the |our )?(?:timelines?|dates?|deadline|timing))',
+    'no (?:fixed |hard |strict )(?:date|timeline|deadline)', 'no (?:rush|hurry)', 'whenever'], HINDI_DAY),
+  year: words(['(?:last|this|current|previous|past|next|coming) (?:(?:two|three|four|five|\\d+) )?(?:financial |tax |fiscal |assessment )?years?', '(?:fy|ay) ?\\d{2,4}(?:-\\d{2,4})?', '(?:19|20)\\d{2}(?:-\\d{2,4})?',
+    '(?:is|iss|pichle|pichhle|pichla|agle|gaye) (?:(?:do|teen|\\d) )?(?:financial )?(?:saal|sal)'], '(?:इस|पिछले|अगले) साल'),
 };
 // A detail gets a detector from its own label, with no setting. settings.field_types overrides it ("none" hands the detail back to the model).
 const AUTO_TYPE = [[/\b(timeline|deadline|time ?frame|by when|how soon)\b/i, 'when'], [/\byear\b/i, 'year'], [/\bdate\b/i, 'date'], [/\btime\b/i, 'time']];
 const URGENT_CUE = /\b(pain|painful|hurts?|hurting|ache|aching|swollen|swelling|emergency|urgent(ly)?|asap|immediately|right away|today|tonight|deadline|last date|due (date|today|tomorrow))\b/i;
 // Risk cues in the customer's own words. A hit can only RAISE new_enquiry to a label that needs approval, never lower one.
 // settings.classify.extra_price_patterns and extra_advice_patterns add client words.
-const PRICE_Q = /\b(price|prices|pricing|cost|costs|charges?|fees?|rates?|quote|quotation|discount|how much)\b/i;
+const PRICE_Q = /\b(price|prices|pricing|cost|costs|charges?|fees?|rates?|retainers?|quote|quotation|discount|how much)\b/i;
 // A business writes "we", a person writes "I": every cue takes both.
 // "Can I ...?" is an advice question unless the verb is about logistics (book, come, send, pay...). New industries bring new
 // verbs ("can I travel", "can I apply again"), so the list names the safe verbs, not the risky ones.
@@ -1410,7 +1517,8 @@ return $input.all().map((item) => {
 const starts = $('Check switches').all();
 // A step that is switched off lets the message through unsent, with our own _send still on it. Never note that as sent.
 const off = (sd) => sd.status === 'go' && $input.all().some((x) => ((x.json || {})._send || {}).status === 'go' && x.json._send.channel === sd.channel);
-return starts.map((st, i) => { const ctx = st.json; const sd = ctx._send;
+// With several messages at once, this step runs once for each way they went, so it must not change what it reads.
+return starts.map((st, i) => { const ctx = Object.assign({}, st.json); const sd = Object.assign({}, ctx._send);
   if (off(sd)) { sd.status = 'blocked'; sd.reason = `the step that sends by ${sd.channel} is switched off`; }
   ctx.sent = { status: sd.status === 'go' ? 'sent' : sd.status, reason: sd.reason, channel: sd.channel, to: sd.to, at: new Date().toISOString() };
   delete ctx._send; return { json: ctx }; });
@@ -1602,7 +1710,7 @@ return $input.all().map((item) => {
   ctx.booking_request = r;
   if (cal.type === 'table') ctx.store_request = r.action === 'book'
     ? { action: 'insert', table: 'bookings', data: { record_key: 'B-' + Date.now().toString(36), person_key: (ctx.person || {}).record_key || '', start: ctx._cal.start, end: ctx._cal.end, title: ctx._cal.title, status: 'booked' } }
-    : { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }] };
+    : { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 };
   return { json: ctx };
 });
 """)
@@ -1623,6 +1731,7 @@ const nowMs = r.now ? Date.parse(r.now) : Date.now();
 // Minutes the zone is ahead of UTC at a given moment (Intl knows the rules, summer time included).
 const offsetMin = (ms) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));
   const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };
+const closedDay = (p) => (biz.holidays || []).includes(`${p.y}-${String(p.m + 1).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`);
 const localParts = (ms) => { const d = new Date(ms + offsetMin(ms) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60 }; };
 const atLocal = (y, m, d, hr) => { const guess = Date.UTC(y, m, d, Math.floor(hr), Math.round((hr % 1) * 60)); return guess - offsetMin(guess) * 60000; };
 const busy = [];
@@ -1639,14 +1748,14 @@ const inHours = (st, en) => { const a = localParts(st), b = localParts(en - 1);
 if (r.action === 'check') {
   const st = Date.parse(ctx0._cal.start), en = Date.parse(ctx0._cal.end);
   const clashes = clash(st, en);
-  const reason = !(st && en && en > st) ? 'bad slot' : !inHours(st, en) ? 'outside working hours' : st < nowMs ? 'in the past' : clashes ? 'taken' : dayFull(st) ? 'day is full' : '';
+  const reason = !(st && en && en > st) ? 'bad slot' : closedDay(localParts(st)) ? 'holiday' : !inHours(st, en) ? 'outside working hours' : st < nowMs ? 'in the past' : clashes ? 'taken' : dayFull(st) ? 'day is full' : '';
   ctx.slot_check = { free: !reason, clashes, reason, start: ctx0._cal.start, end: ctx0._cal.end };
   delete ctx._cal; delete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];
 }
 const slots = []; const step = r.duration_min * 60e3; const earliest = nowMs + (r.min_notice_hours ?? 2) * 3600e3; const max = r.max_slots || 6;
 for (let d = 0; d < r.days_ahead && slots.length < max; d++) {
   const day = localParts(nowMs + d * 864e5);
-  if (!h.days.includes(day.wd)) continue;
+  if (!h.days.includes(day.wd) || closedDay(day)) continue;
   for (let hr = h.open; hr + r.duration_min / 60 <= h.close + 1e-9; hr += r.duration_min / 60) {
     const st = atLocal(day.y, day.m, day.d, hr); const en = st + step;
     if (st < earliest || dayFull(st)) continue;
@@ -2491,7 +2600,15 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish
           {"method": "POST", "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.instagram_user_id + '/media' }}",
            "authentication": "predefinedCredentialType", "nodeCredentialType": "facebookGraphApi", "sendBody": True,
            "bodyParameters": {"parameters": [{"name": "image_url", "value": "={{ $json.publish_request.media_url }}"}, {"name": "caption", "value": "={{ $json.publish_request.text }}"}]}, "options": {}},
-          disabled=True, notes="Instagram business account: makes the media container (publishing it is the next call). Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+          disabled=True, notes="Instagram business account, call 1 of 2: makes the media container. Nobody sees it yet. Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+    if_(w, "Is it ready to show?", "={{ $json.id }}", op="notEmpty", typ="string", notes="The first call gave an id for the prepared post. Without one there is nothing to show, and the error goes on.")
+    w.add("Show it on Instagram", "n8n-nodes-base.httpRequest", 4.2,
+          {"method": "POST", "url": "={{ 'https://graph.facebook.com/v21.0/' + $('Check the format').first().json.settings.social.instagram_user_id + '/media_publish' }}",
+           "authentication": "predefinedCredentialType", "nodeCredentialType": "facebookGraphApi", "sendBody": True,
+           "bodyParameters": {"parameters": [{"name": "creation_id", "value": "={{ $json.id }}"}]}, "options": {}},
+          disabled=True, notes="Instagram business account, call 2 of 2: publishes the prepared post. Its answer is the id of the real post. Tried 3 times, since a picture may need a few seconds. "
+                               "Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=3, waitBetweenTries=5000)
+    noop(w, "Skip: nothing to show", notes="Lane node: Instagram did not prepare the post. The error goes on to the next step.")
     w.add("Post on LinkedIn", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "https://api.linkedin.com/rest/posts", "authentication": "predefinedCredentialType", "nodeCredentialType": "linkedInOAuth2Api",
            "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ author: $json.settings.social.linkedin_author, commentary: $json.publish_request.text, visibility: 'PUBLIC', distribution: { feedDistribution: 'MAIN_FEED' }, lifecycleState: 'PUBLISHED' }) }}",
@@ -2503,10 +2620,14 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish
           disabled=True, notes="Google Business Profile update. Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
     code(w, "Read the answer", r"""
 // The live answer: an id means posted; anything else is an error for the caller to alert. (A read-back GET by id is the next step once live.)
+// On Instagram only the second call (media_publish) counts. The id of the first call is a prepared post that nobody can see. A switched-off
+// step hands on what it got, so with the second call off that first id would come through here: it never counts.
 const starts = $('Check the format').all();
+const prepared = $('Prepare for Instagram').isExecuted ? $('Prepare for Instagram').all().map((x) => String((x.json || {}).id || '')).filter(Boolean) : [];
 return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {};
-  const id = o.id || o.post_id || o.name || (o.headers || {})['x-restli-id'] || '';
-  ctx.published = id ? { ok: true, id: String(id), url: o.permalink_url || o.searchUrl || '', read_back: false } : { ok: false, errors: [o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };
+  const id = String(o.id || o.post_id || o.name || (o.headers || {})['x-restli-id'] || ''); const hidden = !!id && prepared.includes(id);
+  ctx.published = id && !hidden ? { ok: true, dry_run: false, id, url: o.permalink_url || o.searchUrl || '', read_back: false }
+    : { ok: false, dry_run: false, errors: [hidden ? 'the post is prepared but not shown: switch on the step "Show it on Instagram"' : o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };
   return { json: ctx }; });
 """)
     noop(w, "Stop: bad format", notes="Lane node: the format check failed; ctx.published.errors says why.")
@@ -2518,7 +2639,10 @@ return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] 
     w.link("Where does it go?", "Post on LinkedIn", 3)
     w.link("Where does it go?", "Post on Google", 4)
     w.link("Where does it go?", "Stop: bad format", 5)
-    for n in ("Post on Facebook", "Prepare for Instagram", "Post on LinkedIn", "Post on Google"):
+    w.link("Prepare for Instagram", "Is it ready to show?")
+    w.link("Is it ready to show?", "Show it on Instagram", 0)
+    w.link("Is it ready to show?", "Skip: nothing to show", 1)
+    for n in ("Post on Facebook", "Show it on Instagram", "Skip: nothing to show", "Post on LinkedIn", "Post on Google"):
         w.link(n, "Read the answer")
     w.link("Read the answer", "Return")
     w.link("Skip: test run", "Return")
@@ -2530,9 +2654,10 @@ return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] 
     w.step("CHECK THE POST FIRST", ["Each place has its own rules, such as how long a text may be.", "Instagram needs a picture, and no link in the text.", "A post that breaks a rule does not go out."],
            "ctx.publish_request {post_key, channel, text, media_url}, settings.dry_run.", "logic", [["Start", "Check the format", "Where does it go?"]],
            like="You look if the text fits on the board.", comes_in=["A post for {in.publish_request.channel}: \"{in.publish_request.text}\""], card=["Rules it breaks: {out.published.errors|count}."])
-    w.step("PUT IT UP", ["Only one of the rows runs, one for each place.", "In a test run nothing goes out, and we give back a made-up link.", "The rows for real places are switched off until their logins are there.", "If a place gives us a number for the post, we say that it went out.", "Known problem: on Instagram we only prepare the post, so nobody sees it yet."],
-           "settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. 2 tries. Instagram: only /media is called, /media_publish is missing.", "write",
-           [["Skip: test run", N, N], ["Post on Facebook", "Read the answer", "Return"], ["Prepare for Instagram", N, N], ["Post on LinkedIn", N, N], ["Post on Google", N, N], ["Stop: bad format", N, N]], grid=True,
+    w.step("PUT IT UP", ["Only one of the rows runs, one for each place.", "In a test run nothing goes out, and we give back a made-up link.", "The rows for real places are switched off until their logins are there.", "On Instagram we first prepare the post, and then show it.", "If a place gives us a number for the post that people see, it went out."],
+           "settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. 2 or 3 tries. Instagram: /media, then /media_publish.", "write",
+           [["Skip: test run", N, N, N, N], ["Stop: bad format", N, N, N, N], ["Post on Facebook", N, N, N, N], ["Post on LinkedIn", N, N, "Read the answer", "Return"], ["Post on Google", N, N, N, N],
+            ["Prepare for Instagram", "Is it ready to show?", "Show it on Instagram", N, N], [N, N, "Skip: nothing to show", N, N]], grid=True,
            like="You pin the post on the right board.", card=["Did it go out? {out.published.dry_run|say:true=No, this is a test run;*=Yes}.", "What we tell the posting desk: {out.published.ok|say:true=it worked;*=it failed}."])
     return w
 

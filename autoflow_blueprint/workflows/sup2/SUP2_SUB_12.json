@@ -11,9 +11,9 @@
         60
       ],
       "parameters": {
-        "content": "## YOU ARE HERE\n**Who hands over the work:** The owner of a ticket says that the customer got an answer.\n**The job here:** We write down the time of the answer, so the clock stops.\n**If a person did this job, they would:**\n1. Find the ticket and write the time of the answer on it.\n\n**What goes back:** The result goes back: answered, or answered and closed.\n**Our example:** The owner answers the ticket about the charger.\n**People stay in charge:** Only the owner knows if the answer was given, so a person fills in the form.",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The owner of a ticket says that the customer got an answer.\n**The job here:** We write down the time of the answer, so the clock stops.\n**If a person did this job, they would:**\n1. Find the ticket and write the time of the answer on it.\n\n**What goes back:** The result goes back: answered, closed, or no such ticket.\n**Our example:** The owner answers the ticket about the charger.\n**People stay in charge:** Only the owner knows if the answer was given, so a person fills in the form.",
         "width": 560,
-        "height": 460,
+        "height": 520,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN THE ANSWER\n**Like a person:** You write the time on the card and put it on the done pile.\n**What happens:**\n- We save the time of the first answer on the ticket.\n- If the owner ticked close it, the ticket is closed too.\n- From now on the clock leaves this ticket alone.\n\n**For the builder:** Table sup_tickets: first_reply_at, status (CORE SUB 63). CORE SUB 62.",
-        "width": 980,
-        "height": 460,
+        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN THE ANSWER\n**Like a person:** You write the time on the card and put it on the done pile.\n**What happens:**\n- First we look for the ticket in our list.\n- We save the time of the first answer on the ticket.\n- If the owner ticked close it, the ticket is closed too.\n- From now on the clock leaves this ticket alone.\n- If the number is wrong, nothing is saved, and the team hears about it.\n\n**For the builder:** Table sup_tickets: first_reply_at, status (CORE SUB 63). CORE SUB 61, CORE SUB 62.",
+        "width": 1520,
+        "height": 520,
         "color": 3
       }
     },
@@ -40,11 +40,11 @@
       "typeVersion": 1,
       "position": [
         820,
-        680
+        740
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about ticket **SUP2-n0ot0mj8-0f63**. Close it? **Yes**.\n\n**After this step:**\n- The ticket is now **closed**.\n- The first answer was at **1 Mar at 12:25 pm**.",
-        "width": 980,
+        "width": 1520,
         "height": 240,
         "color": 7
       }
@@ -59,7 +59,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        330.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -68,7 +68,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const key = String(r.ticket_key || r.Ticket || '').trim(); const close = /^(true|yes|closed?)$/i.test(String(r.close || r['Close it'] || '').trim());\n  ctx.record_id = key;\n  ctx.store_request = key ? { action: 'update', table: 'tickets', data: Object.assign({ record_key: key, first_reply_at: ctx.now, updated_at: ctx.now }, close ? { status: 'closed' } : {}) }\n    : { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { status: key ? (close ? 'replied and closed' : 'replied') : 'no ticket key', ticket_key: key };\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const key = String(r.ticket_key || r.Ticket || '').trim(); const close = /^(true|yes|closed?)$/i.test(String(r.close || r['Close it'] || '').trim());\n  ctx.record_id = key; ctx.reply = { key, close };\n  ctx.store_request = { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: key || '__none__' }] };\n  return { json: ctx }; });\n"
       },
       "id": "0df6da73-a4cd-dd2e-eedc-e03fdb34cf1e",
       "name": "Read the ticket",
@@ -76,7 +76,46 @@
       "typeVersion": 2,
       "position": [
         1080,
-        330.5
+        380.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "0acca1ac-c673-f738-1edb-a698ea5f5d35",
+      "name": "Find the ticket",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1260,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A number that is not in the list saves nothing. The person reads that on the page, and the team hears that the clock still runs.\nreturn $input.all().map((item) => { const ctx = item.json; const { key, close } = ctx.reply; const T = ((ctx.store_result || {}).rows || [])[0];\n  ctx.store_request = T ? { action: 'update', table: 'tickets', data: Object.assign({ record_key: key, first_reply_at: ctx.now, updated_at: ctx.now }, close ? { status: 'closed' } : {}) }\n    : { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { status: T ? (close ? 'replied and closed' : 'replied') : key ? 'no such ticket' : 'no ticket key', ticket_key: key };\n  ctx.page = T ? { title: 'Saved', text: `Ticket ${key} is marked as answered${close ? ' and closed' : ''}.` }\n    : { title: 'Nothing was saved', text: `There is no ticket with the number \"${key}\". Please check the number and send the form again.` };\n  ctx.alert = T ? { skip: true } : { kind: 'info', title: `No ticket with the number \"${key}\"`, text: 'Someone marked it as answered, but it is not in the list. Nothing was saved, and the clock of the real ticket still runs. Please send the form again with the right number.' };\n  delete ctx.reply; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "714e190d-8593-fa57-1a11-ece5fb08bce5",
+      "name": "Write the answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        380.5
       ]
     },
     {
@@ -97,10 +136,34 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1260,
-        330.5
+        1620,
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "c6228b6e-12d1-a024-e997-9f1222f56637",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1800,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
     },
     {
@@ -121,8 +184,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1440,
-        330.5
+        1980,
+        380.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -138,10 +201,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1620,
-        330.5
+        2160,
+        380.5
       ],
-      "notes": "Ending. ctx.result.",
+      "notes": "Ending. ctx.result, ctx.page.",
       "notesInFlow": false
     }
   ],
@@ -161,6 +224,28 @@
       "main": [
         [
           {
+            "node": "Find the ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the ticket": {
+      "main": [
+        [
+          {
+            "node": "Write the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the answer": {
+      "main": [
+        [
+          {
             "node": "Save on the ticket",
             "type": "main",
             "index": 0
@@ -169,6 +254,17 @@
       ]
     },
     "Save on the ticket": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
       "main": [
         [
           {
@@ -210,6 +306,7 @@
         "core_run_log"
       ],
       "calls": [
+        "CORE_SUB_61",
         "CORE_SUB_62",
         "CORE_SUB_63"
       ]

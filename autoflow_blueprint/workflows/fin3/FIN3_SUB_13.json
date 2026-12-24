@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 FIND WHO IS LATE\n**Like a person:** You go through the lists, and look for empty boxes.\n**What happens:**\n- We take the requests that still miss a paper.\n- The settings say how many days we wait before each reminder.\n- We also look for clients whose last day is very close.\n\n**For the builder:** Tables fin_doc_requests (open), fin_doc_items. settings.doc_chase: reminder_days, escalate_days_before. CORE SUB 57 (calendar days).",
+        "content": "## STEP 2 OF 3 \u00b7 FIND WHO IS LATE\n**Like a person:** You go through the lists, and look for empty boxes.\n**What happens:**\n- We take the requests that still miss a paper.\n- The settings say how many days we wait before each reminder.\n- We also look for clients whose last day is very close.\n- Clients we never asked, because nobody said yes, count here too.\n\n**For the builder:** Tables fin_doc_requests (status), fin_doc_items. settings.doc_chase: reminder_days, escalate_days_before. CORE SUB 57 (calendar days).",
         "width": 1160,
         "height": 680,
         "color": 1
@@ -59,7 +59,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 REMIND EACH ONE\n**Like a person:** You write to each client, and warn your boss about the last ones.\n**What happens:**\n- Each client gets a reminder, one after another.\n- The accountant gets one message about the clients who are nearly too late.\n- Each client is in that message only once.\n- At the end we write one line in the log book.\n\n**For the builder:** FIN3 SUB 14 once per request. CORE SUB 61, CORE SUB 62. Table fin_doc_requests: escalated_at.",
+        "content": "## STEP 3 OF 3 \u00b7 REMIND EACH ONE\n**Like a person:** You warn your boss about the last ones, and write to each client.\n**What happens:**\n- First the accountant gets one message about the clients who are nearly too late.\n- Each client is in that message only once.\n- Then each client gets a reminder, and nobody waits for the others.\n- At the end we write one line in the log book.\n\n**For the builder:** FIN3 SUB 14 once per request. CORE SUB 61, CORE SUB 62. Table fin_doc_requests: escalated_at.",
         "width": 2460,
         "height": 680,
         "color": 3
@@ -132,7 +132,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};\n  const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;\n  ctx.not_now = inBusinessHours(ms, biz) ? '' : ((biz.holidays || []).includes(ctx.today_local) ? 'holiday' : 'outside business hours');\n  ctx.store_request = { action: 'list', table: 'requests', where: [{ field: 'status', value: 'open' }], limit: 100000 };\n  return { json: ctx }; });\n"
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};\n  const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;\n  ctx.not_now = inBusinessHours(ms, biz) ? '' : ((biz.holidays || []).includes(ctx.today_local) ? 'holiday' : 'outside business hours');\n  ctx.store_request = { action: 'list', table: 'requests', limit: 100000 };\n  return { json: ctx }; });\n"
       },
       "id": "08b83d49-b804-79f8-69d2-b0d0b1dd38e0",
       "name": "Check the day",
@@ -301,7 +301,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Requests that were sent and still miss something. Missing = 'missing' or 'flagged' (a file that did not count).\nconst ctx = Object.assign({}, $input.first().json); const D = ctx.settings.doc_chase || {}; const tz = (ctx.settings.business || {}).timezone;\nconst reqs = ($('List open requests').first().json.store_result || {}).rows || []; const items = (ctx.store_result || {}).rows || [];\nconst by = {}; for (const it of items) (by[it.request_key] = by[it.request_key] || []).push(it);\nconst list = [], escalate = [], done = [];\nfor (const R of reqs) {\n  if (!R.sent_at) continue;\n  const miss = (by[R.record_key] || []).filter(x => x.status === 'missing' || x.status === 'flagged').map(x => ({ item: x.item, label: x.label, status: x.status, check_result: x.check_result }));\n  if (!miss.length) { done.push(R.record_key); continue; }\n  list.push(Object.assign({}, R, { reminder_count: Number(R.reminder_count || 0), _missing: miss }));\n  const left = daysBetween(Date.parse(ctx.now), Date.parse(R.due_date), tz);\n  if (!R.escalated_at && left <= (D.escalate_days_before ?? 2)) escalate.push({ record_key: R.record_key, client: R.client_name, period: R.period, due: R.due_date, missing: miss.map(x => x.label) });\n}\nctx.escalate = escalate; ctx.done_keys = done;\nctx.due_request = { mode: 'calendar_days', items: list, days: D.reminder_days || [3, 6, 9], anchor_field: 'sent_at', attempts_field: 'reminder_count',\n  last_field: 'last_reminder_at', inbound_field: '_none', business: ctx.settings.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Requests that were sent and still miss something. Missing = 'missing' or 'flagged' (a file that did not count).\nconst ctx = Object.assign({}, $input.first().json); const D = ctx.settings.doc_chase || {}; const tz = (ctx.settings.business || {}).timezone;\nconst reqs = ($('List open requests').first().json.store_result || {}).rows || []; const items = (ctx.store_result || {}).rows || [];\nconst by = {}; for (const it of items) (by[it.request_key] = by[it.request_key] || []).push(it);\nconst list = [], escalate = [], done = [];\nfor (const R of reqs) {\n  // An email that never went out: no reminder, but near the deadline the accountant hears that this client was never asked.\n  if (['no_answer', 'said_no', 'not_sent'].includes(R.status)) {\n    if (!R.escalated_at && daysBetween(Date.parse(ctx.now), Date.parse(R.due_date), tz) <= (D.escalate_days_before ?? 2))\n      escalate.push({ record_key: R.record_key, client: R.client_name, period: R.period, due: R.due_date, missing: ['not asked yet, the first email never went out. Use the owner form to ask'] });\n    continue; }\n  if ((R.status && R.status !== 'open') || !R.sent_at) continue;\n  const miss = (by[R.record_key] || []).filter(x => x.status === 'missing' || x.status === 'flagged').map(x => ({ item: x.item, label: x.label, status: x.status, check_result: x.check_result }));\n  if (!miss.length) { done.push(R.record_key); continue; }\n  list.push(Object.assign({}, R, { reminder_count: Number(R.reminder_count || 0), _missing: miss }));\n  const left = daysBetween(Date.parse(ctx.now), Date.parse(R.due_date), tz);\n  if (!R.escalated_at && left <= (D.escalate_days_before ?? 2)) escalate.push({ record_key: R.record_key, client: R.client_name, period: R.period, due: R.due_date, missing: miss.map(x => x.label) });\n}\nctx.escalate = escalate; ctx.done_keys = done;\nctx.due_request = { mode: 'calendar_days', items: list, days: D.reminder_days || [3, 6, 9], anchor_field: 'sent_at', attempts_field: 'reminder_count',\n  last_field: 'last_reminder_at', inbound_field: '_none', business: ctx.settings.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "9db535f6-ac81-e1d5-1de0-c835030206f9",
       "name": "Find what is missing",
@@ -382,7 +382,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3820,
+        4700,
         355.5
       ]
     },
@@ -397,7 +397,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4040,
+        4920,
         355.5
       ]
     },
@@ -419,7 +419,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4260,
+        5140,
         355.5
       ],
       "notes": "Calls FIN3 SUB 14 Send One Reminder. The installer fills in its id.",
@@ -432,7 +432,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        4040,
+        4920,
         539.5
       ],
       "notes": "Lane node: no reminder due today.",
@@ -442,14 +442,14 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Near the deadline the accountant gets one message listing every client still missing documents; each request is marked.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nctx.sent_list = []; try { ctx.sent_list = $('Remind one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nctx.alert = ctx.escalate.length ? { kind: 'info', urgent: true, title: 'Documents still missing near the deadline',\n  text: ctx.escalate.map(x => `${x.client} (${x.period}, due ${x.due}): ${x.missing.join(', ')}`).join('\\n') } : { skip: true };\nconst ups = writes ? ctx.escalate.map(x => ({ action: 'update', table: 'requests', data: { record_key: x.record_key, escalated_at: ctx.now, updated_at: ctx.now } })) : [];\nconst list = ups.length ? ups : [{ action: 'find', table: 'requests', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+        "jsCode": "// Near the deadline the accountant gets one message listing every client still missing documents; each request is marked.\n// Before any client is written to: a reminder may wait for a person's yes, and the accountant has no time to lose.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nctx.alert = ctx.escalate.length ? { kind: 'info', urgent: true, title: 'Documents still missing near the deadline',\n  text: ctx.escalate.map(x => `${x.client} (${x.period}, due ${x.due}): ${x.missing.join(', ')}`).join('\\n') } : { skip: true };\nconst ups = writes ? ctx.escalate.map(x => ({ action: 'update', table: 'requests', data: { record_key: x.record_key, escalated_at: ctx.now, updated_at: ctx.now } })) : [];\nconst list = ups.length ? ups : [{ action: 'find', table: 'requests', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "c64b04f0-5625-a3b4-7faf-b04cd2983d6f",
       "name": "List the late ones",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4700,
+        3820,
         355.5
       ]
     },
@@ -471,7 +471,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4920,
+        4040,
         355.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -488,7 +488,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5140,
+        4260,
         355.5
       ],
       "notes": "Back to one item after the per-row saves.",
@@ -512,7 +512,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5360,
+        4480,
         355.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
@@ -522,7 +522,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('List the late ones').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list }); ctx.path = 'chase:done'; ctx.record_id = ctx.today_local;\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_requests; delete ctx.escalate; delete ctx.alert;\nreturn [{ json: ctx }];\n"
+        "jsCode": "// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then. Each reminder saves its own result.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nlet sent = []; try { sent = $('Remind one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent }); ctx.path = 'chase:done'; ctx.record_id = ctx.today_local;\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_requests; delete ctx.escalate; delete ctx.alert;\nreturn [{ json: ctx }];\n"
       },
       "id": "d31c6357-fd43-015f-ab1c-e3b95ee87cd9",
       "name": "Build result",
@@ -697,57 +697,6 @@
       "main": [
         [
           {
-            "node": "Anyone due?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Anyone due?": {
-      "main": [
-        [
-          {
-            "node": "Take each request",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Skip: nobody due",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Take each request": {
-      "main": [
-        [
-          {
-            "node": "Remind one client",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Remind one client": {
-      "main": [
-        [
-          {
-            "node": "List the late ones",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Skip: nobody due": {
-      "main": [
-        [
-          {
             "node": "List the late ones",
             "type": "main",
             "index": 0
@@ -789,6 +738,57 @@
       ]
     },
     "Tell the accountant": {
+      "main": [
+        [
+          {
+            "node": "Anyone due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone due?": {
+      "main": [
+        [
+          {
+            "node": "Take each request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: nobody due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take each request": {
+      "main": [
+        [
+          {
+            "node": "Remind one client",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remind one client": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: nobody due": {
       "main": [
         [
           {

@@ -213,7 +213,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// The same request, now with the photo, goes through the policy again; the case keeps its key.\nreturn $input.all().map((item) => { const ctx = item.json; const C = ctx.case; const files = (ctx.intake || {}).files || [];\n  ctx.raw = { name: C.customer_name, email: C.customer_email, text: C.message, order: C.order_key, ticket_key: C.ticket_key, return_key: C.record_key,\n    has_photo: files.length > 0, photos: files.map(f => ({ name: f.name })) };\n  delete ctx.intake; delete ctx.intake_request; delete ctx.case; return { json: ctx }; });\n"
+        "jsCode": "// The same request, now with the photo, goes through the policy again; the case keeps its key. The days count from the first message.\nreturn $input.all().map((item) => { const ctx = item.json; const C = ctx.case; const files = (ctx.intake || {}).files || [];\n  ctx.raw = { name: C.customer_name, email: C.customer_email, text: C.message, order: C.order_key, ticket_key: C.ticket_key, return_key: C.record_key, asked_at: C.created_at,\n    has_photo: files.length > 0, photos: files.map(f => ({ name: f.name })) };\n  delete ctx.intake; delete ctx.intake_request; delete ctx.case; return { json: ctx }; });\n"
       },
       "id": "ff731ecf-45ae-feca-7026-5f59247dfd8f",
       "name": "Prepare a new check",

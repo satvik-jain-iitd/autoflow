@@ -11,7 +11,7 @@
         60
       ],
       "parameters": {
-        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the dates and what is done. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- You need no other account for this workflow.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Google Sheets, Supabase.",
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It tells the team when a date is not in the list. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the dates and what is done. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- You need no other account for this workflow.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Telegram, Slack, email alerts, Google Sheets, Supabase.",
         "width": 1400,
         "height": 720,
         "color": 7
@@ -27,7 +27,7 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Tools used here:** This workflow works with n8n's own tables.\n**The job:** The owner tells us that a date is done, or that it has moved.\n**If a person did this job, they would:**\n1. Take the short form from the owner.\n2. Ask the calendar desk to tick the date or move it.\n\n**Our example:** The owner paid the tax for Sharma Textiles, and has the number to prove it.\n**People stay in charge:** The owner does the filing. This workflow only writes it down.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** The owner marks a deadline done (with the acknowledgement number) or moved by a notice; reminders follow.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin5-main03-test. Body: {deadline, ack_no, new_date, notice, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Telegram and n8n's own tables.\n**The job:** The owner tells us that a date is done, or that it has moved.\n**If a person did this job, they would:**\n1. Take the short form from the owner.\n2. Ask the calendar desk to tick the date or move it.\n\n**Our example:** The owner paid the tax for Sharma Textiles, and has the number to prove it.\n**People stay in charge:** The owner does the filing. This workflow only writes it down.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** The owner marks a deadline done (with the acknowledgement number) or moved by a notice; reminders follow.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin5-main03-test. Body: {deadline, ack_no, new_date, notice, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
         "height": 720,
         "color": 5
@@ -59,8 +59,8 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE CALENDAR DESK\n**Like a person:** You ask someone to tick it on the calendar.\n**What happens:**\n- We start a note with the form and all the settings.\n- The desk ticks the date or moves it.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
-        "width": 480,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE CALENDAR DESK\n**Like a person:** You ask someone to tick it on the calendar.\n**What happens:**\n- We start a note with the form and all the settings.\n- The desk ticks the date or moves it.\n- The owner sees a page: saved, or what is wrong.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id). The person who sent the form gets a page; the test webhook gets the result.",
+        "width": 920,
         "height": 720,
         "color": 1
       }
@@ -92,7 +92,7 @@
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **done**.",
-        "width": 480,
+        "width": 920,
         "height": 240,
         "color": 7
       }
@@ -256,10 +256,80 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3800,
+        3840,
         401.5
       ],
       "notes": "Calls FIN5 SUB 12 Done or Moved. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1af33300-deee-fca6-0aa6-1e445494c344",
+              "leftValue": "={{ $json.channel === 'form' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0de12f0a-dfea-27cf-cf49-1eb08765405d",
+      "name": "Answer a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4060,
+        401.5
+      ],
+      "notes": "True when a person sent the form: they get a page. The test webhook gets the result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ ($json.page || {}).title }}",
+        "completionMessage": "={{ ($json.page || {}).text }}",
+        "options": {}
+      },
+      "id": "813a2168-b700-04e7-57c5-edae7049a1c2",
+      "name": "Show the page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        4280,
+        401.5
+      ],
+      "notes": "The page the person sees after sending the form.",
+      "notesInFlow": false,
+      "webhookId": "5167284d-c00d-3ca4-7ccf-7f8c3290a3b3"
+    },
+    {
+      "parameters": {},
+      "id": "18cef64e-4469-3d58-787c-c1aca7485da9",
+      "name": "Return result",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4280,
+        585.5
+      ],
+      "notes": "Ending for the test webhook: it answers with the result.",
       "notesInFlow": false
     }
   ],
@@ -320,6 +390,35 @@
         [
           {
             "node": "Run the calendar desk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run the calendar desk": {
+      "main": [
+        [
+          {
+            "node": "Answer a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer a person?": {
+      "main": [
+        [
+          {
+            "node": "Show the page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return result",
             "type": "main",
             "index": 0
           }

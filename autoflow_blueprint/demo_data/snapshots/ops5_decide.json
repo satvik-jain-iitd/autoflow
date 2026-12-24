@@ -14,7 +14,7 @@
  ],
  "input": {
   "Role": "Accountant",
-  "Shortlist": "CAND-c01@example.com-accountant",
+  "Shortlist": "CAND-AB9YTPR",
   "submittedAt": "2027-03-08T15:00:00+05:30",
   "formMode": "production"
  },
@@ -23,7 +23,7 @@
   "channel": "form",
   "raw": {
    "Role": "Accountant",
-   "Shortlist": "CAND-c01@example.com-accountant",
+   "Shortlist": "CAND-AB9YTPR",
    "submittedAt": "2027-03-08T15:00:00+05:30",
    "formMode": "production"
   },
@@ -40,27 +40,18 @@
   "started_at": 1804498200250,
   "role": "Accountant",
   "picked": [
-   "CAND-c01@example.com-accountant"
+   "CAND-AB9YTPR"
   ],
-  "store_request": {
-   "action": "list",
-   "table": "candidates",
-   "where": [
-    {
-     "field": "role",
-     "value": "Accountant"
-    }
-   ],
-   "limit": 10000
-  },
+  "why": "",
   "result": {
    "status": "decided",
    "role": "Accountant",
    "invited": [
-    "CAND-c01@example.com-accountant"
+    "CAND-AB9YTPR",
+    "CAND-AB9YTPR"
    ],
    "regrets": 0,
-   "messages": 1
+   "asked": 2
   }
  },
  "runs": [
@@ -166,7 +157,7 @@
       {
        "field": "raw.Shortlist",
        "how": "new",
-       "value": "CAND-c01@example.com-accountant"
+       "value": "CAND-AB9YTPR"
       },
       {
        "field": "raw.submittedAt",
@@ -202,33 +193,13 @@
        "field": "picked",
        "how": "new",
        "value": [
-        "CAND-c01@example.com-accountant"
+        "CAND-AB9YTPR"
        ]
       },
       {
-       "field": "store_request.action",
+       "field": "why",
        "how": "new",
-       "value": "list"
-      },
-      {
-       "field": "store_request.table",
-       "how": "new",
-       "value": "candidates"
-      },
-      {
-       "field": "store_request.where",
-       "how": "new",
-       "value": [
-        {
-         "field": "role",
-         "value": "Accountant"
-        }
-       ]
-      },
-      {
-       "field": "store_request.limit",
-       "how": "new",
-       "value": 10000
+       "value": ""
       },
       {
        "field": "result.status",
@@ -244,7 +215,8 @@
        "field": "result.invited",
        "how": "new",
        "value": [
-        "CAND-c01@example.com-accountant"
+        "CAND-AB9YTPR",
+        "CAND-AB9YTPR"
        ]
       },
       {
@@ -253,21 +225,40 @@
        "value": 0
       },
       {
-       "field": "result.messages",
+       "field": "result.asked",
        "how": "new",
-       "value": 1
+       "value": 2
       }
      ],
      "rows_added": [],
      "rows_updated": [
       {
        "table": "ops_candidates",
-       "record_key": "CAND-c01@example.com-accountant",
+       "record_key": "CAND-AB9YTPR",
        "changed": [
         "decision",
         "decided_at",
         "message_status"
        ]
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": [
+        "decision",
+        "decided_at",
+        "message_status"
+       ]
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": []
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": []
       }
      ],
      "would_send": [
@@ -276,12 +267,16 @@
        "to": "demo-owner-chat"
       },
       {
+       "by": "email",
+       "to": "c01@example.com"
+      },
+      {
        "by": "telegram",
        "to": "demo-owner-chat"
       },
       {
        "by": "email",
-       "to": "c01@example.com"
+       "to": "c02@example.com"
       }
      ],
      "stand_ins": [
@@ -301,23 +296,20 @@
    "steps": [
     {
      "step": 1,
-     "title": "ANSWER EACH PERSON",
+     "title": "CHECK THE NAMES",
      "ran": true,
      "steps_that_ran": [
       "Start",
       "Ask for candidates",
       "List candidates",
-      "Take each candidate",
-      "Write the message",
-      "Prepare the message",
-      "Ask the approver",
-      "Apply the answer",
-      "Send the message",
-      "List what to save",
-      "Save the decision",
-      "Return"
+      "Check the names",
+      "Are the names right?"
      ],
-     "steps_skipped": [],
+     "steps_skipped": [
+      "Return (refused)",
+      "Tell the team",
+      "Write to the team"
+     ],
      "changed": [
       {
        "field": "role",
@@ -328,33 +320,52 @@
        "field": "picked",
        "how": "new",
        "value": [
-        "CAND-c01@example.com-accountant"
+        "CAND-AB9YTPR"
        ]
       },
       {
-       "field": "store_request.action",
+       "field": "why",
        "how": "new",
-       "value": "list"
+       "value": ""
       },
       {
-       "field": "store_request.table",
-       "how": "new",
-       "value": "candidates"
-      },
-      {
-       "field": "store_request.where",
+       "field": "people",
        "how": "new",
        "value": [
         {
-         "field": "role",
-         "value": "Accountant"
+         "key": "CAND-AB9YTPR",
+         "name": "Aditi Jadhav",
+         "email": "c01@example.com",
+         "decision": "invited"
+        },
+        {
+         "key": "CAND-AB9YTPR",
+         "name": "Bhavesh Shaikh",
+         "email": "c02@example.com",
+         "decision": "invited"
         }
        ]
-      },
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "ANSWER EACH PERSON",
+     "ran": true,
+     "steps_that_ran": [
+      "Take each candidate",
+      "Write to one person",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
       {
-       "field": "store_request.limit",
-       "how": "new",
-       "value": 10000
+       "field": "people",
+       "how": "gone"
       },
       {
        "field": "result.status",
@@ -370,7 +381,8 @@
        "field": "result.invited",
        "how": "new",
        "value": [
-        "CAND-c01@example.com-accountant"
+        "CAND-AB9YTPR",
+        "CAND-AB9YTPR"
        ]
       },
       {
@@ -379,21 +391,40 @@
        "value": 0
       },
       {
-       "field": "result.messages",
+       "field": "result.asked",
        "how": "new",
-       "value": 1
+       "value": 2
       }
      ],
      "rows_added": [],
      "rows_updated": [
       {
        "table": "ops_candidates",
-       "record_key": "CAND-c01@example.com-accountant",
+       "record_key": "CAND-AB9YTPR",
        "changed": [
         "decision",
         "decided_at",
         "message_status"
        ]
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": [
+        "decision",
+        "decided_at",
+        "message_status"
+       ]
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": []
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": []
       }
      ],
      "would_send": [
@@ -402,12 +433,16 @@
        "to": "demo-owner-chat"
       },
       {
+       "by": "email",
+       "to": "c01@example.com"
+      },
+      {
        "by": "telegram",
        "to": "demo-owner-chat"
       },
       {
        "by": "email",
-       "to": "c01@example.com"
+       "to": "c02@example.com"
       }
      ],
      "stand_ins": [
@@ -524,7 +559,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":1,\"record_key\":\"CAND-c01@example.com-accountant\",\"role\":\"Accountant\",\"name\":\"Aditi Jadhav\",\"email\":\"c01@example.com\",\"phone\":\"\",\"consent_at\":\"2027-03-01T04:40:00.000Z\",\"fields\":\"[{\\\"key\\\":\\\"location\\\",\\\"label\\\":\\\"Lives in or near Pune\\\",\\\"status\\\":\\\"pass\\\",\\\"evidence\\\":\\\"Location: Pimpri, Pun ...(cut)"
+       "value": "[{\"id\":1,\"record_key\":\"CAND-AB9YTPR\",\"role\":\"Accountant\",\"name\":\"Aditi Jadhav\",\"email\":\"c01@example.com\",\"phone\":\"\",\"consent_at\":\"2027-03-01T04:40:00.000Z\",\"fields\":\"[{\\\"key\\\":\\\"location\\\",\\\"label\\\":\\\"Lives in or near Pune\\\",\\\"status\\\":\\\"pass\\\",\\\"evidence\\\":\\\"Location: Pimpri, Pune\\\"},{\\\"key\\\":\\\"not ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -575,10 +610,262 @@
   },
   {
    "run": 3,
+   "workflow": "OPS5_SUB_14",
+   "name": "OPS5 SUB 14 Answer One Candidate",
+   "call": 0,
+   "called_by": "OPS5_SUB_12 > Write to one person",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE LETTER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Choose the letter",
+      "Write the message",
+      "Prepare the message"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "draft_request.template_key",
+       "how": "new",
+       "value": "ops5_invite"
+      },
+      {
+       "field": "draft_request.to_name",
+       "how": "new",
+       "value": "Aditi Jadhav"
+      },
+      {
+       "field": "draft_request.fields.role",
+       "how": "new",
+       "value": "Accountant"
+      },
+      {
+       "field": "draft_request.template_only",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "draft.subject",
+       "how": "new",
+       "value": "Next step for Accountant"
+      },
+      {
+       "field": "draft.text",
+       "how": "new",
+       "value": "Hi Aditi,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co"
+      },
+      {
+       "field": "draft.risk_flags",
+       "how": "new",
+       "value": [
+        "message to a candidate: invited"
+       ]
+      },
+      {
+       "field": "draft.needs_approval",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "draft.used_fallback",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.source",
+       "how": "new",
+       "value": "template_system"
+      },
+      {
+       "field": "draft.replaced_for",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "draft.repaired",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.purpose",
+       "how": "new",
+       "value": "ops5_invite"
+      },
+      {
+       "field": "draft.template_key",
+       "how": "new",
+       "value": "ops5_invite"
+      },
+      {
+       "field": "outbound.channel",
+       "how": "new",
+       "value": "email"
+      },
+      {
+       "field": "outbound.to",
+       "how": "new",
+       "value": "c01@example.com"
+      },
+      {
+       "field": "outbound.subject",
+       "how": "new",
+       "value": "Next step for Accountant"
+      },
+      {
+       "field": "outbound.text",
+       "how": "new",
+       "value": "Hi Aditi,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT AFTER A YES",
+     "ran": true,
+     "steps_that_ran": [
+      "Ask the approver",
+      "Apply the answer",
+      "Send the message",
+      "List what to save",
+      "Save the decision",
+      "Tell the team",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "system",
+       "how": "gone"
+      },
+      {
+       "field": "channel",
+       "how": "gone"
+      },
+      {
+       "field": "raw",
+       "how": "gone"
+      },
+      {
+       "field": "settings",
+       "how": "gone"
+      },
+      {
+       "field": "test_mode",
+       "how": "gone"
+      },
+      {
+       "field": "now",
+       "how": "gone"
+      },
+      {
+       "field": "started_at",
+       "how": "gone"
+      },
+      {
+       "field": "role",
+       "how": "gone"
+      },
+      {
+       "field": "picked",
+       "how": "gone"
+      },
+      {
+       "field": "why",
+       "how": "gone"
+      },
+      {
+       "field": "_cand",
+       "how": "gone"
+      },
+      {
+       "field": "draft_request",
+       "how": "gone"
+      },
+      {
+       "field": "draft",
+       "how": "gone"
+      },
+      {
+       "field": "outbound",
+       "how": "gone"
+      },
+      {
+       "field": "result.candidate",
+       "how": "new",
+       "value": "CAND-AB9YTPR"
+      },
+      {
+       "field": "result.decision",
+       "how": "new",
+       "value": "invited"
+      },
+      {
+       "field": "result.told",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "result.send_status",
+       "how": "new",
+       "value": "sent"
+      },
+      {
+       "field": "result.approval",
+       "how": "new",
+       "value": "approved"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": [
+        "decision",
+        "decided_at",
+        "message_status"
+       ]
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": [
+        "decision",
+        "decided_at",
+        "message_status"
+       ]
+      }
+     ],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      },
+      {
+       "by": "email",
+       "to": "c01@example.com"
+      }
+     ],
+     "stand_ins": [
+      "The owner's answer on the approval form is a stand-in: Approve, with no edit."
+     ]
+    }
+   ]
+  },
+  {
+   "run": 4,
    "workflow": "CORE_SUB_54",
    "name": "CORE SUB 54 Draft Message",
    "call": 0,
-   "called_by": "OPS5_SUB_12 > Write the message",
+   "called_by": "OPS5_SUB_14 > Write the message",
    "ended_at": "Check draft",
    "steps": [
     {
@@ -716,11 +1003,11 @@
    ]
   },
   {
-   "run": 4,
+   "run": 5,
    "workflow": "CORE_SUB_55",
    "name": "CORE SUB 55 Approve",
    "call": 0,
-   "called_by": "OPS5_SUB_12 > Ask the approver",
+   "called_by": "OPS5_SUB_14 > Ask the approver",
    "ended_at": "Return decision",
    "steps": [
     {
@@ -770,7 +1057,7 @@
       {
        "field": "approval.at",
        "how": "new",
-       "value": "2027-03-08T09:30:01.000Z"
+       "value": "2027-03-08T09:30:00.750Z"
       }
      ],
      "rows_added": [],
@@ -779,14 +1066,9 @@
       {
        "by": "telegram",
        "to": "demo-owner-chat"
-      },
-      {
-       "by": "telegram",
-       "to": "demo-owner-chat"
       }
      ],
      "stand_ins": [
-      "The owner's answer on the approval form is a stand-in: Approve, with no edit.",
       "The owner's answer on the approval form is a stand-in: Approve, with no edit."
      ]
     },
@@ -811,7 +1093,7 @@
    ]
   },
   {
-   "run": 5,
+   "run": 6,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
    "call": 0,
@@ -941,10 +1223,6 @@
       {
        "by": "telegram",
        "to": "demo-owner-chat"
-      },
-      {
-       "by": "telegram",
-       "to": "demo-owner-chat"
       }
      ],
      "stand_ins": []
@@ -952,11 +1230,11 @@
    ]
   },
   {
-   "run": 6,
+   "run": 7,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
-   "called_by": "OPS5_SUB_12 > Send the message",
+   "called_by": "OPS5_SUB_14 > Send the message",
    "ended_at": "Record result",
    "steps": [
     {
@@ -1080,7 +1358,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-03-08T09:30:01.250Z"
+       "value": "2027-03-08T09:30:01.000Z"
       }
      ],
      "rows_added": [],
@@ -1096,11 +1374,11 @@
    ]
   },
   {
-   "run": 7,
+   "run": 8,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 1,
-   "called_by": "OPS5_SUB_12 > Save the decision",
+   "called_by": "OPS5_SUB_14 > Save the decision",
    "ended_at": "MAIN: Collect rows",
    "steps": [
     {
@@ -1142,7 +1420,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "CAND-c01@example.com-accountant"
+       "value": "CAND-AB9YTPR"
       },
       {
        "field": "_store.data.decision",
@@ -1212,12 +1490,12 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":1,\"record_key\":\"CAND-c01@example.com-accountant\",\"role\":\"Accountant\",\"name\":\"Aditi Jadhav\",\"email\":\"c01@example.com\",\"phone\":\"\",\"consent_at\":\"2027-03-01T04:40:00.000Z\",\"fields\":\"[{\\\"key\\\":\\\"location\\\",\\\"label\\\":\\\"Lives in or near Pune\\\",\\\"status\\\":\\\"pass\\\",\\\"evidence\\\":\\\"Location: Pimpri, Pun ...(cut)"
+       "value": "[{\"id\":1,\"record_key\":\"CAND-AB9YTPR\",\"role\":\"Accountant\",\"name\":\"Aditi Jadhav\",\"email\":\"c01@example.com\",\"phone\":\"\",\"consent_at\":\"2027-03-01T04:40:00.000Z\",\"fields\":\"[{\\\"key\\\":\\\"location\\\",\\\"label\\\":\\\"Lives in or near Pune\\\",\\\"status\\\":\\\"pass\\\",\\\"evidence\\\":\\\"Location: Pimpri, Pune\\\"},{\\\"key\\\":\\\"not ...(cut)"
       },
       {
        "field": "store_result.count",
        "how": "new",
-       "value": 1
+       "value": 2
       },
       {
        "field": "store_result.action",
@@ -1234,7 +1512,16 @@
      "rows_updated": [
       {
        "table": "ops_candidates",
-       "record_key": "CAND-c01@example.com-accountant",
+       "record_key": "CAND-AB9YTPR",
+       "changed": [
+        "decision",
+        "decided_at",
+        "message_status"
+       ]
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
        "changed": [
         "decision",
         "decided_at",
@@ -1270,13 +1557,1211 @@
      "stand_ins": []
     }
    ]
+  },
+  {
+   "run": 9,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 1,
+   "called_by": "OPS5_SUB_14 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>OPS-5</b> \n"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "OPS-5 \n"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "OPS-5: info"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: no alert",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "MAIN: Post to Telegram",
+      "Which alert channel?"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-08T09:30:01.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 10,
+   "workflow": "OPS5_SUB_14",
+   "name": "OPS5 SUB 14 Answer One Candidate",
+   "call": 1,
+   "called_by": "OPS5_SUB_12 > Write to one person",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE LETTER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Choose the letter",
+      "Write the message",
+      "Prepare the message"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "draft_request.template_key",
+       "how": "new",
+       "value": "ops5_invite"
+      },
+      {
+       "field": "draft_request.to_name",
+       "how": "new",
+       "value": "Bhavesh Shaikh"
+      },
+      {
+       "field": "draft_request.fields.role",
+       "how": "new",
+       "value": "Accountant"
+      },
+      {
+       "field": "draft_request.template_only",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "draft.subject",
+       "how": "new",
+       "value": "Next step for Accountant"
+      },
+      {
+       "field": "draft.text",
+       "how": "new",
+       "value": "Hi Bhavesh,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co"
+      },
+      {
+       "field": "draft.risk_flags",
+       "how": "new",
+       "value": [
+        "message to a candidate: invited"
+       ]
+      },
+      {
+       "field": "draft.needs_approval",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "draft.used_fallback",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.source",
+       "how": "new",
+       "value": "template_system"
+      },
+      {
+       "field": "draft.replaced_for",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "draft.repaired",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.purpose",
+       "how": "new",
+       "value": "ops5_invite"
+      },
+      {
+       "field": "draft.template_key",
+       "how": "new",
+       "value": "ops5_invite"
+      },
+      {
+       "field": "outbound.channel",
+       "how": "new",
+       "value": "email"
+      },
+      {
+       "field": "outbound.to",
+       "how": "new",
+       "value": "c02@example.com"
+      },
+      {
+       "field": "outbound.subject",
+       "how": "new",
+       "value": "Next step for Accountant"
+      },
+      {
+       "field": "outbound.text",
+       "how": "new",
+       "value": "Hi Bhavesh,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT AFTER A YES",
+     "ran": true,
+     "steps_that_ran": [
+      "Ask the approver",
+      "Apply the answer",
+      "Send the message",
+      "List what to save",
+      "Save the decision",
+      "Tell the team",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "system",
+       "how": "gone"
+      },
+      {
+       "field": "channel",
+       "how": "gone"
+      },
+      {
+       "field": "raw",
+       "how": "gone"
+      },
+      {
+       "field": "settings",
+       "how": "gone"
+      },
+      {
+       "field": "test_mode",
+       "how": "gone"
+      },
+      {
+       "field": "now",
+       "how": "gone"
+      },
+      {
+       "field": "started_at",
+       "how": "gone"
+      },
+      {
+       "field": "role",
+       "how": "gone"
+      },
+      {
+       "field": "picked",
+       "how": "gone"
+      },
+      {
+       "field": "why",
+       "how": "gone"
+      },
+      {
+       "field": "_cand",
+       "how": "gone"
+      },
+      {
+       "field": "draft_request",
+       "how": "gone"
+      },
+      {
+       "field": "draft",
+       "how": "gone"
+      },
+      {
+       "field": "outbound",
+       "how": "gone"
+      },
+      {
+       "field": "result.candidate",
+       "how": "new",
+       "value": "CAND-AB9YTPR"
+      },
+      {
+       "field": "result.decision",
+       "how": "new",
+       "value": "invited"
+      },
+      {
+       "field": "result.told",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "result.send_status",
+       "how": "new",
+       "value": "sent"
+      },
+      {
+       "field": "result.approval",
+       "how": "new",
+       "value": "approved"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": []
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": []
+      }
+     ],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      },
+      {
+       "by": "email",
+       "to": "c02@example.com"
+      }
+     ],
+     "stand_ins": [
+      "The owner's answer on the approval form is a stand-in: Approve, with no edit."
+     ]
+    }
+   ]
+  },
+  {
+   "run": 11,
+   "workflow": "CORE_SUB_54",
+   "name": "CORE SUB 54 Draft Message",
+   "call": 1,
+   "called_by": "OPS5_SUB_14 > Write the message",
+   "ended_at": "Check draft",
+   "steps": [
+    {
+     "step": 1,
+     "title": "BRIEF THE AI",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the AI brief",
+      "Fixed reply only?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "draft_request.template_only",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "llm_request.json",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "llm_request.max_tokens",
+       "how": "new",
+       "value": 300
+      },
+      {
+       "field": "llm_request.temperature",
+       "how": "new",
+       "value": 0.4
+      },
+      {
+       "field": "llm_request.system",
+       "how": "new",
+       "value": "\"You are the front desk of Mehta and Co, Chartered Accountants, a Accounting firm in Pune. You write short sentences that Mehta and Co, Chartered Accountants sends to a customer. Write as \\\"we\\\". Tone: warm, short and clear. Never repeat the customer's request as if it were yours. Never state a pric ...(cut)"
+      },
+      {
+       "field": "llm_request.user",
+       "how": "new",
+       "value": "\"Purpose: reply.\\nCustomer message: ''''''\\nNotes: \\n\\nReturn JSON with exactly these keys:\\n\\\"subject\\\": a short subject line\\n\\\"thanks\\\": one short sentence that thanks them for their message and names the service or topic they asked about. No greeting, no name, no date, no time, no booking.\\n\\\"ne ...(cut)"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "ASK THE AI",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip the AI"
+     ],
+     "steps_skipped": [
+      "Ask the AI"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "BUILD AND CHECK THE REPLY",
+     "ran": true,
+     "steps_that_ran": [
+      "Check draft"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "llm_request",
+       "how": "gone"
+      },
+      {
+       "field": "draft.subject",
+       "how": "new",
+       "value": "Next step for Accountant"
+      },
+      {
+       "field": "draft.text",
+       "how": "new",
+       "value": "Hi Bhavesh,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co"
+      },
+      {
+       "field": "draft.risk_flags",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "draft.needs_approval",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.used_fallback",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.source",
+       "how": "new",
+       "value": "template_system"
+      },
+      {
+       "field": "draft.replaced_for",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "draft.repaired",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "draft.purpose",
+       "how": "new",
+       "value": "ops5_invite"
+      },
+      {
+       "field": "draft.template_key",
+       "how": "new",
+       "value": "ops5_invite"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 12,
+   "workflow": "CORE_SUB_55",
+   "name": "CORE SUB 55 Approve",
+   "call": 1,
+   "called_by": "OPS5_SUB_14 > Ask the approver",
+   "ended_at": "Return decision",
+   "steps": [
+    {
+     "step": 1,
+     "title": "ASK THE APPROVER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Test mode?",
+      "Build approval card",
+      "Send card to approver",
+      "Wait for decision",
+      "Read decision",
+      "Timed out?",
+      "Return decision"
+     ],
+     "steps_skipped": [
+      "Answer for a test",
+      "Return (test)"
+     ],
+     "changed": [
+      {
+       "field": "approval.decision",
+       "how": "new",
+       "value": "approved"
+      },
+      {
+       "field": "approval.final_text",
+       "how": "new",
+       "value": "Hi Bhavesh,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co"
+      },
+      {
+       "field": "approval.edited",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "approval.note",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "approval.by",
+       "how": "new",
+       "value": "approver"
+      },
+      {
+       "field": "approval.at",
+       "how": "new",
+       "value": "2027-03-08T09:30:02.250Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      }
+     ],
+     "stand_ins": [
+      "The owner's answer on the approval form is a stand-in: Approve, with no edit."
+     ]
+    },
+    {
+     "step": 2,
+     "title": "REMIND ONCE",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "Build reminder",
+      "Read final decision",
+      "Return final",
+      "Send reminder",
+      "Wait again"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 13,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 2,
+   "called_by": "CORE_SUB_55 > Send card to approver",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-owner-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "\"<b>OPS-5</b> Approval needed\\nTo: c02@example.com (email)\\nWhy: message to a candidate: invited\\n\\nHi Bhavesh,\\n\\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\\n\\nTeam Mehta and Co\\n\\nOpen the link to approve, edit or reject:\\ ...(cut)"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "\"OPS-5 Approval needed\\nTo: c02@example.com (email)\\nWhy: message to a candidate: invited\\n\\nHi Bhavesh,\\n\\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\\n\\nTeam Mehta and Co\\n\\nOpen the link to approve, edit or reject:\\nhttps: ...(cut)"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "OPS-5: Approval needed"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-08T09:30:02.000Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 14,
+   "workflow": "CORE_SUB_56",
+   "name": "CORE SUB 56 Send Message",
+   "call": 1,
+   "called_by": "OPS5_SUB_14 > Send the message",
+   "ended_at": "Record result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "CHECK THE SAFETY SWITCHES",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Check switches",
+      "Send for real?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_send.status",
+       "how": "new",
+       "value": "go"
+      },
+      {
+       "field": "_send.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_send.from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_send.from_name",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_send.reply_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_send.wa_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_send.sms_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_send.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_send.channel",
+       "how": "new",
+       "value": "email"
+      },
+      {
+       "field": "_send.to",
+       "how": "new",
+       "value": "c02@example.com"
+      },
+      {
+       "field": "_send.subject",
+       "how": "new",
+       "value": "Next step for Accountant"
+      },
+      {
+       "field": "_send.text",
+       "how": "new",
+       "value": "Hi Bhavesh,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT AND NOTE IT",
+     "ran": true,
+     "steps_that_ran": [
+      "Which channel?",
+      "MAIN: Send by email",
+      "Record result"
+     ],
+     "steps_skipped": [
+      "ALT: Send by Telegram",
+      "ALT: Send by WhatsApp",
+      "ALT: Send by text",
+      "ALT: Send by web link",
+      "Skip: not sending"
+     ],
+     "changed": [
+      {
+       "field": "_send",
+       "how": "gone"
+      },
+      {
+       "field": "sent.status",
+       "how": "new",
+       "value": "sent"
+      },
+      {
+       "field": "sent.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "sent.channel",
+       "how": "new",
+       "value": "email"
+      },
+      {
+       "field": "sent.to",
+       "how": "new",
+       "value": "c02@example.com"
+      },
+      {
+       "field": "sent.at",
+       "how": "new",
+       "value": "2027-03-08T09:30:02.500Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "email",
+       "to": "c02@example.com"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 15,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 2,
+   "called_by": "OPS5_SUB_14 > Save the decision",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "candidates"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_candidates"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "CAND-AB9YTPR"
+      },
+      {
+       "field": "_store.data.decision",
+       "how": "new",
+       "value": "invited"
+      },
+      {
+       "field": "_store.data.decided_at",
+       "how": "new",
+       "value": "2027-03-08T09:30:00.000Z"
+      },
+      {
+       "field": "_store.data.message_status",
+       "how": "new",
+       "value": "sent"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Update row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add the row",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":1,\"record_key\":\"CAND-AB9YTPR\",\"role\":\"Accountant\",\"name\":\"Aditi Jadhav\",\"email\":\"c01@example.com\",\"phone\":\"\",\"consent_at\":\"2027-03-01T04:40:00.000Z\",\"fields\":\"[{\\\"key\\\":\\\"location\\\",\\\"label\\\":\\\"Lives in or near Pune\\\",\\\"status\\\":\\\"pass\\\",\\\"evidence\\\":\\\"Location: Pimpri, Pune\\\"},{\\\"key\\\":\\\"not ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 2
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "candidates"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": []
+      },
+      {
+       "table": "ops_candidates",
+       "record_key": "CAND-AB9YTPR",
+       "changed": []
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 16,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 3,
+   "called_by": "OPS5_SUB_14 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>OPS-5</b> \n"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "OPS-5 \n"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "OPS-5: info"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: no alert",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "MAIN: Post to Telegram",
+      "Which alert channel?"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-08T09:30:03.250Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
   }
  ],
  "tables_after": {
   "ops_candidates": [
    {
     "id": 1,
-    "record_key": "CAND-c01@example.com-accountant",
+    "record_key": "CAND-AB9YTPR",
     "role": "Accountant",
     "name": "Aditi Jadhav",
     "email": "c01@example.com",
@@ -1295,14 +2780,14 @@
     "created_at": "2027-03-01T04:40:00.000Z",
     "ack_status": "sent",
     "createdAt": "2027-03-01T04:40:01.750Z",
-    "updatedAt": "2027-03-08T09:30:01.500Z",
+    "updatedAt": "2027-03-08T09:30:02.750Z",
     "decision": "invited",
     "decided_at": "2027-03-08T09:30:00.000Z",
     "message_status": "sent"
    },
    {
     "id": 3,
-    "record_key": "CAND-c02@example.com-accountant",
+    "record_key": "CAND-AB9YTPR",
     "role": "Accountant",
     "name": "Bhavesh Shaikh",
     "email": "c02@example.com",
@@ -1321,15 +2806,18 @@
     "created_at": "2027-03-02T04:00:00.000Z",
     "ack_status": "sent",
     "createdAt": "2027-03-02T04:00:01.750Z",
-    "updatedAt": "2027-03-02T04:00:01.750Z"
+    "updatedAt": "2027-03-08T09:30:03.000Z",
+    "decision": "invited",
+    "decided_at": "2027-03-08T09:30:00.000Z",
+    "message_status": "sent"
    }
   ],
   "core_run_log": [
    {
     "id": 2,
-    "record_key": "R-n0ot73680f6",
+    "record_key": "R-n0ot73688mx",
     "system": "OPS-5",
-    "record_id": "CAND-c01@example.com",
+    "record_id": "CAND-AB9YTPR",
     "path": "screen:ranked",
     "status": "ranked",
     "settings_version": "1",
@@ -1344,9 +2832,9 @@
    },
    {
     "id": 4,
-    "record_key": "R-n0q77hzk0f6",
+    "record_key": "R-n0q77hzk8mx",
     "system": "OPS-5",
-    "record_id": "CAND-c02@example.com",
+    "record_id": "CAND-AB9YTPR",
     "path": "screen:not_a_fit",
     "status": "not_a_fit",
     "settings_version": "1",
@@ -1369,16 +2857,22 @@
    "text": "<b>OPS-5</b> Approval needed\nTo: c01@example.com (email)\nWhy: message to a candidate: invited\n\nHi Aditi,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
   },
   {
-   "by": "telegram",
-   "to": "demo-owner-chat",
-   "subject": "",
-   "text": "<b>OPS-5</b> Approval needed\nTo: c02@example.com (email)\nWhy: message to a candidate: regret\n\nHi Bhavesh,\n\nThank you for applying for Accountant. We have decided to go ahead with other candidates this time. We wish you the best.\n\nTeam Mehta and Co\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
-  },
-  {
    "by": "email",
    "to": "c01@example.com",
    "subject": "Next step for Accountant",
    "text": "Hi Aditi,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co"
+  },
+  {
+   "by": "telegram",
+   "to": "demo-owner-chat",
+   "subject": "",
+   "text": "<b>OPS-5</b> Approval needed\nTo: c02@example.com (email)\nWhy: message to a candidate: invited\n\nHi Bhavesh,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
+  },
+  {
+   "by": "email",
+   "to": "c02@example.com",
+   "subject": "Next step for Accountant",
+   "text": "Hi Bhavesh,\n\nThank you for applying for Accountant. We would like to meet you. Please reply with two times that suit you next week.\n\nTeam Mehta and Co"
   }
  ]
 }

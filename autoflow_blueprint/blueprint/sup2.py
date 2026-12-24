@@ -20,7 +20,7 @@ a ticket carries its owner, reply-by time and status).
 CORE 53's prompt is built for sales enquiries (services and details), so support uses its own label prompt through CORE 50.
 """
 from lib import WF, code, if_, noop, run_sub, start, schedule, form_trigger, webhook, imap, switch
-from sysbase import settings_for, main, FMT_TIME_JS
+from sysbase import settings_for, main, FMT_TIME_JS, FORM_PAGE
 import sup1
 import sup4
 
@@ -32,17 +32,17 @@ TABLES = {"leads": "sal_leads", "tickets": "sup_tickets", "orders": "ops_orders"
 TRIAGE = {
     "topics": ["status", "complaint", "refund_or_return", "booking_change", "how_to", "billing", "other"],
     "topic_words": {
-        "status": r"\bwhere is my\b|\bis my [a-z0-9 ]{1,25} (filed|done|ready|approved|shipped|dispatched)\b|\bhas my [a-z0-9 ]{1,25} been\b|\bstatus of\b|\btrack(ing)?\b|\bnot (yet )?(been )?(delivered|received|arrived|dispatched|shipped)\b|\bwhen will (it|my|the)\b[^.?!]{0,40}\b(arrive|reach|be delivered|be ready|ship)|\bany update on\b|\bupdate on my\b|\b(has|is) (the|my) [a-z0-9 ]{1,30} (moved forward|progressed|processed)\b|\b(refund|application|claim) status\b|\bstill (waiting|not received)\b|\bhasn'?t (arrived|come)\b",
-        "refund_or_return": r"\brefund|\breturn (it|this|the|my|them)\b|\bsend (it|this|them|these) back\b|\breplace(ment)?\b|\bexchange\b|\bmoney back\b|\bdamaged\b|\bwrong (item|size|product|colou?r)\b|\bbroken (on arrival|item|product)\b",
-        "booking_change": r"\breschedul|\b(change|move|shift) my (appointment|booking|slot|visit|session)\b|\bcancel my (appointment|booking|visit|session)\b|\bpostpone\b|\bprepone\b|\bdifferent (time|slot|date) for my\b",
-        "billing": r"\binvoice\b|\bbill(ed|ing)?\b|\bcharged (twice|two times|extra|more)\b|\bdouble charged\b|\bpayment (failed|deducted|debited)\b|\bamount (was )?deducted\b|\bgst (number|invoice|bill)\b|\breceipt\b|\bovercharg",
-        "complaint": r"\brude\b|\bworst\b|\bunacceptable\b|\bdisappointed\b|\bnot happy\b|\bcomplain|\bterrible\b|\bhorrible\b|\bbad (service|experience|behaviou?r)\b|\bunprofessional\b|\bwaited (for )?(\d+|over an?|more than an?|almost an?) (minutes?|mins?|hours?)\b|\bkeeps (on )?happening\b|\bhappens every time\b|\b(nobody|no one)\b[^.?!]{0,25}\b(has )?(answered|replied|responded|called back|calls back)\b|\bkeeps? calling\b|\bplease stop (this|calling)\b",
-        "how_to": r"\bhow (do|can|should) (i|we)\b|\bhow to\b|\bwhere (can|do) i (find|see|change|download|get)\b|\bis it possible to\b|\bcan i (change|update|add|use|download)\b|\bcan (i|we) pay( you| for (it|this))? (by|through|with|using|via|in)\b|\bwhat is the (process|procedure|way) to\b|\bwhich (documents|papers)\b|\bwhat (do|should) (i|we) (need to )?(bring|carry)\b",
+        "status": r"\bkab (tak )?(aayega|aayegi|milega|milegi|hoga|pahuchega|pahunchega)\b|\b(ho|aa|pahunch) gaya kya\b|\bkahan (hai|pahuncha|tak)\b|कब (तक )?(आएगा|आयेगा|मिलेगा|मिलेगी|होगा|पहुँचेगा)|कहाँ है|\bwhere is my\b|\bis my [a-z0-9 ]{1,25} (filed|done|ready|approved|shipped|dispatched)\b|\bhas my [a-z0-9 ]{1,25} been\b|\bstatus of\b|\btrack(ing)?\b|\bnot (yet )?(been )?(delivered|received|arrived|dispatched|shipped)\b|\bwhen will (it|my|the)\b[^.?!]{0,40}\b(arrive|reach|be delivered|be ready|ship)|\bany update on\b|\bupdate on my\b|\b(has|is) (the|my) [a-z0-9 ]{1,30} (moved forward|progressed|processed)\b|\b(refund|application|claim) status\b|\bstill (waiting|not received)\b|\bhasn'?t (arrived|come)\b",
+        "refund_or_return": r"\bpais[ae] wapas\b|\bwapas (karna|kar do|le lo|lena|chahiye)\b|\bbadal (ke|kar) (do|dijiye|dein)\b|पैसे वापस|पैसा वापस|रिफंड|रिफ़ंड|वापस (कर|ले)|\bgive (it|this|that|the|these)\b[^.?!]{0,25}\bback\b|\bsend me (another|a new) one\b|\brefund|\breturn (it|this|the|my|them)\b|\bsend (it|this|them|these) back\b|\breplace(ment)?\b|\bexchange\b|\bmoney back\b|\bdamaged\b|\bwrong (item|size|product|colou?r)\b|\bbroken (on arrival|item|product)\b",
+        "booking_change": r"\b(appointment|booking|slot|visit)\b[^.?!]{0,25}\b(badal|parso|aage|shift|change kar)\b|(अपॉइंटमेंट|अपॉइन्टमेंट|बुकिंग)[^।?!]{0,25}(बदल|कैंस|रद्द|आगे)|\breschedul|\b(change|move|shift) my (appointment|booking|slot|visit|session)\b|\bcancel my (appointment|booking|visit|session)\b|\bpostpone\b|\bprepone\b|\bdifferent (time|slot|date) for my\b",
+        "billing": r"\b(took|taken) (the )?money[^.?!]{0,20}\b(two times|twice)\b|\bbill\b[^.?!]{0,20}\bzyada\b|बिल|इनवॉइस|रसीद|\binvoice\b|\bbill(ed|ing)?\b|\bcharged (twice|two times|extra|more)\b|\bdouble charged\b|\bpayment (failed|deducted|debited)\b|\bamount (was )?deducted\b|\bgst (number|invoice|bill)\b|\breceipt\b|\bovercharg",
+        "complaint": r"\bbad ?tameez|\bshouted at\b|\bkoi (uthata|sunta|jawab)[^.?!]{0,12}\bnahi\b|बदतमीज|बुरा व्यवहार|शिकायत|\brude\b|\bworst\b|\bunacceptable\b|\bdisappointed\b|\bnot happy\b|\bcomplain|\bterrible\b|\bhorrible\b|\bbad (service|experience|behaviou?r)\b|\bunprofessional\b|\bwaited (for )?(\d+|over an?|more than an?|almost an?) (minutes?|mins?|hours?)\b|\bkeeps (on )?happening\b|\bhappens every time\b|\b(nobody|no one)\b[^.?!]{0,25}\b(has )?(answered|replied|responded|called back|calls back)\b|\bkeeps? calling\b|\bplease stop (this|calling)\b",
+        "how_to": r"\bkaise (karu|karun|karoon|kare|karein|karen|hota|dekhu|change|badlu)\b|कैसे (करूँ|करूं|करें|होता|देखूँ|बदलूँ)|\bhow (do|can|should) (i|we)\b|\bhow to\b|\bwhere (can|do) i (find|see|change|download|get)\b|\bis it possible to\b|\bcan i (change|update|add|use|download)\b|\bcan (i|we) pay( you| for (it|this))? (by|through|with|using|via|in)\b|\bwhat is the (process|procedure|way) to\b|\bwhich (documents|papers)\b|\bwhat (do|should) (i|we) (need to )?(bring|carry)\b",
     },
-    "urgent_words": r"\binjur|\bfaint(ed|ing)?\b|\bdizzy\b|\bunconscious\b|\bcollapsed\b|\bcannot breathe\b|\bchest pain\b|\bbleed|\bfire\b|\bsmok(e|ing|ed)\b|\bshock\b|\bspark(s|ed|ing)?\b|\belectric shock|\bburn(ed|t|s)?\b|\ballerg|\bswell(ing|ed)?\b|\bswollen\b|\b(severe|bad|unbearable|a lot of) pain\b|\bpain is (getting )?(worse|severe|unbearable)\b|\bunsafe\b|\bdanger|\bhospital|\bemergency\b|\bnot working at all\b|\b(site|website|app|portal|system|server) (is )?(down|not opening|not loading|crash)|\bcan(no|')?t (log ?in|login|access)\b|\bnothing works\b|\boutage\b|\b(page|portal|site|website|app|login)\b[^.?!]{0,30}\b(not (loading|opening|working)|is down|fails|failing)\b|\bfor (anyone|everyone)\b[^.?!]{0,30}\bcannot\b|\b(officer|department|inspector|inspection|notice)\b[^.?!]{0,50}\b(today|tomorrow)\b|\b(by|before) \d{1,2} ?(am|pm) today\b|\blawyer\b|\blegal (notice|action)\b|\bconsumer (court|forum)\b|\bpolice\b|\bsue\b",
+    "urgent_words": r"\brash(es)?\b|\btrouble breathing\b|\bcan'?t breathe\b|\bsaa?ns\b[^.?!]{0,25}\b(dikkat|taklif|takleef|nahi|problem)\b|\bcurrent (lag|maar|aa) rah|\bjhatka\b|\bdhu[an]+\b|\baag lag|\bbehosh|\bkhoon\b|\b(aaj|kal) (hi )?(last|aakhri) (date|din)\b|\blast date (is )?(today|tomorrow)\b|\b(none|nobody|no one)\b[^.?!]{0,25}\bcan (sign|log) ?in\b|\bwork has stopped\b|\b(website|site|app|portal)\b[^.?!]{0,15}\b(khul|chal)( hi)? nahi rah|साँस|सांस|धुआँ|धुआं|आग लग|करंट|झटका|बेहोश|खून|ख़ून|(आज|कल) (ही )?(आखिरी|अंतिम) (तारीख|दिन)|\binjur|\bfaint(ed|ing)?\b|\bdizzy\b|\bunconscious\b|\bcollapsed\b|\bcannot breathe\b|\bchest pain\b|\bbleed|\bfire\b|\bsmok(e|ing|ed)\b|\bshock\b|\bspark(s|ed|ing)?\b|\belectric shock|\bburn(ed|t|s)?\b|\ballerg|\bswell(ing|ed)?\b|\bswollen\b|\b(severe|bad|unbearable|a lot of) pain\b|\bpain is (getting )?(worse|severe|unbearable)\b|\bunsafe\b|\bdanger|\bhospital|\bemergency\b|\bnot working at all\b|\b(site|website|app|portal|system|server) (is )?(down|not opening|not loading|crash)|\bcan(no|')?t (log ?in|login|access)\b|\bnothing works\b|\boutage\b|\b(page|portal|site|website|app|login)\b[^.?!]{0,30}\b(not (loading|opening|working)|is down|fails|failing)\b|\bfor (anyone|everyone)\b[^.?!]{0,30}\bcannot\b|\b(officer|department|inspector|inspection|notice)\b[^.?!]{0,50}\b(today|tomorrow)\b|\b(by|before) \d{1,2} ?(am|pm) today\b|\blawyer\b|\blegal (notice|action)\b|\bconsumer (court|forum)\b|\bpolice\b|\bsue\b",
     # An urgent message with no topic words is an incident: a legal threat is a complaint, anything else (safety, an outage,
     # a notice from an authority) is 'other' with high urgency. The small model is not asked to force it into a service topic.
-    "threat_words": r"\blawyer\b|\badvocate\b|\bnotice from (my|our) (lawyer|advocate|ca)\b|\blegal action\b|\bconsumer (court|forum)\b|\bpolice complaint\b|\bsue\b|\bcourt\b",
+    "threat_words": r"\bconsumer court\b|\bkanooni\b|कानूनी|उपभोक्ता (कोर्ट|फोरम|अदालत)|\blawyer\b|\badvocate\b|\bnotice from (my|our) (lawyer|advocate|ca)\b|\blegal action\b|\bconsumer (court|forum)\b|\bpolice complaint\b|\bsue\b|\bcourt\b",
     # A general question (before buying, about us, a greeting or thanks) with no topic words is 'other' by rule.
     "general_words": r"^\W*(hi|hello|hey)\W*(is anyone there|anyone there)?\W*$|^\W*(ok |okay )?(thanks|thank you)\b|\b(thanks|thank you) (so much|a lot|for the)\b|\bdo you (have|offer|provide|sell|ship|deliver|do|accept|take|work)\b|\bare you (open|closed|hiring|available)\b|\bis (dr\.?|doctor|the doctor|the clinic|the shop|the store|the office) ?\w* (available|open|in)\b|\bwhat (are your|time do you)\b|\bcan you (also )?help (me |us )?with\b",
     "angry_words": r"\bworst\b|\bunacceptable\b|\bfurious\b|\bangry\b|\bfraud\b|\bcheat(ed|ing)?\b|\bdisgust|\bpathetic\b|\bridiculous\b|!!+",
@@ -111,6 +111,15 @@ return $input.all().map((item) => { const ctx = item.json; ctx.started_at = ctx.
   return { json: ctx }; });
 """)
     run_sub(w, "Tidy the message", "CORE_SUB_51")
+    if_(w, "Did a person write it?", "={{ ($json.message || {}).is_auto_reply !== true }}")
+    code(w, "Note the auto-reply", r"""
+// An out-of-office or a failed-delivery note: no ticket, and no thank-you (two machines would write to each other for ever).
+return $input.all().map((item) => { const ctx = item.json; ctx.path = 'triage:auto_reply';
+  ctx.result = { status: 'auto_reply', record_key: '', topic: '', subject: String((ctx.message || {}).subject || '').slice(0, 200) };
+  return { json: ctx }; });
+""")
+    run_sub(w, "Write run log (machine)", "CORE_SUB_62")
+    code(w, "Return (machine)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending for a message that a machine wrote. ctx.result.")
     run_sub(w, "Find the customer", "CORE_SUB_52")
     code(w, "Look for clear words", LABEL_RULES_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const m = ctx.message || {};
@@ -209,9 +218,12 @@ return $input.all().flatMap((item) => { const ctx = item.json; const T = ctx.set
   const open = (ctx.store_result || {}).rows || [];
   const head = (ctx.their_tickets || []).filter(r => r.status === 'open' && r.topic === tr.topic && r.record_key === r.ticket_key && now - Date.parse(r.received_at || r.updated_at || ctx.now) <= (T.join_days || 7) * 864e5)
     .sort((a, b) => String(b.received_at).localeCompare(String(a.received_at)))[0];
-  let owner, joined = !!head, ticket_key, reply_by;
+  let owner, joined = !!head, again = false, ticket_key, reply_by;
   if (joined) { owner = head.owner; ticket_key = head.ticket_key;
-    reply_by = tr.urgency === 'high' ? new Date(Math.min(Date.parse(head.reply_by), now + (T.reply_by_hours || {}).high * 3600e3)).toISOString() : head.reply_by; }
+    // The ticket was answered already: this is a new question, so the clock starts again.
+    again = !!head.first_reply_at;
+    if (again) reply_by = new Date(now + ((T.reply_by_hours || {})[tr.urgency] || 24) * 3600e3).toISOString();
+    else reply_by = tr.urgency === 'high' ? new Date(Math.min(Date.parse(head.reply_by), now + (T.reply_by_hours || {}).high * 3600e3)).toISOString() : head.reply_by; }
   else {
     const cands = tr.key_customer && T.key_customer_owner ? [T.key_customer_owner] : ((T.routing || {})[tr.topic] || (T.routing || {}).other || []);
     const load = (p) => open.filter(r => r.owner === p && r.record_key === r.ticket_key).length;
@@ -224,19 +236,26 @@ return $input.all().flatMap((item) => { const ctx = item.json; const T = ctx.set
     reply_by: joined ? '' : reply_by, status: joined ? 'joined' : 'open', key_customer: tr.key_customer ? 'yes' : '', sentiment: tr.angry ? 'negative' : '',
     decided_by: tr.decided_by, thread_count: joined ? '' : '1', updated_at: ctx.now } }];
   if (joined) ups.push({ action: 'update', table: 'tickets', data: { record_key: head.record_key, thread_count: String(Number(head.thread_count || 1) + 1),
-    reply_by, urgency: tr.urgency === 'high' ? 'high' : head.urgency, updated_at: ctx.now } });
+    reply_by, urgency: tr.urgency === 'high' ? 'high' : head.urgency, updated_at: ctx.now, ...(again ? { first_reply_at: '', alerted_at: '' } : {}) } });
   ctx.draft_request = { template_key: joined ? 'sup2_ack_joined' : 'sup2_ack', to_name: (ctx.message.sender || {}).name, optional_fields: ['urgent_line'],
-    fields: { ticket_key, owner: owner || 'our team', reply_by: fmtTime(reply_by, tz), urgent_line: tr.urgency === 'high' ? '\n\nWe have marked it urgent and told the team now.' : '' } };
+    fields: { ticket_key, owner: owner || 'our team',
+      // A late ticket keeps its old time, so the team still sees it as late. The letter never names a time that is already gone.
+      reply_by: fmtTime(Date.parse(reply_by) > now ? reply_by : new Date(now + ((T.reply_by_hours || {})[tr.urgency] || 24) * 3600e3).toISOString(), tz), urgent_line: tr.urgency === 'high' ? '\n\nWe have marked it urgent and told the team now.' : '' } };
   delete ctx.store_result; delete ctx.their_tickets;
   return ups.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 });
 """)
     run_sub(w, "Save the ticket", "CORE_SUB_63", each=True)
-    code(w, "Start the thank-you", r"""
-const ctx = Object.assign({}, $('Choose the owner').first().json); const T = ctx.settings.triage || {};
-ctx.ack_started = Date.now(); delete ctx.store_request; delete ctx.store_result;
+    code(w, "Write the alert", r"""
+// An urgent ticket goes to its owner now, before the thank-you: the thank-you may wait for a person's yes.
+const ctx = Object.assign({}, $('Choose the owner').first().json); const tr = ctx.triage; const m = ctx.message;
+ctx.alert = tr.urgency === 'high' ? { kind: 'info', urgent: true, title: `Urgent ticket for ${ctx.ticket.owner}`,
+  text: `${ctx.ticket.ticket_key} (${tr.topic}, ${tr.urgent_why || 'urgent'}): ${(m.sender || {}).name || (m.sender || {}).email}: "${String(m.text || '').slice(0, 300)}"\nReply by ${ctx.ticket.reply_by}.` } : { skip: true };
+delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
+    run_sub(w, "Tell the owner", "CORE_SUB_61")
+    code(w, "Start the thank-you", "return $input.all().map((item) => { const ctx = item.json; ctx.ack_started = Date.now(); return { json: ctx }; });")
     run_sub(w, "Write the thank-you", "CORE_SUB_54")
     code(w, "Prepare the thank-you", r"""
 return $input.all().map((item) => { const ctx = item.json; const m = ctx.message;
@@ -256,16 +275,13 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
     noop(w, "Skip: no yes needed", notes="Lane node: the owner switched the acknowledgement to send without approval.")
     noop(w, "Skip: go to send", notes="Lane node: carries the no-approval path along the empty row.")
     run_sub(w, "Send the thank-you", "CORE_SUB_56")
-    code(w, "Write the alert", r"""
-return $input.all().map((item) => { const ctx = item.json; const tr = ctx.triage; const m = ctx.message;
+    code(w, "Note the thank-you", r"""
+return $input.all().map((item) => { const ctx = item.json;
   const st = (ctx.sent || {}).status || ''; ctx.ack_status = st; ctx.ack_seconds = Math.round((Date.now() - ctx.started_at) / 100) / 10;
-  ctx.alert = tr.urgency === 'high' ? { kind: 'info', urgent: true, title: `Urgent ticket for ${ctx.ticket.owner}`,
-    text: `${ctx.ticket.ticket_key} (${tr.topic}, ${tr.urgent_why || 'urgent'}): ${(m.sender || {}).name || (m.sender || {}).email}: "${String(m.text || '').slice(0, 300)}"\nReply by ${ctx.ticket.reply_by}.` } : { skip: true };
-  ctx.store_request = { action: 'update', table: 'tickets', data: { record_key: ctx.record_id, ack_status: st, ack_at: ['sent', 'dry_run'].includes(st) ? ctx.now : '', updated_at: ctx.now } };
+  ctx.store_request = { action: 'update', table: 'tickets', data: { record_key: ctx.record_id, ack_status: st, ack_at: st === 'sent' || (ctx.test_mode === true && st === 'dry_run') ? ctx.now : '', updated_at: ctx.now } };
   return { json: ctx }; });
 """)
     run_sub(w, "Save on the ticket", "CORE_SUB_63")
-    run_sub(w, "Tell the owner", "CORE_SUB_61")
     code(w, "Check who takes it", r"""
 // A status question goes on to SUP-1 and a return or refund to SUP-4, when this client has them (settings.triage.handoff).
 // A ticket joined to an open one is not handed over again. In test mode raw.handoff can switch it on.
@@ -296,7 +312,11 @@ return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Prepare the message", "Tidy the message", "Find the customer", "Look for clear words", "Clear by rules?")
+    w.chain("Start", "Prepare the message", "Tidy the message", "Did a person write it?")
+    w.link("Did a person write it?", "Find the customer", 0)
+    w.link("Did a person write it?", "Note the auto-reply", 1)
+    w.chain("Note the auto-reply", "Write run log (machine)", "Return (machine)")
+    w.chain("Find the customer", "Look for clear words", "Clear by rules?")
     w.link("Clear by rules?", "Skip: topic is clear", 0)
     w.link("Clear by rules?", "Use the small AI?", 1)
     w.link("Use the small AI?", "Write the questions", 0)
@@ -307,13 +327,13 @@ return [{ json: ctx }];
     w.link("Skip: no small AI", "Ask the AI")
     w.link("Skip: topic is clear", "Check the topic")
     w.link("Ask the AI", "Check the topic")
-    w.chain("Check the topic", "List their tickets", "Ask for open tickets", "List open tickets", "Choose the owner", "Save the ticket", "Start the thank-you",
+    w.chain("Check the topic", "List their tickets", "Ask for open tickets", "List open tickets", "Choose the owner", "Save the ticket", "Write the alert", "Tell the owner", "Start the thank-you",
             "Write the thank-you", "Prepare the thank-you", "Ask a person?")
     w.link("Ask a person?", "Ask the approver", 0)
     w.link("Ask a person?", "Skip: no yes needed", 1)
     w.chain("Ask the approver", "Apply the answer", "Send the thank-you")
     w.chain("Skip: no yes needed", "Skip: go to send", "Send the thank-you")
-    w.chain("Send the thank-you", "Write the alert", "Save on the ticket", "Tell the owner", "Check who takes it", "Pass it on?")
+    w.chain("Send the thank-you", "Note the thank-you", "Save on the ticket", "Check who takes it", "Pass it on?")
     w.link("Pass it on?", "Skip: stays with owner", 0)
     w.link("Pass it on?", "Answer the question", 1)
     w.link("Pass it on?", "Check the return", 2)
@@ -325,15 +345,15 @@ return [{ json: ctx }];
     w.here = {"from": "A customer writes to our support desk.",
               "job": "We sort each message, give it to one person, and tell the customer we have it.",
               "person": ["Read the message and find the customer in our list.", "Work out what it is about, and how urgent it is.", "Give it to one person, with a time to answer by.",
-                         "Tell the customer that we have the message.", "Warn the owner if it is urgent, and pass it on."],
+                         "Alert that person at once if it is urgent.", "Tell the customer that we have the message.", "Hand it to another desk, if it belongs there."],
               "back": "The result goes back: the topic, the owner and the time to answer by.",
               "example": "Arjun writes that a charger from the shop caught fire.",
               "people": "A person approves the thank-you, unless the owner switched that off."}
     w.example = {"case": "sup2_urgent", "call": 0}
     w.step("READ THE MESSAGE",
-           ["We tidy the message, so each one looks the same.", "Then we look for the customer in our list, and save the message as a ticket."],
+           ["We tidy the message, so each one looks the same.", "If a machine wrote it, such as an out-of-office note, the bottom row ends the run.", "Then we look for the customer in our list, and save the message as a ticket."],
            "CORE SUB 51 (read any channel), CORE SUB 52 (find the person). Tables sal_leads, sup_tickets.",
-           "input", [["Start", "Prepare the message", "Tidy the message", "Find the customer"]],
+           "input", [["Start", "Prepare the message", "Tidy the message", "Did a person write it?", N, N, "Find the customer"], [N, N, N, N, "Note the auto-reply", "Write run log (machine)", "Return (machine)"]], grid=True,
            like="You open the letter and write the name on a card.",
            comes_in=["A message from {in.raw.Name}: \"{in.raw.Message}\""],
            card=["The customer is {out.message.sender.name}, {out.message.sender.email}.", "The message is saved as ticket {out.record_id}."])
@@ -360,6 +380,14 @@ return [{ json: ctx }];
            "write", [["List their tickets", "Ask for open tickets", "List open tickets", "Choose the owner", "Save the ticket"]],
            like="You put the card on the desk of the right person.",
            card=["{out.ticket.owner} gets the ticket.", "The customer must hear back by {out.ticket.reply_by|when}.", "Did it join an older ticket? {out.ticket.joined|yesno}."])
+    w.step("ALERT THE OWNER IF URGENT",
+           ["An urgent ticket goes to its owner at once, in the team chat.",
+            "This does not wait for anyone to say yes.",
+            "If it is not urgent, nobody gets an alert."],
+           "settings.alert (CORE SUB 61). Only for urgency high.",
+           "write", [["Write the alert", "Tell the owner"]],
+           like="You run to the owner if it is urgent.",
+           card=["The alert says: \"{would_send.0.text|plain|line:1}\"", "It went to the team by {out.alerted.channel}."])
     w.step("TELL THE CUSTOMER WE HAVE IT",
            ["We fill in a fixed thank-you note, with the ticket number and the time.",
             "A person approves it first, unless the owner switched that off.",
@@ -370,18 +398,18 @@ return [{ json: ctx }];
             [N, N, N, N, "Skip: no yes needed", "Skip: go to send", N]], grid=True,
            like="You call back and say when someone will answer.",
            card=["The note says: \"{out.draft.text|line:3}\"", "Did a person say yes? {out.approval.decision}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
-    w.step("ALERT THE OWNER, PASS IT ON",
-           ["If it is urgent, the owner gets an alert, after the thank-you step is done.",
+    w.step("SEND IT TO ANOTHER DESK",
+           ["We note on the ticket that the customer heard from us.",
             "A question about an order can go straight to the look-up desk.",
             "A return can go straight to the returns desk.",
             "Both are off until the owner switches them on.",
             "At the end we write one line in the log book."],
-           "settings.alert (CORE SUB 61), settings.triage.handoff (SUP1 SUB 10, SUP4 SUB 10), CORE SUB 62.",
+           "settings.triage.handoff (SUP1 SUB 10, SUP4 SUB 10), CORE SUB 62.",
            "write",
-           [["Write the alert", "Save on the ticket", "Tell the owner", "Check who takes it", "Pass it on?", "Skip: stays with owner", N, "Build result", "Write run log", "Return"],
-            [N, N, N, N, N, "Answer the question", N, N, N, N], [N, N, N, N, N, "Check the return", N, N, N, N]], grid=True,
-           like="You run to the owner if it is urgent, and hand over the card.",
-           card=["The alert went to the team by {out.alerted.channel}.", "Did another desk take it? {out.handoff_to|say:=No, it stays with the owner;SUP-1=Yes, the look-up desk;SUP-4=Yes, the returns desk}.",
+           [["Note the thank-you", "Save on the ticket", "Check who takes it", "Pass it on?", "Skip: stays with owner", N, "Build result", "Write run log", "Return"],
+            [N, N, N, N, "Answer the question", N, N, N, N], [N, N, N, N, "Check the return", N, N, N, N]], grid=True,
+           like="You hand the card to another desk, if it belongs there.",
+           card=["Did another desk take it? {out.handoff_to|say:=No, it stays with the owner;SUP-1=Yes, the look-up desk;SUP-4=Yes, the returns desk}.",
                  "The result: {out.result.topic|words}, owner {out.result.owner}."])
     return w
 
@@ -453,23 +481,34 @@ def sub12(base):
     code(w, "Read the ticket", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};
   const key = String(r.ticket_key || r.Ticket || '').trim(); const close = /^(true|yes|closed?)$/i.test(String(r.close || r['Close it'] || '').trim());
-  ctx.record_id = key;
-  ctx.store_request = key ? { action: 'update', table: 'tickets', data: Object.assign({ record_key: key, first_reply_at: ctx.now, updated_at: ctx.now }, close ? { status: 'closed' } : {}) }
-    : { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] };
-  ctx.result = { status: key ? (close ? 'replied and closed' : 'replied') : 'no ticket key', ticket_key: key };
+  ctx.record_id = key; ctx.reply = { key, close };
+  ctx.store_request = { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: key || '__none__' }] };
   return { json: ctx }; });
 """)
+    run_sub(w, "Find the ticket", "CORE_SUB_63")
+    code(w, "Write the answer", r"""
+// A number that is not in the list saves nothing. The person reads that on the page, and the team hears that the clock still runs.
+return $input.all().map((item) => { const ctx = item.json; const { key, close } = ctx.reply; const T = ((ctx.store_result || {}).rows || [])[0];
+  ctx.store_request = T ? { action: 'update', table: 'tickets', data: Object.assign({ record_key: key, first_reply_at: ctx.now, updated_at: ctx.now }, close ? { status: 'closed' } : {}) }
+    : { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] };
+  ctx.result = { status: T ? (close ? 'replied and closed' : 'replied') : key ? 'no such ticket' : 'no ticket key', ticket_key: key };
+  ctx.page = T ? { title: 'Saved', text: `Ticket ${key} is marked as answered${close ? ' and closed' : ''}.` }
+    : { title: 'Nothing was saved', text: `There is no ticket with the number "${key}". Please check the number and send the form again.` };
+  ctx.alert = T ? { skip: true } : { kind: 'info', title: `No ticket with the number "${key}"`, text: 'Someone marked it as answered, but it is not in the list. Nothing was saved, and the clock of the real ticket still runs. Please send the form again with the right number.' };
+  delete ctx.reply; delete ctx.store_result; return { json: ctx }; });
+""")
     run_sub(w, "Save on the ticket", "CORE_SUB_63")
+    run_sub(w, "Tell the team", "CORE_SUB_61")
     run_sub(w, "Write run log", "CORE_SUB_62")
-    code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the ticket", "Save on the ticket", "Write run log", "Return")
+    code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result, ctx.page.")
+    w.chain("Start", "Read the ticket", "Find the ticket", "Write the answer", "Save on the ticket", "Tell the team", "Write run log", "Return")
     w.here = {"from": "The owner of a ticket says that the customer got an answer.", "job": "We write down the time of the answer, so the clock stops.",
-              "person": ["Find the ticket and write the time of the answer on it."], "back": "The result goes back: answered, or answered and closed.",
+              "person": ["Find the ticket and write the time of the answer on it."], "back": "The result goes back: answered, closed, or no such ticket.",
               "example": "The owner answers the ticket about the charger.", "people": "Only the owner knows if the answer was given, so a person fills in the form."}
     w.example = {"case": "sup2_replied", "call": 0}
     w.step("WRITE DOWN THE ANSWER",
-           ["We save the time of the first answer on the ticket.", "If the owner ticked close it, the ticket is closed too.", "From now on the clock leaves this ticket alone."],
-           "Table sup_tickets: first_reply_at, status (CORE SUB 63). CORE SUB 62.", "write", [["Start", "Read the ticket", "Save on the ticket", "Write run log", "Return"]],
+           ["First we look for the ticket in our list.", "We save the time of the first answer on the ticket.", "If the owner ticked close it, the ticket is closed too.", "From now on the clock leaves this ticket alone.", "If the number is wrong, nothing is saved, and the team hears about it."],
+           "Table sup_tickets: first_reply_at, status (CORE SUB 63). CORE SUB 61, CORE SUB 62.", "write", [["Start", "Read the ticket", "Find the ticket", "Write the answer", "Save on the ticket", "Tell the team", "Write run log", "Return"]],
            like="You write the time on the card and put it on the done pile.",
            comes_in=["A form about ticket {in.raw.Ticket}. Close it? {in.raw.Close it}."],
            card=["The ticket is now {rows_updated.0.changed.status}.", "The first answer was at {rows_updated.0.changed.first_reply_at|when}."])
@@ -530,7 +569,7 @@ def build_sup2(base):
                            "card": ["Late now: {out.result.missed|count}. Nearly late: {out.result.warn|count}."]}})
     m3 = main("SUP2_MAIN_03", "SUP2 MAIN 03 Replied", SYSTEM,
               "The owner marks a ticket answered, so the reply clock stops.", FOLDER, s, "SUP2_SUB_12", [replied],
-              "sup2-main03-test", "Body: {ticket_key, close, now}.",
+              "sup2-main03-test", "Body: {ticket_key, close, now}.", form_reply=FORM_PAGE,
               reader={
                   "story": {"job": "The owner tells us that a ticket is answered, and the clock stops.",
                             "person": ["Take the short form from the owner of the ticket.", "Ask the desk to write the time on the ticket."],
@@ -539,6 +578,6 @@ def build_sup2(base):
                   "like": "You hear from a colleague that the customer has an answer.", "what": ["The owner of the ticket fills in a short form.", "It asks for the ticket number, and if the ticket can be closed."],
                   "needs": "Form Trigger, path sup2-replied.", "comes_in": ["A form about ticket {in.Ticket}."], "card": ["The form goes on as it came. Close it? {out.Close it}."],
                   "hand": {"title": "HAND OVER TO THE TICKET DESK", "like": "You pass it to the person who keeps the cards.",
-                           "what": ["We start a note with the form and all the settings.", "The desk writes the time on the ticket.", "Its result comes back here at the end."],
+                           "what": ["We start a note with the form and all the settings.", "The desk writes the time on the ticket.", "The owner sees a page: saved, or no such ticket.", "Its result comes back here at the end."],
                            "card": ["The ticket is now marked {out.result.status}."]}})
     return subs + [m1, m2, m3]

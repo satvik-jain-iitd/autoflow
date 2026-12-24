@@ -12,7 +12,8 @@ decision; every message to a candidate is approved (CORE SUB 55). Personal data 
 only after a person says yes.
   OPS5 MAIN 01 Application   application form (CV and consent) or the test webhook -> OPS5 SUB 10
   OPS5 MAIN 02 Shortlist     the hiring manager asks for a role's ranked list -> OPS5 SUB 11
-  OPS5 MAIN 03 Decision      the manager names the shortlist -> OPS5 SUB 12 (invites and regrets, each approved)
+  OPS5 MAIN 03 Decision      the manager names the shortlist -> OPS5 SUB 12, which runs OPS5 SUB 14 once per candidate
+                             (invite or regret, each approved)
   OPS5 MAIN 04 Retention     nightly: candidates past the retention date -> a person approves erasing them -> OPS5 SUB 13
 """
 from lib import WF, code, if_, noop, run_sub, start, schedule, form_trigger
@@ -76,8 +77,15 @@ const W2N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eigh
 const noticeDays = (t) => { const low = t.toLowerCase(); const m = low.match(/notice(?: period)?\s*(?:of|is|:|-)?\s*(immediate(?:ly)?|serving[^\n.]*|\d+|one|two|three|four|six)\s*(days?|weeks?|months?)?/);
   if (!m) return null; if (/^immediate/.test(m[1])) return 0; if (/^serving/.test(m[1])) { const d = m[1].match(/(\d+)\s*days?/); return d ? Number(d[1]) : null; }
   const n = Number(m[1]) || W2N[m[1]] || 0; const u = m[2] || 'days'; return /month/.test(u) ? n * 30 : /week/.test(u) ? n * 7 : n; };
-const yearsOf = (t, nowYear) => { const low = t.toLowerCase(); const m = low.match(/(\d+(?:\.\d+)?)\+?\s*(?:years?|yrs?)\s*(?:of\s*)?(?:experience|exp|in)/);
-  if (m) return Number(m[1]);
+// A CV can name several numbers of years, one per kind of work. The one in our field counts (the last word of the label, such as
+// accounts). When none names our field and they do not all point the same way, a person looks: { years, sure }.
+const yearsIn = (t, nowYear, label, need) => { const low = t.toLowerCase(); const stem = (String(label || '').toLowerCase().match(/[a-z]+$/) || [''])[0].slice(0, 6);
+  const all = [...low.matchAll(/(\d+(?:\.\d+)?)\+?\s*(?:years?|yrs?)\s*(?:of\s*)?(?:experience|exp|in)([^\d\n.;,]{0,60})/g)].map(m => ({ n: Number(m[1]), ours: !!stem && m[2].includes(stem) }));
+  if (!all.length) { const y = yearsOf(t, nowYear); return { years: y, sure: y != null }; }
+  const ours = all.filter(x => x.ours); if (ours.length) return { years: Math.max(...ours.map(x => x.n)), sure: true };
+  const sum = all.reduce((a, x) => a + x.n, 0); const max = Math.max(...all.map(x => x.n)), min = Math.min(...all.map(x => x.n));
+  return { years: all.length === 1 ? all[0].n : max, sure: all.length === 1 || min >= need || sum < need }; };
+const yearsOf = (t, nowYear) => { const low = t.toLowerCase();
   let total = 0; for (const r of low.matchAll(/\b(20\d{2}|19\d{2})\s*(?:-|to|–)\s*(20\d{2}|present|current|now|date)\b/g)) total += (/\d/.test(r[2]) ? Number(r[2]) : nowYear) - Number(r[1]);
   return total || null; };
 const quoteFor = (text, words) => { for (const l of lines(text)) { const low = l.toLowerCase(); if (words.some(w => low.includes(w))) return l.slice(0, 240); } return ''; };
@@ -87,7 +95,7 @@ const screen = (cvText, name, role, nowYear) => {
     if (m.type === 'location') { const l = lines(t).find(x => /\b(location|address|based in|lives in|city)\b/i.test(x)) || '';
       if (l) { status = m.values.some(v => l.toLowerCase().includes(v)) ? 'pass' : 'fail'; evidence = l; } }
     else if (m.type === 'notice_max_days') { const d = noticeDays(t); if (d != null) { status = d <= m.value ? 'pass' : 'fail'; evidence = (lines(t).find(x => /notice/i.test(x)) || '').slice(0, 200); } }
-    else if (m.type === 'years_min') { const y = yearsOf(t, nowYear); if (y != null) { status = y >= m.value ? 'pass' : 'fail'; evidence = `${y} years`; } }
+    else if (m.type === 'years_min') { const y = yearsIn(t, nowYear, m.label, m.value); if (y.years != null) { status = !y.sure ? 'unknown' : y.years >= m.value ? 'pass' : 'fail'; evidence = `${y.years} years`; } }
     else if (m.type === 'certificate') { const q = quoteFor(t, m.words); status = q ? 'pass' : 'fail'; evidence = q; }
     must.push({ key: m.key, label: m.label, status, evidence }); }
   const nice = role.nice.map(n => ({ key: n.key, label: n.label, weight: n.weight, quote: quoteFor(t, n.words), by: 'words' }));
@@ -111,7 +119,7 @@ return $input.all().map((item) => { const ctx = item.json; const b = item.binary
 """)
     if_(w, "Is there a file?", "={{ $json.has_cv_file }}")
     w.add("Get the words", "n8n-nodes-base.extractFromFile", 1, {"operation": "pdf", "binaryPropertyName": "data", "options": {}},
-          notes="PDF text. A scan gives no text: the application is refused as 'no readable CV text' and a person looks.", onError="continueRegularOutput")
+          notes="PDF text. A scan gives no text: the application stops as 'no readable CV text' and the team is told.", onError="continueRegularOutput")
     code(w, "Keep the words", r"""
 const base = $('Look for a file').first().json; const t = $input.first().json || {};
 const ctx = Object.assign({}, base); ctx.raw = Object.assign({}, ctx.raw || {}, { cv_text: typeof t.text === 'string' ? t.text : '' }); return [{ json: ctx }];
@@ -122,6 +130,11 @@ const ctx = Object.assign({}, base); ctx.raw = Object.assign({}, ctx.raw || {}, 
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const H = ctx.settings.hiring || {};
   const a = { name: String(r.name || r.Name || ''), email: String(r.email || r.Email || '').toLowerCase().trim(), phone: String(r.phone || r.Phone || ''),
     role: String(r.role || r.Role || '').trim(), consent: /^(y|yes|true|1|on|i agree)/i.test(String(r.consent ?? r.Consent ?? '')), cv: String(r.cv_text || r.text || '') };
+  // The role may be typed in small letters or with a word more ("Senior accountant"): it counts when it points to one role only.
+  const words = (x) => String(x || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); const typed = words(a.role); const names = Object.keys(H.roles || {});
+  const has = (big, small) => small.length > 0 && small.every(x => big.includes(x));
+  const near = names.filter(n => words(n).join(' ') === typed.join(' ')); const wide = near.length ? near : names.filter(n => has(typed, words(n)) || has(words(n), typed));
+  if (!(H.roles || {})[a.role] && wide.length === 1) a.role = wide[0];
   const role = (H.roles || {})[a.role];
   ctx.app = a; ctx.stop = !a.consent ? 'no consent' : !role ? 'unknown role' : a.cv.replace(/\s+/g, '').length < 80 ? 'no readable CV text' : '';
   if (!ctx.stop) { ctx.scr = screen(a.cv, a.name, role, Number(String(ctx.now).slice(0, 4)));
@@ -132,7 +145,9 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
       system: 'You check a CV against a list of points. You only copy sentences that are in the CV, word for word. You never guess.',
       user: `Points:\n${open.map(n => `- ${n.key}: ${n.label}`).join('\n')}\n\nCV:\n'''${ctx.scr.text.slice(0, 5000)}'''\n\n` +
         `For each point the CV clearly shows, copy the one sentence from the CV that proves it. Leave out points the CV does not show.\nReturn JSON {"points": [{"key": "...", "quote": "exact sentence"}]}` }; }
-  ctx.record_id = 'CAND-' + (a.email || 'x'); return { json: ctx }; });
+  // The row's code says nothing about the person: it stays in the list and in the log book after the data is cleaned out.
+  const LET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; ctx.record_id = 'CAND-' + Array.from({ length: 7 }, () => LET[Math.floor(Math.random() * LET.length)]).join('');
+  return { json: ctx }; });
 """)
     if_(w, "Can we use it?", "={{ !$json.stop }}")
     if_(w, "Is anything still open?", "={{ $json.need_model }}")
@@ -152,7 +167,7 @@ return $input.all().map((item) => { const ctx = item.json; const H = ctx.setting
   const knock = s.must.filter(m => m.status === 'fail').map(m => m.label); const unknown = s.must.filter(m => m.status === 'unknown').map(m => m.label);
   const reason = knock.length ? 'not a fit: ' + knock.join('; ') : `${score} points: ` + (s.nice.filter(n => n.quote).map(n => n.label).join(', ') || 'no nice-to-haves shown') + (unknown.length ? ` (check: ${unknown.join('; ')})` : '');
   const a = ctx.app; const del = new Date(Date.parse(ctx.now) + Number(H.retention_days || 180) * 864e5).toISOString().slice(0, 10);
-  ctx.cand = { record_key: ctx.record_id + '-' + a.role.toLowerCase().replace(/[^a-z]+/g, '-'), role: a.role, name: a.name, email: a.email, phone: a.phone, consent_at: ctx.now,
+  ctx.cand = { record_key: ctx.record_id, role: a.role, name: a.name, email: a.email, phone: a.phone, consent_at: ctx.now,
     fields: JSON.stringify(s.must), knockouts: knock.join('; '), unknown: unknown.join('; '), score: String(score), reason, model_dropped: String(dropped),
     evidence: JSON.stringify(s.nice.filter(n => n.quote).map(n => ({ key: n.key, label: n.label, quote: n.quote, by: n.by }))), cv_text: s.text.slice(0, 8000),
     status: knock.length ? 'not_a_fit' : unknown.length ? 'to_check' : 'ranked', delete_after: del, created_at: ctx.now };
@@ -181,7 +196,10 @@ return $input.all().map((item) => { const ctx = item.json; ctx.store_request = {
     code(w, "Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'screen:' + ctx.result.status; delete ctx.scr; delete ctx.cand; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    code(w, "Note the reason", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });")
+    code(w, "Note the reason", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; "
+         "const a = ctx.app || {}; const tip = ctx.stop === 'unknown role' ? `They typed the role \"${a.role}\". Ask which job they mean.` : 'The CV has no words we can read (a scan or a photo). Ask for a PDF with text.'; "
+         "ctx.alert = ctx.stop === 'no consent' ? { skip: true } : { kind: 'info', title: 'An application needs a person', text: `${a.name || 'Someone'} (${a.email || a.phone || 'no contact'}) applied for ${a.role || 'a job'}. ${tip} Nothing was saved.` }; return { json: ctx }; });")
+    run_sub(w, "Tell the team", "CORE_SUB_61")
     code(w, "Return (stop)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending: no consent, unknown role or no CV text. Nothing saved.")
     w.chain("Start", "Look for a file", "Is there a file?")
     w.link("Is there a file?", "Get the words", 0)
@@ -191,7 +209,7 @@ return $input.all().map((item) => { const ctx = item.json; ctx.store_request = {
     w.chain("Check the must-haves", "Can we use it?")
     w.link("Can we use it?", "Is anything still open?", 0)
     w.link("Can we use it?", "Note the reason", 1)
-    w.chain("Note the reason", "Return (stop)")
+    w.chain("Note the reason", "Tell the team", "Return (stop)")
     w.link("Is anything still open?", "Ask the AI", 0)
     w.link("Is anything still open?", "Skip: no AI needed", 1)
     w.link("Ask the AI", "Score the points")
@@ -204,9 +222,9 @@ return $input.all().map((item) => { const ctx = item.json; ctx.store_request = {
     w.example = {"case": "ops5_apply", "call": 0}
     N = None
     w.step("CHECK THE MUST-HAVES",
-           ["We take the words out of the CV, and do not keep the file.", "Name, age, gender and college are taken out, so they do not count.", "Then we check the things that we must have, such as the city.", "If the CV does not say, a person checks it.", "With no consent or no words, the bottom row ends the run."],
+           ["We take the words out of the CV, and do not keep the file.", "Name, age, gender and college are taken out, so they do not count.", "Then we check the things that we must have, such as the city.", "If the CV does not say, a person checks it.", "With no consent, no words or no such job, the bottom row ends the run.", "Then the team hears about it, so nobody is lost."],
            "settings.hiring.roles.must (location, notice_max_days, years_min, certificate). PDF words only; onError continues.", "input",
-           [["Start", "Look for a file", "Is there a file?", "Get the words", "Keep the words", N, "Check the must-haves", "Can we use it?", N, N], [N, N, N, "Skip: no file", N, N, N, N, "Note the reason", "Return (stop)"]], grid=True,
+           [["Start", "Look for a file", "Is there a file?", "Get the words", "Keep the words", N, "Check the must-haves", "Can we use it?", N, N, N], [N, N, N, "Skip: no file", N, N, N, N, "Note the reason", "Tell the team", "Return (stop)"]], grid=True,
            like="You read the CV with a list next to you.", comes_in=["A CV for the job: {in.raw.Role}."],
            card=["The first must-have: {out.scr.must.0.label}. Is it there? {out.scr.must.0.status|say:pass=Yes;fail=No;unknown=The CV does not say}.", "Lines taken out, such as age: {out.scr.removed|count}."])
     w.step("SCORE THE REST",
@@ -255,23 +273,15 @@ return $input.all().map((item) => { const ctx = item.json; const H = ctx.setting
     return w
 
 
-def sub12(base):
-    w = WF("OPS5_SUB_12", "OPS5 SUB 12 Decision", "SUB", SYSTEM,
-           "The manager names the shortlist for a role: those candidates get an invitation, every other applicant a regret; "
-           "each message is approved by a person (CORE SUB 55) before it goes.", folder=FOLDER, tables=["ops_candidates"])
+def sub14(base):
+    w = WF("OPS5_SUB_14", "OPS5 SUB 14 Answer One Candidate", "SUB", SYSTEM,
+           "Writes one candidate the invitation or the regret, asks a person to approve it (CORE SUB 55), sends it and saves the "
+           "decision. The decision is saved only when the message went out, so a candidate without an answer is asked about again.",
+           folder=FOLDER, tables=["ops_candidates"])
     start(w)
-    code(w, "Ask for candidates", r"""
-return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.role = String(r.role || r.Role || '').trim();
-  ctx.picked = (Array.isArray(r.shortlist) ? r.shortlist : String(r.shortlist || r.Shortlist || '').split(',')).map(x => String(x).trim()).filter(Boolean);
-  ctx.store_request = { action: 'list', table: 'candidates', where: [{ field: 'role', value: ctx.role || '__none__' }], limit: 10000 }; return { json: ctx }; });
-""")
-    run_sub(w, "List candidates", "CORE_SUB_63")
-    code(w, "Take each candidate", r"""
-const ctx = $input.first().json; const rows = ((ctx.store_result || {}).rows || []).filter(r => !r.decision);
-if (!rows.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];
-return rows.map(r => { const inv = ctx.picked.includes(r.record_key);
-  return { json: Object.assign({}, ctx, { _cand: { key: r.record_key, name: r.name, email: r.email, decision: inv ? 'invited' : 'regret' }, store_result: undefined,
-    draft_request: { template_key: inv ? 'ops5_invite' : 'ops5_regret', to_name: r.name, fields: { role: ctx.role } } }) }; });
+    code(w, "Choose the letter", r"""
+return $input.all().map((item) => { const ctx = item.json; const c = ctx._cand;
+  ctx.draft_request = { template_key: c.decision === 'invited' ? 'ops5_invite' : 'ops5_regret', to_name: c.name, fields: { role: ctx.role } }; return { json: ctx }; });
 """)
     run_sub(w, "Write the message", "CORE_SUB_54")
     code(w, "Prepare the message", r"""
@@ -286,25 +296,89 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
 """)
     run_sub(w, "Send the message", "CORE_SUB_56")
     code(w, "List what to save", r"""
-return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || '';
-  ctx.store_request = { action: 'update', table: 'candidates', data: { record_key: ctx._cand.key, decision: ctx._cand.decision, decided_at: ctx.now, message_status: st } };
+// The decision counts only when the message went out (or in test mode). Otherwise the row stays open, and the next Decision form asks again.
+return $input.all().map((item) => { const ctx = item.json; const c = ctx._cand; const st = (ctx.sent || {}).status || ''; const dec = (ctx.approval || {}).decision || '';
+  const told = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
+  ctx.store_request = told ? { action: 'update', table: 'candidates', data: { record_key: c.key, decision: c.decision, decided_at: ctx.now, message_status: st } }
+    : { action: 'find', table: 'candidates', where: [{ field: 'record_key', value: '__none__' }] };
+  ctx.alert = told || dec === 'rejected' || st === 'dry_run' ? { skip: true } : { kind: 'info', title: `No answer went out to ${c.key}`,
+    text: `${dec === 'approved' ? 'The email could not be sent: ' + (st || 'no answer from the mail step') : 'Nobody approved the message in time'}. This person is still open for the job ${ctx.role}. Send the Decision form again to write to them.` };
+  ctx.result = { candidate: c.key, decision: c.decision, told, send_status: st, approval: dec };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save the decision", "CORE_SUB_63", each=True)
-    code(w, "Return", r"""
-const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, $('Ask for candidates').first().json);
-ctx.result = { status: 'decided', role: ctx.role, invited: outs.filter(o => (o._cand || {}).decision === 'invited').map(o => o._cand.key), regrets: outs.filter(o => (o._cand || {}).decision === 'regret').length,
-  messages: outs.map(o => (o.sent || {}).status).filter(Boolean).length };
-return [{ json: ctx }];
-""", notes="Ending. ctx.result.")
-    w.chain("Start", "Ask for candidates", "List candidates", "Take each candidate", "Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the decision", "Return")
-    w.here = {"from": "The boss names the people we want to meet.", "job": "We write to a person who applied: a yes or a kind no.", "person": ["Invite the people the boss picked.", "Write a kind no to all the others."],
-              "back": "The result goes back: who is invited, and how many got a no.", "example": "The boss wants to meet Aditi Jadhav.", "people": "The boss picks the people, and a person approves each message."}
+    run_sub(w, "Save the decision", "CORE_SUB_63")
+    run_sub(w, "Tell the team", "CORE_SUB_61")
+    code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending. ctx.result.")
+    w.chain("Start", "Choose the letter", "Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the decision", "Tell the team", "Return")
+    w.here = {"from": "The letter desk hands over one person at a time.", "job": "We write to one person who applied: a yes or a kind no.", "person": ["Write an invite or a kind no.", "Show it to a person, and send it after a yes.", "Note the answer in the list."],
+              "back": "The result goes back: did this person hear from us?", "example": "The boss wants to meet Aditi Jadhav.", "people": "A person approves each message."}
     w.example = {"case": "ops5_decide", "call": 0}
-    w.step("ANSWER EACH PERSON", ["People on the list of the boss get an invite, all others a kind no.", "A person reads each message before it goes out.", "We save the answer, so nobody hears from us twice.", "Known problem: if many people wait, only the first one gets a message."],
-           "settings.templates.ops5_invite, ops5_regret (CORE SUB 54). CORE SUB 55, CORE SUB 56. Table ops_candidates: decision.", "write",
-           [["Start", "Ask for candidates", "List candidates", "Take each candidate", "Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the decision", "Return"]],
-           like="You call each person who sent you a CV.", comes_in=["The boss picked for the job {in.raw.Role}: {in.raw.Shortlist}."], card=["Invited: {out.result.invited|count}. A kind no: {out.result.regrets}."])
+    w.step("WRITE THE LETTER", ["Someone on the list of the boss gets an invite.", "Anyone else gets a kind no."],
+           "settings.templates.ops5_invite, ops5_regret (CORE SUB 54).", "logic",
+           [["Start", "Choose the letter", "Write the message", "Prepare the message"]],
+           like="You take a card and write a few kind words.", comes_in=["{in._cand.name} applied for the job {in.role}."], card=["The subject line is \"{out.outbound.subject}\""])
+    w.step("SEND IT AFTER A YES", ["A person reads the letter before it goes out.", "Only a letter that went out counts as an answer.", "If nobody says yes in time, the team hears about it.", "The person stays on the open list, so the boss can send the form again."],
+           "CORE SUB 55, CORE SUB 56, CORE SUB 61. Table ops_candidates: decision, decided_at, message_status.", "write",
+           [["Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the decision", "Tell the team", "Return"]],
+           like="You show the letter to your boss, post it, and tick the name.", card=["Did a person say yes? {out.result.approval}.", "Did the letter go out? {out.result.told|yesno}."])
+    return w
+
+
+def sub12(base):
+    w = WF("OPS5_SUB_12", "OPS5 SUB 12 Decision", "SUB", SYSTEM,
+           "The manager names the shortlist for a role: those candidates get an invitation, every other applicant a regret. "
+           "Runs OPS5 SUB 14 once per candidate, so each one gets an own message and an own approval. A code that is not in the "
+           "list stops the run: nobody is written to and the team is told.", folder=FOLDER, tables=["ops_candidates"])
+    start(w)
+    code(w, "Ask for candidates", r"""
+return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.role = String(r.role || r.Role || '').trim();
+  ctx.picked = (Array.isArray(r.shortlist) ? r.shortlist : String(r.shortlist || r.Shortlist || '').split(',')).map(x => String(x).trim()).filter(Boolean);
+  ctx.store_request = { action: 'list', table: 'candidates', where: [{ field: 'role', value: ctx.role || '__none__' }], limit: 10000 }; return { json: ctx }; });
+""")
+    run_sub(w, "List candidates", "CORE_SUB_63")
+    code(w, "Check the names", r"""
+// A wrong code would send that person a no. So one wrong code stops the run before anyone is written to.
+return $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const open = rows.filter(r => !r.decision);
+  const wrong = ctx.picked.filter(k => !rows.some(r => r.record_key === k));
+  ctx.why = !rows.length ? 'nobody applied for this job' : wrong.length ? 'not in the list: ' + wrong.join(', ') : !open.length ? 'everyone has an answer already' : '';
+  ctx.people = ctx.why ? [] : open.map(r => ({ key: r.record_key, name: r.name, email: r.email, decision: ctx.picked.includes(r.record_key) ? 'invited' : 'regret' }));
+  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });
+""")
+    if_(w, "Are the names right?", "={{ !$json.why }}")
+    code(w, "Take each candidate", r"""
+const ctx = $input.first().json;
+return ctx.people.map((c) => { const one = Object.assign({}, ctx, { _cand: c }); delete one.people; return { json: one }; });
+""")
+    run_sub(w, "Write to one person", "OPS5_SUB_14", each=True)
+    code(w, "Return", r"""
+const ctx = Object.assign({}, $('Check the names').first().json); const p = ctx.people; delete ctx.people;
+ctx.result = { status: 'decided', role: ctx.role, invited: p.filter(c => c.decision === 'invited').map(c => c.key), regrets: p.filter(c => c.decision === 'regret').length, asked: p.length };
+return [{ json: ctx }];
+""", notes="Ending. ctx.result: who gets which letter. Each letter's own answer is saved on the row by OPS5 SUB 14.")
+    code(w, "Write to the team", r"""
+return $input.all().map((item) => { const ctx = item.json;
+  ctx.alert = { kind: 'info', title: `Decision for ${ctx.role || 'a job'} not used`, text: `Nobody was written to, because: ${ctx.why}. Please check the job and the codes in the ranked list, and send the Decision form again.` };
+  ctx.result = { status: 'refused', role: ctx.role, why: ctx.why, invited: [], regrets: 0, asked: 0 }; return { json: ctx }; });
+""")
+    run_sub(w, "Tell the team", "CORE_SUB_61")
+    code(w, "Return (refused)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { alert: undefined, alerted: undefined }) }));", notes="Ending when a code or the job is wrong. Nobody was written to.")
+    w.chain("Start", "Ask for candidates", "List candidates", "Check the names", "Are the names right?")
+    w.link("Are the names right?", "Take each candidate", 0)
+    w.link("Are the names right?", "Write to the team", 1)
+    w.chain("Take each candidate", "Write to one person", "Return")
+    w.chain("Write to the team", "Tell the team", "Return (refused)")
+    w.here = {"from": "The boss names the people we want to meet.", "job": "Each person who applied hears from us: a yes or a kind no.", "person": ["Check that the names are in our list.", "Invite the people the boss picked.", "Write a kind no to all the others."],
+              "back": "The result goes back: who is invited, and how many get a no.", "example": "The boss wants to meet Aditi Jadhav.", "people": "The boss picks the people, and a person approves each message."}
+    w.example = {"case": "ops5_decide", "call": 0}
+    N = None
+    w.step("CHECK THE NAMES", ["We look up each name from the form in our list.", "If one is not there, we stop, and write to nobody.", "A typing mistake would send a no to the wrong person.", "Then the bottom row tells the team what to fix."],
+           "Table ops_candidates: role, record_key, decision. CORE SUB 61.", "logic",
+           [["Start", "Ask for candidates", "List candidates", "Check the names", "Are the names right?", N, N, N], [N, N, N, N, N, "Write to the team", "Tell the team", "Return (refused)"]], grid=True,
+           like="You check the names before you write the letters.", comes_in=["The boss picked for the job {in.raw.Role}: {in.raw.Shortlist}."], card=["People who still wait for an answer: {out.people|count}."])
+    w.step("ANSWER EACH PERSON", ["Each person gets a letter, and a person approves each one.", "People on the list of the boss get an invite, all others a kind no.", "Nobody waits for the answer to someone else."],
+           "OPS5 SUB 14 once per candidate.", "write",
+           [["Take each candidate", "Write to one person", "Return"]],
+           like="You call each person who sent you a CV.", card=["Invited: {out.result.invited|count}. A kind no: {out.result.regrets}."])
     return w
 
 
@@ -327,7 +401,7 @@ return $input.all().map((item) => { const ctx = item.json; const today = String(
     run_sub(w, "Ask the approver", "CORE_SUB_55")
     code(w, "List what to clean", r"""
 const ctx = Object.assign({}, $input.first().json); const yes = (ctx.approval || {}).decision === 'approved';
-const list = yes && ctx.due.length ? ctx.due.map(k => ({ action: 'update', table: 'candidates', data: { record_key: k, name: '', email: '', phone: '', cv_text: '', evidence: '', fields: '', status: 'erased', erased_at: ctx.now } }))
+const list = yes && ctx.due.length ? ctx.due.map(k => ({ action: 'update', table: 'candidates', data: { record_key: k, name: '', email: '', phone: '', cv_text: '', evidence: '', fields: '', reason: '', knockouts: '', unknown: '', status: 'erased', erased_at: ctx.now } }))
   : [{ action: 'find', table: 'candidates', where: [{ field: 'record_key', value: '__none__' }] }];
 ctx.result = { status: yes ? 'erased' : 'not approved', count: yes ? ctx.due.length : 0 };
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
@@ -366,7 +440,7 @@ def build_ops5(base):
                                              [{"fieldLabel": "Role", "requiredField": True}, {"fieldLabel": "Shortlist", "placeholder": "candidate keys, comma", "requiredField": True}]),
               "channel": "form", "what": "The manager names the shortlist", "needs": "Nothing"}
     nightly = {"make": lambda w: schedule(w, "Each night", "25 2 * * *", notes="02:25 every night."), "channel": "schedule", "what": "Nightly retention check", "needs": "Nothing"}
-    subs = [sub10(base), sub11(base), sub12(base), sub13(base)]
+    subs = [sub10(base), sub11(base), sub14(base), sub12(base), sub13(base)]
     m1 = main("OPS5_MAIN_01", "OPS5 MAIN 01 Application", SYSTEM,
               "Reads each application without the identity lines, checks the must-haves, scores the nice-to-haves with quotes from "
               "the CV, saves the candidate and sends an approved 'we received it'.", FOLDER, s, "OPS5_SUB_10", [apply], "ops5-main01-test",
@@ -395,7 +469,7 @@ def build_ops5(base):
                   "case": "ops5_decide", "title": "TAKE THE NAMES", "desk": "Run the letter desk", "like": "You hear from your boss who should come.",
                   "what": ["The boss types the job and the people in a form.", "Everyone who is not in the form should get a kind no."], "needs": "Form Trigger, path ops5-decide.", "comes_in": ["A form for the job {in.Role}."], "card": ["The form goes on as it came: {out.Shortlist}."],
                   "hand": {"title": "HAND OVER TO THE LETTER DESK", "like": "You ask someone to write the letters.",
-                           "what": ["We start a note with the names and all the settings.", "The desk writes to a person after a yes.", "Known problem: if many people wait, only the first one gets a message.", "Its result comes back here at the end."], "card": ["Invited: {out.result.invited|count}. A kind no: {out.result.regrets}."]}})
+                           "what": ["We start a note with the names and all the settings.", "The desk writes to each person, after a yes.", "If a name is wrong, it writes to nobody and tells the team.", "Its result comes back here at the end."], "card": ["Invited: {out.result.invited|count}. A kind no: {out.result.regrets}."]}})
     m4 = main("OPS5_MAIN_04", "OPS5 MAIN 04 Retention", SYSTEM, "Nightly: asks a person to approve erasing candidates past their delete date.",
               FOLDER, s, "OPS5_SUB_13", [nightly], "ops5-main04-test", "Body: {now}.",
               reader={

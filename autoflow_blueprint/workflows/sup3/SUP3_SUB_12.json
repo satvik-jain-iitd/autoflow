@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** After a visit, the owner tells us if the customer came.\n**The job here:** We write it on the visit, so missed visits can be counted.\n**If a person did this job, they would:**\n1. Find the visit and write down if the customer came.\n\n**What goes back:** The result goes back: saved, or what was missing in the form.\n**Our example:** Chitra Shah came to the visit.\n**People stay in charge:** Only a person at the desk knows who came, so a person fills in the form.",
         "width": 560,
-        "height": 460,
+        "height": 480,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN WHO CAME\n**Like a person:** You put a tick or a cross next to the name in the diary.\n**What happens:**\n- The form has the number of the visit, and came or did not come.\n- We save the answer on the visit.\n- If something is missing in the form, nothing is saved.\n\n**For the builder:** Table sal_bookings: outcome, outcome_at (CORE SUB 63). CORE SUB 62.",
-        "width": 1160,
-        "height": 460,
+        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN WHO CAME\n**Like a person:** You put a tick or a cross next to the name in the diary.\n**What happens:**\n- The form has the number of the visit, and came or did not come.\n- We save the answer on the visit.\n- If something is missing in the form, or the number is wrong, nothing is saved.\n- Then the owner sees that on the page, and the team hears of a wrong number.\n\n**For the builder:** Table sal_bookings: outcome, outcome_at (CORE SUB 63). CORE SUB 61, CORE SUB 62.",
+        "width": 1700,
+        "height": 480,
         "color": 3
       }
     },
@@ -40,11 +40,11 @@
       "typeVersion": 1,
       "position": [
         820,
-        680
+        700
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about visit **B-DEMO-003**: **Attended**.\n\n**After this step:**\n- Saved on the visit: **attended**.\n- The result: **saved**.",
-        "width": 1160,
+        "width": 1700,
         "height": 240,
         "color": 7
       }
@@ -59,7 +59,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        330.5
+        355.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -68,7 +68,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const key = String(r.booking || r.Booking || r.record_key || '').trim();\n  const o = String(r.outcome || r.Outcome || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');\n  ctx.outcome = ['attended', 'no_show'].includes(o) ? o : '';\n  ctx.record_id = key;\n  ctx.store_request = key && ctx.outcome ? { action: 'update', table: 'bookings', data: { record_key: key, outcome: ctx.outcome, outcome_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'bookings', where: [{ field: 'record_key', value: '__none__' }] };\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const key = String(r.booking || r.Booking || r.record_key || '').trim();\n  const o = String(r.outcome || r.Outcome || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');\n  ctx.outcome = ['attended', 'no_show'].includes(o) ? o : '';\n  ctx.record_id = key; ctx.store_request = { action: 'find', table: 'bookings', where: [{ field: 'record_key', value: key || '__none__' }] };\n  return { json: ctx }; });\n"
       },
       "id": "3491ecd3-ad39-4020-b49a-78fca7893b24",
       "name": "Read the form",
@@ -76,7 +76,46 @@
       "typeVersion": 2,
       "position": [
         1080,
-        330.5
+        355.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b01dedca-d56c-3540-a505-7c34f5ac36f2",
+      "name": "Find the visit",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1260,
+        355.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A visit that is not in the list saves nothing. The person reads that on the page, and the team hears about it.\nreturn $input.all().map((item) => { const ctx = item.json; const key = ctx.record_id; const B = ((ctx.store_result || {}).rows || [])[0]; ctx.found = !!B;\n  ctx.store_request = B && ctx.outcome ? { action: 'update', table: 'bookings', data: { record_key: key, outcome: ctx.outcome, outcome_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'bookings', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.page = !B ? { title: 'Nothing was saved', text: `There is no visit with the number \"${key}\". Please check the number and send the form again.` }\n    : !ctx.outcome ? { title: 'Nothing was saved', text: 'Please say if the customer came: attended or no-show.' } : { title: 'Saved', text: `Visit ${key}: the customer ${ctx.outcome === 'attended' ? 'came' : 'did not come'}.` };\n  ctx.alert = B ? { skip: true } : { kind: 'info', title: `No visit with the number \"${key}\"`, text: 'Someone reported how it went, but it is not in the list. Nothing was saved. Please send the form again with the right number.' };\n  delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "0426cb55-9c7a-4f6c-d6c3-6ca06a1c65ab",
+      "name": "Write the outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        355.5
       ]
     },
     {
@@ -97,8 +136,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1260,
-        330.5
+        1620,
+        355.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -107,16 +146,40 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.result = { status: ctx.outcome ? 'saved' : 'not saved: booking and outcome (attended or no-show) are needed', record_key: ctx.record_id, outcome: ctx.outcome };\n  ctx.path = 'outcome:' + (ctx.outcome || 'none'); return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.result = { status: !ctx.found && ctx.record_id ? 'not saved: no such visit' : ctx.outcome ? 'saved' : 'not saved: booking and outcome (attended or no-show) are needed', record_key: ctx.record_id, outcome: ctx.outcome };\n  ctx.path = 'outcome:' + (ctx.found && ctx.outcome || 'none'); delete ctx.found; return { json: ctx }; });\n"
       },
       "id": "d31b8098-3345-ed6f-7948-5e0aef02e9b1",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
-        330.5
+        1980,
+        355.5
       ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "843413c4-7bb5-9e4e-b94b-da604be73007",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1800,
+        355.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
     },
     {
       "parameters": {
@@ -136,8 +199,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1620,
-        330.5
+        2160,
+        355.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -153,8 +216,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1800,
-        330.5
+        2340,
+        355.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -176,6 +239,28 @@
       "main": [
         [
           {
+            "node": "Find the visit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the visit": {
+      "main": [
+        [
+          {
+            "node": "Write the outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the outcome": {
+      "main": [
+        [
+          {
             "node": "Save on the visit",
             "type": "main",
             "index": 0
@@ -184,6 +269,17 @@
       ]
     },
     "Save on the visit": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
       "main": [
         [
           {
@@ -236,6 +332,7 @@
         "core_run_log"
       ],
       "calls": [
+        "CORE_SUB_61",
         "CORE_SUB_62",
         "CORE_SUB_63"
       ]

@@ -2,7 +2,7 @@
 sal2.py - SAL-2 First meeting booked (TUC sheet v1, wave 1).
 
 Expert method: offer two or three real slots (never "when are you free?"), sized to the service, with a buffer and a
-daily cap; hold them for a short while; book first come, first served; confirm in writing.
+daily cap; book first come, first served (an offered time is not held, and the email says so); confirm in writing.
   SAL2 MAIN 01 Offer Slots   owner form (or SAL-1 / another system) -> SAL2 SUB 10
   SAL2 MAIN 02 Slot Picked   the lead clicks a slot link -> SAL2 SUB 11 -> a short page
   SAL2 SUB 10 Offer Slots    CORE 58 finds slots, a token per slot, rows saved as 'offered', CORE 54/55/56 send the offer
@@ -18,7 +18,7 @@ TABLES = {"leads": "sal_leads", "bookings": "sal_bookings"}
 
 TEMPLATES = {
     "sal2_offer": "Hi {name},\n\nThank you for your interest in {service}. Please pick a time that suits you:\n\n{slot_lines}\n\n"
-                  "Each link books that time for you straight away. These times are held for you for {hold_hours} hours.\n\n{signature}",
+                  "Each link books that time for you straight away. The first person to pick a time gets it. The links work for {hold_hours} hours.\n\n{signature}",
     "sal2_offer_subject": "Pick a time for your {service} meeting",
     "sal2_confirm": "Hi {name},\n\nYour {service} meeting is booked for {when} ({timezone}).\nPlace: {place}\n\n"
                     "If you need to change it, just reply to this message.\n\n{signature}",
@@ -230,7 +230,7 @@ return $input.all().map((item) => { const ctx = item.json;
     run_sub(w, "Save booking", "CORE_SUB_63")
     code(w, "Read booked again", r"""
 return $input.all().map((item) => { const ctx = item.json;
-  ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }] }; return { json: ctx }; });
+  ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 }; return { json: ctx }; });
 """)
     run_sub(w, "List booked", "CORE_SUB_63")
     code(w, "Check who was first", r"""
@@ -241,7 +241,7 @@ return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_
   const beaten = rows.some(r => (r.booked_at || '') < myAt || ((r.booked_at || '') === myAt && r.record_key < me.record_key));
   ctx.lost_race = beaten;
   ctx.store_request = beaten ? { action: 'update', table: 'bookings', data: { record_key: me.record_key, status: 'conflict', updated_at: ctx.now } }
-    : { action: 'list', table: 'bookings', where: [{ field: 'offer_key', value: me.offer_key }] };
+    : { action: 'list', table: 'bookings', where: [{ field: 'offer_key', value: me.offer_key }], limit: 100000 };
   return { json: ctx }; });
 """)
     if_(w, "Lost the race?", "={{ $json.lost_race === true }}")

@@ -77,12 +77,14 @@ return plan.go.map(g => ({ json: Object.assign({}, ctx, { publish_request: { pos
     run_sub(w, "Post each one", "CORE_SUB_69", each=True)
     code(w, "Note how it went", r"""
 // Posted: serial, link, time. Failed: status failed, the error, and an alert to the owner.
-return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request; const r = ctx.published || {};
+// A dry run outside test mode posts nothing, so it changes nothing: the post still goes out once we are live.
+return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request; const r = ctx.published || {}; const dry = !!ctx.settings.dry_run && ctx.test_mode !== true;
   const serial = (ctx._serials[p.channel] || 0) + 1;
-  ctx.store_request = r.ok ? { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'posted', posted_at: ctx.now, channel_post_id: r.id || '', url: r.url || '', serial: String(serial), error: '' } }
+  ctx.store_request = dry ? { action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }
+    : r.ok ? { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'posted', posted_at: ctx.now, channel_post_id: r.id || '', url: r.url || '', serial: String(serial), error: '' } }
     : { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'failed', error: (r.errors || []).join('; ').slice(0, 500), failed_at: ctx.now } };
-  ctx.alert = r.ok ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\nFix it and set it back to approved.' };
-  ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, error: (r.errors || []).join('; ') };
+  ctx.alert = r.ok || dry ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\nFix it and set it back to approved.' };
+  ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, dry_run: dry, error: (r.errors || []).join('; ') };
   return { json: ctx }; });
 """)
     run_sub(w, "Save the result", "CORE_SUB_63", each=True)
@@ -93,7 +95,7 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish
 // Held near copies are marked once and the owner is told; posted and failed results are gathered.
 const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});
 ctx.results = outs.map(o => o.post_result).filter(Boolean);
-const held = ((ctx.run_plan || {}).held) || [];
+const held = ctx.settings.dry_run && ctx.test_mode !== true ? [] : ((ctx.run_plan || {}).held) || [];  // a dry run marks nothing
 ctx.alert = held.length ? { kind: 'info', title: `${held.length} post(s) held: too close to a recent post`, text: held.map(h => `${h.key}: ${h.why}`).join('\n') } : { skip: true };
 const list = held.length ? held.map(h => ({ action: 'update', table: 'posts', data: { record_key: h.key, status: 'held_similar', error: h.why } })) : [{ action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }];
 delete ctx.post_result; delete ctx.published; delete ctx.publish_request;
@@ -103,7 +105,8 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
     code(w, "Join to one note", "return [{ json: $('List the held posts').first().json }];", notes="Back to one item after the per-row saves.")
     run_sub(w, "Tell the owner", "CORE_SUB_61")
     code(w, "Build result", r"""
-return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'done', local: (ctx.run_plan || {}).local, posted: (ctx.results || []).filter(r => r.ok).map(r => r.key),
+return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'done', local: (ctx.run_plan || {}).local, posted: (ctx.results || []).filter(r => r.ok && !r.dry_run).map(r => r.key),
+  would_post: (ctx.results || []).filter(r => r.ok && r.dry_run).map(r => r.key),
   failed: (ctx.results || []).filter(r => !r.ok), held: ((ctx.run_plan || {}).held || []) };
   ctx.path = `post:${ctx.result.posted.length}:${ctx.result.failed.length}`; ctx.record_id = ctx.result.local; delete ctx.alert; delete ctx.store_request; delete ctx.store_result; delete ctx._serials; return { json: ctx }; });
 """)
@@ -124,10 +127,10 @@ return $input.all().map((item) => { const ctx = item.json; ctx.result = { status
     w.step("SEE WHAT GOES OUT NOW", ["Each place has its own good hours, such as the morning for LinkedIn.", "We take the oldest post that has a yes and whose day has come.", "The settings say how many posts a day go out in each place.", "A post that is almost the same as a recent one is held back."],
            "Table mkt_posts (status approved, approved_by set). settings.posting: windows, min_gap_hours, daily_cap, similar_limit.", "logic", [["Start", "Ask for posts", "List the posts", "Pick what goes now", "Anything to post?"]],
            like="You look at the calendar to see what goes out now.", comes_in=["The clock, at {in.now|when}."], card=["Posts to send now: {out.run_plan.go|count}. Held back: {out.run_plan.held|count}.", "The post says: \"{out.publish_request.text}\""])
-    w.step("POST IT", ["We send each post to its place.", "If it went out, we save the time and the link.", "If it failed, we save why, and the owner gets a message.", "Known problem: a test run also marks the post as posted.", "The bottom row is for a run with nothing to post."],
+    w.step("POST IT", ["We send each post to its place.", "If it went out, we save the time and the link.", "If it failed, we save why, and the owner gets a message.", "In a test run nothing goes out, and the list stays as it is.", "The bottom row is for a run with nothing to post."],
            "CORE SUB 69 (settings.social, settings.dry_run), CORE SUB 63, CORE SUB 61.", "write",
            [["Post each one", "Note how it went", "Save the result", "Tell the team"], ["Skip: nothing due", N, N, "Skip: go on"]], grid=True,
-           like="You put the post up and tick it in the calendar.", card=["The place: {out.post_result.channel}. Did it work? {out.post_result.ok|yesno}.", "This is a test run, so nothing was really posted.", "But the list now says: {rows_updated.0.changed.status}."])
+           like="You put the post up and tick it in the calendar.", card=["The place: {out.post_result.channel}. Did it work? {out.post_result.ok|yesno}.", "The list now says: {rows_updated.0.changed.status}."])
     w.step("TELL ABOUT HELD POSTS", ["A post we held back is marked, so we do not look at it again.", "The owner gets one message with the reason.", "We write one line in the log book."],
            "Table mkt_posts: status held_similar. CORE SUB 61, CORE SUB 62.", "write", [["List the held posts", "Mark the held posts", "Join to one note", "Tell the owner", "Build result", "Write run log", "Return"]],
            like="You tell your boss that one post looks like an old one.", card=["Went out: {out.result.posted|count}. Failed: {out.result.failed|count}. Held back: {out.result.held|count}.", "Why it was held: {out.result.held.0.why}."])

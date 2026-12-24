@@ -319,7 +319,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }] }; return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "2a865847-b64b-da4f-571f-520cbb683123",
       "name": "Read booked again",
@@ -358,7 +358,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Two people may click the same time at once. Both rows are 'booked' for a moment; the earlier booking wins, the other is undone.\nreturn $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row; const s0 = Date.parse(me.start), e0 = Date.parse(me.end);\n  const rows = ((ctx.store_result || {}).rows || []).filter(r => r.record_key !== me.record_key && Date.parse(r.start) < e0 && Date.parse(r.end) > s0);\n  const myAt = ctx.now;\n  const beaten = rows.some(r => (r.booked_at || '') < myAt || ((r.booked_at || '') === myAt && r.record_key < me.record_key));\n  ctx.lost_race = beaten;\n  ctx.store_request = beaten ? { action: 'update', table: 'bookings', data: { record_key: me.record_key, status: 'conflict', updated_at: ctx.now } }\n    : { action: 'list', table: 'bookings', where: [{ field: 'offer_key', value: me.offer_key }] };\n  return { json: ctx }; });\n"
+        "jsCode": "// Two people may click the same time at once. Both rows are 'booked' for a moment; the earlier booking wins, the other is undone.\nreturn $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row; const s0 = Date.parse(me.start), e0 = Date.parse(me.end);\n  const rows = ((ctx.store_result || {}).rows || []).filter(r => r.record_key !== me.record_key && Date.parse(r.start) < e0 && Date.parse(r.end) > s0);\n  const myAt = ctx.now;\n  const beaten = rows.some(r => (r.booked_at || '') < myAt || ((r.booked_at || '') === myAt && r.record_key < me.record_key));\n  ctx.lost_race = beaten;\n  ctx.store_request = beaten ? { action: 'update', table: 'bookings', data: { record_key: me.record_key, status: 'conflict', updated_at: ctx.now } }\n    : { action: 'list', table: 'bookings', where: [{ field: 'offer_key', value: me.offer_key }], limit: 100000 };\n  return { json: ctx }; });\n"
       },
       "id": "30169f35-3cdb-d18b-823e-15be46e28d4b",
       "name": "Check who was first",

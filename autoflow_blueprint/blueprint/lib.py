@@ -295,7 +295,11 @@ def switch(wf, name, expr, keys, fallback=True, notes=None, labels=None, other=N
 
 
 def run_sub(wf, name, key, wait=True, notes=None, each=False):
-    """each=True: the sub-workflow runs once per item, one after another (n8n waits for each)."""
+    # wait=False (or an expression that gives false): the other workflow starts and this one goes on at once, with its own data.
+    """each=True: the sub-workflow runs once per item. If one run stops to wait for a person, n8n starts the next one all the same.
+    Careful (seen on n8n 2.34.6, 24 Dec 2026): when runs wait, the caller goes on after the FIRST one that ends, and gets only that
+    one's result. So a sub-workflow that asks for an approval must send and save by itself, and the caller must not count its answers.
+    Never call CORE SUB 55 (approval) with several items: it gives one answer back. Give each item its own sub-workflow run."""
     wf.calls.add(key)
     return wf.add(name, "n8n-nodes-base.executeWorkflow", V["execWf"],
                   {"workflowId": {"__rl": True, "value": f"@@WF:{key}@@", "mode": "id",
@@ -380,8 +384,10 @@ def http(wf, name, method, url, body=None, auth=None, headers=None, notes=None,
          timeout="={{ $json.timeout || 60000 }}", on_error="continueRegularOutput", retry=True):
     p = {"method": method, "url": url, "options": {"timeout": timeout}}
     if auth:
-        p["authentication"] = "genericCredentialType"
-        p["genericAuthType"] = auth
+        # A service n8n knows by name has its own credential type; the rest are generic (httpHeaderAuth, oAuth2Api).
+        named = auth in ("anthropicApi",)
+        p["authentication"] = "predefinedCredentialType" if named else "genericCredentialType"
+        p["nodeCredentialType" if named else "genericAuthType"] = auth
     if headers:
         p["sendHeaders"] = True
         p["headerParameters"] = {"parameters": [{"name": k, "value": v} for k, v in headers.items()]}
@@ -515,6 +521,15 @@ def token(wf, name, field="token", notes=None):
     return wf.add(name, "n8n-nodes-base.crypto", V["crypto"],
                   {"action": "generate", "dataPropertyName": field, "encodingType": "hex", "stringLength": 32},
                   notes=notes or "Makes a random token for a one-time link.")
+
+
+def form_page(wf, name, title, message, notes=None):
+    """The last page of a form: what the person sees after pressing submit. Without it n8n only says that the answer was
+    recorded, whatever the workflow decided. n8n shows it when the run reaches this step (or a long wait), so nothing slow
+    may stand between the form and this step (tried on n8n 2.34.6, 24 Dec 2026)."""
+    return wf.add(name, "n8n-nodes-base.form", 1,
+                  {"operation": "completion", "respondWith": "text", "completionTitle": title, "completionMessage": message, "options": {}},
+                  notes=notes or "The page the person sees after sending the form.", webhookId=uid(wf.key, first_name(wf.key, name), "page"))
 
 
 def respond_html(wf, name, html_expr, notes=None):

@@ -19,7 +19,7 @@
     },
     {
       "id": "eae70c75-fc07-7b0a-4663-bc706ad01685",
-      "name": "Note 2: STEP 1 OF 3 \u00b7 GET THE QUESTION READY",
+      "name": "Note 2: STEP 1 OF 4 \u00b7 GET THE QUESTION READY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -27,7 +27,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 3 \u00b7 GET THE QUESTION READY\n**Like a person:** You pick which AI to ask and write the question in its form.\n**What happens:**\n- We read which AI service the business has chosen in its settings.\n- When we need sorted facts, we also tell the AI to answer with those facts only.\n- Then we pick one of three ways to reach that AI.\n\n**For the builder:** `settings.ai` (provider, base_url, model, json_mode, use_local, local), ctx.llm_request {system, user, json, max_tokens, temperature}. Throws if llm_request.user is empty.",
+        "content": "## STEP 1 OF 4 \u00b7 GET THE QUESTION READY\n**Like a person:** You pick which AI to ask and write the question in its form.\n**What happens:**\n- We read which AI service the business has chosen in its settings.\n- When we need sorted facts, we also tell the AI to answer with those facts only.\n- Then we pick one of three ways to reach that AI.\n\n**For the builder:** `settings.ai` (provider, base_url, model, json_mode, use_local, local, use_claude, claude), ctx.llm_request {system, user, json, max_tokens, temperature}. Throws if llm_request.user is empty.",
         "width": 620,
         "height": 960,
         "color": 1
@@ -35,7 +35,7 @@
     },
     {
       "id": "fc8613e9-65f7-be6c-6ea3-3e31434ef632",
-      "name": "Note 3: STEP 2 OF 3 \u00b7 ASK THE AI",
+      "name": "Note 3: STEP 2 OF 4 \u00b7 ASK THE AI",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI\n**Like a person:** You send the question and wait for the answer to come back.\n**What happens:**\n- Only one of the three rows runs, the one that was picked in the step before.\n- The top row asks an AI that runs on our own computer, without a private key.\n- The other two rows ask an outside AI service that needs a private key.\n- If the AI does not answer, we try again two more times before giving up.\n\n**For the builder:** MAIN: no credential. ALT: Header Auth 'AutoFlow AI Key' or 'AutoFlow Anthropic Key'. 3 tries, 3 seconds apart. A failed call goes on as an error item, it does not stop the run.",
+        "content": "## STEP 2 OF 4 \u00b7 ASK THE AI\n**Like a person:** You send the question and wait for the answer to come back.\n**What happens:**\n- Only one of the three rows runs, the one that was picked in the step before.\n- The top row asks an AI that runs on our own computer, without a private key.\n- The other two rows ask an outside AI service that needs a private key.\n- If the AI does not answer, we try again two more times before giving up.\n\n**For the builder:** MAIN: no credential. ALT: Header Auth 'AutoFlow AI Key', or the Anthropic credential 'AutoFlow Anthropic Key'. 3 tries, 3 seconds apart. A failed call goes on as an error item, it does not stop the run.",
         "width": 620,
         "height": 960,
         "color": 6
@@ -51,7 +51,7 @@
     },
     {
       "id": "a3536705-2c4d-5feb-7e53-b25cede2a403",
-      "name": "Note 4: STEP 3 OF 3 \u00b7 READ THE ANSWER",
+      "name": "Note 4: STEP 3 OF 4 \u00b7 READ THE ANSWER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -59,7 +59,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 READ THE ANSWER\n**Like a person:** You read the answer and copy the facts onto the note.\n**What happens:**\n- Each AI service answers in its own form, so we turn it into one form.\n- We cut away any thinking text and keep only the answer.\n- If we asked for sorted facts, we check that they can be read.\n- A bad or empty answer is marked as failed, so the caller can use a back-up.\n\n**For the builder:** Sets ctx.llm = {ok, text, data, error, provider, model_used, usage, cost, ms}. Nothing to set.",
+        "content": "## STEP 3 OF 4 \u00b7 READ THE ANSWER\n**Like a person:** You read the answer and copy the facts onto the note.\n**What happens:**\n- Each AI service answers in its own form, so we turn it into one form.\n- We cut away any thinking text and keep only the answer.\n- If we asked for sorted facts, we check that they can be read.\n- A bad or empty answer is marked as failed, so the caller can use a back-up.\n\n**For the builder:** Sets ctx.llm = {ok, text, data, error, provider, model_used, usage, cost, ms}. Nothing to set.",
         "width": 480,
         "height": 960,
         "color": 1
@@ -67,7 +67,23 @@
     },
     {
       "id": "830a8e2d-f124-6dd4-436c-daf85f82ad8d",
-      "name": "Note 5: DATA AFTER STEP 1",
+      "name": "Note 5: STEP 4 OF 4 \u00b7 ASK ONE MORE TIME IF NEEDED",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3140,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 4 OF 4 \u00b7 ASK ONE MORE TIME IF NEEDED\n**Like a person:** You say: I cannot read this, please write it again.\n**What happens:**\n- Now and then the AI writes its facts with a mistake, so we cannot read them.\n- Then we ask the same question once more, and say what was wrong.\n- If the second answer cannot be read either, we stop and mark it as failed.\n\n**For the builder:** Runs only when llm_request.json is on and the answer was not valid JSON. One extra ask at most (llm_request.again). Adds ctx.llm.tries = 2.",
+        "width": 1140,
+        "height": 960,
+        "color": 1
+      }
+    },
+    {
+      "id": "73cc27ca-e22d-c508-9a82-3032997855bd",
+      "name": "Note 6: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -82,8 +98,8 @@
       }
     },
     {
-      "id": "73cc27ca-e22d-c508-9a82-3032997855bd",
-      "name": "Note 6: DATA AFTER STEP 2",
+      "id": "b4063142-e3a0-c9a8-9b43-e07b6bc52c8d",
+      "name": "Note 7: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -98,8 +114,8 @@
       }
     },
     {
-      "id": "b4063142-e3a0-c9a8-9b43-e07b6bc52c8d",
-      "name": "Note 7: DATA AFTER STEP 3",
+      "id": "5443d70b-f345-022a-302c-7b58763c67f4",
+      "name": "Note 8: DATA AFTER STEP 3",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -107,8 +123,24 @@
         1180
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Did the AI answer well? **yes**.\n- Facts read from the answer: kind **new enquiry**, service **Full home interiors**.\n- They go back on the note for the message from **Arjun Reddy**.",
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Did the AI answer well? **yes**.\n- Facts read from the answer: kind **new enquiry**, service **Full home interiors**.",
         "width": 480,
+        "height": 300,
+        "color": 7
+      }
+    },
+    {
+      "id": "162b9116-8ae4-3ceb-37ae-442afa924d3d",
+      "name": "Note 9: DATA AFTER STEP 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3140,
+        1180
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 4\n**After this step:**\n- The AI's answer could be read, so there is no second ask.\n- The facts go back on the note for the message from **Arjun Reddy**.",
+        "width": 1140,
         "height": 300,
         "color": 7
       }
@@ -132,7 +164,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds one AI request per item. Reads settings.ai and llm_request from the context.\nconst KEYLESS = ['ollama', 'lmstudio', 'vllm', 'local'];\nreturn $input.all().map((item) => {\n  const ctx = item.json;\n  // Model choice: autoflow_core/playbooks/oracle_model_guide.md (smallest model that passes the test; 4B at most).\n  const ai = Object.assign({ provider: 'ollama', base_url: 'http://localhost:11434/v1', model: 'qwen3.5:2b', reasoning_effort: 'none',\n    temperature: 0.2, max_tokens: 800, timeout_ms: 60000, json_mode: true }, (ctx.settings || {}).ai || {});\n  // 17 Dec 2026: clients use an API key; settings.ai.local is the box model, a backup for demos (settings.ai.use_local).\n  if (ai.use_local && ai.local) Object.assign(ai, ai.local);\n  const req = ctx.llm_request || {};\n  if (!req.user) throw new Error('CORE SUB 50: llm_request.user is empty');\n  const system = (req.system || 'You are a careful assistant for a small business.') +\n    (req.json ? '\\nReply with one JSON object only. No text before or after it.' : '');\n  const maxTokens = req.max_tokens || ai.max_tokens;\n  const temperature = req.temperature ?? ai.temperature;\n  let route, url, body;\n  if (ai.provider === 'anthropic') {\n    route = 'alt_anthropic';\n    url = (ai.base_url || 'https://api.anthropic.com/v1').replace(/\\/$/, '') + '/messages';\n    body = { model: ai.model, max_tokens: maxTokens, temperature, system, messages: [{ role: 'user', content: req.user }] };\n  } else {\n    route = KEYLESS.includes(ai.provider) ? 'main_no_key' : 'alt_with_key';\n    url = String(ai.base_url).replace(/\\/$/, '') + '/chat/completions';\n    body = { model: ai.model, temperature, max_tokens: maxTokens,\n      messages: [{ role: 'system', content: system }, { role: 'user', content: req.user }] };\n    if (req.json && ai.json_mode !== false) body.response_format = { type: 'json_object' };\n    // Ollama turns thinking on by default for models that can think; \"none\" turns it off. Local models only.\n    if (ai.reasoning_effort && route === 'main_no_key') body.reasoning_effort = ai.reasoning_effort;\n    // 17 Dec 2026: gpt-oss on an API always thinks; \"low\" keeps it short. Its thinking words count against max_tokens,\n    // so the answer gets settings.ai.thinking_room on top (without it a 120-token answer can come back empty).\n    if (route === 'alt_with_key' && /gpt-oss/i.test(ai.model) && ai.reasoning_effort && ai.reasoning_effort !== 'none') {\n      body.reasoning_effort = ai.reasoning_effort;\n      body.max_tokens = maxTokens + Number(ai.thinking_room || 0);\n    }\n  }\n  return { json: { route, url, body, timeout: ai.timeout_ms, provider: ai.provider, model: ai.model, want_json: !!req.json, started: Date.now() } };\n});\n"
+        "jsCode": "// Builds one AI request per item. Reads settings.ai and llm_request from the context.\nconst KEYLESS = ['ollama', 'lmstudio', 'vllm', 'local'];\nreturn $input.all().map((item) => {\n  const ctx = item.json;\n  // Model choice: autoflow_core/playbooks/oracle_model_guide.md (smallest model that passes the test; 4B at most).\n  const ai = Object.assign({ provider: 'ollama', base_url: 'http://localhost:11434/v1', model: 'qwen3.5:2b', reasoning_effort: 'none',\n    temperature: 0.2, max_tokens: 800, timeout_ms: 60000, json_mode: true }, (ctx.settings || {}).ai || {});\n  // 17 Dec 2026: clients use an API key; settings.ai.local is the box model, a backup for demos (settings.ai.use_local).\n  if (ai.use_local && ai.local) Object.assign(ai, ai.local);\n  // Claude switch. When settings.ai.use_claude is true, the values in settings.ai.claude win. Off by default.\n  if (ai.use_claude && ai.claude) Object.assign(ai, { provider: 'anthropic', base_url: 'https://api.anthropic.com/v1' }, ai.claude);\n  const req = ctx.llm_request || {};\n  if (!req.user) throw new Error('CORE SUB 50: llm_request.user is empty');\n  const system = (req.system || 'You are a careful assistant for a small business.') +\n    (req.json ? '\\nReply with one JSON object only. No text before or after it.' : '') +\n    (req.again ? '\\nYour last answer was not valid JSON. Check the quotes, commas and brackets, and send the whole JSON object again.' : '');\n  const maxTokens = req.max_tokens || ai.max_tokens;\n  const temperature = req.temperature ?? ai.temperature;\n  let route, url, body;\n  if (ai.provider === 'anthropic') {\n    route = 'alt_anthropic';\n    url = (ai.base_url || 'https://api.anthropic.com/v1').replace(/\\/$/, '') + '/messages';\n    // Today's Claude models think before they answer and refuse a custom temperature.\n    // So: no temperature, and thinking_room extra tokens on top of the answer's own limit.\n    body = { model: ai.model, max_tokens: maxTokens + Number(ai.thinking_room ?? 1024), system, messages: [{ role: 'user', content: req.user }] };\n    const effort = req.effort || ai.effort;\n    if (effort) body.output_config = { effort };\n    if (ai.thinking) body.thinking = ai.thinking;\n  } else {\n    route = KEYLESS.includes(ai.provider) ? 'main_no_key' : 'alt_with_key';\n    url = String(ai.base_url).replace(/\\/$/, '') + '/chat/completions';\n    body = { model: ai.model, temperature, max_tokens: maxTokens,\n      messages: [{ role: 'system', content: system }, { role: 'user', content: req.user }] };\n    if (req.json && ai.json_mode !== false) body.response_format = { type: 'json_object' };\n    // Ollama turns thinking on by default for models that can think; \"none\" turns it off. Local models only.\n    if (ai.reasoning_effort && route === 'main_no_key') body.reasoning_effort = ai.reasoning_effort;\n    // 17 Dec 2026: gpt-oss on an API always thinks; \"low\" keeps it short. Its thinking words count against max_tokens,\n    // so the answer gets settings.ai.thinking_room on top (without it a 120-token answer can come back empty).\n    if (route === 'alt_with_key' && /gpt-oss/i.test(ai.model) && ai.reasoning_effort && ai.reasoning_effort !== 'none') {\n      body.reasoning_effort = ai.reasoning_effort;\n      body.max_tokens = maxTokens + Number(ai.thinking_room || 0);\n    }\n  }\n  const out = { route, url, body, timeout: ai.timeout_ms, provider: ai.provider, model: ai.model, want_json: !!req.json, started: Date.now() };\n  if (ai.price_per_mtok) out.price = ai.price_per_mtok;\n  return { json: out };\n});\n"
       },
       "id": "170d798e-ed51-a1ed-ee58-442d3560c7ae",
       "name": "Build request",
@@ -296,8 +328,8 @@
         "options": {
           "timeout": "={{ $json.timeout || 60000 }}"
         },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "anthropicApi",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -319,7 +351,7 @@
         1720,
         828.5
       ],
-      "notes": "ALT. Credential: Header Auth 'AutoFlow Anthropic Key' = x-api-key: <key>.",
+      "notes": "ALT. Credential: n8n's own Anthropic credential 'AutoFlow Anthropic Key'. Used when settings.ai.use_claude is on.",
       "notesInFlow": false,
       "retryOnFail": true,
       "maxTries": 3,
@@ -330,7 +362,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Turns any provider's answer into one shape: ctx.llm = { ok, text, data, error, provider, model_used, usage, ms }.\nconst reqs = $('Build request').all();\nconst starts = $('Start').all();\nreturn $input.all().map((item, i) => {\n  const r = item.json || {};\n  const q = (reqs[i] || reqs[0]).json;\n  const ctx = (starts[i] || starts[0]).json;\n  let text = '', err = null;\n  if (r.error) err = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));\n  else if (Array.isArray(r.choices)) text = (r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '';\n  else if (Array.isArray(r.content)) text = r.content.filter(c => c.type === 'text').map(c => c.text).join('');\n  else if (r.message && r.message.content) text = r.message.content;\n  else if (typeof r.response === 'string') text = r.response;\n  // Some models put their thinking inside the answer: <think> ... </think>. Only the part after it is the answer.\n  text = String(text || '').replace(/<think>[\\s\\S]*?<\\/think>/gi, '').replace(/^[\\s\\S]*<\\/think>/i, '').trim();\n  let data = null;\n  if (q.want_json && text) {\n    const clean = text.replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n    try { data = JSON.parse(clean); } catch (e) {\n      const m = clean.match(/\\{[\\s\\S]*\\}/);\n      if (m) { try { data = JSON.parse(m[0]); } catch (e2) { /* stays null */ } }\n    }\n    if (data === null && !err) err = 'answer was not valid JSON';\n  }\n  if (!text && !err) err = 'empty answer';\n  const usage = r.usage || {};\n  return { json: Object.assign({}, ctx, { llm: { ok: !err, text, data, error: err, provider: q.provider,\n    model_used: r.model || q.model, usage, cost: usage.cost ?? null, ms: Date.now() - q.started } }) };\n});\n"
+        "jsCode": "// Turns any provider's answer into one shape: ctx.llm = { ok, text, data, error, provider, model_used, usage, cost, ms }.\nconst reqs = $('Build request').all();\nconst starts = $('Start').all();\nreturn $input.all().map((item, i) => {\n  const r = item.json || {};\n  const q = (reqs[i] || reqs[0]).json;\n  const ctx = (starts[i] || starts[0]).json;\n  let text = '', err = null, noAnswer = false;\n  if (r.error) err = typeof r.error === 'string' ? r.error : (r.error.message || JSON.stringify(r.error));\n  else if (Array.isArray(r.choices)) text = (r.choices[0] && r.choices[0].message && r.choices[0].message.content) || '';\n  else if (Array.isArray(r.content)) {\n    text = r.content.filter(c => c.type === 'text').map(c => c.text).join('');\n    // Claude says why it stopped. Two of its reasons mean there is no answer to use.\n    if (r.stop_reason === 'refusal') { noAnswer = true;\n      err = 'the model declined this request' + (r.stop_details && r.stop_details.category ? ' (' + r.stop_details.category + ')' : ''); }\n    else if (r.stop_reason === 'max_tokens') { noAnswer = true;\n      err = text.trim() ? 'the answer was cut off by the token limit (raise max_tokens)'\n        : 'no answer: thinking used every token (raise settings.ai.thinking_room or lower settings.ai.effort)'; }\n  }\n  else if (r.message && r.message.content) text = r.message.content;\n  else if (typeof r.response === 'string') text = r.response;\n  // Some models put their thinking inside the answer: <think> ... </think>. Only the part after it is the answer.\n  text = String(text || '').replace(/<think>[\\s\\S]*?<\\/think>/gi, '').replace(/^[\\s\\S]*<\\/think>/i, '').trim();\n  let data = null, broken = false;\n  if (q.want_json && text && !noAnswer) {\n    const clean = text.replace(/^```(?:json)?\\s*/i, '').replace(/```\\s*$/, '').trim();\n    try { data = JSON.parse(clean); } catch (e) {\n      const m = clean.match(/\\{[\\s\\S]*\\}/);\n      if (m) { try { data = JSON.parse(m[0]); } catch (e2) { /* stays null */ } }\n    }\n    if (data === null && !err) { err = 'answer was not valid JSON'; broken = true; }\n  }\n  if (!text && !err) err = 'empty answer';\n  const usage = r.usage || {};\n  // Cost: the provider's own number when it sends one. Else tokens times the price in settings (USD per million tokens).\n  const tin = usage.input_tokens ?? usage.prompt_tokens ?? 0;\n  const tout = usage.output_tokens ?? usage.completion_tokens ?? 0;\n  const priced = (q.price && (tin || tout))\n    ? Math.round((tin * Number(q.price.in || 0) + tout * Number(q.price.out || 0)) * 100) / 1e8 : null;\n  // _broken: words came back that should be JSON and are not. \"Ask once more?\" looks at it; it never leaves this workflow.\n  return { json: Object.assign({}, ctx, { llm: { ok: !err, text, data, error: err, provider: q.provider,\n    model_used: r.model || q.model, usage, cost: usage.cost ?? priced, ms: Date.now() - q.started }, _broken: broken }) };\n});\n"
       },
       "id": "2c32c4ac-61d7-71c3-025d-74b922369d48",
       "name": "Read answer",
@@ -340,6 +372,127 @@
         2540,
         460.5
       ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4007258f-f069-fa77-7e52-1f90cda7c14a",
+              "leftValue": "={{ $('Read answer').all().some(i => i.json._broken && !i.json.llm_request.again) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c59dff25-d1ab-b222-8819-fc8c82d5548e",
+      "name": "Ask once more?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3220,
+        460.5
+      ],
+      "notes": "Yes only when an answer that should be JSON could not be read, and this is not already the second ask.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Only the questions with a broken answer. llm_request.again tells \"Build request\" to say what was wrong.\nreturn $input.all().filter(i => i.json._broken).map((item) => { const { _broken, ...ctx } = item.json;\n  return { json: Object.assign(ctx, { llm_request: Object.assign({}, ctx.llm_request, { again: true }) }) }; });\n"
+      },
+      "id": "fa9cf51a-dfbc-17a4-00a2-d830b49bedb7",
+      "name": "Write it again",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3440,
+        460.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "={{ $workflow.id }}",
+          "mode": "id"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d8987ee6-4d19-8092-2ea6-b9b2b5acae43",
+      "name": "Ask the AI again",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        3660,
+        460.5
+      ],
+      "notes": "Calls this same workflow one more time, with again = true. That call never asks again, so it cannot go round and round.",
+      "notesInFlow": false,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The new answers take the place of the broken ones, in the same order. Both asks are counted in the tokens and the cost.\nconst add = (a, b) => { const o = Object.assign({}, a); for (const k of Object.keys(b || {})) o[k] = typeof b[k] === 'number' && typeof o[k] === 'number' ? o[k] + b[k] : b[k]; return o; };\nconst news = $input.all(); let n = 0;\nreturn $('Read answer').all().map((item) => { const { _broken, ...ctx } = item.json; if (!_broken) return { json: ctx };\n  const second = ((news[n++] || {}).json || {}).llm; const old = ctx.llm; if (!second) return { json: ctx };\n  const cost = old.cost == null && second.cost == null ? null : Number(old.cost || 0) + Number(second.cost || 0);\n  return { json: Object.assign(ctx, { llm: Object.assign({}, second, { usage: add(old.usage, second.usage), cost, ms: old.ms + second.ms, tries: 2 }) }) }; });\n"
+      },
+      "id": "d14c0d6b-1237-7fd9-6fa8-2a6ba094e411",
+      "name": "Put the answers together",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3880,
+        460.5
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "6df644ec-42e5-0b82-99bc-6f599b4757c3",
+      "name": "Skip: no need",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        3440,
+        644.5
+      ],
+      "notes": "Lane node: every answer could be read, or this is already the second ask.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const { _broken, ...ctx } = item.json; return { json: ctx }; });\n"
+      },
+      "id": "58207cc6-2b8c-88f6-189c-c42aee6c2ac1",
+      "name": "Hand back the answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4100,
+        644.5
+      ],
+      "notes": "Ending. ctx.llm: ok, text, data, error, usage, cost, and tries: 2 when it was asked twice.",
+      "notesInFlow": false
     }
   ],
   "connections": {
@@ -429,6 +582,79 @@
           }
         ]
       ]
+    },
+    "Read answer": {
+      "main": [
+        [
+          {
+            "node": "Ask once more?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask once more?": {
+      "main": [
+        [
+          {
+            "node": "Write it again",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: no need",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write it again": {
+      "main": [
+        [
+          {
+            "node": "Ask the AI again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the AI again": {
+      "main": [
+        [
+          {
+            "node": "Put the answers together",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Put the answers together": {
+      "main": [
+        [
+          {
+            "node": "Hand back the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: no need": {
+      "main": [
+        [
+          {
+            "node": "Hand back the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "settings": {
@@ -443,10 +669,10 @@
       "key": "CORE_SUB_50",
       "kind": "SUB",
       "system": "CORE",
-      "description": "Sends one prompt to the AI model named in settings.ai and returns the answer as text and, if asked, as JSON. MAIN: OpenAI-compatible without a key (Ollama on the laptop). ALT: OpenAI-compatible with a key (OpenRouter, OpenAI, Groq) and Anthropic.",
+      "description": "Sends one prompt to the AI model named in settings.ai and returns the answer as text and, if asked, as JSON. MAIN: OpenAI-compatible without a key (Ollama on the laptop). ALT: OpenAI-compatible with a key (OpenRouter, OpenAI, Groq) and Anthropic. An answer that should be JSON and cannot be read is asked again once.",
       "credentials": [
         "httpHeaderAuth: 'AutoFlow AI Key' (Authorization: Bearer <key>) for ALT keyed",
-        "httpHeaderAuth: 'AutoFlow Anthropic Key' (x-api-key: <key>) for ALT Anthropic"
+        "anthropicApi: 'AutoFlow Anthropic Key' (n8n's own Anthropic credential) for ALT Anthropic"
       ],
       "tables": [],
       "calls": []

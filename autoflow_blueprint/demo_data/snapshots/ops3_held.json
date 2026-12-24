@@ -83,7 +83,7 @@
      "sku": "BED-K",
      "qty": 3,
      "price": 1850,
-     "name": ""
+     "name": "Cotton bedsheet king"
     }
    ],
    "total": 5550
@@ -363,7 +363,7 @@
          "sku": "BED-K",
          "qty": 3,
          "price": 1850,
-         "name": ""
+         "name": "Cotton bedsheet king"
         }
        ]
       },
@@ -530,8 +530,7 @@
       "Look at the stock",
       "Ask what we bought",
       "List what we bought",
-      "Check the order",
-      "Is stock running low?"
+      "Check the order"
      ],
      "steps_skipped": [],
      "changed": [
@@ -588,7 +587,7 @@
          "sku": "BED-K",
          "qty": 3,
          "price": 1850,
-         "name": ""
+         "name": "Cotton bedsheet king"
         }
        ]
       },
@@ -666,9 +665,36 @@
     },
     {
      "step": 2,
+     "title": "PUT THE GOODS ASIDE",
+     "ran": true,
+     "steps_that_ran": [
+      "List the order rows",
+      "Save the order",
+      "Take one note"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_writes",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_orders",
+       "record_key": "KH1013"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
      "title": "ORDER MORE IF IT RUNS LOW",
      "ran": true,
      "steps_that_ran": [
+      "Is stock running low?",
       "Skip: enough stock"
      ],
      "steps_skipped": [
@@ -684,8 +710,8 @@
      "stand_ins": []
     },
     {
-     "step": 3,
-     "title": "SAVE IT, TELL THE TEAM",
+     "step": 4,
+     "title": "NOTE THE ANSWER, TELL THE TEAM",
      "ran": true,
      "steps_that_ran": [
       "List what to save",
@@ -698,10 +724,6 @@
      ],
      "steps_skipped": [],
      "changed": [
-      {
-       "field": "_writes",
-       "how": "gone"
-      },
       {
        "field": "_stock_after",
        "how": "gone"
@@ -794,10 +816,6 @@
       }
      ],
      "rows_added": [
-      {
-       "table": "ops_orders",
-       "record_key": "KH1013"
-      },
       {
        "table": "core_run_log",
        "record_key": "R-n0qnn1ig0f6"
@@ -916,7 +934,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":5,\"record_key\":\"KH1007\",\"customer_email\":\"khc7@example.com\",\"customer_name\":\"Customer 7\",\"status\":\"shipped\",\"placed_at\":\"2027-03-01T06:50:00.000Z\",\"items\":\"[{\\\"sku\\\":\\\"CUR-B\\\",\\\"qty\\\":3,\\\"price\\\":2199,\\\"name\\\":\\\"\\\"}]\",\"total\":\"6597\",\"updated_at\":\"2027-03-02T10:30:00.000Z\",\"customer_phone\":\"70 ...(cut)"
+       "value": "[{\"id\":5,\"record_key\":\"KH1007\",\"customer_email\":\"khc7@example.com\",\"customer_name\":\"Customer 7\",\"status\":\"shipped\",\"placed_at\":\"2027-03-01T06:50:00.000Z\",\"items\":\"[{\\\"sku\\\":\\\"CUR-B\\\",\\\"qty\\\":3,\\\"price\\\":2199,\\\"name\\\":\\\"Blackout curtain pair\\\"}]\",\"total\":\"6597\",\"updated_at\":\"2027-03-02T10:30:00.000Z\" ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -1262,7 +1280,7 @@
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 3,
-   "called_by": "OPS3_SUB_10 > Save the changes",
+   "called_by": "OPS3_SUB_10 > Save the order",
    "ended_at": "MAIN: Collect rows",
    "steps": [
     {
@@ -1374,7 +1392,7 @@
       {
        "field": "_store.data.items",
        "how": "new",
-       "value": "[{\"sku\":\"BED-K\",\"qty\":3,\"price\":1850,\"name\":\"\"}]"
+       "value": "[{\"sku\":\"BED-K\",\"qty\":3,\"price\":1850,\"name\":\"Cotton bedsheet king\"}]"
       },
       {
        "field": "_store.data.total",
@@ -1439,7 +1457,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":9,\"record_key\":\"KH1013\",\"customer_email\":\"khc13@example.com\",\"customer_name\":\"Customer 13\",\"status\":\"on_hold\",\"placed_at\":\"2027-03-02T11:40:00.000Z\",\"items\":\"[{\\\"sku\\\":\\\"BED-K\\\",\\\"qty\\\":3,\\\"price\\\":1850,\\\"name\\\":\\\"\\\"}]\",\"total\":\"5550\",\"updated_at\":\"2027-03-02T11:40:00.000Z\",\"customer_phone\":\" ...(cut)"
+       "value": "[{\"id\":9,\"record_key\":\"KH1013\",\"customer_email\":\"khc13@example.com\",\"customer_name\":\"Customer 13\",\"status\":\"on_hold\",\"placed_at\":\"2027-03-02T11:40:00.000Z\",\"items\":\"[{\\\"sku\\\":\\\"BED-K\\\",\\\"qty\\\":3,\\\"price\\\":1850,\\\"name\\\":\\\"Cotton bedsheet king\\\"}]\",\"total\":\"5550\",\"updated_at\":\"2027-03-02T11:40:00.000Z ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -1495,6 +1513,162 @@
   },
   {
    "run": 6,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 4,
+   "called_by": "OPS3_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "orders"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_orders"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "record_key",
+         "value": "__none__"
+        }
+       ]
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Take each condition",
+      "MAIN: Find rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "orders"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 7,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
    "call": 0,
@@ -1631,7 +1805,7 @@
    ]
   },
   {
-   "run": 7,
+   "run": 8,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -1668,10 +1842,10 @@
    ]
   },
   {
-   "run": 8,
+   "run": 9,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 4,
+   "call": 5,
    "called_by": "CORE_SUB_62 > Save run log",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -1955,7 +2129,7 @@
     "customer_name": "Customer 7",
     "status": "shipped",
     "placed_at": "2027-03-01T06:50:00.000Z",
-    "items": "[{\"sku\":\"CUR-B\",\"qty\":3,\"price\":2199,\"name\":\"\"}]",
+    "items": "[{\"sku\":\"CUR-B\",\"qty\":3,\"price\":2199,\"name\":\"Blackout curtain pair\"}]",
     "total": "6597",
     "updated_at": "2027-03-02T10:30:00.000Z",
     "customer_phone": "7097907047",
@@ -1967,7 +2141,7 @@
     "hold_reason": "",
     "checks": "payment,stock",
     "channel": "webhook",
-    "createdAt": "2027-03-01T06:50:01.000Z",
+    "createdAt": "2027-03-01T06:50:00.500Z",
     "updatedAt": "2027-03-02T10:30:00.500Z",
     "shipped_at": "2027-03-02T10:30:00.000Z",
     "expected_at": "2027-03-05",
@@ -1981,7 +2155,7 @@
     "customer_name": "Customer 13",
     "status": "on_hold",
     "placed_at": "2027-03-02T11:40:00.000Z",
-    "items": "[{\"sku\":\"BED-K\",\"qty\":3,\"price\":1850,\"name\":\"\"}]",
+    "items": "[{\"sku\":\"BED-K\",\"qty\":3,\"price\":1850,\"name\":\"Cotton bedsheet king\"}]",
     "total": "5550",
     "updated_at": "2027-03-02T11:40:00.000Z",
     "customer_phone": "9842688076",
@@ -2013,8 +2187,8 @@
     "pdf_ref": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html",
     "approved_by": "approver",
     "created_at": "2027-03-01T06:50:00.000Z",
-    "createdAt": "2027-03-01T06:50:01.750Z",
-    "updatedAt": "2027-03-01T06:50:01.750Z"
+    "createdAt": "2027-03-01T06:50:01.250Z",
+    "updatedAt": "2027-03-01T06:50:02.000Z"
    }
   ],
   "ops_tasks": [
@@ -2028,27 +2202,27 @@
     "due_date": "2027-03-02T06:50:00.000Z",
     "status": "done",
     "order": "",
-    "createdAt": "2027-03-01T06:50:01.500Z",
+    "createdAt": "2027-03-01T06:50:01.000Z",
     "updatedAt": "2027-03-02T10:30:00.750Z"
    }
   ],
   "core_run_log": [
    {
     "id": 8,
-    "record_key": "R-n0oxu9vu9la",
+    "record_key": "R-n0oxua2s9la",
     "system": "OPS-3",
     "record_id": "KH1007",
     "path": "order:placed",
     "status": "placed",
     "settings_version": "1",
     "model_used": "",
-    "ms": 2250,
+    "ms": 2500,
     "used_fallback": false,
     "dry_run": false,
     "error": "",
-    "at": "2027-03-01T06:50:02.750Z",
-    "createdAt": "2027-03-01T06:50:03.000Z",
-    "updatedAt": "2027-03-01T06:50:03.000Z"
+    "at": "2027-03-01T06:50:03.000Z",
+    "createdAt": "2027-03-01T06:50:03.250Z",
+    "updatedAt": "2027-03-01T06:50:03.250Z"
    },
    {
     "id": 10,

@@ -7,7 +7,7 @@ money has not already arrived. A promise to pay pauses the chase until that date
 owner. They never threaten. Money never moves by itself.
   FIN1 MAIN 01 Invoice Chase    a schedule each working morning -> FIN1 SUB 10
   FIN1 MAIN 02 Customer Reply   a reply in words, forwarded as {from, text} -> FIN1 SUB 12
-  FIN1 SUB 10 Chase Run         open invoices; skips paid, promised and disputed ones; CORE 57 (calendar days from the
+  FIN1 SUB 10 Chase Run         open and part-paid invoices; skips paid, promised and disputed ones; CORE 57 (calendar days from the
                                 due date, an invoice found late gets today's stage); FIN1 SUB 11 once per due invoice
   FIN1 SUB 11 Send One Note     the stage's template with amounts and dates from the row (CORE 54), a pay link (CORE 65),
                                 approval (CORE 55), send (CORE 56), saves the stage and a log row. The +30 stage is a call
@@ -95,12 +95,13 @@ return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice
     run_sub(w, "Save the call", "CORE_SUB_63")
     code(w, "Return (call)", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending for the call stage.")
     run_sub(w, "Get the pay link", "CORE_SUB_65")
-    code(w, "Collect the facts", FMT_TIME_JS + TZ_JS + r"""
+    code(w, "Collect the facts", BALANCE_JS + FMT_TIME_JS + TZ_JS + r"""
 // Every number in the note comes from the row: the balance (amount minus paid), the invoice number, the due date.
 return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice; const s = ctx.settings; const c = s.chase || {};
   const tz = (s.business || {}).timezone; const cur = I.currency || c.currency || 'INR';
   const overdue = Math.max(0, daysBetween(Date.parse(I.due_date), Date.parse(ctx.now), tz));
-  const pay = (ctx.payment || {}).ok ? `\n\nYou can pay here: ${ctx.payment.link}` : '\n\nOur bank details are on the invoice.';
+  const got = num(I.paid_amount) > 0 ? `\n\nThank you for the ${fmtMoney(num(I.paid_amount), cur)} you have already paid. ${fmtMoney(ctx.balance, cur)} is still open.` : '';
+  const pay = got + ((ctx.payment || {}).ok ? `\n\nYou can pay here: ${ctx.payment.link}` : '\n\nOur bank details are on the invoice.');
   const msme = c.msme_note === true && String(I.customer_type || '').toLowerCase() === 'business' && ctx.stage >= (c.msme_from_stage || 4) && c.udyam_no
     ? String(c.msme_text || '').replace('{udyam_no}', c.udyam_no) : '';
   ctx.draft_request = { template_key: 'fin1_s' + ctx.stage, to_name: I.customer_name, optional_fields: ['invoice_line', 'msme_line'],
@@ -169,7 +170,7 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.result;
            comes_in=["Invoice {in._each.invoice_no} for {in._each.customer_name}."],
            card=["Still owed: Rs {out.balance}.", "Is it time for a call? {out.is_call|yesno}, a reminder is enough."])
     w.step("WRITE THE REMINDER",
-           ["We add a link to pay, or say where the bank details are.", "Each number comes from the invoice, and nothing is guessed.", "The later it is, the firmer the words get.", "We stay polite, and never threaten anyone."],
+           ["We add a link to pay, or say where the bank details are.", "If a part is already paid, we say thank you for it first.", "Each number comes from the invoice, and nothing is guessed.", "The later it is, the firmer the words get.", "We stay polite, and never threaten anyone."],
            "settings.payments (CORE SUB 65), settings.templates.fin1_s1 to fin1_s5 (CORE SUB 54), settings.chase.msme_note.", "logic",
            [["Get the pay link", "Collect the facts", "Write the message", "Prepare the reminder"]],
            like="You write a short and polite letter.", card=["The subject line is \"{out.outbound.subject}\"", "It says how late it is: {out.draft_request.fields.days_overdue} days."])
@@ -186,9 +187,10 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.result;
 # FIN1 SUB 10 Chase Run
 # ---------------------------------------------------------------------------------------------------------------
 PREPARE_JS = BALANCE_JS + r"""
+// Open and part-paid invoices (FIN-4 sets part_paid) are chased; the rest of a part-paid one is still owed.
 // Payment check first: paid (balance 0), disputed and promised invoices get no note. A promise pauses until its date.
 const ctx = Object.assign({}, $('Check the day').first().json); const s = ctx.settings; const c = s.chase || {};
-const rows = ($('List invoices').first().json.store_result || {}).rows || [];
+const rows = (($('List invoices').first().json.store_result || {}).rows || []).filter(x => x.status === 'open' || x.status === 'part_paid');
 const yes = (x) => ['true', 'yes', '1', 'y'].includes(String(x || '').trim().toLowerCase());
 const items = [], stops = [], promised = [];
 for (const I of rows) {
@@ -219,8 +221,8 @@ return [{ json: ctx }];
 
 STOPS_JS = r"""
 // Saves the new status of paid, disputed and no-email invoices, so they are not read again. A new dispute tells the owner.
+// Before anyone is written to: a reminder may wait for a person's yes, and the owner must hear about a dispute at once.
 const ctx = Object.assign({}, $('Plan the run').first().json);
-ctx.sent_list = []; try { ctx.sent_list = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }
 const writes = !ctx.settings.dry_run || ctx.test_mode === true;
 const ups = writes ? ctx.stops.map(x => ({ action: 'update', table: 'invoices', data: { record_key: x.record_key, status: x.status, updated_at: ctx.now } })) : [];
 const disputes = ctx.stops.filter(x => x.why === 'dispute');
@@ -232,7 +234,7 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
 
 def sub10(base):
     w = WF("FIN1_SUB_10", "FIN1 SUB 10 Chase Run", "SUB", SYSTEM,
-           "The daily chase: reads open invoices, skips paid, promised and disputed ones, finds the stage each one is due "
+           "The daily chase: reads open and part-paid invoices, skips paid, promised and disputed ones, finds the stage each one is due "
            "for (CORE SUB 57, calendar days from the due date) and runs FIN1 SUB 11 for each.",
            folder=FOLDER, tables=["fin_invoices", "core_run_log"])
     start(w)
@@ -240,7 +242,8 @@ def sub10(base):
 return $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};
   const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;
   ctx.not_now = inBusinessHours(ms, biz) ? '' : ((biz.holidays || []).includes(ctx.today_local) ? 'holiday' : 'outside business hours');
-  ctx.store_request = { action: 'list', table: 'invoices', where: [{ field: 'status', value: 'open' }], limit: 100000 };
+  // The list step filters on one value only, so all invoices are read and the open and part-paid ones are kept in the next Code step.
+  ctx.store_request = { action: 'list', table: 'invoices', limit: 100000 };
   return { json: ctx }; });
 """)
     if_(w, "Working time?", "={{ !$json.not_now }}")
@@ -268,8 +271,10 @@ return ctx.due_invoices.map((I) => ({ json: Object.assign({}, slim, { _each: I }
     code(w, "Join the changes", "return [{ json: $input.first().json }];", notes="Back to one item after the per-row saves.")
     run_sub(w, "Tell the owner", "CORE_SUB_61")
     code(w, "Build result", r"""
-const ctx = Object.assign({}, $('List what to save').first().json);
-ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });
+// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then. Each reminder saves its own result.
+const ctx = Object.assign({}, $('Plan the run').first().json);
+let sent = []; try { sent = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }
+ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent });
 ctx.path = 'chase:done'; ctx.record_id = ctx.today_local;
 delete ctx.store_request; delete ctx.store_result; delete ctx.due_invoices; delete ctx.stops; delete ctx.alert;
 return [{ json: ctx }];
@@ -281,12 +286,12 @@ return [{ json: ctx }];
     w.link("Working time?", "List invoices", 0)
     w.link("Working time?", "Build result (not now)", 1)
     w.chain("Build result (not now)", "Write run log (not now)", "Return (not now)")
-    w.chain("List invoices", "Leave out paid ones", "Check who is due", "Plan the run", "Anyone due?")
+    w.chain("List invoices", "Leave out paid ones", "Check who is due", "Plan the run", "List what to save", "Save the changes", "Join the changes", "Tell the owner", "Anyone due?")
     w.link("Anyone due?", "Take each invoice", 0)
     w.link("Anyone due?", "Skip: nobody due", 1)
-    w.chain("Take each invoice", "Remind one customer", "List what to save")
-    w.link("Skip: nobody due", "List what to save")
-    w.chain("List what to save", "Save the changes", "Join the changes", "Tell the owner", "Build result", "Write run log", "Return")
+    w.chain("Take each invoice", "Remind one customer", "Build result")
+    w.link("Skip: nobody due", "Build result")
+    w.chain("Build result", "Write run log", "Return")
     N = None
     w.here = {"from": "The morning run asks us to look at the open invoices.", "job": "We find who is due for a reminder today, and write to each of them.",
               "person": ["Check that the office is open.", "Look at each open invoice, and leave out the paid ones.", "Send a reminder to each customer who is due for one."],
@@ -300,16 +305,16 @@ return [{ json: ctx }];
            like="You look at the calendar before you write to anyone.", comes_in=["The morning run, on {in.now|when}."],
            card=["Is it working time? {out.not_now|say:=Yes, the office is open;*=No, the office is closed}. The date is {out.today_local|day}."])
     w.step("CHOOSE WHO TO REMIND",
-           ["We leave out invoices that are paid or in a dispute.", "If a customer named a day to pay, we wait for that day.", "The first note goes out a few days before the due date.", "Then we write on the due date, and a few times after it."],
-           "Table fin_invoices, status open. settings.chase: days, max_per_run. CORE SUB 57 (calendar days).", "logic",
+           ["We leave out invoices that are paid or in a dispute.", "If a customer paid only a part, we ask for the rest.", "If a customer named a day to pay, we wait for that day.", "The first note goes out a few days early, and more come after the due date."],
+           "Table fin_invoices, status open or part_paid. settings.chase: days, max_per_run. CORE SUB 57 (calendar days).", "logic",
            [["List invoices", "Leave out paid ones", "Check who is due", "Plan the run"]],
            like="You go through the unpaid bills in the folder.", card=["Invoices due for a reminder today: {out.summary.due}.", "The first is {out.due_invoices.0.invoice_no}, for {out.due_invoices.0.customer_name}."])
     w.step("REMIND EACH ONE",
-           ["Each customer gets a reminder, one after another.", "Then we mark the paid invoices, and those in a dispute.", "The owner hears about each new dispute.", "At the end we write one line in the log book."],
+           ["First we mark the paid invoices, and those in a dispute.", "The owner hears about each new dispute at once.", "Then each customer gets a reminder, and nobody waits for the others.", "At the end we write one line in the log book."],
            "FIN1 SUB 11 once per invoice. CORE SUB 61, CORE SUB 62. Table fin_invoices.", "write",
-           [["Anyone due?", "Take each invoice", "Remind one customer", N, "List what to save", "Save the changes", "Join the changes", "Tell the owner", "Build result", "Write run log", "Return"],
-            [N, "Skip: nobody due", N, N, N, N, N, N, N, N, N]], grid=True,
-           like="You write to each person on your list, and tidy the folder.",
+           [["List what to save", "Save the changes", "Join the changes", "Tell the owner", "Anyone due?", "Take each invoice", "Remind one customer", N, "Build result", "Write run log", "Return"],
+            [N, N, N, N, N, "Skip: nobody due", N, N, N, N, N]], grid=True,
+           like="You tidy the folder, and write to each person on your list.",
            card=["Reminders written: {out.result.sent|count}.", "Was the first one sent? {out.result.sent.0.send_status|say:dry_run=No, this is a test run, so nothing is really sent;sent=Yes;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
 
@@ -321,16 +326,21 @@ READ_REPLY_JS = r"""
 // Fixed rules. Dispute wins (it stops the chase), then "paid" (the owner checks), then a promise with a date we can read.
 // A promise without a clear date, or anything else, goes to a person. Dates are read in the business time zone.
 const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+// The names of the days and months in Hindi, in Latin and in Hindi letters, are read as the English ones.
+const HI = [[/\bsomv?aa?r\b|सोमवार/g, 'monday'], [/\bmangalv?aa?r\b|मंगलवार/g, 'tuesday'], [/\bbudhv?aa?r\b|बुधवार/g, 'wednesday'], [/\b(guru|brihaspati)v?aa?r\b|गुरुवार|गुरूवार/g, 'thursday'], [/\bshukrav?aa?r\b|शुक्रवार/g, 'friday'], [/\bshaniv?aa?r\b|शनिवार/g, 'saturday'], [/\b(ravi|it)v?aa?r\b|रविवार|इतवार/g, 'sunday'],
+  [/जनवरी/g, 'jan'], [/फ़?रवरी/g, 'feb'], [/मार्च/g, 'mar'], [/अप्रैल/g, 'apr'], [/मई/g, 'may'], [/जून/g, 'jun'], [/जुलाई/g, 'jul'], [/अगस्त/g, 'aug'], [/सितंबर|सितम्बर/g, 'sep'], [/अक्टूबर/g, 'oct'], [/नवंबर|नवम्बर/g, 'nov'], [/दिसंबर|दिसम्बर/g, 'dec'],
+  [/(\d{1,2}) (tarikh|taarikh|tareekh|तारीख)/g, 'on $1th'], [/अगले (हफ़्ते|हफ्ते|सप्ताह)/g, 'next week'], [/महीने के (आखिर|अंत)|\b(mahine|month) (ke|k) (end|aakhir|ant)\b/g, 'end of month'], [/आज/g, 'today'], [/(^|\s)कल(?=\s|$)/g, '$1tomorrow'], [/परसों|\bparso(n)?\b/g, 'day after tomorrow']];
 const WD = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const ymd = (y, m, d) => { const t = new Date(Date.UTC(y, m, d)); return (t.getUTCMonth() === m && t.getUTCDate() === d) ? t.toISOString().slice(0, 10) : ''; };
 const readDate = (text, today) => {
-  const t = String(text || '').toLowerCase(); const [Y, M, D] = today.split('-').map(Number); const base = new Date(Date.UTC(Y, M - 1, D));
+  let t = String(text || '').toLowerCase(); for (const [re, to] of HI) t = t.replace(re, to); const [Y, M, D] = today.split('-').map(Number); const base = new Date(Date.UTC(Y, M - 1, D));
   const plus = (n) => { const x = new Date(base); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
   let m;
   if ((m = t.match(/\b(\d{1,2})[\/.-](\d{1,2})(?:[\/.-](\d{2,4}))?\b/))) { const y = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : Y; const r = ymd(y, Number(m[2]) - 1, Number(m[1])); if (r) return r < today && !m[3] ? ymd(y + 1, Number(m[2]) - 1, Number(m[1])) : r; }
   if ((m = t.match(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/)) || (m = t.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?\b/))) {
     const day = Number(/\d/.test(m[1]) ? m[1] : m[2]); const mon = MON.indexOf(/\d/.test(m[1]) ? m[2] : m[1]);
     let r = ymd(Y, mon, day); if (r && r < today) r = ymd(Y + 1, mon, day); if (r) return r; }
+  if (/\bday after tomorrow\b/.test(t)) return plus(2);
   if (/\b(tomorrow|kal)\b/.test(t)) return plus(1);
   if (/\btoday\b|\baaj\b/.test(t)) return today;
   if (/\bnext week\b|\bagle hafte\b/.test(t)) { const wd = (base.getUTCDay() + 6) % 7; return plus(7 - wd); }
@@ -341,12 +351,22 @@ const readDate = (text, today) => {
 };
 const readReply = (text, today) => {
   const t = ' ' + String(text || '').toLowerCase().replace(/[’']/g, "'") + ' ';
-  const DISPUTE = /(\bdispute|\bwrong (amount|invoice|rate|bill)|\b(amount|invoice|bill|rate|price)\b[^.?!]{0,30}\b(is |are )?(wrong|incorrect)\b|\bincorrect\b|\bnot (yet )?(received|delivered)|\bnever (received|got)|\bovercharg|\bissue with (the |this )?(invoice|bill)|\bdiscrepan|\bgalat\b|\bdid not (order|receive)|\bdidn't (order|receive))/;
-  const PAID = /(\balready paid|\bhave paid|\bhas been paid|\bpaid (it|this|yesterday|today|last|on|the)|\bpayment (is )?(done|made|sent|transferred|completed)|\btransferred\b|\bneft\b|\bimps\b|\butr\b|\bpaisa (bhej|de) diya|\bpayment kar (di|diya)|\bkar diya\b)/;
+  const DISPUTE = /(\bnever ordered\b|\b(is|are|was) not right\b|\breturned (half|some|part|all|the|your|most)\b|\bcharged\b[^.?!]{0,20}\b(twice|two times|double)\b|\bnot (yet )?(finished|complete|completed)\b|\b(will not|won't|not going to) pay (for|this (bill|invoice))|\bmila hi nahi\b|\b(maal|samaa?n|item|delivery|order)\b[^.?!]{0,15}\bnahi (mila|mili|aaya|aayi|pahuncha)\b|\bkharab\b|\btay nahi\b|गलत|ग़लत|नहीं (मिला|आया|पहुँचा|पहुंचा)|खराब|ख़राब|\bdispute|\bwrong (amount|invoice|rate|bill)|\b(amount|invoice|bill|rate|price)\b[^.?!]{0,30}\b(is |are )?(wrong|incorrect)\b|\bincorrect\b|\bnot (yet )?(received|delivered)|\bnever (received|got)|\bovercharg|\bissue with (the |this )?(invoice|bill)|\bdiscrepan|\bgalat\b|\bdid not (order|receive)|\bdidn't (order|receive))/;
+  const PAID = /(\b(money|amount|payment|cheque|check|dues?|balance) (was|were|has been|have been|is|got)( already)? (sent|paid|transferred|deposited|credited|made|done|cleared)\b|\bdeposited\b|\bpais[ae] (bhej|de|daal|dal) (diy[ae]|di|chuk[ae])\b|\b(kar|bhej|de) (diya|diye|di) (hai|hain|tha|the|thi)\b|(पेमेंट|भुगतान|पैसे|पैसा|रकम)[^।.?!]{0,15}(कर दिया|भेज दि|दे दि|हो गया|हो चुका|डाल दि)|\balready paid|\bhave paid|\bhas been paid|\bpaid (it|this|yesterday|today|last|on|the)|\bpayment (is )?(done|made|sent|transferred|completed)|\btransferred\b|\b(neft|imps|rtgs|upi) (is )?(done|made|sent|kar|kiya|ho gaya)|\b(did|done|made|sent) (the |an? )?(neft|imps|rtgs|upi)\b|\butr\b.{0,20}\d|\bpaisa (bhej|de) diya|\bpayment kar (di|diya)|\bpayment ho (gaya|gayi|chuka|chuki)|\bkar diya\b)/;
+  // What will happen, or did not happen, is never a payment: those words are taken out before we look for "paid".
+  const PAYWORD = '(?:paid|pay|payment|neft|rtgs|imps|upi|transfer(?:red)?|clear(?:ed)?|releas(?:e|ed)|settled?|remit(?:ted)?|process(?:ed)?)';
+  const HI_NOT = /(पेमेंट|भुगतान|पैसे|पैसा|रकम)[^।.?!]{0,20}नहीं|नहीं[^।.?!]{0,15}(दिया|भेजा|हुआ|किया)/g;
+  const SOON = /(\b(kar|de|bhej|daal|dal) ?(dunga|dungi|doonga|doongi|denge|dege|dunge)\b|\bho ?(jayega|jayegi|jaega|jaegi|jaayega)\b|\byou(?:'ll| will) (?:have|get|receive)\b|\bpayment is (?:scheduled|planned)\b|\breleas(?:e|es|ing) (?:all |the |our )?payments?\b|(कर|दे|भेज|डाल) ?(दू[ँं]ग|देंग)|हो जाएग|दे देंग)/;
+  const FUTURE = new RegExp("(?:\\b(?:will|shall|going to|plan to|planning to|about to|expect to|expected to|should)\\b|'ll\\b)[^.?!,;]{0,30}\\b" + PAYWORD + '\\b');
+  const NOTYET = new RegExp("(?:\\b(?:not|never|yet to|unable to|cannot|nahi|nahin|without)\\b|n't\\b)[^.?!,;]{0,30}\\b" + PAYWORD + '\\b|\\b(?:paid|payment|paisa|paise|transfer|neft)\\b[^.?!,;]{0,20}\\b(?:nahi|nahin|not|pending)\\b');
+  const happened = t.replace(new RegExp(FUTURE.source, 'g'), ' ').replace(new RegExp(NOTYET.source, 'g'), ' ').replace(HI_NOT, ' ');
   const PROMISE = /(\bwill (pay|transfer|clear|release|send)|\bshall (pay|transfer)|\bpay (by|on|before)|\bpayment (by|on|before|will)|\bcan pay\b|\bde denge|\bkar denge|\bbhej denge|\brelease (it|the payment))/;
-  if (DISPUTE.test(t)) return { meaning: 'dispute' };
-  if (PAID.test(t)) return { meaning: 'paid' };
-  if (PROMISE.test(t)) { const d = readDate(t, today); return d ? { meaning: 'promise', date: d } : { meaning: 'unclear', why: 'a promise with no clear date' }; }
+  // 'We have not received the invoice' asks for a copy. It says nothing about the goods, so it is not a dispute.
+  const noCopy = t.replace(/\b(not (yet )?|never |did not |didn't )(received?|got|get) ((the|your|any|an?|this|our|that|tax|gst) ){0,3}(invoice|bill|copy|e-?mail|mail|attachment|(bank |account )?details|link)\b/g, ' ')
+    .replace(/\b(invoice|bill|mail|copy)\b[^.?!,;]{0,12}\bnahi (mila|mili|aaya|aayi)\b|(बिल|इनवॉइस|मेल|कॉपी)[^।.?!]{0,12}नहीं (मिला|आया)/g, ' ');
+  if (DISPUTE.test(noCopy)) return { meaning: 'dispute' };
+  if (PAID.test(happened)) return { meaning: 'paid' };
+  if (PROMISE.test(t) || FUTURE.test(t) || SOON.test(t)) { const d = readDate(t, today); return d ? { meaning: 'promise', date: d } : { meaning: 'unclear', why: 'a promise with no clear date' }; }
   return { meaning: 'unclear' };
 };
 """
@@ -368,7 +388,7 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
     run_sub(w, "Find their invoices", "CORE_SUB_63")
     code(w, "Read the meaning", READ_REPLY_JS + BALANCE_JS + r"""
 // The invoice: the number written in the reply, else the one named by the forwarder, else the oldest open one.
-return $input.all().map((item) => { const ctx = item.json; const R = ctx.reply; const rows = ((ctx.store_result || {}).rows || []).filter(x => x.status === 'open' || x.status === 'with_owner');
+return $input.all().map((item) => { const ctx = item.json; const R = ctx.reply; const rows = ((ctx.store_result || {}).rows || []).filter(x => ['open', 'part_paid', 'with_owner'].includes(x.status));
   const named = rows.find(x => x.invoice_no && (R.text.toLowerCase().includes(String(x.invoice_no).toLowerCase()) || String(x.invoice_no) === R.invoice_no));
   const I = named || rows.filter(x => balanceOf(x) > 0).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0] || null;
   const m = readReply(R.text, ctx.today_local);

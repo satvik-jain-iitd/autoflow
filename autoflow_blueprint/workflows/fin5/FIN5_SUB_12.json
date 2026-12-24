@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The owner fills in a form about one date.\n**The job here:** We mark it as done, or we move it to a new day.\n**If a person did this job, they would:**\n1. Find the date in the list, and tick it or move it.\n\n**What goes back:** The result goes back: done, moved, or what is missing in the form.\n**Our example:** The owner paid the tax for Sharma Textiles, and has the number to prove it.\n**People stay in charge:** The owner does the filing. This workflow only writes it down.",
         "width": 560,
-        "height": 480,
+        "height": 520,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 1 \u00b7 TICK IT OR MOVE IT\n**Like a person:** You tick the date on the wall calendar.\n**What happens:**\n- Done needs the number that the government gives as proof.\n- Then the reminders for this date stop.\n- Moved needs a new day, and the reminders start again.\n- If something is missing, nothing is saved.\n\n**For the builder:** Table fin_deadlines: status, ack_no, done_at, due_date, overridden. CORE SUB 62.",
-        "width": 980,
-        "height": 480,
+        "content": "## STEP 1 OF 1 \u00b7 TICK IT OR MOVE IT\n**Like a person:** You tick the date on the wall calendar.\n**What happens:**\n- Done needs the number that the government gives as proof.\n- Then the reminders for this date stop.\n- Moved needs a new day, and the reminders start again.\n- If something is missing, or the date is not in our list, nothing is saved.\n- Then the owner sees that on the page, and the team hears about it.\n\n**For the builder:** Table fin_deadlines: status, ack_no, done_at, due_date, overridden. CORE SUB 61, CORE SUB 62.",
+        "width": 1520,
+        "height": 520,
         "color": 3
       }
     },
@@ -40,11 +40,11 @@
       "typeVersion": 1,
       "position": [
         820,
-        700
+        740
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about \"**E1|TDS deposit|Aug 2027**\", with the number **DEMO-0907-114**.\n\n**After this step:**\n- The result: **done**.\n- Changed in our list: **done**, with the number **DEMO-0907-114**.",
-        "width": 980,
+        "width": 1520,
         "height": 240,
         "color": 7
       }
@@ -59,7 +59,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        355.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -68,7 +68,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Done needs an acknowledgement number. Moved needs a new date and the notice it came from.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const key = String(r.deadline || r.Deadline || '').trim(); const ack = String(r.ack_no || r['Acknowledgement number'] || '').trim();\n  const nd = String(r.new_date || r['New date (YYYY-MM-DD)'] || '').trim(); const notice = String(r.notice || r['Notice'] || '').trim();\n  let data = null, status = '';\n  if (key && ack) { data = { record_key: key, status: 'done', ack_no: ack, done_at: ctx.now }; status = 'done'; }\n  else if (key && /^\\d{4}-\\d{2}-\\d{2}$/.test(nd)) { data = { record_key: key, due_date: nd, overridden: notice || 'moved by hand', reminders_sent: '0', last_reminder_at: '' }; status = 'moved'; }\n  else status = !key ? 'no deadline named' : 'an acknowledgement number, or a new date, is needed';\n  ctx.record_id = key; ctx.store_request = data ? { action: 'update', table: 'deadlines', data } : { action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { status, deadline: key }; return { json: ctx }; });\n"
+        "jsCode": "// Done needs an acknowledgement number. Moved needs a new date and the notice it came from.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const key = String(r.deadline || r.Deadline || '').trim(); const ack = String(r.ack_no || r['Acknowledgement number'] || '').trim();\n  const nd = String(r.new_date || r['New date (YYYY-MM-DD)'] || '').trim(); const notice = String(r.notice || r['Notice'] || '').trim();\n  let data = null, status = '';\n  if (key && ack) { data = { record_key: key, status: 'done', ack_no: ack, done_at: ctx.now }; status = 'done'; }\n  else if (key && /^\\d{4}-\\d{2}-\\d{2}$/.test(nd)) { data = { record_key: key, due_date: nd, overridden: notice || 'moved by hand', reminders_sent: '0', last_reminder_at: '' }; status = 'moved'; }\n  else status = !key ? 'no deadline named' : 'an acknowledgement number, or a new date, is needed';\n  ctx.record_id = key; ctx.change = { key, data, status }; ctx.store_request = { action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: key || '__none__' }] };\n  return { json: ctx }; });\n"
       },
       "id": "f203c4f5-66f6-b8c7-3ba3-18a2533b0003",
       "name": "Read the form",
@@ -76,7 +76,46 @@
       "typeVersion": 2,
       "position": [
         1080,
-        355.5
+        380.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "584a6a34-4345-a9ee-72df-ec3c72d12957",
+      "name": "Find the date",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1260,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A deadline that is not in the list saves nothing: its reminders go on, the person reads that on the page, and the team is told.\nreturn $input.all().map((item) => { const ctx = item.json; const { key, data, status } = ctx.change; const D = ((ctx.store_result || {}).rows || [])[0]; const ok = !!(D && data);\n  ctx.store_request = ok ? { action: 'update', table: 'deadlines', data } : { action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { status: key && !D ? 'no such deadline' : status, deadline: key };\n  ctx.page = ok ? { title: 'Saved', text: status === 'done' ? `${key} is marked as done. The reminders stop.` : `${key} is moved to ${data.due_date}. The reminders start again for that day.` }\n    : { title: 'Nothing was saved', text: key && !D ? `There is no deadline \"${key}\" in the list. Please copy the code in square brackets from the reminder, and send the form again.` : 'Please fill in the deadline, and the acknowledgement number or a new date.' };\n  ctx.alert = key && !D ? { kind: 'info', title: `No deadline \"${key}\"`, text: 'Someone marked it as done or moved, but it is not in the list. Nothing was saved, and the reminders go on. Please send the form again with the code from the reminder.' } : { skip: true };\n  delete ctx.change; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "bd5fdd7c-db9c-b1e6-cce5-68b7c408f7cd",
+      "name": "Write the change",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        380.5
       ]
     },
     {
@@ -97,10 +136,34 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1260,
-        355.5
+        1620,
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "9dd2ad37-263f-ca72-fb38-dad19cd31a82",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1800,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
     },
     {
@@ -121,8 +184,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1440,
-        355.5
+        1980,
+        380.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -138,8 +201,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1620,
-        355.5
+        2160,
+        380.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -161,6 +224,28 @@
       "main": [
         [
           {
+            "node": "Find the date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the date": {
+      "main": [
+        [
+          {
+            "node": "Write the change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the change": {
+      "main": [
+        [
+          {
             "node": "Save the change",
             "type": "main",
             "index": 0
@@ -169,6 +254,17 @@
       ]
     },
     "Save the change": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
       "main": [
         [
           {
@@ -210,6 +306,7 @@
         "core_run_log"
       ],
       "calls": [
+        "CORE_SUB_61",
         "CORE_SUB_62",
         "CORE_SUB_63"
       ]

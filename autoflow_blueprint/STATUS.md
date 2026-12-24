@@ -1,4 +1,8 @@
-# Status (last update 14 Dec 2026)
+# Status (last update 24 Dec 2026)
+
+**24 Dec 2026: all 150 workflows are easy to read, and merged into `main`.** Each canvas now has an overview box, step boxes told the way a person would do the job (reading grade 3 to 5), a data card after each step from a demo run, and plain step names. 421 step boxes became 318. The work the steps do is unchanged: `python3 blueprint/reader/same_work.py 89d8629` proves it. How it works and how to add a workflow: `blueprint/reader/README.md`. Which demo input gives which output: `demo_data/snapshots/RESULTS.md`.
+- Not on n8n yet. A deploy needs Satvik's yes, and the live copy must be compared with the repo first (CORE SUB 50 was changed there).
+- The website still tells the story of the old build (149 workflows, 419 steps). Its data file was not rebuilt. So `docs/website/test_story.py`, `test_site.py` and `check_io.py` fail against this build until the site data is made again and the new counts are agreed. `test_graph.py` and `test_flow.py` on the file the site ships still pass.
 
 **14 Dec 2026: model quality test.** Built `sandbox/llm_bench/model_fitness/` (44 jobs, 249 cases, ten skills; pass marks fixed before the first run). It is the first test of answer quality for the models on the box; until its first run there, every model pick is a best guess. Run it with `RUN_PROMPT.md` (Claude Code on the Mac). Model guide section 5a has the rules.
 

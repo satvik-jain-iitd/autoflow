@@ -2,8 +2,8 @@
 // mix_steps.js - replays saved answers through the NEW build's own nodes (the mix, 19 Dec 2026). No model is called.
 //   node mix_steps.js sal1 <dm_answers.jsonl> <copies_words true|false> <llm_answers.jsonl> [<more llm answers> ...]
 //   node mix_steps.js sup2 <dm_answers.jsonl> false <llm_answers.jsonl>
-// SAL-1: Build decision questions > CORE SUB 71 Read answers > Decision to answer > (sure) Check answer, or
-//        (not sure) Build prompt > CORE SUB 50 Read answer > Check answer. SUP-2: the same with SUP2 SUB 10's nodes.
+// SAL-1: Build decision questions > CORE SUB 71 Read the answers > Read its answer > (sure) Check answer, or
+//        (not sure) Write the AI question > CORE SUB 50 Read answer > Check answer. SUP-2: the same with SUP2 SUB 10's nodes.
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -37,10 +37,10 @@ for (const r of reqs) {
   if (!d) { missingDm++; continue; }
   const ctx0 = JSON.parse(JSON.stringify(r.state));
   ctx0.settings.decision = { route: 'api', threshold: 0.5, timeout_ms: 8000, api: { model: d.model, copies_words: copies === 'true' } };
-  const ctx1 = run(KEY, 'Build decision questions', [ctx0])[0];
-  const read = run('CORE_SUB_71', 'Read answers', [{ answers: d.dm, model: d.model, usage: (d.resp || {}).usage || {} }],
-    { 'Build request': [{ model: d.model, copies_words: copies === 'true', started: Date.now() - (d.ms || 0) }], Start: [ctx1] })[0];
-  const ctx2 = run(KEY, step === 'sal1' ? 'Read its answer' : 'Decision to answer', [read])[0];
+  const ctx1 = run(KEY, step === 'sal1' ? 'Build decision questions' : 'Write the questions', [ctx0])[0];
+  const read = run('CORE_SUB_71', 'Read the answers', [{ answers: d.dm, model: d.model, usage: (d.resp || {}).usage || {} }],
+    { 'Write the questions': [{ model: d.model, copies_words: copies === 'true', started: Date.now() - (d.ms || 0) }], Start: [ctx1] })[0];
+  const ctx2 = run(KEY, 'Read its answer', [read])[0];
   let final; let by;
   if (ctx2.decision_sure) { final = ctx2; by = 'decision model'; }
   else {
@@ -52,7 +52,7 @@ for (const r of reqs) {
   }
   let got;
   if (step === 'sal1') got = run(KEY, 'Check answer', [final])[0].classification.intent;
-  else got = run(KEY, 'Check the label', [Object.assign(final, { person: { record_key: 'P1' } })])[0].triage.topic;
+  else got = run(KEY, 'Check the topic', [Object.assign(final, { person: { record_key: 'P1' } })])[0].triage.topic;
   rows.push({ id: r.id, gold: r.gold, part: r.part, got, by, why: ctx2.decision_note });
 }
 const done = rows.filter((x) => x.got !== null);

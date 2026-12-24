@@ -8,8 +8,8 @@ What it reads:
 - the hand-written hard rows and tuning rows in src/.
 
 What it does with every row: it runs the workflow's OWN code from CORE SUB 53 Classify Message with node:
-'Rule checks' (rows the rules decide never reach the model, so they are not in this exam) and
-'Build prompt' (the exact prompt the workflow would send to the model, saved next to the row).
+'Check the fixed rules' (rows the rules decide never reach the model, so they are not in this exam) and
+'Write the AI question' (the exact prompt the workflow would send to the model, saved next to the row).
 
 Run from anywhere:  python3 build_data.py      (needs node; only needed in the repo, not on the box)
 """
@@ -87,7 +87,7 @@ def run_workflow_code(rows):
                       "person": {"is_customer": r["is_customer"], "is_follow_up": r["is_follow_up"]}})
     with tempfile.TemporaryDirectory() as d:
         open(os.path.join(d, "h.js"), "w").write(HARNESS)
-        json.dump({"rule_code": code["Rule checks"], "prompt_code": code["Build prompt"], "items": items}, open(os.path.join(d, "in.json"), "w"))
+        json.dump({"rule_code": code["Check the fixed rules"], "prompt_code": code["Write the AI question"], "items": items}, open(os.path.join(d, "in.json"), "w"))
         subprocess.run(["node", os.path.join(d, "h.js"), os.path.join(d, "in.json"), os.path.join(d, "out.json")], check=True)
         return {x["id"]: x for x in json.load(open(os.path.join(d, "out.json")))}
 

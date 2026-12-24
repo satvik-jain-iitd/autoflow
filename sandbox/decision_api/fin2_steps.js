@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // fin2_steps.js - FIN-2 bill reading with the workflow's own code. prepare: rules first, writes requests.jsonl for bills
 // whose number, date or total the rules did not find. score: puts each model answer through CORE SUB 59 > Read answer and
-// Check fields, then FIN2 SUB 11 > Merge and find supplier, and compares the three fields with the answer key.
+// Check the facts, then FIN2 SUB 11 > Join what we found, and compares the three fields with the answer key.
 'use strict';
 const fs = require('fs'); const path = require('path');
 const BP = path.join(__dirname, '..', '..', 'autoflow_blueprint'); const WF = path.join(BP, 'workflows');
@@ -21,7 +21,7 @@ function prepare(dir) {
   const S = settings(); const reqs = []; const ruled = [];
   for (const set of ['holdout.json', 'scenarios.json']) {
     for (const b of JSON.parse(fs.readFileSync(path.join(BP, 'demo_data', 'fin2', set), 'utf8')).bills) {
-      const out = run(code('FIN2_SUB_11', 'Read with rules'), [{ settings: S, bill_file: { text: b.text, name: b.file } }])[0];
+      const out = run(code('FIN2_SUB_11', 'Read by fixed rules'), [{ settings: S, bill_file: { text: b.text, name: b.file } }])[0];
       const row = { id: set.replace('.json', '') + ':' + b.id, truth: b.truth, set };
       if (!out.need_model && ALL) {   // --all: ask the model for all three fields, as if the rules had found none (a capability check)
         for (const k of KEYS) out.bill[k] = null;
@@ -44,7 +44,7 @@ function score(dir, answersPath) {
     const ctx = r.state;
     const llmCtx = run(READ, [a.resp], { 'Build request': [{ want_json: true, provider: 'groq', model: '', started: Date.now() }], Start: [ctx] })[0];
     const checked = run(code('CORE_SUB_59', 'Check the facts'), [Object.assign({}, ctx, { llm: llmCtx.llm })])[0];
-    const merged = run(code('FIN2_SUB_11', 'Merge and find supplier'), [Object.assign({}, ctx, { document: checked.document, bill: JSON.parse(JSON.stringify(ctx.bill)) })])[0];
+    const merged = run(code('FIN2_SUB_11', 'Join what we found'), [Object.assign({}, ctx, { document: checked.document, bill: JSON.parse(JSON.stringify(ctx.bill)) })])[0];
     const need = KEYS.filter((k) => ctx.bill[k] == null || ctx.bill[k] === '');
     const per = {};
     for (const k of need) { fieldsAsked++; const v = merged.bill[k]; per[k] = v;

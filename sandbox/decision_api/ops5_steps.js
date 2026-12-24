@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // ops5_steps.js - OPS-5 CV points with the workflow's own code (OPS5 SUB 10). prepare: the rubric's words first, writes
 // requests.jsonl for CVs with points the words did not find. score: puts each model answer through CORE SUB 50 > Read answer
-// and Score with evidence, then compares the points it added with the answer key.
+// and Score the points, then compares the points it added with the answer key.
 'use strict';
 const fs = require('fs'); const path = require('path');
 const BP = path.join(__dirname, '..', '..', 'autoflow_blueprint'); const WF = path.join(BP, 'workflows');
@@ -18,7 +18,7 @@ function prepare(dir) {
   const S = settings(); const reqs = []; let words = 0;
   for (const set of ['holdout.json', 'scenarios.json']) {
     for (const c of JSON.parse(fs.readFileSync(path.join(BP, 'demo_data', 'ops5', set), 'utf8')).cvs) {
-      const out = run(code('OPS5_SUB_10', 'Read the application'), [{ settings: S, now: '2027-03-15T10:00:00Z',
+      const out = run(code('OPS5_SUB_10', 'Check the must-haves'), [{ settings: S, now: '2027-03-15T10:00:00Z',
         raw: { name: c.name, email: c.email, phone: c.phone || '', role: c.role, consent: 'yes', cv_text: c.cv_text } }])[0];
       if (out.stop) continue;
       if (out.need_model) reqs.push({ id: set.replace('.json', '') + ':' + c.id, key: c.key, state: out }); else words++;
@@ -34,7 +34,7 @@ function score(dir, answersPath) {
   for (const r of reqs) {
     const a = ans[r.id]; if (!a) continue;
     const llmCtx = run(READ, [a.resp], { 'Build request': [{ want_json: true, provider: 'groq', model: '', started: Date.now() }], Start: [r.state] })[0];
-    const out = run(code('OPS5_SUB_10', 'Score with evidence'), [Object.assign({}, JSON.parse(JSON.stringify(r.state)), { llm: llmCtx.llm })])[0];
+    const out = run(code('OPS5_SUB_10', 'Score the points'), [Object.assign({}, JSON.parse(JSON.stringify(r.state)), { llm: llmCtx.llm })])[0];
     const open = r.state.scr.nice.filter((n) => !n.quote).map((n) => n.key);
     const ev = JSON.parse(out.cand.evidence).filter((e) => e.by === 'model').map((e) => e.key);
     const truth = (r.key || {}).points || [];

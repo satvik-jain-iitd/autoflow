@@ -421,7 +421,7 @@ def cmd_report(a):
         len(need), sum(1 for k in need if k.startswith("x:")), sum(1 for k in need if k.startswith("d:")), sum(1 for k in need if k.startswith("p:")), meta.get("dims", "?")))
     L.append("- The exam file is the locked one: %s." % ("yes" if meta.get("exam_sha256") == load_json("LOCK.json")["exam_sha256"] else "NO, the file differs from the lock"))
     L.append("- Not in this exam: 45 demo messages that the workflow's rules decide before any model (spam, known customer, follow-up). The rules agreed with the answer key on all 45.")
-    L.append("- The chat model got the exact question the workflow builds (CORE SUB 53, node \"Build prompt\"). \"The workflow today\" adds what its node \"Check answer\" does to the label.")
+    L.append("- The chat model got the exact question the workflow builds (CORE SUB 53, node \"Build prompt\", now \"Write the AI question\"). \"The workflow today\" adds what its node \"Check answer\" does to the label.")
     open(base + ".report.md", "w", encoding="utf-8").write("\n".join(L) + "\n")
     slim = dict(S)
     json.dump(slim, open(base + ".scores.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)

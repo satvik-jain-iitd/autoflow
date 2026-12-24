@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Each Monday makes one CSV of the draft and approved bills not yet exported, in the books' layout, for a person to import and post.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin2-main03-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 520,
+        "content": "## START HERE\n**The job:** Each Monday we make one file with the new bills, for the books.\n**If a person did this job, they would:**\n1. Start each Monday, at the same time.\n2. Ask the list desk to make the file and tell the owner.\n**Our example:** The bill of Deccan Cotton Mills is in the list this week.\n**People stay in charge:** A person puts the file in the books. This workflow does not do that.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Each Monday makes one CSV of the draft and approved bills not yet exported, in the books' layout, for a person to import and post.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin2-main03-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 680,
         "color": 5
       }
     },
     {
       "id": "f1ce7d7e-391c-ffa7-4112-80d18b6e1677",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 START EACH MONDAY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** Each Monday. The test webhook replays a dataset row.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 520,
+        "content": "## STEP 1 OF 2 \u00b7 START EACH MONDAY\n**Like a person:** You begin the week with the folder of new bills.\n**What happens:**\n- A clock starts this workflow every Monday, late in the morning.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Schedule Trigger, cron 20 11 * * 1. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 680,
         "color": 4
       }
     },
     {
       "id": "e38627bb-12d5-614c-ec88-c93837f6fe0a",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE LIST DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 520,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE LIST DESK\n**Like a person:** You ask someone to write the list.\n**What happens:**\n- We start a note with the time and all the settings.\n- The desk makes the file and marks the bills.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 680,
         "color": 1
       }
     },
     {
       "id": "fe473e42-e21a-47d3-cb36-b729fcf74640",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        900
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs FIN2 SUB 12 Export for the Books. The test webhook gets the result back.\n**Needs:** FIN2 SUB 12 Export for the Books id (install.py fills it)",
-        "width": 440,
-        "height": 520,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n**After this step:**\n- The run started on **22 Mar at 11:20 am**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "21cb1c5e-d7a8-ce85-d600-f007cb0e1d79",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Bills in the file: **1**.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -81,8 +97,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        700,
-        208
+        900,
+        366
       ],
       "notes": "11:20 on Mondays (instance time zone).",
       "notesInFlow": false
@@ -97,12 +113,12 @@
         "authentication": "headerAuth"
       },
       "id": "75dc8edb-468e-bee3-008b-8b0479d55d48",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        392
+        900,
+        550
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin2-main03-test",
       "notesInFlow": false,
@@ -121,8 +137,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        366
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -154,38 +170,38 @@
         "options": {}
       },
       "id": "3fb17933-ef10-7573-854d-a7000bf44fa9",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        366
       ]
     },
     {
       "parameters": {},
       "id": "d19301d3-6744-b38b-2626-056d141fd2c2",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        550
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Each Monday\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Each Monday\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "827c536a-94d7-c55e-a651-f71274e5e86c",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        250
+        2020,
+        366
       ]
     },
     {
@@ -202,12 +218,12 @@
         }
       },
       "id": "59ae3262-9201-dd11-8b6d-3180652b2583",
-      "name": "Run FIN2 SUB 12 Export for the Books",
+      "name": "Run the list desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        250
+        2200,
+        366
       ],
       "notes": "Calls FIN2 SUB 12 Export for the Books. The installer fills in its id.",
       "notesInFlow": false
@@ -225,7 +241,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -240,36 +256,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run FIN2 SUB 12 Export for the Books",
+            "node": "Run the list desk",
             "type": "main",
             "index": 0
           }

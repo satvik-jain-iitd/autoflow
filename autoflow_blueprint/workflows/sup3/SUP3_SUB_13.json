@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "4b1fb07c-ef2d-04ba-a150-8b4f3e3c5c3a",
-      "name": "Note 1: WRITE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## WRITE\n**What:** Answer links (one token per visit), the prep note and the owner's template (CORE SUB 54). Marked as asked first, so a slow approval is not asked twice.\n**Needs:** settings.reminders, settings.templates.sup3_*",
-        "width": 1340,
-        "height": 540,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The reminder run hands over one visit at a time.\n**The job here:** We write one short reminder, and the customer can answer it with a click.\n**If a person did this job, they would:**\n1. Look up the visit and write a short reminder.\n2. Send it after a yes, and note the time.\n**What goes back:** The result goes back: sent or not, and when.\n**Our example:** Chitra Shah has a visit tomorrow at the dental clinic.\n**People stay in charge:** A person approves each reminder, unless the owner switched that off.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "59e53bc9-f215-8150-1af0-2e5faaaf4df8",
-      "name": "Note 2: APPROVE",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 WRITE THE REMINDER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1600,
+        820,
         60
       ],
       "parameters": {
-        "content": "## APPROVE\n**What:** A person approves (CORE SUB 55) unless reminders send by themselves.\n**Needs:** settings.approval",
-        "width": 480,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 WRITE THE REMINDER\n**Like a person:** You look in the diary and write a short note to the customer.\n**What happens:**\n- We fill in the day, the time, the place and how to get ready.\n- The note has three links: I will come, change the time, or cancel.\n- The links carry a private code that belongs to this visit.\n- We mark the visit first, so the next run does not ask again.\n**For the builder:** settings.reminders (stages, prep_notes, default_prep), settings.templates.sup3_* (CORE SUB 54). Table sal_bookings: answer_token, reminder_*_sent_at.",
+        "width": 1160,
+        "height": 680,
         "color": 1
       }
     },
     {
       "id": "58e5a1ee-3154-dacc-3a61-f3088beb2dc9",
-      "name": "Note 3: SEND AND SAVE",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 GET A YES AND SEND IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2280,
+        2180,
         60
       ],
       "parameters": {
-        "content": "## SEND AND SAVE\n**What:** CORE SUB 56 sends; the time it went out (or why not) is saved on the visit.\n**Needs:** settings.send, Table sal_bookings",
-        "width": 800,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, post it, and tick it off.\n**What happens:**\n- A person reads the reminder first, unless the owner switched that off.\n- After a yes, it goes to the customer by email.\n- We save the time on the visit, or the reason why it was not sent.\n**For the builder:** settings.reminders.auto_send, CORE SUB 55 (approval), CORE SUB 56 (send). Table sal_bookings.",
+        "width": 1800,
+        "height": 680,
         "color": 3
+      }
+    },
+    {
+      "id": "a8b79a7e-e1b8-800e-a3d0-a4c114a5dfd0",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One visit: **Chitra Shah**, **Dental implant**, on **8 Mar at 11:00 am**.\n**After this step:**\n- The subject line is \"**Reminder: Dental implant tomorrow, Mon 8 Mar, 11:00 am**\"\n- How to get ready: \"**Please eat a light meal before you come and bring any X-rays you have.**\"",
+        "width": 1160,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "30e211ed-44e0-ccbb-a7a0-2da9637360f2",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- It was for the visit on **8 Mar at 11:00 am**.\n- Did a person say yes? **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1800,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        366
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -72,12 +104,12 @@
         "stringLength": 32
       },
       "id": "e773a185-62f3-50f5-bef5-9a4f173e4c96",
-      "name": "Make answer token",
+      "name": "Make private code",
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        366
       ],
       "notes": "Makes a random token for a one-time link.",
       "notesInFlow": false
@@ -89,12 +121,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// ctx._each = one due visit from SUP3 SUB 10. The answer token is made once per visit and kept for the second reminder.\nreturn $input.all().map((item) => { const ctx = item.json; const B = ctx._each || {}; const s = ctx.settings; const R = s.reminders || {};\n  const tz = (s.business || {}).timezone; const tok = B.answer_token || ctx.token;\n  const stage = (R.stages || []).find(x => x.key === B._stage) || {};\n  const base = String((s.intake || {}).base_url || '').replace(/\\/$/, '') + '/webhook/' + (R.answer_path || 'sup3-answer') + '?t=' + tok + '&a=';\n  const local = (ms) => new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));\n  const gap = Math.round((Date.parse(local(Date.parse(B.start))) - Date.parse(local(Date.parse(ctx.now)))) / 864e5);\n  const day_word = gap === 0 ? 'today' : gap === 1 ? 'tomorrow' : 'on ' + fmtDate(B.start, tz);\n  const time = fmtTime(B.start, tz).split(', ').pop();\n  ctx.visit = Object.assign({}, B, { answer_token: tok });\n  ctx.record_id = B.record_key;\n  ctx.draft_request = { template_key: stage.template || 'sup3_r24', to_name: B.name, fields: { service: B.service || 'your', when: fmtTime(B.start, tz),\n    time, day_word, place: (s.booking || {}).place || (s.business || {}).name, prep: (R.prep_notes || {})[B.service] || R.default_prep || '',\n    confirm_link: base + 'confirm', change_link: base + 'change', cancel_link: base + 'cancel' } };\n  // Mark the reminder as asked before the approval, so the next 15-minute run does not ask again.\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: B.record_key, answer_token: tok, [B._sent_field]: 'asked ' + ctx.now, updated_at: ctx.now } };\n  delete ctx.token;\n  return { json: ctx }; });\n"
       },
       "id": "c0aef23f-08f5-e20e-d90a-9e5f32ae547c",
-      "name": "Write reminder",
+      "name": "Collect the facts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        500,
-        208
+        1260,
+        366
       ]
     },
     {
@@ -111,12 +143,12 @@
         }
       },
       "id": "42f4f282-d2d5-4df0-97bf-6ff27ec63ac2",
-      "name": "Hold the reminder",
+      "name": "Mark as asked",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        680,
-        208
+        1440,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -139,8 +171,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        366
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -152,12 +184,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.visit.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !((ctx.settings.reminders || {}).auto_send === true) || (ctx.draft.risk_flags || []).length > 0;\n  return { json: ctx }; });\n"
       },
       "id": "6df24e2c-31c9-c26e-9916-689e008d8117",
-      "name": "Reminder to send",
+      "name": "Prepare the reminder",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        366
       ]
     },
     {
@@ -191,8 +223,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1220,
-        208
+        2260,
+        366
       ],
       "notes": "True unless the owner set reminders.auto_send = true after approving the template once (rule 2 of the TUC sheet).",
       "notesInFlow": false
@@ -211,12 +243,12 @@
         }
       },
       "id": "8e45b032-066b-53c2-dd32-4fbdbf2bdc49",
-      "name": "Approve reminder",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        229
+        2480,
+        366
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -228,23 +260,23 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "c28a395f-b02e-f99b-337c-560b3269e111",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1900,
-        229
+        2700,
+        366
       ]
     },
     {
       "parameters": {},
       "id": "d52ba754-0bf2-a11e-59da-83a5d1fd2192",
-      "name": "Sends by itself",
+      "name": "Skip: no yes needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1680,
-        413
+        2480,
+        550
       ],
       "notes": "Lane node: the owner switched reminders to send without approval.",
       "notesInFlow": false
@@ -267,8 +299,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2360,
-        208
+        3140,
+        366
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -280,12 +312,12 @@
         "jsCode": "// The time it went out, or why it did not. Any value stops the next run from sending this stage again.\nreturn $input.all().map((item) => { const ctx = item.json; const B = ctx.visit; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  const val = ok ? ctx.now : st === 'dry_run' ? 'dry run ' + ctx.now : 'not sent: ' + ((ctx.outbound || {}).cancel_reason || (ctx.sent || {}).reason || st);\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: B.record_key, [B._sent_field]: val, updated_at: ctx.now } };\n  ctx.result = { record_key: B.record_key, stage: B._stage, start: B.start, sent_at: ok ? ctx.now : '', send_status: st,\n    approval: (ctx.approval || {}).decision || (ctx.ask_person ? '' : 'auto'), text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
       },
       "id": "9611ca73-853f-f1df-ee68-aa7c26d00cb7",
-      "name": "Save reminder",
+      "name": "Note what happened",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2540,
-        208
+        3360,
+        366
       ]
     },
     {
@@ -302,12 +334,12 @@
         }
       },
       "id": "60214051-2d8b-7535-8f88-75b573afb331",
-      "name": "Save it",
+      "name": "Save on the visit",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2720,
-        208
+        3580,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -323,8 +355,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2900,
-        208
+        3800,
+        366
       ],
       "notes": "Ending. Only ctx.result goes back.",
       "notesInFlow": false
@@ -335,36 +367,36 @@
       "main": [
         [
           {
-            "node": "Make answer token",
+            "node": "Make private code",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Make answer token": {
+    "Make private code": {
       "main": [
         [
           {
-            "node": "Write reminder",
+            "node": "Collect the facts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Write reminder": {
+    "Collect the facts": {
       "main": [
         [
           {
-            "node": "Hold the reminder",
+            "node": "Mark as asked",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Hold the reminder": {
+    "Mark as asked": {
       "main": [
         [
           {
@@ -379,14 +411,14 @@
       "main": [
         [
           {
-            "node": "Reminder to send",
+            "node": "Prepare the reminder",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Reminder to send": {
+    "Prepare the reminder": {
       "main": [
         [
           {
@@ -401,32 +433,32 @@
       "main": [
         [
           {
-            "node": "Approve reminder",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Sends by itself",
+            "node": "Skip: no yes needed",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve reminder": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
@@ -437,7 +469,7 @@
         ]
       ]
     },
-    "Sends by itself": {
+    "Skip: no yes needed": {
       "main": [
         [
           {
@@ -452,25 +484,25 @@
       "main": [
         [
           {
-            "node": "Save reminder",
+            "node": "Note what happened",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save reminder": {
+    "Note what happened": {
       "main": [
         [
           {
-            "node": "Save it",
+            "node": "Save on the visit",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save it": {
+    "Save on the visit": {
       "main": [
         [
           {

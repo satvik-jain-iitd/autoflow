@@ -63,8 +63,8 @@ def sub10(base):
            "(dry run in tests); the post gets its serial, link and time, or a failure alert.", folder=FOLDER, tables=["mkt_posts", "core_run_log"])
     start(w)
     code(w, "Ask for posts", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'posts', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Posts", "CORE_SUB_63")
-    code(w, "What goes now?", PLAN_JS + r"""
+    run_sub(w, "List the posts", "CORE_SUB_63")
+    code(w, "Pick what goes now", PLAN_JS + r"""
 const ctx = Object.assign({}, $input.first().json); const rows = (ctx.store_result || {}).rows || [];
 const plan = planRun(rows, ctx.settings.posting || {}, Date.parse(ctx.now), (ctx.settings.business || {}).timezone);
 ctx.run_plan = { local: plan.local, go: plan.go.map(g => g.key), held: plan.held };
@@ -74,8 +74,8 @@ if (!plan.go.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];
 return plan.go.map(g => ({ json: Object.assign({}, ctx, { publish_request: { post_key: g.key, channel: g.channel, text: g.text, media_url: g.media_url, test_fail: g.test_fail } }) }));
 """)
     if_(w, "Anything to post?", "={{ !$json._none }}")
-    run_sub(w, "Publish", "CORE_SUB_69", each=True)
-    code(w, "Save or alert", r"""
+    run_sub(w, "Post each one", "CORE_SUB_69", each=True)
+    code(w, "Note how it went", r"""
 // Posted: serial, link, time. Failed: status failed, the error, and an alert to the owner.
 return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request; const r = ctx.published || {};
   const serial = (ctx._serials[p.channel] || 0) + 1;
@@ -85,11 +85,11 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish
   ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, error: (r.errors || []).join('; ') };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save", "CORE_SUB_63", each=True)
-    run_sub(w, "Alert", "CORE_SUB_61", each=True)
-    noop(w, "Nothing due", notes="Lane node: no channel is in its window, or nothing approved is due, or the gap or cap holds.")
-    noop(w, "Nothing due: on", notes="Lane node: carries the empty run past the posting steps.")
-    code(w, "Held? Tell the owner", r"""
+    run_sub(w, "Save the result", "CORE_SUB_63", each=True)
+    run_sub(w, "Tell the team", "CORE_SUB_61", each=True)
+    noop(w, "Skip: nothing due", notes="Lane node: no channel is in its window, or nothing approved is due, or the gap or cap holds.")
+    noop(w, "Skip: go on", notes="Lane node: carries the empty run past the posting steps.")
+    code(w, "List the held posts", r"""
 // Held near copies are marked once and the owner is told; posted and failed results are gathered.
 const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});
 ctx.results = outs.map(o => o.post_result).filter(Boolean);
@@ -99,8 +99,8 @@ const list = held.length ? held.map(h => ({ action: 'update', table: 'posts', da
 delete ctx.post_result; delete ctx.published; delete ctx.publish_request;
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Mark held", "CORE_SUB_63", each=True)
-    code(w, "One item", "return [{ json: $('Held? Tell the owner').first().json }];", notes="Back to one item after the per-row saves.")
+    run_sub(w, "Mark the held posts", "CORE_SUB_63", each=True)
+    code(w, "Join to one note", "return [{ json: $('List the held posts').first().json }];", notes="Back to one item after the per-row saves.")
     run_sub(w, "Tell the owner", "CORE_SUB_61")
     code(w, "Build result", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'done', local: (ctx.run_plan || {}).local, posted: (ctx.results || []).filter(r => r.ok).map(r => r.key),
@@ -109,19 +109,28 @@ return $input.all().map((item) => { const ctx = item.json; ctx.result = { status
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Ask for posts", "Posts", "What goes now?", "Anything to post?")
-    w.link("Anything to post?", "Publish", 0)
-    w.link("Anything to post?", "Nothing due", 1)
-    w.chain("Publish", "Save or alert", "Save", "Alert", "Held? Tell the owner")
-    w.chain("Nothing due", "Nothing due: on", "Held? Tell the owner")
-    w.chain("Held? Tell the owner", "Mark held", "One item", "Tell the owner", "Build result", "Write run log", "Return")
-    w.step("WHAT GOES NOW", "Approved posts only; window, today's minute, gap, daily cap, no near copy.", "Table mkt_posts, settings.posting",
-           "logic", [["Start", "Ask for posts", "Posts", "What goes now?", "Anything to post?"]])
-    w.step("POST", "CORE SUB 69 posts and reads back (dry run in tests); saved with serial and link, or failed and alerted.",
-           "CORE SUB 69, settings.social", "write",
-           [["Publish", "Save or alert", "Save", "Alert"], ["Nothing due", N, N, "Nothing due: on"]], grid=True)
-    w.step("HELD AND FINISH", "Near copies held and the owner told; result and a run-log row.", "Table mkt_posts, core_run_log", "write",
-           [["Held? Tell the owner", "Mark held", "One item", "Tell the owner", "Build result", "Write run log", "Return"]])
+    w.chain("Start", "Ask for posts", "List the posts", "Pick what goes now", "Anything to post?")
+    w.link("Anything to post?", "Post each one", 0)
+    w.link("Anything to post?", "Skip: nothing due", 1)
+    w.chain("Post each one", "Note how it went", "Save the result", "Tell the team", "List the held posts")
+    w.chain("Skip: nothing due", "Skip: go on", "List the held posts")
+    w.chain("List the held posts", "Mark the held posts", "Join to one note", "Tell the owner", "Build result", "Write run log", "Return")
+    w.here = {"from": "The clock asks us to look at the posts.", "job": "We post what the owner said yes to, at a good time of the day.",
+              "person": ["Look which post should go out now.", "Post it, and write down that it is done.", "Tell the owner if something is wrong."],
+              "back": "The result goes back: what went out, what failed, and what we held back.", "example": "One morning in April, two posts wait for LinkedIn.",
+              "people": "A post only goes out if a person said yes to it before."}
+    w.example = {"case": "mkt2_post", "call": 0}
+    N = None
+    w.step("SEE WHAT GOES OUT NOW", ["Each place has its own good hours, such as the morning for LinkedIn.", "We take the oldest post that has a yes and whose day has come.", "The settings say how many posts a day go out in each place.", "A post that is almost the same as a recent one is held back."],
+           "Table mkt_posts (status approved, approved_by set). settings.posting: windows, min_gap_hours, daily_cap, similar_limit.", "logic", [["Start", "Ask for posts", "List the posts", "Pick what goes now", "Anything to post?"]],
+           like="You look at the calendar to see what goes out now.", comes_in=["The clock, at {in.now|when}."], card=["Posts to send now: {out.run_plan.go|count}. Held back: {out.run_plan.held|count}.", "The post says: \"{out.publish_request.text}\""])
+    w.step("POST IT", ["We send each post to its place.", "If it went out, we save the time and the link.", "If it failed, we save why, and the owner gets a message.", "Known problem: a test run also marks the post as posted.", "The bottom row is for a run with nothing to post."],
+           "CORE SUB 69 (settings.social, settings.dry_run), CORE SUB 63, CORE SUB 61.", "write",
+           [["Post each one", "Note how it went", "Save the result", "Tell the team"], ["Skip: nothing due", N, N, "Skip: go on"]], grid=True,
+           like="You put the post up and tick it in the calendar.", card=["The place: {out.post_result.channel}. Did it work? {out.post_result.ok|yesno}.", "This is a test run, so nothing was really posted.", "But the list now says: {rows_updated.0.changed.status}."])
+    w.step("TELL ABOUT HELD POSTS", ["A post we held back is marked, so we do not look at it again.", "The owner gets one message with the reason.", "We write one line in the log book."],
+           "Table mkt_posts: status held_similar. CORE SUB 61, CORE SUB 62.", "write", [["List the held posts", "Mark the held posts", "Join to one note", "Tell the owner", "Build result", "Write run log", "Return"]],
+           like="You tell your boss that one post looks like an old one.", card=["Went out: {out.result.posted|count}. Failed: {out.result.failed|count}. Held back: {out.result.held|count}.", "Why it was held: {out.result.held.0.why}."])
     return w
 
 
@@ -135,5 +144,13 @@ def build_mkt2(base):
     m1 = main("MKT2_MAIN_01", "MKT2 MAIN 01 Posting Run", SYSTEM,
               "Every 15 minutes posts the next approved post per channel inside its window (gap, daily cap and no near copies "
               "kept), saves its link and serial, and alerts the owner about any failure or held post.", FOLDER, s, "MKT2_SUB_10",
-              [every], "mkt2-main01-test", "Body: {now}.")
+              [every], "mkt2-main01-test", "Body: {now}.",
+              reader={
+                  "story": {"job": "We put the posts out at the right time, so nobody has to remember.", "person": ["Look at the clock all day long.", "Ask the posting desk if something should go out now."],
+                            "example": "One morning in April, two posts wait for LinkedIn.", "people": "A post only goes out if a person said yes to it before."},
+                  "case": "mkt2_post", "title": "LOOK AT THE CLOCK", "desk": "Run the posting desk", "like": "You look at the clock now and then.",
+                  "what": ["A clock starts this workflow many times a day.", "Most times nothing is due, and the run ends soon."], "needs": "Schedule Trigger, cron */15 * * * *.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE POSTING DESK", "like": "You ask someone to look at the calendar.",
+                           "what": ["We start a note with the time and all the settings.", "The desk posts what is due.", "Its result comes back here at the end."], "card": ["Went out: {out.result.posted|count}. Failed: {out.result.failed|count}. Held back: {out.result.held|count}."]}})
     return [sub10(base), m1]

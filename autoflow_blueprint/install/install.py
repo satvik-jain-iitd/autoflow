@@ -83,19 +83,23 @@ CRED_BY_TYPE = {            # node type -> (credential type, name)
 }
 CRED_BY_NODE = {            # node name -> (credential type, name)
     "Test webhook": TEST_KEY,
-    "Enquiry webhook": ("httpHeaderAuth", "AutoFlow Intake Key"),
+    "Test link": TEST_KEY,                                         # the same step, plain name (blueprint/reader/renamed.json)
     "Reply in words": ("httpHeaderAuth", "AutoFlow Intake Key"),   # SUP-3, FIN-1: the same forwarder that posts enquiries
-    "Commitment from a system": ("httpHeaderAuth", "AutoFlow Intake Key"),   # OPS-2: SAL-4, a won deal or a payment
+    "Another system": ("httpHeaderAuth", "AutoFlow Intake Key"),   # OPS-2: SAL-4, a won deal or a payment
     "Forwarded message": ("httpHeaderAuth", "AutoFlow Intake Key"),   # SUP-2: a WhatsApp router or chat widget
     "New email": ("imap", "AutoFlow Enquiry Inbox"),
-    "ALT: Call model with key": ("httpHeaderAuth", "AutoFlow AI Key"),
+    "Enquiry from another tool": ("httpHeaderAuth", "AutoFlow Intake Key"),
+    "ALT: Ask AI with key": ("httpHeaderAuth", "AutoFlow AI Key"),
     "ALT: Call Anthropic": ("httpHeaderAuth", "AutoFlow Anthropic Key"),
-    "ALT: Ask decision API": ("httpHeaderAuth", "AutoFlow Decision Key"),   # CORE SUB 71, settings.decision.route "api"
+    "ALT: Ask with key": ("httpHeaderAuth", "AutoFlow Decision Key"),   # CORE SUB 71, settings.decision.route "api"
     "ALT: Call Supabase": ("httpHeaderAuth", "AutoFlow Supabase Key"),
-    "ALT: Call store API": ("httpHeaderAuth", "AutoFlow Store API Key"),
-    "ALT: WhatsApp": ("httpHeaderAuth", "AutoFlow WhatsApp Token"),
-    "ALT: SMS": ("httpHeaderAuth", "AutoFlow SMS Key"),
+    "ALT: Ask other tool": ("httpHeaderAuth", "AutoFlow Store API Key"),
+    "ALT: Send by WhatsApp": ("httpHeaderAuth", "AutoFlow WhatsApp Token"),
+    "ALT: Send by text": ("httpHeaderAuth", "AutoFlow SMS Key"),
 }
+# Steps that got a plain name: {workflow key: {new name: old name}}. Keep it in step with CRED_BY_NODE.
+with open(os.path.join(ROOT, "blueprint", "reader", "renamed.json")) as _f:
+    RENAMED = json.load(_f)["workflows"]
 # n8n will not publish the demo path until these three exist (the nodes that use them are switched on).
 NEEDED_TO_PUBLISH = [CRED_BY_TYPE["telegram"], CRED_BY_TYPE["emailSend"], TEST_KEY]
 PROJECT_TAG = ["AutoFlow"]  # if the instance already has the tag "🏭 AutoFlow", that one is used instead
@@ -420,7 +424,8 @@ def main():
             except ApiError:
                 now = {}
         for n in body["nodes"]:
-            old = now.get(n["name"])
+            # A step with a new plain name may still have its old name on this n8n.
+            old = now.get(n["name"]) or now.get(RENAMED.get(r["key"], {}).get(n["name"]))
             if old and old.get("credentials"):
                 n["credentials"] = old["credentials"]
                 if "disabled" in old or "disabled" in n:

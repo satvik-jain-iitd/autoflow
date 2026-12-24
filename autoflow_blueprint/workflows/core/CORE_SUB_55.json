@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "f5e5e205-44b6-c764-7900-c50c788e183d",
-      "name": "Note 1: TEST OR REAL?",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## TEST OR REAL?\n**What:** In test mode the decision is automatic, so a dataset can be replayed.\n**Needs:** settings.test_mode, settings.approval.test_decision",
-        "width": 920,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow hands over a reply that a person must see first.\n**The job here:** We show the reply to the approver and wait for a yes or a no.\n**What goes back:** The note goes back with the answer: approved, rejected or no answer in time.\n**Our example:** The reply to Arjun, which the studio owner approves.",
+        "width": 560,
+        "height": 880,
+        "color": 5
       }
     },
     {
       "id": "3bc12e70-ba9f-397e-4dd4-45df67a37e76",
-      "name": "Note 2: ASK THE APPROVER",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 ASK THE APPROVER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1180,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ASK THE APPROVER\n**What:** Sends the draft and a form link to the approver, then waits. Ends here if they answer in time.\n**Needs:** settings.approval, CORE SUB 61",
-        "width": 1360,
-        "height": 520,
+        "content": "## STEP 1 OF 2 \u00b7 ASK THE APPROVER\n**Like a person:** You send the reply to the owner and wait for the answer.\n**What happens:**\n- The approver gets a chat message with the reply and a link.\n- The link opens a small form with approve, reject and an edit box.\n- The workflow sleeps until the form is sent or the wait runs out.\n- An answer in time ends the job in this box.\n**In a test:** Nobody is asked, and the answer is yes unless the settings say no.\n**For the builder:** settings.approval (telegram_chat_id, reminder_minutes = 15, test_decision = approve | reject), ctx.test_mode or settings.test_mode, CORE SUB 61. The Wait node resumes on the form. Sets ctx.approval {decision, final_text, edited, note, by, at}.",
+        "width": 1800,
+        "height": 880,
         "color": 4
       }
     },
     {
       "id": "9d306c08-f1e3-864a-1759-9bc43570b740",
-      "name": "Note 3: REMIND ONCE",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 REMIND ONCE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2740,
+        2820,
         60
       ],
       "parameters": {
-        "content": "## REMIND ONCE\n**What:** If nobody answered, sends one reminder, waits longer, then ends with the final answer.\n**Needs:** settings.approval.reminder_minutes, final_wait_minutes",
+        "content": "## STEP 2 OF 2 \u00b7 REMIND ONCE\n**Like a person:** You nudge the owner once if no answer has come.\n**What happens:**\n- If nobody answered, one reminder goes out, marked urgent.\n- We wait a second time, much longer than the first.\n- If there is still no answer, the reply is not sent.\n**For the builder:** settings.approval.reminder_minutes (15), final_wait_minutes (240). Ends with decision timed_out when nobody answers.",
         "width": 1140,
-        "height": 520,
+        "height": 880,
         "color": 4
+      }
+    },
+    {
+      "id": "3a7c173e-3304-45c0-3dea-74d956379fa5",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A reply for **arjun.reddy50@example.com** that needs a yes.\n- It starts: \"**Thank you for your message about full home interiors for your new ...**\"\n**After this step:**\n- The approver was asked by **telegram**, in the chat **demo-owner-chat**.\n- The card they saw starts: \"**[DRY RUN] SAL-1 Approval needed**\"\n- The answer: **approved**. Did the approver change the text? **no**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1800,
+        "height": 320,
+        "color": 7
+      }
+    },
+    {
+      "id": "fdae2e42-0813-66af-4ee6-8936df2ad8ac",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2820,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- This box did not run for our example. The owner answered in time, so no reminder was needed.",
+        "width": 1140,
+        "height": 320,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        387
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -95,8 +127,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        360,
-        208
+        1120,
+        387
       ]
     },
     {
@@ -106,12 +138,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const d = ((ctx.settings || {}).approval || {}).test_decision || 'approve';\n  ctx.approval = { decision: d === 'reject' ? 'rejected' : 'approved', final_text: (ctx.draft || {}).text || '', by: 'test mode', at: new Date().toISOString() }; return { json: ctx }; });\n"
       },
       "id": "6a06cadb-cb24-0c5c-d0f2-a60dbe30a167",
-      "name": "Auto decision for tests",
+      "name": "Answer for a test",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        580,
-        392
+        1340,
+        755
       ]
     },
     {
@@ -125,8 +157,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1260,
-        208
+        1340,
+        387
       ]
     },
     {
@@ -147,8 +179,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1480,
-        208
+        1560,
+        387
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -195,8 +227,8 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        1700,
-        208
+        1780,
+        387
       ],
       "notes": "Stops here until the approver opens the link and decides, or time runs out.",
       "notesInFlow": false,
@@ -213,8 +245,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1920,
-        208
+        2000,
+        387
       ]
     },
     {
@@ -247,8 +279,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2140,
-        208
+        2220,
+        387
       ]
     },
     {
@@ -262,8 +294,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2820,
-        208
+        2900,
+        387
       ]
     },
     {
@@ -284,8 +316,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3040,
-        208
+        3120,
+        387
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -332,8 +364,8 @@
       "type": "n8n-nodes-base.wait",
       "typeVersion": 1.1,
       "position": [
-        3260,
-        208
+        3340,
+        387
       ],
       "notes": "Stops here until the approver opens the link and decides, or time runs out.",
       "notesInFlow": false,
@@ -350,8 +382,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3480,
-        208
+        3560,
+        387
       ]
     },
     {
@@ -365,8 +397,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        392
+        1560,
+        755
       ],
       "notes": "Ending. Gives back ctx with ctx.approval = approved, rejected or timed_out.",
       "notesInFlow": false
@@ -382,8 +414,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2360,
-        392
+        2440,
+        571
       ],
       "notes": "Ending. Gives back ctx with ctx.approval = approved, rejected or timed_out.",
       "notesInFlow": false
@@ -399,8 +431,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3700,
-        208
+        3780,
+        387
       ],
       "notes": "Ending. Gives back ctx with ctx.approval = approved, rejected or timed_out.",
       "notesInFlow": false
@@ -422,7 +454,7 @@
       "main": [
         [
           {
-            "node": "Auto decision for tests",
+            "node": "Answer for a test",
             "type": "main",
             "index": 0
           }
@@ -436,7 +468,7 @@
         ]
       ]
     },
-    "Auto decision for tests": {
+    "Answer for a test": {
       "main": [
         [
           {

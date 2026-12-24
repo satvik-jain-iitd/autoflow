@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Each working morning reminds customers about the intake items still missing (only those).\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops2-main04-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** Each working morning we remind new customers about things we still need.\n**If a person did this job, they would:**\n1. Start each working morning, at the same time.\n2. Ask the reminder desk to look at the open files.\n**Our example:** Arjun Nair has not sent the logo yet.\n**People stay in charge:** A person approves each email. After the last reminder the owner takes over.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Each working morning reminds customers about the intake items still missing (only those).\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops2-main04-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "1c86335e-e237-27b1-b5c0-25c92c46c1a5",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 START EACH MORNING",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** A schedule each working morning. The test webhook replays a dataset row.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 START EACH MORNING\n**Like a person:** You begin this job at the same time each working morning.\n**What happens:**\n- A clock starts this workflow each morning from Monday to Friday.\n- It uses the time zone of the n8n server, not of the business.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Schedule Trigger, cron 15 11 * * 1-5. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "7a9c0803-3d39-384d-0f0e-d55aa02a95d2",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE REMINDER DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE REMINDER DESK\n**Like a person:** You ask someone to go through the files.\n**What happens:**\n- We start a note with the time and all the settings.\n- The desk finds who is due and writes to them.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "e1256ff5-0cb3-c67d-3df4-7d4872f7c11d",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs OPS2 SUB 13 Remind Missing. The test webhook gets the result back.\n**Needs:** OPS2 SUB 13 Remind Missing id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n**After this step:**\n- The run started on **15 Sep at 11:15 am**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "7aaf0082-076b-d942-ff98-d48a5888eda2",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Customers to remind: **1**. Reminders written: **1**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -81,8 +97,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "11:15 Monday to Friday (instance time zone).",
       "notesInFlow": false
@@ -97,12 +113,12 @@
         "authentication": "headerAuth"
       },
       "id": "0a22a0a2-35db-16db-b178-827257178cd2",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        575
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops2-main04-test",
       "notesInFlow": false,
@@ -121,8 +137,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -154,38 +170,38 @@
         "options": {}
       },
       "id": "d36ae3fe-e617-ee6d-b52a-816a4f122bbb",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "0599fc53-17db-b1bf-6948-2ea0e942d884",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Each working morning\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Each working morning\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "6086ee7c-c3f4-b4fd-b46d-87330e869562",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        391
       ]
     },
     {
@@ -202,12 +218,12 @@
         }
       },
       "id": "cbe9a9c1-3fe2-1d67-cf77-c205498190cc",
-      "name": "Run OPS2 SUB 13 Remind Missing",
+      "name": "Run the reminder desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        391
       ],
       "notes": "Calls OPS2 SUB 13 Remind Missing. The installer fills in its id.",
       "notesInFlow": false
@@ -225,7 +241,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -240,36 +256,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run OPS2 SUB 13 Remind Missing",
+            "node": "Run the reminder desk",
             "type": "main",
             "index": 0
           }

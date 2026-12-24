@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "d5588ee5-8dd8-97cc-6bef-493d20325af3",
-      "name": "Note 1: CHECK SWITCHES",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## CHECK SWITCHES\n**What:** Kill switch, dry run, test mode, blocked domains. Only 'go' sends.\n**Needs:** settings.dry_run, settings.kill_switch, settings.send",
-        "width": 800,
-        "height": 1260,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow hands over one finished reply and where it should go.\n**The job here:** We check the safety switches, send the reply and note what happened.\n**What goes back:** The note goes back and says sent, not sent or blocked, with the reason.\n**Our example:** The reply to Arjun in a test run, so nothing is really sent.",
+        "width": 560,
+        "height": 1460,
+        "color": 5
       }
     },
     {
       "id": "dacb3679-63d1-c909-a7ef-e93b9d76914c",
-      "name": "Note 2: SEND",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 CHECK THE SAFETY SWITCHES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SEND\n**What:** MAIN: email. ALT: WhatsApp, SMS, Telegram, webhook.\n**Needs:** The credential of the channel used",
-        "width": 1160,
-        "height": 1260,
-        "color": 3
+        "content": "## STEP 1 OF 2 \u00b7 CHECK THE SAFETY SWITCHES\n**Like a person:** You check the house rules one last time before you post a letter.\n**What happens:**\n- A cancelled reply, a stop switch or a missing address stops the send.\n- In a test run nothing is sent, and the reply is only noted.\n- Email to a blocked address is stopped too.\n- Only a reply that passes every check goes on to be sent.\n**For the builder:** settings.kill_switch, settings.dry_run, test_mode, settings.send (blocked_domains, default example.com; allowed_domains; from_email; from_name; reply_to). ctx.outbound {channel, to, subject, text, cancelled}.",
+        "width": 620,
+        "height": 1460,
+        "color": 1
       }
     },
     {
       "id": "b2d5f25c-e900-fc00-70c1-b3f342fcfbd0",
-      "name": "Note 3: RECORD RESULT",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SEND IT AND NOTE IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2420,
+        1640,
         60
       ],
       "parameters": {
-        "content": "## RECORD RESULT\n**What:** ctx.sent = sent, dry_run, blocked or cancelled, with the reason.\n**Needs:** Nothing",
-        "width": 260,
-        "height": 1260,
-        "color": 1
+        "content": "## STEP 2 OF 2 \u00b7 SEND IT AND NOTE IT\n**Like a person:** You post the letter by the right service, and note it in the post book.\n**What happens:**\n- Each row sends on one channel, and only one row runs.\n- The top row sends email, the way used in the demo.\n- The other rows send by WhatsApp, text message, Telegram or web link.\n- The last row is for a reply that must not be sent.\n- At the end we note if it was really sent, to whom and when.\n**For the builder:** MAIN: SMTP credential. ALT: Header Auth 'AutoFlow WhatsApp Token', 'AutoFlow SMS Key', Telegram bot, 'AutoFlow Send Webhook'. An ALT row needs its credential before it can send; the Telegram node is also switched off. Sets ctx.sent {status: sent | dry_run | blocked | cancelled, reason, channel, to, at}.",
+        "width": 1140,
+        "height": 1460,
+        "color": 3
+      }
+    },
+    {
+      "id": "e5831fac-786f-86ba-4f0d-7214ec203db5",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A reply for **arjun.reddy50@example.com**, to go by **email**.\n**After this step:**\n- Result of the checks: **do not send**.\n- Reason: this is a test run.",
+        "width": 620,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "4cbb346e-5b28-0650-45ac-3e20ae947552",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Noted: not sent, because this is a test run.\n- It was for **arjun.reddy50@example.com**, by **email**.",
+        "width": 1140,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        412
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -75,8 +107,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        412
       ]
     },
     {
@@ -109,8 +141,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        500,
-        208
+        1260,
+        412
       ]
     },
     {
@@ -139,7 +171,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "email"
+              "outputKey": "By email"
             },
             {
               "conditions": {
@@ -163,7 +195,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "whatsapp"
+              "outputKey": "By WhatsApp"
             },
             {
               "conditions": {
@@ -187,7 +219,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "sms"
+              "outputKey": "By text message"
             },
             {
               "conditions": {
@@ -211,7 +243,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "telegram"
+              "outputKey": "By Telegram"
             },
             {
               "conditions": {
@@ -235,7 +267,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "webhook"
+              "outputKey": "By web link"
             }
           ]
         },
@@ -246,8 +278,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        680,
-        208
+        1720,
+        412
       ]
     },
     {
@@ -263,12 +295,12 @@
         }
       },
       "id": "654e9f69-da52-0821-e707-cf02fbbd137e",
-      "name": "MAIN: Email",
+      "name": "MAIN: Send by email",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        1140,
-        208
+        2160,
+        412
       ],
       "notes": "Credential: SMTP for the sending mailbox.",
       "notesInFlow": false,
@@ -290,12 +322,12 @@
         "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json._send.to, type: 'text', text: { body: $json._send.text } }) }}"
       },
       "id": "958e4909-7cf3-cc02-ac07-b5cf7eb9459e",
-      "name": "ALT: WhatsApp",
+      "name": "ALT: Send by WhatsApp",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1140,
-        392
+        2160,
+        596
       ],
       "notes": "ALT. WhatsApp Cloud API. Free text only inside 24 hours of the customer's last message; otherwise use an approved template.",
       "notesInFlow": false,
@@ -317,12 +349,12 @@
         "jsonBody": "={{ JSON.stringify({ to: $json._send.to, text: $json._send.text }) }}"
       },
       "id": "4a85bcfd-4a3c-d411-2396-eea0227d5df0",
-      "name": "ALT: SMS",
+      "name": "ALT: Send by text",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1140,
-        576
+        2160,
+        780
       ],
       "notes": "ALT. Any SMS API that takes {to, text}. Twilio needs a form body: change this node when you pick Twilio.",
       "notesInFlow": false,
@@ -343,12 +375,12 @@
         }
       },
       "id": "e669e541-3e41-7759-fef3-cf9de8c20e5d",
-      "name": "ALT: Telegram",
+      "name": "ALT: Send by Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1140,
-        760
+        2160,
+        964
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Telegram bot for this client (never Aurora's bot).",
       "notesInFlow": false,
@@ -371,12 +403,12 @@
         "jsonBody": "={{ JSON.stringify($json._send) }}"
       },
       "id": "e35a2500-2910-8780-d933-7254d301bde8",
-      "name": "ALT: Webhook",
+      "name": "ALT: Send by web link",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1140,
-        944
+        2160,
+        1148
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -393,8 +425,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2500,
-        250
+        2600,
+        412
       ]
     },
     {
@@ -404,8 +436,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1140,
-        1128
+        2160,
+        1332
       ],
       "notes": "Lane node: dry run, blocked or cancelled messages go straight to the record step.",
       "notesInFlow": false
@@ -467,42 +499,42 @@
       "main": [
         [
           {
-            "node": "MAIN: Email",
+            "node": "MAIN: Send by email",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: WhatsApp",
+            "node": "ALT: Send by WhatsApp",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: SMS",
+            "node": "ALT: Send by text",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Telegram",
+            "node": "ALT: Send by Telegram",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Webhook",
+            "node": "ALT: Send by web link",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "MAIN: Email": {
+    "MAIN: Send by email": {
       "main": [
         [
           {
@@ -513,7 +545,7 @@
         ]
       ]
     },
-    "ALT: WhatsApp": {
+    "ALT: Send by WhatsApp": {
       "main": [
         [
           {
@@ -524,7 +556,7 @@
         ]
       ]
     },
-    "ALT: SMS": {
+    "ALT: Send by text": {
       "main": [
         [
           {
@@ -535,7 +567,7 @@
         ]
       ]
     },
-    "ALT: Telegram": {
+    "ALT: Send by Telegram": {
       "main": [
         [
           {
@@ -546,7 +578,7 @@
         ]
       ]
     },
-    "ALT: Webhook": {
+    "ALT: Send by web link": {
       "main": [
         [
           {

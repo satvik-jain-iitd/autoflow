@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** When someone uploads supplier bills, reads and checks each one (GSTIN, sums, duplicate, date), codes it and saves it as a draft with a pay date; above the limit the approver decides; a failed check goes to a person.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin2-main01-test. Body: {files: [{name, text}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** When someone uploads a bill, we read it, check it and put it in our list.\n**If a person did this job, they would:**\n1. Take the bills from the upload form.\n2. Ask the bill desk to enter each one.\n**Our example:** Deccan Cotton Mills sends a bill for Rs 63,158.\n**People stay in charge:** A person says yes to big bills, and looks at each bill that has a problem. No money is paid out here.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** When someone uploads supplier bills, reads and checks each one (GSTIN, sums, duplicate, date), codes it and saves it as a draft with a pay date; above the limit the approver decides; a failed check goes to a person.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin2-main01-test. Body: {files: [{name, text}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "e3769dc7-0ccd-702f-b16c-f8af1ccf4bfb",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE BILLS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** Someone uploads bills. The test webhook replays a dataset row.\n**Needs:** settings.intake",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE BILLS\n**Like a person:** You pick up the bills from the tray.\n**What happens:**\n- Someone in the office uploads one or more bills in a form.\n- A bill can be a file or a photo.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path fin2-bills. settings.intake. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "5922a384-0482-ada2-43b8-faf2b01b7534",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE BILL DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE BILL DESK\n**Like a person:** You pass the bills to the person who enters them.\n**What happens:**\n- We start a note with the files and all the settings.\n- The desk reads, checks and saves each bill.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "f68e8434-f6a5-d564-19b0-fe0d93e1f909",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs FIN2 SUB 10 Receive Bills. The test webhook gets the result back.\n**Needs:** FIN2 SUB 10 Receive Bills id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The file **bill_011.pdf**.\n**After this step:**\n- The file goes on as it came: **bill_011.pdf**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "c2047335-1653-e5c2-d897-1f1b1eae7308",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Bills entered: **1**. The first is from **Deccan Cotton Mills**.\n- Its state now: **approved**. We should pay by **30 Mar 2027**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -91,8 +107,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "Public form. Path: fin2-bills",
       "notesInFlow": false,
@@ -108,12 +124,12 @@
         "authentication": "headerAuth"
       },
       "id": "3eeeec1b-4065-24b3-1c12-6f92ccd44531",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        575
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin2-main01-test",
       "notesInFlow": false,
@@ -132,8 +148,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -165,38 +181,38 @@
         "options": {}
       },
       "id": "2b6a01b1-67f0-fba3-7ab6-def47e318dd5",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "a49684b4-d51c-a9de-4870-65d76ea25976",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Bill upload form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Bill upload form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "fd4943ee-be18-33f5-aaae-2a6f26c63e8e",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        391
       ]
     },
     {
@@ -213,12 +229,12 @@
         }
       },
       "id": "13bbc3d0-5bfa-be22-6261-9a103a59fd5c",
-      "name": "Run FIN2 SUB 10 Receive Bills",
+      "name": "Run the bill desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        391
       ],
       "notes": "Calls FIN2 SUB 10 Receive Bills. The installer fills in its id.",
       "notesInFlow": false
@@ -236,7 +252,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -251,36 +267,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run FIN2 SUB 10 Receive Bills",
+            "node": "Run the bill desk",
             "type": "main",
             "index": 0
           }

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "46c79f8c-060b-7046-6224-19d9b4e1d9e0",
-      "name": "Note 1: SAVE THE OUTCOME",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## SAVE THE OUTCOME\n**What:** Attended or no-show, saved on the visit.\n**Needs:** Table sal_bookings (CORE SUB 63)",
-        "width": 620,
-        "height": 340,
-        "color": 3
+        "content": "## YOU ARE HERE\n**Who hands over the work:** After a visit, the owner tells us if the customer came.\n**The job here:** We write it on the visit, so missed visits can be counted.\n**If a person did this job, they would:**\n1. Find the visit and write down if the customer came.\n**What goes back:** The result goes back: saved, or what was missing in the form.\n**Our example:** Chitra Shah came to the visit.\n**People stay in charge:** Only a person at the desk knows who came, so a person fills in the form.",
+        "width": 560,
+        "height": 460,
+        "color": 5
       }
     },
     {
       "id": "efad1b1e-6f05-4981-8d0c-30abb31000ed",
-      "name": "Note 2: FINISH",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 WRITE DOWN WHO CAME",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** Result and a run-log row.\n**Needs:** Table core_run_log",
-        "width": 620,
-        "height": 340,
-        "color": 1
+        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN WHO CAME\n**Like a person:** You put a tick or a cross next to the name in the diary.\n**What happens:**\n- The form has the number of the visit, and came or did not come.\n- We save the answer on the visit.\n- If something is missing in the form, nothing is saved.\n**For the builder:** Table sal_bookings: outcome, outcome_at (CORE SUB 63). CORE SUB 62.",
+        "width": 1160,
+        "height": 460,
+        "color": 3
+      }
+    },
+    {
+      "id": "542113ea-e82d-d27f-64dc-be923fc1e5e1",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about visit **B-DEMO-003**: **Attended**.\n**After this step:**\n- Saved on the visit: **attended**.\n- The result: **saved**.",
+        "width": 1160,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +71,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  const key = String(r.booking || r.Booking || r.record_key || '').trim();\n  const o = String(r.outcome || r.Outcome || '').trim().toLowerCase().replace(/[\\s-]+/g, '_');\n  ctx.outcome = ['attended', 'no_show'].includes(o) ? o : '';\n  ctx.record_id = key;\n  ctx.store_request = key && ctx.outcome ? { action: 'update', table: 'bookings', data: { record_key: key, outcome: ctx.outcome, outcome_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'bookings', where: [{ field: 'record_key', value: '__none__' }] };\n  return { json: ctx }; });\n"
       },
       "id": "3491ecd3-ad39-4020-b49a-78fca7893b24",
-      "name": "Read outcome",
+      "name": "Read the form",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        320
       ]
     },
     {
@@ -77,12 +93,12 @@
         }
       },
       "id": "eba02d67-a99c-f2b2-11a7-b5a02918133a",
-      "name": "Save outcome",
+      "name": "Save on the visit",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -98,8 +114,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        208
+        1440,
+        320
       ]
     },
     {
@@ -120,8 +136,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1140,
-        208
+        1620,
+        320
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -137,8 +153,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        1800,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -149,25 +165,25 @@
       "main": [
         [
           {
-            "node": "Read outcome",
+            "node": "Read the form",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read outcome": {
+    "Read the form": {
       "main": [
         [
           {
-            "node": "Save outcome",
+            "node": "Save on the visit",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save outcome": {
+    "Save on the visit": {
       "main": [
         [
           {

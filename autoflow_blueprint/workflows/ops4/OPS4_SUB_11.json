@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "d73a4c9a-48af-26ee-f289-a40e5c7a5dce",
-      "name": "Note 1: DONE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## DONE\n**What:** Done, or not done with the reason for the dispatcher.\n**Needs:** Table ops_jobs",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A worker fills in a short form after a job.\n**The job here:** We mark the job as done, or as not done.\n**If a person did this job, they would:**\n1. Find the job, and write down how it went.\n**What goes back:** The result goes back: done or not done.\n**Our example:** Nobody was at home, so the job could not be done.\n**People stay in charge:** The planner looks after each job that was not done.",
+        "width": 560,
+        "height": 460,
+        "color": 5
+      }
+    },
+    {
+      "id": "c97db77e-3792-e674-10c6-a051d6664ea3",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 WRITE DOWN HOW IT WENT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN HOW IT WENT\n**Like a person:** You write on the job card how it went.\n**What happens:**\n- Done: we save the time.\n- Not done: we save the reason, and the planner gets a message.\n- The planner can then find a new day.\n**For the builder:** Table ops_jobs: status, reason, done_at. CORE SUB 61 (alert).",
         "width": 980,
-        "height": 340,
+        "height": 460,
         "color": 3
+      }
+    },
+    {
+      "id": "be236467-156d-e445-fa24-14350afba88a",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about job **D1J02**. Done? **no**.\n**After this step:**\n- Saved on the job: **not done**.\n- The planner reads: \"**Nobody was at home**\"",
+        "width": 980,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        320
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "9e1b42df-97f6-96a3-6e20-21a93807fc02",
-      "name": "Save",
+      "name": "Save the change",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -85,12 +117,12 @@
         }
       },
       "id": "7e293982-c62f-82b6-1ba3-9e18167a1ae7",
-      "name": "Tell the dispatcher",
+      "name": "Tell the planner",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        680,
-        208
+        1440,
+        320
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -106,8 +138,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        860,
-        208
+        1620,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -129,25 +161,25 @@
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the change",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the change": {
       "main": [
         [
           {
-            "node": "Tell the dispatcher",
+            "node": "Tell the planner",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Tell the dispatcher": {
+    "Tell the planner": {
       "main": [
         [
           {

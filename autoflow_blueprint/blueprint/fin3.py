@@ -128,24 +128,24 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
 def _send_block(w, prefix, write_node_from, to_expr):
     """Write (CORE 54) -> to send -> ask a person? -> approve (CORE 55) / by itself -> send (CORE 56). Returns the last node name."""
     run_sub(w, f"{prefix}Write the message", "CORE_SUB_54")
-    code(w, f"{prefix}Message to send", r"""
+    code(w, f"{prefix}Prepare the message", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.outbound = { channel: 'email', to: """ + to_expr + r""", subject: ctx.draft.subject, text: ctx.draft.text };
   ctx.ask_person = !(((ctx.settings.doc_chase || {}).auto_send) === true) || (ctx.draft.risk_flags || []).length > 0;
   return { json: ctx }; });
 """)
     if_(w, f"{prefix}Ask a person?", "={{ $json.ask_person === true }}")
-    run_sub(w, f"{prefix}Approve", "CORE_SUB_55")
-    code(w, f"{prefix}Approved?", APPROVE_CHAIN_JS)
-    noop(w, f"{prefix}Sends by itself", notes="Lane node: the owner switched these messages to send without approval.")
-    noop(w, f"{prefix}Skip approval", notes="Lane node: carries the no-approval path along the empty row to the send step.")
-    run_sub(w, f"{prefix}Send", "CORE_SUB_56")
-    w.chain(write_node_from, f"{prefix}Write the message", f"{prefix}Message to send", f"{prefix}Ask a person?")
-    w.link(f"{prefix}Ask a person?", f"{prefix}Approve", 0)
-    w.link(f"{prefix}Ask a person?", f"{prefix}Sends by itself", 1)
-    w.chain(f"{prefix}Approve", f"{prefix}Approved?", f"{prefix}Send")
-    w.chain(f"{prefix}Sends by itself", f"{prefix}Skip approval", f"{prefix}Send")
-    return f"{prefix}Send"
+    run_sub(w, f"{prefix}Ask the approver", "CORE_SUB_55")
+    code(w, f"{prefix}Apply the answer", APPROVE_CHAIN_JS)
+    noop(w, f"{prefix}Skip: no yes needed", notes="Lane node: the owner switched these messages to send without approval.")
+    noop(w, f"{prefix}Skip: go to send", notes="Lane node: carries the no-approval path along the empty row to the send step.")
+    run_sub(w, f"{prefix}Send the message", "CORE_SUB_56")
+    w.chain(write_node_from, f"{prefix}Write the message", f"{prefix}Prepare the message", f"{prefix}Ask a person?")
+    w.link(f"{prefix}Ask a person?", f"{prefix}Ask the approver", 0)
+    w.link(f"{prefix}Ask a person?", f"{prefix}Skip: no yes needed", 1)
+    w.chain(f"{prefix}Ask the approver", f"{prefix}Apply the answer", f"{prefix}Send the message")
+    w.chain(f"{prefix}Skip: no yes needed", f"{prefix}Skip: go to send", f"{prefix}Send the message")
+    return f"{prefix}Send the message"
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -157,7 +157,7 @@ def sub11(base):
            "upload link (CORE SUB 66) and sends the checklist with an example of each document after approval.",
            folder=FOLDER, tables=["fin_doc_requests", "fin_doc_items"])
     start(w)
-    token(w, "Make upload token")
+    token(w, "Make private code")
     code(w, "Plan the request", PERIOD_JS + FMT_TIME_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const C = ctx._each || {}; const s = ctx.settings; const D = s.doc_chase || {};
   const items = (D.checklists || {})[C.client_type] || []; const r = periodRange(C._period);
@@ -174,15 +174,15 @@ return $input.all().map((item) => { const ctx = item.json; const C = ctx._each |
   return { json: ctx }; });
 """)
     run_sub(w, "Make upload link", "CORE_SUB_66")
-    code(w, "Rows to save", r"""
+    code(w, "List what to save", r"""
 // The request row first, then one row per checklist item.
 const ctx = $input.first().json;
 const list = [{ action: 'insert', table: 'requests', data: Object.assign({}, ctx.request, { upload_link: ctx.intake.link }) }].concat(ctx.request_items.map(x => ({ action: 'insert', table: 'items', data: x })));
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Save rows", "CORE_SUB_63", each=True)
-    code(w, "Write request", FMT_TIME_JS + r"""
-const ctx = Object.assign({}, $('Rows to save').first().json); const s = ctx.settings; const D = s.doc_chase || {};
+    run_sub(w, "Save the request", "CORE_SUB_63", each=True)
+    code(w, "Collect the facts", FMT_TIME_JS + r"""
+const ctx = Object.assign({}, $('List what to save').first().json); const s = ctx.settings; const D = s.doc_chase || {};
 const items = ((D.checklists || {})[ctx.request.client_type] || []);
 ctx.draft_request = { template_key: 'fin3_request', to_name: ctx.request.client_name, fields: { period_label: ctx.period_label,
   item_lines: items.map(x => `- ${x.label} for ${ctx.period_label} (for example: ${x.example})`).join('\n'), upload_link: ctx.intake.link,
@@ -190,8 +190,8 @@ ctx.draft_request = { template_key: 'fin3_request', to_name: ctx.request.client_
 delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
-    last = _send_block(w, "", "Write request", "ctx.request.client_email")
-    code(w, "Save sent time", r"""
+    last = _send_block(w, "", "Collect the facts", "ctx.request.client_email")
+    code(w, "Note the time", r"""
 return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || '';
   const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
   ctx.store_request = { action: 'update', table: 'requests', data: { record_key: ctx.request.record_key, sent_at: ok ? ctx.now : '', status: ok ? 'open' : 'not_sent', updated_at: ctx.now } };
@@ -199,20 +199,29 @@ return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent 
     link_ok: !!(ctx.intake || {}).ok, send_status: st, token: ctx.test_mode ? ctx.request.token : undefined, text: ctx.test_mode ? ctx.draft.text : undefined };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save request", "CORE_SUB_63")
+    run_sub(w, "Save the time", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Make upload token", "Plan the request", "Make upload link", "Rows to save", "Save rows")
-    w.link("Save rows", "Write request")
-    w.chain(last, "Save sent time", "Save request", "Return")
-    w.step("MAKE THE REQUEST", "The client type's checklist, the deadline for the period, the upload link (CORE SUB 66); "
-           "the request and one row per item are saved.", "settings.doc_chase, Tables fin_doc_requests, fin_doc_items",
-           "write", [["Start", "Make upload token", "Plan the request", "Make upload link", "Rows to save", "Save rows"]])
-    w.step("WRITE AND SEND", "The checklist with an example of each document (CORE SUB 54); a person approves unless the owner "
-           "switched it off (CORE SUB 55); CORE SUB 56 sends.", "settings.templates.fin3_request, settings.approval",
-           "write", [["Write request", "Write the message", "Message to send", "Ask a person?", "Approve", "Approved?", "Send"],
-                     [None, None, None, None, "Sends by itself", "Skip approval", None]], grid=True)
-    w.step("SAVE", "When it went out. Returns ctx.result.", "Table fin_doc_requests", "write",
-           [["Save sent time", "Save request", "Return"]])
+    w.chain("Start", "Make private code", "Plan the request", "Make upload link", "List what to save", "Save the request")
+    w.link("Save the request", "Collect the facts")
+    w.chain(last, "Note the time", "Save the time", "Return")
+    w.here = {"from": "The monthly run hands over one client at a time.", "job": "We ask one client for the papers we need this month.",
+              "person": ["Pick the list of papers for this kind of client.", "Write one clear email with the list and a link.", "Send it after a yes, and note the date."],
+              "back": "The result goes back: which papers we asked for, and if the email went out.", "example": "Khan Logistics must send four papers for June.",
+              "people": "A person approves each email, unless the owner switched that off."}
+    w.example = {"case": "fin3_request", "call": 0}
+    N = None
+    w.step("PICK THE PAPERS",
+           ["Each kind of client has its own list of papers.", "We work out the last day to send them.", "The client gets a private link to upload the files.", "We save the request, with one line for each paper."],
+           "settings.doc_chase: checklists, period_types, form_path. CORE SUB 66 (upload link). Tables fin_doc_requests, fin_doc_items.", "write",
+           [["Start", "Make private code", "Plan the request", "Make upload link", "List what to save", "Save the request"]],
+           like="You take the right checklist from the drawer.", comes_in=["One client: {in._each.name}, for the month {in._each._period}."],
+           card=["Papers to ask for: {out.request_items|count}. The first is {out.request_items.0.label}.", "The last day to send them is {out.request.due_date|day}."])
+    w.step("SEND THE LIST",
+           ["Each paper has a plain name and says where to find it.", "A person reads the email first, unless the owner switched that off.", "After a yes, the email goes to the client.", "We note the time, since later reminders count from it."],
+           "settings.templates.fin3_request (CORE SUB 54), settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56. Table fin_doc_requests.", "write",
+           [["Collect the facts", "Write the message", "Prepare the message", "Ask a person?", "Ask the approver", "Apply the answer", "Send the message", "Note the time", "Save the time", "Return"],
+            [N, N, N, N, "Skip: no yes needed", "Skip: go to send", N, N, N, N]], grid=True,
+           like="You send the client a letter with the list.", card=["Did the email go out? {out.result.send_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, demo addresses are blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -225,7 +234,7 @@ def sub10(base):
            "client from the owner form), skips those who already have one, and runs FIN3 SUB 11 for each.",
            folder=FOLDER, tables=["fin_clients", "fin_doc_requests", "core_run_log"])
     start(w)
-    code(w, "Which period?", TZ_JS + r"""
+    code(w, "Choose the month", TZ_JS + r"""
 // The schedule on the 1st asks for last month's documents. The owner form names the client and the period.
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const tz = ((ctx.settings || {}).business || {}).timezone;
   const l = localOf(Date.parse(ctx.now), tz); const prev = new Date(Date.UTC(l.y, l.m - 1, 1));
@@ -236,10 +245,10 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   return { json: ctx }; });
 """)
     run_sub(w, "List clients", "CORE_SUB_63")
-    code(w, "Ask for requests", "return $input.all().map((item) => { const ctx = item.json; "
+    code(w, "Ask for old requests", "return $input.all().map((item) => { const ctx = item.json; "
          "ctx.store_request = { action: 'list', table: 'requests', where: [{ field: 'period', value: ctx.period }], limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "List requests", "CORE_SUB_63")
-    code(w, "Who needs one?", r"""
+    run_sub(w, "List old requests", "CORE_SUB_63")
+    code(w, "Find who needs one", r"""
 const ctx = Object.assign({}, $input.first().json);
 const clients = ($('List clients').first().json.store_result || {}).rows || []; const have = new Set(((ctx.store_result || {}).rows || []).map(r => r.client_key));
 const yes = (x) => !['false', 'no', '0', 'n'].includes(String(x ?? 'true').trim().toLowerCase());
@@ -249,33 +258,39 @@ ctx.summary = { period: ctx.period, clients: clients.length, already: have.size,
 delete ctx.store_result; delete ctx.store_request;
 return [{ json: ctx }];
 """)
-    if_(w, "Anyone?", "={{ ($json.todo || []).length > 0 }}")
-    code(w, "One item per client", r"""
+    if_(w, "Anyone to ask?", "={{ ($json.todo || []).length > 0 }}")
+    code(w, "Take each client", r"""
 const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };
 return ctx.todo.map((C) => ({ json: Object.assign({}, slim, { _each: C }) }));
 """)
-    run_sub(w, "Request one client", "FIN3_SUB_11", each=True)
-    noop(w, "Nobody new", notes="Lane node: every client already has a request for this period.")
+    run_sub(w, "Ask one client", "FIN3_SUB_11", each=True)
+    noop(w, "Skip: nobody new", notes="Lane node: every client already has a request for this period.")
     code(w, "Build result", r"""
-const ctx = Object.assign({}, $('Who needs one?').first().json);
-let made = []; try { made = $('Request one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { made = []; }
+const ctx = Object.assign({}, $('Find who needs one').first().json);
+let made = []; try { made = $('Ask one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { made = []; }
 ctx.result = Object.assign({ status: 'done' }, ctx.summary, { requests: made }); ctx.path = 'requests:' + made.length; delete ctx.todo;
 return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Which period?", "List clients", "Ask for requests", "List requests", "Who needs one?", "Anyone?")
-    w.link("Anyone?", "One item per client", 0)
-    w.link("Anyone?", "Nobody new", 1)
-    w.chain("One item per client", "Request one client", "Build result")
-    w.link("Nobody new", "Build result")
+    w.chain("Start", "Choose the month", "List clients", "Ask for old requests", "List old requests", "Find who needs one", "Anyone to ask?")
+    w.link("Anyone to ask?", "Take each client", 0)
+    w.link("Anyone to ask?", "Skip: nobody new", 1)
+    w.chain("Take each client", "Ask one client", "Build result")
+    w.link("Skip: nobody new", "Build result")
     w.chain("Build result", "Write run log", "Return")
-    w.step("WHO NEEDS A CHECKLIST", "Last month (or the period on the owner form). Active clients of that period type without "
-           "a request yet.", "Tables fin_clients, fin_doc_requests", "logic",
-           [["Start", "Which period?", "List clients", "Ask for requests", "List requests", "Who needs one?", "Anyone?"]])
-    w.step("REQUEST", "FIN3 SUB 11 once per client.", "FIN3 SUB 11", "write",
-           [["One item per client", "Request one client"], [None, "Nobody new"]], grid=True)
-    w.step("FINISH", "Result and a run-log row.", "Table core_run_log", "logic", [["Build result", "Write run log", "Return"]])
+    w.here = {"from": "A new month starts, or the owner names one client.", "job": "We ask each client for the papers of last month.",
+              "person": ["Choose the month we need papers for.", "Find the clients we did not ask yet.", "Send each of them a list."], "back": "The result goes back: who was asked, and for which month.",
+              "example": "Khan Logistics must send four papers for June.", "people": "A person approves each email, unless the owner switched that off."}
+    w.example = {"case": "fin3_request", "call": 0}
+    N = None
+    w.step("FIND WHO TO ASK", ["On the first of the month we ask for the month before.", "The owner can also name one client and one month.", "Clients who left us stay out.", "A client with a request for this month stays out too."],
+           "Tables fin_clients (active, period_type), fin_doc_requests.", "logic", [["Start", "Choose the month", "List clients", "Ask for old requests", "List old requests", "Find who needs one"]],
+           like="You go through the client list and tick who still needs a letter.", comes_in=["The monthly run, on {in.now|when}."],
+           card=["The month: {out.summary.period}. Clients to ask: {out.summary.new_requests}.", "The first is {out.todo.0.name}."])
+    w.step("ASK EACH ONE", ["Each client gets one email with a list, one after another.", "If nobody is new, we only write the result.", "At the end we write one line in the log book."],
+           "FIN3 SUB 11 once per client, CORE SUB 62.", "write", [["Anyone to ask?", "Take each client", "Ask one client", N, "Build result", "Write run log", "Return"], [N, "Skip: nobody new", N, N, N, N, N]], grid=True,
+           like="You write to each client on your list.", card=["Requests written: {out.result.requests|count}.", "The first one asks for {out.result.requests.0.items|count} papers."])
     return w
 
 
@@ -288,16 +303,16 @@ def sub12(base):
            "readable, not locked), updates the checklist (CORE SUB 60), sends a receipt and tells a person about any file "
            "the check is unsure about.", folder=FOLDER, tables=["fin_doc_requests", "fin_doc_items", "core_run_log"])
     start(w)
-    code(w, "Read upload", r"""
+    code(w, "Read the link", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};
   ctx.upload_token = String(r.token || r.t || '').trim();
   ctx.store_request = { action: 'find', table: 'requests', where: [{ field: 'token', value: ctx.upload_token || '__none__' }] };
   return { json: ctx, binary: item.binary }; });
 """)
     run_sub(w, "Find the request", "CORE_SUB_63")
-    code(w, "Request open?", r"""
-// The binary files stay on the first item (CORE SUB 63 does not carry them), so they are taken from 'Read upload'.
-const up = $('Read upload').first();
+    code(w, "Check the request", r"""
+// The binary files stay on the first item (CORE SUB 63 does not carry them), so they are taken from 'Read the link'.
+const up = $('Read the link').first();
 return $input.all().map((item) => { const ctx = item.json; const R = ((ctx.store_result || {}).rows || [])[0] || null;
   ctx.request = R; ctx.stop = !R ? 'invalid link' : R.status === 'closed' ? 'request closed' : '';
   const raw = ctx.raw || {};
@@ -307,26 +322,26 @@ return $input.all().map((item) => { const ctx = item.json; const R = ((ctx.store
   delete ctx.store_result;
   return { json: ctx, binary: up.binary }; });
 """)
-    if_(w, "Link valid?", "={{ !$json.stop }}")
+    if_(w, "Is the link good?", "={{ !$json.stop }}")
     run_sub(w, "Save the files", "CORE_SUB_66")
-    code(w, "One item per file", r"""
+    code(w, "Take each file", r"""
 // Files written to disk are read back to get their text; test files carry their text in the request.
 const ctx = $input.first().json; const files = (ctx.intake || {}).files || [];
 const meta = Object.fromEntries((ctx._test_meta || []).map(m => [String(m.name).replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120), m]));
 if (!files.length) return [{ json: { _none: true, path: '', name: '' } }];
 return files.map((f) => ({ json: Object.assign({ path: f.path, name: f.name, mime: f.mime || '', size: f.size || 0, text: f.text || '' }, meta[f.name] || {}) }));
 """)
-    w.add("Read file back", "n8n-nodes-base.readWriteFile", 1.1,
+    w.add("Open the file", "n8n-nodes-base.readWriteFile", 1.1,
           {"operation": "read", "fileSelector": "={{ $json.path }}", "options": {"dataPropertyName": "data"}},
           notes="Reads each saved file back so its text can be checked. A test file (test://) gives an error item, which is fine.",
           onError="continueRegularOutput")
-    w.add("Take the text", "n8n-nodes-base.extractFromFile", 1, {"operation": "pdf", "binaryPropertyName": "data", "options": {}},
+    w.add("Get the words", "n8n-nodes-base.extractFromFile", 1, {"operation": "pdf", "binaryPropertyName": "data", "options": {}},
           notes="PDF text. A locked PDF, a photo or a scan gives an error item, which the check marks.", onError="continueRegularOutput")
     code(w, "Check each file", CHECK_FILE_JS + r"""
 // One result per file. The file name comes from the item before the read, because the PDF reader drops it.
 const ctx = $('Save the files').first().json; const s = ctx.settings; const D = s.doc_chase || {}; const R = ctx.request;
 const items = ((D.checklists || {})[R.client_type] || []);
-let base = []; try { base = $('One item per file').all().map(x => x.json); } catch (e) { base = []; }
+let base = []; try { base = $('Take each file').all().map(x => x.json); } catch (e) { base = []; }
 // Every node on the way keeps one item per file in the same order, so item i is file i. A test file keeps its own text.
 const outs = $input.all().map(x => x.json);
 const files = base.map((b, i) => [b, outs[i] || {}]).filter(([b]) => !b._none).map(([b, o]) => {
@@ -337,10 +352,10 @@ ctx.file_checks = checks;
 ctx.checklist_request = { items: items.map(x => ({ key: x.key, label: x.label })), received: checks.filter(c => c.status === 'received').map(c => ({ name: c.name, item_key: c.item_key })) };
 return [{ json: ctx }];
 """)
-    code(w, "Ask for item rows", "return $input.all().map((item) => { const ctx = item.json; "
+    code(w, "Ask for the checklist", "return $input.all().map((item) => { const ctx = item.json; "
          "ctx.store_request = { action: 'list', table: 'items', where: [{ field: 'request_key', value: ctx.request.record_key }], limit: 1000 }; return { json: ctx }; });")
-    run_sub(w, "List item rows", "CORE_SUB_63")
-    code(w, "Update the checklist", r"""
+    run_sub(w, "Open the list", "CORE_SUB_63")
+    code(w, "Tick what came", r"""
 // Received beats review beats flagged beats missing. An item already received stays received.
 const ctx = Object.assign({}, $input.first().json); const rows = (ctx.store_result || {}).rows || []; const rank = { missing: 0, flagged: 1, review: 2, received: 3 };
 const ups = [];
@@ -361,8 +376,8 @@ delete ctx.store_result;
 return ups.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
     run_sub(w, "Save the checklist", "CORE_SUB_63", each=True)
-    code(w, "Write receipt", PERIOD_JS + r"""
-const ctx = Object.assign({}, $('Update the checklist').first().json); const R = ctx.request; const pr = periodRange(R.period);
+    code(w, "List what is missing", PERIOD_JS + r"""
+const ctx = Object.assign({}, $('Tick what came').first().json); const R = ctx.request; const pr = periodRange(R.period);
 const label = (k) => ((ctx.items_after || []).find(x => x.item === k) || {}).label || k;
 const got = (ctx.file_checks || []).filter(c => c.status === 'received' || c.status === 'review').map(c => (c.item_key ? label(c.item_key) : c.name) + (c.status === 'review' ? ' (we will check it)' : ''));
 const bad = (ctx.file_checks || []).filter(c => c.status === 'flagged').map(c => `- ${c.name}: ${c.reason}`);
@@ -376,10 +391,10 @@ ctx.alert = ctx.needs_person.length ? { kind: 'info', title: 'Please check uploa
 delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
-    last = _send_block(w, "", "Write receipt", "ctx.request.client_email")
-    run_sub(w, "Tell a person", "CORE_SUB_61")
-    for prefix in ("", "Stop: "):
-        code(w, f"{prefix}Build result", r"""
+    last = _send_block(w, "", "List what is missing", "ctx.request.client_email")
+    run_sub(w, "Tell the team", "CORE_SUB_61")
+    for end in ("", " (stop)"):
+        code(w, f"Build result{end}", r"""
 const ctx = Object.assign({}, $input.first().json);
 ctx.result = ctx.stop ? { status: ctx.stop } : { status: ctx.complete ? 'complete' : 'open', request_key: ctx.request.record_key,
   files: (ctx.file_checks || []).map(c => ({ name: c.name, item: c.item_key, status: c.status, reason: c.reason })), items: ctx.items_after,
@@ -388,31 +403,34 @@ ctx.path = 'upload:' + ctx.result.status; ctx.record_id = (ctx.request || {}).re
 delete ctx.intake; delete ctx.checklist_request;
 return [{ json: ctx }];
 """)
-        run_sub(w, f"{prefix}Write run log", "CORE_SUB_62")
-        code(w, f"{prefix}Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read upload", "Find the request", "Request open?", "Link valid?")
-    w.link("Link valid?", "Save the files", 0)
-    w.link("Link valid?", "Stop: Build result", 1)
-    w.chain("Stop: Build result", "Stop: Write run log", "Stop: Return")
-    w.chain("Save the files", "One item per file", "Read file back", "Take the text", "Check each file")
-    w.chain("Check each file", "Ask for item rows", "List item rows", "Update the checklist", "Save the checklist", "Write receipt")
-    w.chain(last, "Tell a person", "Build result", "Write run log", "Return")
+        run_sub(w, f"Write run log{end}", "CORE_SUB_62")
+        code(w, f"Return{end}", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
+    w.chain("Start", "Read the link", "Find the request", "Check the request", "Is the link good?")
+    w.link("Is the link good?", "Save the files", 0)
+    w.link("Is the link good?", "Build result (stop)", 1)
+    w.chain("Build result (stop)", "Write run log (stop)", "Return (stop)")
+    w.chain("Save the files", "Take each file", "Open the file", "Get the words", "Check each file")
+    w.chain("Check each file", "Ask for the checklist", "Open the list", "Tick what came", "Save the checklist", "List what is missing")
+    w.chain(last, "Tell the team", "Build result", "Write run log", "Return")
     N = None
-    w.step("FIND THE REQUEST", "The token in the link finds the request. An unknown or closed link ends in the bottom row.",
-           "Table fin_doc_requests (CORE SUB 63)", "logic",
-           [["Start", "Read upload", "Find the request", "Request open?", "Link valid?", N, N, N],
-            [N, N, N, N, N, "Stop: Build result", "Stop: Write run log", "Stop: Return"]], grid=True)
-    w.step("SAVE AND READ", "CORE SUB 66 saves the files (a folder per client and period); each file is read back for "
-           "its text.", "settings.intake.files_root", "input",
-           [["Save the files", "One item per file", "Read file back", "Take the text"]])
-    w.step("CHECK", "Each file: which item (name, then text), readable, not locked, dates inside the period. Unsure goes to a "
-           "person. The checklist rows are updated.", "settings.doc_chase, Table fin_doc_items", "logic",
-           [["Check each file", "Ask for item rows", "List item rows", "Update the checklist", "Save the checklist"]])
-    w.step("RECEIPT", "What arrived, what has a problem and what is still needed; approved unless switched off; a person is "
-           "told about files to check.", "settings.templates.fin3_receipt, settings.alert", "write",
-           [["Write receipt", "Write the message", "Message to send", "Ask a person?", "Approve", "Approved?", "Send", "Tell a person"],
-            [N, N, N, N, "Sends by itself", "Skip approval", N, N]], grid=True)
-    w.step("FINISH", "Result and a run-log row.", "Table core_run_log", "logic", [["Build result", "Write run log", "Return"]])
+    w.here = {"from": "A client uploads papers with the private link.", "job": "We check each paper, tick the list, and tell the client what is missing.",
+              "person": ["Find out which client this is, and save the files.", "Look at each file: is it the right paper, for the right month?", "Tick the list, and write to the client."],
+              "back": "The result goes back: which files are good, and what is still missing.", "example": "Khan Logistics uploads four files, but one is for May.",
+              "people": "A person looks at each file we are not sure about, and approves each email."}
+    w.example = {"case": "fin3_upload", "call": 0}
+    N = None
+    w.step("OPEN THE FILES", ["The private link tells us which client and which month.", "We save the files in a folder, and take out the words.", "If the link is wrong or closed, the bottom row ends the run."],
+           "Table fin_doc_requests, by token. CORE SUB 66 (save), settings.intake.files_root. PDF words only; onError continues.", "input",
+           [["Start", "Read the link", "Find the request", "Check the request", "Is the link good?", "Save the files", "Take each file", "Open the file", "Get the words"], [N, N, N, N, N, "Build result (stop)", "Write run log (stop)", "Return (stop)", N]], grid=True,
+           like="You open the envelope and see who sent it.", comes_in=["An upload with {in.raw.Files|count} files. The first is {in.raw.Files.0.filename}."], card=["The first file starts with: \"{out.text|sentence}\""])
+    w.step("CHECK EACH PAPER", ["The name and the words tell us which paper it is.", "We look at the dates, to see if the month is right.", "A photo or a locked file does not count.", "If we are not sure, a person looks at it.", "Then we tick the list."],
+           "settings.doc_chase: checklists.keywords, min_text_chars. Tables fin_doc_items, fin_doc_requests.", "logic", [["Check each file", "Ask for the checklist", "Open the list", "Tick what came", "Save the checklist"]],
+           like="You look at each paper, and tick it on the list.", card=["Files looked at: {out.file_checks|count}. The first is {out.file_checks.0.name}: {out.file_checks.0.status|say:received=good;flagged=not good;review=not sure}.", "Why: \"{out.file_checks.0.reason}\"", "Is the list complete? {out.complete|yesno}."])
+    w.step("TELL THE CLIENT", ["We say thank you, and name what came.", "We say what is wrong with a file, and what is still missing.", "A person reads the email first, unless the owner switched that off.", "The team hears when a file needs a look, or when all is in."],
+           "settings.templates.fin3_receipt (CORE SUB 54), settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56, CORE SUB 61.", "write",
+           [["List what is missing", "Write the message", "Prepare the message", "Ask a person?", "Ask the approver", "Apply the answer", "Send the message", "Tell the team", "Build result", "Write run log", "Return"],
+            [N, N, N, N, "Skip: no yes needed", "Skip: go to send", N, N, N, N, N]], grid=True,
+           like="You call the client and say what you still need.", card=["The email says: \"{out.draft.text|line:2}\"", "Was it sent? {out.result.receipt_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, demo addresses are blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -424,7 +442,7 @@ def sub14(base):
            "Reminds one client about the documents still missing for a period, listing only those, with the same upload link.",
            folder=FOLDER, tables=["fin_doc_requests"])
     start(w)
-    code(w, "Write reminder", PERIOD_JS + FMT_TIME_JS + r"""
+    code(w, "List what is missing", PERIOD_JS + FMT_TIME_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const R = ctx._each; const pr = periodRange(R.period);
   ctx.request = R; ctx.record_id = R.record_key;
   ctx.draft_request = { template_key: 'fin3_reminder', to_name: R.client_name, fields: { period_label: pr ? pr.label : R.period,
@@ -432,8 +450,8 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx._each; 
     upload_link: R.upload_link || '', deadline: fmtDate(R.due_date, (ctx.settings.business || {}).timezone) } };
   return { json: ctx }; });
 """)
-    last = _send_block(w, "", "Write reminder", "ctx.request.client_email")
-    code(w, "Save reminder", r"""
+    last = _send_block(w, "", "List what is missing", "ctx.request.client_email")
+    code(w, "Note the reminder", r"""
 return $input.all().map((item) => { const ctx = item.json; const R = ctx.request; const st = (ctx.sent || {}).status || '';
   const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
   ctx.store_request = ok ? { action: 'update', table: 'requests', data: { record_key: R.record_key, reminder_count: String(R._attempt), last_reminder_at: ctx.now, updated_at: ctx.now } }
@@ -442,15 +460,22 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx.request
     text: ctx.test_mode ? ctx.draft.text : undefined };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save it", "CORE_SUB_63")
+    run_sub(w, "Save the reminder", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending. ctx.result.")
-    w.chain(last, "Save reminder", "Save it", "Return")
-    w.chain("Start", "Write reminder")
-    w.step("WRITE AND SEND", "Only the missing items (and why a file did not count); approved unless switched off; sent.",
-           "settings.templates.fin3_reminder", "write",
-           [["Start", "Write reminder", "Write the message", "Message to send", "Ask a person?", "Approve", "Approved?", "Send"],
-            [None, None, None, None, None, "Sends by itself", "Skip approval", None]], grid=True)
-    w.step("SAVE", "Reminder count and time.", "Table fin_doc_requests", "write", [["Save reminder", "Save it", "Return"]])
+    w.chain(last, "Note the reminder", "Save the reminder", "Return")
+    w.chain("Start", "List what is missing")
+    w.here = {"from": "The morning run hands over one client at a time.", "job": "We remind one client about the papers that are still missing.",
+              "person": ["Write a short note with only the missing papers.", "Send it after a yes, and note the date."], "back": "The result goes back: which reminder it was, and if it went out.",
+              "example": "Khan Logistics has not sent the bank statement for June.", "people": "A person approves each email, unless the owner switched that off."}
+    w.example = {"case": "fin3_chase", "call": 0}
+    N = None
+    w.step("WRITE THE REMINDER", ["We name only the papers that are still missing.", "If a file was not good, we say why.", "The link to upload is the same as before."],
+           "settings.templates.fin3_reminder (CORE SUB 54). Tables fin_doc_requests, fin_doc_items.", "logic", [["Start", "List what is missing", "Write the message", "Prepare the message"]],
+           like="You look at the list, and write down what has no tick.", comes_in=["One client: {in._each.client_name}, with {in._each._missing|count} paper missing."], card=["The subject line is \"{out.draft.subject}\"", "Still missing: {out.request._missing.0.label}."])
+    w.step("GET A YES AND SEND IT", ["A person reads it first, unless the owner switched that off.", "After a yes, it goes to the client by email.", "We count the reminders and note the date."],
+           "settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56. Table fin_doc_requests: reminder_count, last_reminder_at.", "write",
+           [["Ask a person?", "Ask the approver", "Apply the answer", "Send the message", "Note the reminder", "Save the reminder", "Return"], [N, "Skip: no yes needed", "Skip: go to send", N, N, N, N]], grid=True,
+           like="You show the note to your boss, and post it.", card=["This is reminder number {out.result.reminder}.", "Was it sent? {out.result.send_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, demo addresses are blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -468,18 +493,18 @@ return $input.all().map((item) => { const ctx = item.json; const biz = (ctx.sett
   return { json: ctx }; });
 """)
     if_(w, "Working time?", "={{ !$json.not_now }}")
-    code(w, "Not now: Build result", r"""
+    code(w, "Build result (not now)", r"""
 return $input.all().map((item) => { const ctx = Object.assign({}, item.json);
   ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'chase:not now'; ctx.record_id = ctx.today_local;
   delete ctx.store_request; return { json: ctx }; });
 """)
-    run_sub(w, "Not now: Write run log", "CORE_SUB_62")
-    code(w, "Not now: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending outside working time.")
+    run_sub(w, "Write run log (not now)", "CORE_SUB_62")
+    code(w, "Return (not now)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending outside working time.")
     run_sub(w, "List open requests", "CORE_SUB_63")
-    code(w, "Ask for items", "return $input.all().map((item) => { const ctx = item.json; "
+    code(w, "Ask for checklists", "return $input.all().map((item) => { const ctx = item.json; "
          "ctx.store_request = { action: 'list', table: 'items', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "List items", "CORE_SUB_63")
-    code(w, "Prepare", TZ_JS + r"""
+    run_sub(w, "Open the lists", "CORE_SUB_63")
+    code(w, "Find what is missing", TZ_JS + r"""
 // Requests that were sent and still miss something. Missing = 'missing' or 'flagged' (a file that did not count).
 const ctx = Object.assign({}, $input.first().json); const D = ctx.settings.doc_chase || {}; const tz = (ctx.settings.business || {}).timezone;
 const reqs = ($('List open requests').first().json.store_result || {}).rows || []; const items = (ctx.store_result || {}).rows || [];
@@ -499,7 +524,7 @@ ctx.due_request = { mode: 'calendar_days', items: list, days: D.reminder_days ||
 delete ctx.store_result; delete ctx.store_request;
 return [{ json: ctx }];
 """)
-    run_sub(w, "Who is due?", "CORE_SUB_57")
+    run_sub(w, "Check who is due", "CORE_SUB_57")
     code(w, "Plan the run", r"""
 const ctx = $input.first().json; const d = ctx.due || {};
 const keep = ['record_key', 'client_key', 'client_name', 'client_email', 'period', 'due_date', 'upload_link', '_missing', '_attempt'];
@@ -509,13 +534,13 @@ delete ctx.due; delete ctx.due_request;
 return [{ json: ctx }];
 """)
     if_(w, "Anyone due?", "={{ ($json.due_requests || []).length > 0 }}")
-    code(w, "One item per request", r"""
+    code(w, "Take each request", r"""
 const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };
 return ctx.due_requests.map((R) => ({ json: Object.assign({}, slim, { _each: R }) }));
 """)
     run_sub(w, "Remind one client", "FIN3_SUB_14", each=True)
-    noop(w, "Nobody due", notes="Lane node: no reminder due today.")
-    code(w, "Escalations", r"""
+    noop(w, "Skip: nobody due", notes="Lane node: no reminder due today.")
+    code(w, "List the late ones", r"""
 // Near the deadline the accountant gets one message listing every client still missing documents; each request is marked.
 const ctx = Object.assign({}, $('Plan the run').first().json);
 ctx.sent_list = []; try { ctx.sent_list = $('Remind one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }
@@ -526,11 +551,11 @@ const ups = writes ? ctx.escalate.map(x => ({ action: 'update', table: 'requests
 const list = ups.length ? ups : [""" + NOOP("requests") + r"""];
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Save escalations", "CORE_SUB_63", each=True)
-    code(w, "One alert", "return [{ json: $input.first().json }];", notes="Back to one item after the per-row saves.")
+    run_sub(w, "Save the marks", "CORE_SUB_63", each=True)
+    code(w, "Join the marks", "return [{ json: $input.first().json }];", notes="Back to one item after the per-row saves.")
     run_sub(w, "Tell the accountant", "CORE_SUB_61")
     code(w, "Build result", r"""
-const ctx = Object.assign({}, $('Escalations').first().json);
+const ctx = Object.assign({}, $('List the late ones').first().json);
 ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list }); ctx.path = 'chase:done'; ctx.record_id = ctx.today_local;
 delete ctx.store_request; delete ctx.store_result; delete ctx.due_requests; delete ctx.escalate; delete ctx.alert;
 return [{ json: ctx }];
@@ -539,26 +564,31 @@ return [{ json: ctx }];
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
     w.chain("Start", "Check the day", "Working time?")
     w.link("Working time?", "List open requests", 0)
-    w.link("Working time?", "Not now: Build result", 1)
-    w.chain("Not now: Build result", "Not now: Write run log", "Not now: Return")
-    w.chain("List open requests", "Ask for items", "List items", "Prepare", "Who is due?", "Plan the run", "Anyone due?")
-    w.link("Anyone due?", "One item per request", 0)
-    w.link("Anyone due?", "Nobody due", 1)
-    w.chain("One item per request", "Remind one client", "Escalations")
-    w.link("Nobody due", "Escalations")
-    w.chain("Escalations", "Save escalations", "One alert", "Tell the accountant", "Build result", "Write run log", "Return")
+    w.link("Working time?", "Build result (not now)", 1)
+    w.chain("Build result (not now)", "Write run log (not now)", "Return (not now)")
+    w.chain("List open requests", "Ask for checklists", "Open the lists", "Find what is missing", "Check who is due", "Plan the run", "Anyone due?")
+    w.link("Anyone due?", "Take each request", 0)
+    w.link("Anyone due?", "Skip: nobody due", 1)
+    w.chain("Take each request", "Remind one client", "List the late ones")
+    w.link("Skip: nobody due", "List the late ones")
+    w.chain("List the late ones", "Save the marks", "Join the marks", "Tell the accountant", "Build result", "Write run log", "Return")
     N = None
-    w.step("CHECK THE DAY", "Only on a working day, in business hours. Otherwise the bottom row ends the run.", "settings.business",
-           "logic", [["Start", "Check the day", "Working time?", N, N, N], [N, N, N, "Not now: Build result", "Not now: Write run log", "Not now: Return"]],
-           grid=True)
-    w.step("WHO IS DUE", "Open requests that were sent and still miss something. CORE SUB 57: a reminder on the set days "
-           "after the request. Near the deadline: the accountant.", "Tables fin_doc_requests, fin_doc_items, settings.doc_chase",
-           "logic", [["List open requests", "Ask for items", "List items", "Prepare", "Who is due?", "Plan the run", "Anyone due?"]])
-    w.step("REMIND", "FIN3 SUB 14 once per due request.", "FIN3 SUB 14", "write",
-           [["One item per request", "Remind one client"], [N, "Nobody due"]], grid=True)
-    w.step("ESCALATE AND FINISH", "One message to the accountant for requests near the deadline (once each), then the result.",
-           "settings.alert, Table core_run_log", "write",
-           [["Escalations", "Save escalations", "One alert", "Tell the accountant", "Build result", "Write run log", "Return"]])
+    w.here = {"from": "The morning run asks us to look at the open requests.", "job": "We find who still owes us papers, and remind each of them.",
+              "person": ["Check that the office is open.", "Find the clients with papers missing.", "Remind them, and tell the accountant if time is short."], "back": "The result goes back: who was reminded, and which ones are late.",
+              "example": "Khan Logistics has not sent the bank statement for June.", "people": "A person approves each email. The accountant decides what to do close to the last day."}
+    w.example = {"case": "fin3_chase", "call": 0}
+    N = None
+    w.step("CHECK THE DAY", ["We write to clients only in working hours.", "At other times the run ends in the bottom row, and nobody hears from us."], "settings.business: hours, timezone, holidays.", "logic",
+           [["Start", "Check the day", "Working time?", N, N, N], [N, N, N, "Build result (not now)", "Write run log (not now)", "Return (not now)"]], grid=True,
+           like="You look at the calendar before you write to anyone.", comes_in=["The morning run, on {in.now|when}."], card=["Is it working time? {out.not_now|say:=Yes, the office is open;*=No, the office is closed}. The date is {out.today_local|day}."])
+    w.step("FIND WHO IS LATE", ["We take the requests that still miss a paper.", "The settings say how many days we wait before each reminder.", "We also look for clients whose last day is very close."],
+           "Tables fin_doc_requests (open), fin_doc_items. settings.doc_chase: reminder_days, escalate_days_before. CORE SUB 57 (calendar days).", "logic",
+           [["List open requests", "Ask for checklists", "Open the lists", "Find what is missing", "Check who is due", "Plan the run"]],
+           like="You go through the lists, and look for empty boxes.", card=["Clients to remind today: {out.summary.due}. The first is {out.due_requests.0.client_name}.", "Clients very close to the last day: {out.escalate|count}."])
+    w.step("REMIND EACH ONE", ["Each client gets a reminder, one after another.", "The accountant gets one message about the clients who are nearly too late.", "Each client is in that message only once.", "At the end we write one line in the log book."],
+           "FIN3 SUB 14 once per request. CORE SUB 61, CORE SUB 62. Table fin_doc_requests: escalated_at.", "write",
+           [["Anyone due?", "Take each request", "Remind one client", N, "List the late ones", "Save the marks", "Join the marks", "Tell the accountant", "Build result", "Write run log", "Return"], [N, "Skip: nobody due", N, N, N, N, N, N, N, N, N]], grid=True,
+           like="You write to each client, and warn your boss about the last ones.", card=["Reminders written: {out.result.sent|count}.", "The accountant heard about {out.result.escalated|count} client who is close to the last day."])
     return w
 
 
@@ -589,12 +619,36 @@ def build_fin3(base):
     m1 = main("FIN3_MAIN_01", "FIN3 MAIN 01 New Period", SYSTEM,
               "On the 1st of each month (or from the owner form) sends each client the checklist of documents for the period, "
               "made for their client type, with one upload link.", FOLDER, s, "FIN3_SUB_10", [month, owner],
-              "fin3-main01-test", "Body: {period, client_key (optional), now}.")
+              "fin3-main01-test", "Body: {period, client_key (optional), now}.",
+              reader={
+                  "story": {"job": "Each month we ask our clients for the papers of the month before.", "person": ["Start on the first day of the month.", "Ask the papers desk to write to each client."],
+                            "example": "Khan Logistics must send four papers for June.", "people": "A person approves each email, unless the owner switched that off."},
+                  "case": "fin3_request", "title": "START EACH MONTH", "desk": "Run the papers desk", "like": "You turn the page of the calendar, and a new month begins.",
+                  "what": ["A clock starts this workflow on the first of each month.", "The owner can also use a form, for one client and one month."], "needs": "Schedule Trigger, cron 55 10 1 * *. Form Trigger, path fin3-new.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE PAPERS DESK", "like": "You ask someone to write to the clients.",
+                           "what": ["We start a note with the time and all the settings.", "The desk finds the clients and sends each one a list.", "Its result comes back here at the end."], "card": ["The month: {out.result.period}. Requests written: {out.result.requests|count}."]}})
     m2 = main("FIN3_MAIN_02", "FIN3 MAIN 02 Upload", SYSTEM,
               "Runs when a client uploads documents: checks each file (which document, right period, readable, not locked), "
               "updates the checklist and sends a receipt.", FOLDER, s, "FIN3_SUB_12", [upload], "fin3-main02-test",
-              "Body: {token, files: [{name, text, locked}], now}.")
+              "Body: {token, files: [{name, text, locked}], now}.",
+              reader={
+                  "story": {"job": "When a client uploads papers, we check them and say what is missing.", "person": ["Take the files from the client.", "Ask the checking desk to look at each one."],
+                            "example": "Khan Logistics uploads four files, but one is for May.", "people": "A person looks at each file we are not sure about, and approves each email."},
+                  "case": "fin3_upload", "title": "TAKE THE PAPERS", "desk": "Run the checking desk", "like": "You take an envelope from the client.",
+                  "what": ["Our email has a private link to a simple upload form.", "The client can add files all at once, or one by one."], "needs": "Form Trigger, path fin3-upload, with the hidden field token. settings.intake.",
+                  "comes_in": ["An upload with {in.Files|count} files."], "card": ["The files go on as they came. The first is {out.Files.0.filename}."],
+                  "hand": {"title": "HAND OVER TO THE CHECKING DESK", "like": "You pass the envelope to the person with the list.",
+                           "what": ["We start a note with the files and all the settings.", "The desk checks each file and writes to the client.", "Its result comes back here at the end."], "card": ["Files checked: {out.result.files|count}.", "The list is {out.result.status|say:complete=complete;open=not complete yet;*=not found}."]}})
     m3 = main("FIN3_MAIN_03", "FIN3 MAIN 03 Chase Run", SYSTEM,
               "Each working morning reminds clients about the documents still missing (only those) and tells the accountant "
-              "when a deadline is close.", FOLDER, s, "FIN3_SUB_13", [chase], "fin3-main03-test", "Body: {now}.")
+              "when a deadline is close.", FOLDER, s, "FIN3_SUB_13", [chase], "fin3-main03-test", "Body: {now}.",
+              reader={
+                  "story": {"job": "Each working morning we remind clients about papers that are still missing.", "person": ["Start each working morning, at the same time.", "Ask the reminder desk to look at the open requests."],
+                            "example": "Khan Logistics has not sent the bank statement for June.", "people": "A person approves each email. The accountant decides what to do close to the last day."},
+                  "case": "fin3_chase", "title": "START EACH MORNING", "desk": "Run the reminder desk", "like": "You begin this job at the same time each working morning.",
+                  "what": ["A clock starts this workflow each morning from Monday to Saturday.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 5 11 * * 1-6.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE REMINDER DESK", "like": "You ask someone to go through the lists.",
+                           "what": ["We start a note with the time and all the settings.", "The desk finds who is late and writes to them.", "Its result comes back here at the end."], "card": ["Clients to remind: {out.result.due}. Reminders written: {out.result.sent|count}."]}})
     return subs + [m1, m2, m3]

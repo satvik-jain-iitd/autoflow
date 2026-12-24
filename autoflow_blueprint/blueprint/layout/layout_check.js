@@ -3,12 +3,17 @@
  * layout_check.js — enforce canvas layout rules (rulebook B12) on an n8n workflow JSON.
  *
  * Usage:
- *   node layout_check.js <workflow.json> [--main] [--json] [--loops=A>B,C>D]
+ *   node layout_check.js <workflow.json> [--main] [--json] [--loops=A>B,C>D] [--skips=A>D]
  *
  *   --main          the file is a MAIN workflow: it must also have a START HERE box
  *   --json          print the result as JSON (for build scripts)
  *   --loops=...     declared loop-backs (source box title > target box title). Only these may point left.
+ *   --plan=...      the plan file; its loops and skips are used (use this when a box title holds a comma)
+ *   --skips=...     declared skip links (source box title > target box title). Only these may cross a box that is not
+ *                   theirs, and only through an empty row of it: never over a node, never over the note text
  *   --strict        warnings count as failures
+ *
+ * This file checks the SHAPE of the canvas. reader_check.js checks the WORDS and the human steps. canvas_gate.js runs both.
  *
  * Exit code 0 = pass, 1 = fail, 2 = could not read file.
  *
@@ -16,6 +21,9 @@
  *
  * What it checks (every rule names the B12 line it enforces):
  *   B12.1  every sticky has "## TITLE", "**What:**", "**Needs:**"; every non-sticky node is inside exactly one box
+ *          Reader notes (B12.1, 24 Dec 2026): a step box may say "**What happens:**" and "**For the builder:**" instead.
+ *          Two more note kinds hold no nodes: "## YOU ARE HERE" (the overview box of a SUB) and "## DATA AFTER STEP n"
+ *          (a data card). A data card sits under its step box: same left edge, same width.
  *   B12.3  boxes do not overlap; gap between boxes >= MIN_GAP; node text does not touch a box edge;
  *          the note text band fits the box (estimated from the text itself), nodes start below it
  *   B12.4  links between boxes go left to right unless declared as a loop; no link crosses a foreign box;
@@ -43,6 +51,9 @@ const C = {
   STICKY_LINE_H: 21,      // body line height
   STICKY_H2_H: 34,        // "## Title" line height incl. margin
   STICKY_H2_CHAR_W: 10.5, // h2 is ~1.5em
+  STICKY_LIST_INDENT: 24,  // a list line starts this far in (reader format)
+  STICKY_LIST_ITEM_GAP: 4, // space above each list line
+  STICKY_BLOCK_GAP: 8,     // space between a text line and a list
   MIN_GAP: 160,           // rule B12.3 (we use 200 in builds)
   NODE_EDGE_PAD: 20,      // node (incl. label) must sit this far inside the box
   NODE_MIN_GAP_X: 40,     // horizontal clear space between two node hit boxes
@@ -106,6 +117,9 @@ function nodeHit(n) { // body + label, the thing that must not touch anything
   const b = nodeBody(n), l = labelRect(n);
   return { x1: Math.min(b.x1, l.x1), y1: b.y1, x2: Math.max(b.x2, l.x2), y2: l.y2 };
 }
+// Notes that hold no nodes (reader format): the overview boxes and the data cards.
+function isDataCard(t) { return /^DATA AFTER STEP \d+$/.test(t || ''); }
+function noteOnly(t) { return t === 'START HERE' || t === 'YOU ARE HERE' || isDataCard(t); }
 function stickyTitle(n) {
   const m = /^##\s+(.+)$/m.exec((n.parameters && n.parameters.content) || '');
   return m ? m[1].trim() : null;
@@ -115,6 +129,7 @@ function stickyTextHeight(n) {
   const content = (n.parameters && n.parameters.content) || '';
   const w = ((n.parameters && n.parameters.width) || 240) - 2 * C.STICKY_PAD;
   let h = C.STICKY_PAD;
+  let wasList = null; // null = no body line yet
   for (const raw of content.split('\n')) {
     const line = raw.replace(/\*\*/g, '');
     if (!line.trim()) { h += C.STICKY_LINE_H * 0.5; continue; }
@@ -122,7 +137,13 @@ function stickyTextHeight(n) {
       const chars = line.replace(/^##\s+/, '').length;
       h += C.STICKY_H2_H * Math.max(1, Math.ceil((chars * C.STICKY_H2_CHAR_W) / w));
     } else {
-      h += C.STICKY_LINE_H * Math.max(1, Math.ceil((line.length * C.STICKY_CHAR_W) / w));
+      // A list line ("- text" or "1. text") is indented, and a list is its own block with a gap before and after it.
+      const isList = /^\s*(-|\d+\.)\s/.test(line);
+      const lw = isList ? w - C.STICKY_LIST_INDENT : w;
+      h += C.STICKY_LINE_H * Math.max(1, Math.ceil((line.length * C.STICKY_CHAR_W) / lw));
+      if (isList) h += C.STICKY_LIST_ITEM_GAP;
+      if (wasList !== null && wasList !== isList) h += C.STICKY_BLOCK_GAP;
+      wasList = isList;
     }
   }
   return h + C.STICKY_PAD;
@@ -151,9 +172,9 @@ function check(wf, opts = {}) {
     if (!t) F('B12.1', `sticky at ${s.position} has no "## TITLE" line`);
     else if (titles.has(t)) F('B12.1', `two stickies share the title "${t}"`);
     else titles.set(t, s);
-    if (t !== 'START HERE') {
-      if (!/\*\*What:\*\*/.test(c)) F('B12.1', `box "${t}" has no **What:** line`);
-      if (!/\*\*Needs:\*\*/.test(c)) F('B12.1', `box "${t}" has no **Needs:** line`);
+    if (!noteOnly(t)) {
+      if (!/\*\*(What|What happens):\*\*/.test(c)) F('B12.1', `box "${t}" has no **What:** line`);
+      if (!/\*\*(Needs|For the builder):\*\*/.test(c)) F('B12.1', `box "${t}" has no **Needs:** line`);
     }
   }
 
@@ -183,12 +204,22 @@ function check(wf, opts = {}) {
       if (hit.y1 < r.y1 + band) F('B12.3', `node "${n.name}" starts at y=${hit.y1} but the text band of "${t}" ends at ~y=${Math.round(r.y1 + band)}: text sits on the icon`);
     }
     if ((r.x2 - r.x1) < C.SCALE_MIN_W || boxH < C.SCALE_MIN_H) F('SCALE', `box "${t}" is ${r.x2 - r.x1}x${boxH}, smaller than ${C.SCALE_MIN_W}x${C.SCALE_MIN_H}`);
-    if (inside.length && t !== 'START HERE') {
+    if (inside.length && !noteOnly(t)) {
       const used = inside.reduce((a, n) => a + C.NODE_W * (C.NODE_H + C.LABEL_H), 0) + band * (r.x2 - r.x1);
       const area = (r.x2 - r.x1) * boxH;
       if (1 - used / area > C.SCALE_MAX_EMPTY) W('SCALE', `box "${t}" is ${Math.round((1 - used / area) * 100)}% empty: shrink it or merge the step`);
     }
-    if (!inside.length && t !== 'START HERE') W('B12.1', `box "${t}" holds no nodes`);
+    if (!inside.length && !noteOnly(t)) W('B12.1', `box "${t}" holds no nodes`);
+    // Reader format: "YOU ARE HERE" and a data card hold words only, and a data card sits under its step box.
+    if (inside.length && (t === 'YOU ARE HERE' || isDataCard(t))) F('B12.1', `note "${t}" holds words only, but node "${inside[0].name}" sits inside it`);
+    if (isDataCard(t)) {
+      const no = Number(/(\d+)$/.exec(t)[1]);
+      const box = stickies.find(o => new RegExp('^STEP ' + no + ' OF \\d+ ').test(stickyTitle(o) || ''));
+      if (!box) F('B12.1', `data card "${t}" has no step box "STEP ${no} OF ..."`);
+      else { const b = stickyRect(box);
+        if (b.x1 !== r.x1 || b.x2 !== r.x2) F('B12.3', `data card "${t}" is not under its step box (same left edge and width)`);
+        if (r.y1 < b.y2) F('B12.3', `data card "${t}" does not sit below its step box`); }
+    }
   }
   for (const n of real) if (!boxOf.has(n)) F('B12.1', `node "${n.name}" is not inside any box`);
 
@@ -209,6 +240,7 @@ function check(wf, opts = {}) {
 
   // B12.4 links
   const declaredLoops = new Set((opts.loops || []).map(s => s.trim()));
+  const declaredSkips = new Set((opts.skips || []).map(s => s.trim()));
   const conns = wf.connections || {};
   for (const [src, outs] of Object.entries(conns)) {
     const sNode = byName[src]; if (!sNode) continue;
@@ -229,9 +261,13 @@ function check(wf, opts = {}) {
         if (!declaredLoops.has(key)) F('B12.4', `box "${stickyTitle(tBox)}" sits left of box "${stickyTitle(sBox)}" that feeds it`);
       }
       // crossing a foreign box
+      const skip = declaredSkips.has(`${sBox ? stickyTitle(sBox) : '?'}>${tBox ? stickyTitle(tBox) : '?'}`);
       for (const s of stickies) {
         if (s === sBox || s === tBox) continue;
-        if (segmentHitsRect(p, q, stickyRect(s))) F('B12.4', `link "${src}" -> "${c.node}" crosses box "${stickyTitle(s)}"`);
+        const r = stickyRect(s);
+        if (!segmentHitsRect(p, q, r)) continue;
+        if (!skip || noteOnly(stickyTitle(s))) F('B12.4', `link "${src}" -> "${c.node}" crosses box "${stickyTitle(s)}"`);
+        else if (segmentHitsRect(p, q, rect(r.x1, r.y1, r.x2 - r.x1, stickyTextHeight(s)))) F('B12.4', `skip link "${src}" -> "${c.node}" runs over the note text of box "${stickyTitle(s)}"`);
       }
       // through a node
       for (const n of real) {
@@ -283,14 +319,17 @@ function check(wf, opts = {}) {
 if (require.main === module) {
   const args = process.argv.slice(2);
   const file = args.find(a => !a.startsWith('--'));
-  if (!file) { console.error('usage: node layout_check.js <workflow.json> [--main] [--json] [--strict] [--loops=A>B,C>D]'); process.exit(2); }
+  if (!file) { console.error('usage: node layout_check.js <workflow.json> [--main] [--json] [--strict] [--plan=plan.json] [--loops=A>B,C>D] [--skips=A>D]'); process.exit(2); }
   let wf;
   try { wf = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { console.error('cannot read ' + file + ': ' + e.message); process.exit(2); }
-  const loopsArg = args.find(a => a.startsWith('--loops='));
+  const listArg = (name) => { const a = args.find(x => x.startsWith(name + '=')); return a ? a.slice(name.length + 1).split(',') : []; };
+  const planFile = (listArg('--plan')[0] || '');
+  const declared = planFile ? require('./layout_place').links(JSON.parse(fs.readFileSync(planFile, 'utf8'))) : { loops: [], skips: [] };
   const opts = {
     main: args.includes('--main') || /MAIN/i.test(wf.name || '') || /MAIN/i.test(path.basename(file)),
     strict: args.includes('--strict'),
-    loops: loopsArg ? loopsArg.slice(8).split(',') : [],
+    loops: listArg('--loops').concat(declared.loops),
+    skips: listArg('--skips').concat(declared.skips),
   };
   const res = check(wf, opts);
   if (args.includes('--json')) { console.log(JSON.stringify(res, null, 2)); }
@@ -302,4 +341,4 @@ if (require.main === module) {
   process.exit(res.pass ? 0 : 1);
 }
 
-module.exports = { check, C, stickyTextHeight, labelRect, nodeHit };
+module.exports = { check, C, stickyTextHeight, labelRect, nodeHit, noteOnly, isDataCard };

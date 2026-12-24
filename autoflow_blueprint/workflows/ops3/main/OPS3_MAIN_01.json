@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Checks each new order (payment or cash-on-delivery risk, stock), places it with a packing task or holds it for a person, and drafts a purchase order for the owner when a SKU reaches its reorder point.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops3-main01-test. Body: {order_no, name, email, phone, address, pin, payment, payment_status, items, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 740,
+        "content": "## START HERE\n**The job:** Each new order is checked, and good ones go to the store room.\n**If a person did this job, they would:**\n1. Take the order from the shop.\n2. Ask the order desk to check it and put the goods aside.\n**Our example:** An order for three curtains comes in, and the shelf is getting empty.\n**People stay in charge:** A person decides about each order on hold. The owner says yes before we buy.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Checks each new order (payment or cash-on-delivery risk, stock), places it with a packing task or holds it for a person, and drafts a purchase order for the owner when a SKU reaches its reorder point.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops3-main01-test. Body: {order_no, name, email, phone, address, pin, payment, payment_status, items, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 900,
         "color": 5
       }
     },
     {
       "id": "f09e9bb8-4ffe-b87a-fce0-aea5682bf27a",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE ORDER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The store posts a new order; Someone enters a phone order. The test webhook replays a dataset row.\n**Needs:** Header Auth 'AutoFlow Intake Key'; Nothing",
-        "width": 620,
-        "height": 740,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE ORDER\n**Like a person:** You take the order from the customer.\n**What happens:**\n- The web shop sends each new order to us.\n- For orders by phone, someone fills in a form.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Webhook POST ops3-order, Header Auth 'AutoFlow Intake Key'. Form Trigger, path ops3-order-form. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 900,
         "color": 4
       }
     },
     {
       "id": "24df4190-6f39-e85a-2d5b-7b4ca03f3ffb",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE ORDER DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1440,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 740,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ORDER DESK\n**Like a person:** You pass the order to the person at the shelf.\n**What happens:**\n- We start a note with the order and all the settings.\n- The desk checks the order and puts the goods aside.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 900,
         "color": 1
       }
     },
     {
       "id": "6c833579-d0af-ece4-2f9a-ccf8f2035059",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2260,
-        60
+        820,
+        1120
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs OPS3 SUB 10 Check Order. The test webhook gets the result back.\n**Needs:** OPS3 SUB 10 Check Order id (install.py fills it)",
-        "width": 440,
-        "height": 740,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Order **KH1007** for Rs **6597**.\n**After this step:**\n- The order goes on as it came, with **1** item.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "fe43aa41-fdca-42c6-69ac-8b8d8a7ed1a1",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        1120
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Order **KH1007** is accepted, and it can be packed.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -78,8 +94,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops3-order",
       "notesInFlow": false,
@@ -128,8 +144,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        880,
-        413
+        900,
+        575
       ],
       "notes": "Public form. Path: ops3-order-form",
       "notesInFlow": false,
@@ -145,12 +161,12 @@
         "authentication": "headerAuth"
       },
       "id": "1cfb0aae-81cb-9b45-eade-6ea954df28cc",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        1060,
-        597
+        900,
+        759
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops3-main01-test",
       "notesInFlow": false,
@@ -169,8 +185,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1520,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -202,38 +218,38 @@
         "options": {}
       },
       "id": "45a6cd9a-f496-f611-0f19-550cda1769a2",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1700,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "aee7fbf7-e1c1-0f7d-ee57-1b135860380a",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1880,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"New order\", \"channel\": \"webhook\"}, {\"node\": \"Order form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"New order\", \"channel\": \"webhook\"}, {\"node\": \"Order form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "756a289f-5ca4-287b-3b6d-466ce4992ad7",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2340,
-        229
+        2020,
+        391
       ]
     },
     {
@@ -250,12 +266,12 @@
         }
       },
       "id": "f15fdea1-6417-04c8-940b-fa24ddee0b70",
-      "name": "Run OPS3 SUB 10 Check Order",
+      "name": "Run the order desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2520,
-        229
+        2200,
+        391
       ],
       "notes": "Calls OPS3 SUB 10 Check Order. The installer fills in its id.",
       "notesInFlow": false
@@ -284,7 +300,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -299,36 +315,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run OPS3 SUB 10 Check Order",
+            "node": "Run the order desk",
             "type": "main",
             "index": 0
           }

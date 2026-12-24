@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Invitations for the shortlist and regrets for everyone else, each approved.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops5-main03-test. Body: {role, shortlist: [keys], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** The boss names the people we want to meet, and all others get a kind no.\n**If a person did this job, they would:**\n1. Take the names from the boss.\n2. Ask the letter desk to write to each person.\n**Our example:** The boss wants to meet Aditi Jadhav.\n**People stay in charge:** The boss picks the people, and a person approves each message.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Invitations for the shortlist and regrets for everyone else, each approved.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops5-main03-test. Body: {role, shortlist: [keys], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "aa920f69-df4b-26c5-6b1e-28b00b1e385c",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE NAMES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The manager names the shortlist. The test webhook replays a dataset row.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE NAMES\n**Like a person:** You hear from your boss who should come.\n**What happens:**\n- The boss types the job and the people in a form.\n- Everyone who is not in the form should get a kind no.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path ops5-decide. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "f275853a-4153-ad8b-92cc-c93372f18761",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE LETTER DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE LETTER DESK\n**Like a person:** You ask someone to write the letters.\n**What happens:**\n- We start a note with the names and all the settings.\n- The desk writes to a person after a yes.\n- Known problem: if many people wait, only the first one gets a message.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "6d7bc0d4-3491-1862-bac9-fe13f65971ee",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs OPS5 SUB 12 Decision. The test webhook gets the result back.\n**Needs:** OPS5 SUB 12 Decision id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form for the job **Accountant**.\n**After this step:**\n- The form goes on as it came: **CAND-c01@example.com-accountant**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "b05ad1d2-aa02-46e1-9d0e-22f264d2b4f4",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Invited: **1**. A kind no: **0**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -93,8 +109,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "Public form. Path: ops5-decide",
       "notesInFlow": false,
@@ -110,12 +126,12 @@
         "authentication": "headerAuth"
       },
       "id": "9385cc09-2ea1-756b-277e-4ae6fca9545b",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        575
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops5-main03-test",
       "notesInFlow": false,
@@ -134,8 +150,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -167,38 +183,38 @@
         "options": {}
       },
       "id": "55417f27-6119-d235-0c38-eeaad09cf8f0",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "16602253-39df-4baf-64a3-5f7cead732b6",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Decision form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Decision form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "22efed42-2903-c991-e38c-d757be80ce5a",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        391
       ]
     },
     {
@@ -215,12 +231,12 @@
         }
       },
       "id": "5cd9ed6c-b379-fb79-b4a8-3baa6015fce0",
-      "name": "Run OPS5 SUB 12 Decision",
+      "name": "Run the letter desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        391
       ],
       "notes": "Calls OPS5 SUB 12 Decision. The installer fills in its id.",
       "notesInFlow": false
@@ -238,7 +254,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -253,36 +269,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run OPS5 SUB 12 Decision",
+            "node": "Run the letter desk",
             "type": "main",
             "index": 0
           }

@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** When a customer adds the photo through the link, checks the case again with it.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup4-main02-test. Body: {token, photos: [{name}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** When a customer adds the missing photo, we check the return again.\n**If a person did this job, they would:**\n1. Take the photo from the customer.\n2. Pass it to the photo desk, which finds the case and checks it again.\n**Our example:** Priya adds a photo of the broken lamp.\n**People stay in charge:** A person still decides the case after the new check.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** When a customer adds the photo through the link, checks the case again with it.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup4-main02-test. Body: {token, photos: [{name}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "53c725a9-9f7a-412b-9f45-e731381d4dbc",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE PHOTO",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The customer adds a photo through the link. The test webhook replays a dataset row.\n**Needs:** settings.intake",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE PHOTO\n**Like a person:** You take a photo from the customer.\n**What happens:**\n- Our email has a link to a small form for photos.\n- The link carries a private code that belongs to one case.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sup4-photos, with the hidden field token. settings.intake. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "e3dc3316-b05e-eaae-41c0-5275e2b17d56",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE PHOTO DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE PHOTO DESK\n**Like a person:** You pass the photo to the person with the files.\n**What happens:**\n- We start a note with the photo and all the settings.\n- The desk saves the photo and checks the case again.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "7b6bc796-5d61-abab-8f93-df169c064e2d",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SUP4 SUB 11 Photo Received. The test webhook gets the result back.\n**Needs:** SUP4 SUB 11 Photo Received id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The photo **lamp.jpg**, sent through the private link.\n**After this step:**\n- The photo goes on as it came: **lamp.jpg**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "68698acf-7f3c-164a-7f7f-a74a3304cc9d",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- What the rules say now: take it back, and give the money back.\n- Did finance get a request? **yes**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -95,8 +111,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "Public form. Path: sup4-photos",
       "notesInFlow": false,
@@ -112,12 +128,12 @@
         "authentication": "headerAuth"
       },
       "id": "ff62f5f6-69d0-091e-f241-b124ce8e60a5",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        575
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup4-main02-test",
       "notesInFlow": false,
@@ -136,8 +152,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -169,38 +185,38 @@
         "options": {}
       },
       "id": "54130016-95a3-a575-cf4d-869a2d98c12d",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "514f5f14-118f-9af8-b8a8-f823e66d91a1",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Photo upload form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Photo upload form\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "68676824-4703-07e0-0ed4-66b25dddd269",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        391
       ]
     },
     {
@@ -217,12 +233,12 @@
         }
       },
       "id": "f2b2e066-d42b-86f8-eeaa-4a79f61f31ff",
-      "name": "Run SUP4 SUB 11 Photo Received",
+      "name": "Run the photo desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        391
       ],
       "notes": "Calls SUP4 SUB 11 Photo Received. The installer fills in its id.",
       "notesInFlow": false
@@ -240,7 +256,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -255,36 +271,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SUP4 SUB 11 Photo Received",
+            "node": "Run the photo desk",
             "type": "main",
             "index": 0
           }

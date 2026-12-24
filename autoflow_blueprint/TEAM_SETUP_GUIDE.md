@@ -337,7 +337,7 @@ To compare your n8n with the repo without changing anything: `python3 install/in
 | `Workflow is not active and cannot be executed` when you press **Execute workflow** | The `CORE` sub-workflows are not published | Step 5. n8n runs nested sub-workflows only when they are published. |
 | `Alert has nowhere to go: channel "telegram" has no destination` | No chat id in Config | Step 7a and 7b. |
 | A red run of `CORE MAIN 01 Error Alert`: `A workflow failed and nobody was told` | No chat id in the Config node of CORE MAIN 01 | Step 7b, second part. Then open the other red run next to it to see what failed. |
-| `Authorization failed - please check your credentials` at `MAIN: Telegram` | Wrong bot token | Open the `AutoFlow Telegram` credential and paste the token again. |
+| `Authorization failed - please check your credentials` at `MAIN: Post to Telegram` | Wrong bot token | Open the `AutoFlow Telegram` credential and paste the token again. |
 | The form address shows `404` | `SAL1 MAIN 01 Form Enquiry` is not published | Step 5. |
 
 ---

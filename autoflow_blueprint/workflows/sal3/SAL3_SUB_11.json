@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "36e8c38e-8d22-aaca-ef77-84836800763f",
-      "name": "Note 1: WRITE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,58 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## WRITE\n**What:** The owner's template for this step (CORE SUB 54), with the lead's own service or request. Facts come from the record.\n**Needs:** settings.templates.sal3_*",
-        "width": 800,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The daily follow-up run hands over one quiet lead at a time.\n**The job here:** We write one friendly reminder, send it after a yes, and note it down.\n**If a person did this job, they would:**\n1. Read what this lead asked about last time.\n2. Write a short message with one easy question in it.\n3. Show it to the owner and send it after a yes.\n4. Write the date of the next reminder in the list.\n**What goes back:** A short result goes back: sent, paused, closed or still waiting.\n**Our example:** Lalit asked about a dental implant and has been quiet since then.\n**People stay in charge:** The owner says yes before each reminder goes out.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "35439c49-545f-a9e7-bf7f-7ebf0b8a37ce",
-      "name": "Note 2: APPROVE AND SEND",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 WRITE THE REMINDER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## APPROVE AND SEND\n**What:** A person approves (CORE SUB 55), then CORE SUB 56 sends.\n**Needs:** settings.approval, settings.send",
-        "width": 620,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 1 OF 3 \u00b7 WRITE THE REMINDER\n**Like a person:** You write a short note about the thing that the person asked for.\n**What happens:**\n- Each reminder has its own words, which the owner wrote in the settings.\n- We fill in the name of the lead and the service that they asked about.\n- The last reminder says goodbye and leaves the door open.\n**For the builder:** settings.templates.sal3_step1 to 3 and sal3_close (CORE SUB 54). ctx._each = the lead from SAL3 SUB 10.",
+        "width": 800,
+        "height": 680,
+        "color": 1
       }
     },
     {
       "id": "d9c9c8dd-7b86-9708-3da1-9edf3fa2844e",
-      "name": "Note 3: SAVE THE STEP",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 GET A YES AND SEND IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1880,
+        1820,
         60
       ],
       "parameters": {
-        "content": "## SAVE THE STEP\n**What:** Sent: step and dates saved. Said no: paused. No answer: nothing changes, due again next run.\n**Needs:** Table sal_leads (CORE SUB 63)",
+        "content": "## STEP 2 OF 3 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to the owner and post it after a yes.\n**What happens:**\n- The owner sees the reminder first and says yes or no.\n- After a yes, the reminder goes to the lead by email.\n- After a no, or without any answer, nothing is sent to anyone.\n**For the builder:** CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send).",
         "width": 620,
-        "height": 520,
+        "height": 680,
         "color": 3
       }
     },
     {
       "id": "6dbb7a9b-3cbc-502c-370d-f168e7e4ec46",
-      "name": "Note 4: FINISH",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 NOTE IT DOWN",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2700,
+        2640,
         60
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** After the closing note the owner gets one line. Returns ctx.result.\n**Needs:** settings.alert",
-        "width": 700,
-        "height": 520,
-        "color": 1
+        "content": "## STEP 3 OF 3 \u00b7 NOTE IT DOWN\n**Like a person:** You write in the list what you did and when to write again.\n**What happens:**\n- After a real send, we save the date and the day of the next reminder.\n- If the owner said no, or the address is blocked, this lead is paused.\n- If nobody answered, nothing changes, and the lead is due again on the next run.\n- After the last reminder the lead is closed, and the owner gets a short note.\n**In a test run:** The list does not change, because nothing was really sent.\n**For the builder:** Table sal_leads (CORE SUB 63): followup_step, next_followup_at, status, stop_reason. settings.followup, settings.alert (CORE SUB 61). Returns only ctx.result.",
+        "width": 1360,
+        "height": 680,
+        "color": 3
+      }
+    },
+    {
+      "id": "453e55ae-28a9-a339-f6b9-4608f78e7671",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One lead: **Lalit Iyer**, who asked about **Dental implant**.\n- This is reminder number **1**, due since **15 Sep 2027**.\n**After this step:**\n- The subject line is \"**Your Dental implant enquiry**\"\n- The message asks: \"**Would a weekday or a Saturday suit you better?**\"",
+        "width": 800,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "f55278c5-1e5d-8201-5862-9709944a53b9",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- It is for **lalit.1@example.com**.\n- The owner's answer: **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 620,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "b716d7db-8389-3fca-d999-ee239b537d5f",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Rows changed in the leads list: **0**.\n- The result that goes back: still waiting, since nothing was really sent.",
+        "width": 1360,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -74,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        229
+        900,
+        366
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -91,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        229
+        1080,
+        366
       ]
     },
     {
@@ -113,8 +161,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        229
+        1260,
+        366
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -126,12 +174,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.lead.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.draft.needs_approval = true; return { json: ctx }; });\n"
       },
       "id": "f9b84510-9670-9420-f7bf-ddcf57078513",
-      "name": "Follow-up to send",
+      "name": "Prepare the follow-up",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        229
+        1440,
+        366
       ]
     },
     {
@@ -148,12 +196,12 @@
         }
       },
       "id": "e6ac2d31-25f1-10fc-7122-15be965a97e3",
-      "name": "Approve follow-up",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1140,
-        208
+        1900,
+        366
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -165,12 +213,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "d8f711be-f58f-132e-cb22-cc7d754a949e",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2080,
+        366
       ]
     },
     {
@@ -191,8 +239,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1500,
-        208
+        2260,
+        366
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -208,8 +256,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1960,
-        229
+        2720,
+        366
       ]
     },
     {
@@ -230,8 +278,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2140,
-        229
+        2940,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -267,8 +315,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2320,
-        229
+        3160,
+        366
       ]
     },
     {
@@ -278,12 +326,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const L = ctx.lead;\n  ctx.alert = { kind: 'info', title: 'Lead closed', text: `${L.name || L.email}: no reply after ${ctx.result.step} follow-ups about ${L._topic}. Closed.` };\n  return { json: ctx }; });\n"
       },
       "id": "b1b4e3ef-b365-a2dc-991b-6799ac4727f7",
-      "name": "Note for the owner",
+      "name": "Write the owner's note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2780,
-        208
+        3380,
+        366
       ]
     },
     {
@@ -304,8 +352,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3000,
-        208
+        3600,
+        366
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -317,12 +365,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: { result: item.json.result } }));\n"
       },
       "id": "d55109f4-bc3a-acef-8140-fd0afc06079b",
-      "name": "Closed: Return",
+      "name": "Return (closed)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3220,
-        208
+        3820,
+        366
       ],
       "notes": "Ending. Only ctx.result goes back, so the caller does not carry every lead's settings.",
       "notesInFlow": false
@@ -338,8 +386,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3220,
-        392
+        3380,
+        550
       ],
       "notes": "Ending. Only ctx.result goes back.",
       "notesInFlow": false
@@ -372,36 +420,36 @@
       "main": [
         [
           {
-            "node": "Follow-up to send",
+            "node": "Prepare the follow-up",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Follow-up to send": {
+    "Prepare the follow-up": {
       "main": [
         [
           {
-            "node": "Approve follow-up",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve follow-up": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
@@ -449,7 +497,7 @@
       "main": [
         [
           {
-            "node": "Note for the owner",
+            "node": "Write the owner's note",
             "type": "main",
             "index": 0
           }
@@ -463,7 +511,7 @@
         ]
       ]
     },
-    "Note for the owner": {
+    "Write the owner's note": {
       "main": [
         [
           {
@@ -478,7 +526,7 @@
       "main": [
         [
           {
-            "node": "Closed: Return",
+            "node": "Return (closed)",
             "type": "main",
             "index": 0
           }

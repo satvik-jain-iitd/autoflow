@@ -1,0 +1,2715 @@
+{
+ "case": "fin2_inbox",
+ "about": "A bill from a supplier we do not know yet comes in by email.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": "demo_data/fin2",
+  "row": "bill B020 (scenarios.json)"
+ },
+ "clock": "2027-03-22T09:40:00+05:30",
+ "stand_ins": [
+  "The two chat names stand in the Config values, and the safe test switch is off, so the demo lists are really changed. The rest is the built demo shop.",
+  "The PDF is an empty file with a name. Its words come from the demo data.",
+  "FIN2_SUB_10/Get the words: The words of the PDF bill_020.pdf come from the demo data. No real PDF was opened."
+ ],
+ "input": {
+  "subject": "Bill for transport",
+  "from": "accounts@example.com",
+  "textPlain": "Please find our bill attached.",
+  "date": "2027-03-22T09:38:00+05:30"
+ },
+ "output": {
+  "system": "FIN-2",
+  "channel": "email",
+  "raw": {
+   "subject": "Bill for transport",
+   "from": "accounts@example.com",
+   "textPlain": "Please find our bill attached.",
+   "date": "2027-03-22T09:38:00+05:30"
+  },
+  "settings": {
+   "system": "FIN-2",
+   "stop_switch_on": false,
+   "test_run_on": false,
+   "test_mode_on": false,
+   "business": "Kaveri Home Store",
+   "alert_by": "telegram"
+  },
+  "test_mode": false,
+  "now": "2027-03-22T04:10:00.000Z",
+  "started_at": 1805688600250,
+  "intake_request": {
+   "action": "save",
+   "folder": "FIN-2/2027-03",
+   "files": []
+  },
+  "intake": {
+   "files": [
+    {
+     "name": "bill_020.pdf",
+     "size": 61,
+     "mime": "application/pdf",
+     "path": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf"
+    }
+   ],
+   "ok": true,
+   "store": "disk"
+  },
+  "need_model": false,
+  "supplier": null,
+  "bill_row": {
+   "record_key": "BILL-20270322041000-000",
+   "supplier_key": "06AAMFM7789L1ZB",
+   "supplier_name": "Metro Movers Transport",
+   "gstin": "06AAMFM7789L1ZB",
+   "bill_no": "20306",
+   "bill_date": "2027-03-22",
+   "lines": "[{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1600},{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1670}]",
+   "taxable": "3270",
+   "cgst": "0",
+   "sgst": "0",
+   "igst": "588.6",
+   "tds": "0",
+   "total": "3859",
+   "account": "6140 Freight and courier",
+   "status": "needs_review",
+   "pay_by": "2027-04-21",
+   "msme": "",
+   "file_ref": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf",
+   "check_notes": "new supplier: a person confirms the account",
+   "read_by": "rules",
+   "approved_by": "",
+   "received_at": "2027-03-22T04:10:00.000Z"
+  },
+  "alerted": {
+   "channel": "telegram",
+   "skipped": false,
+   "reason": "",
+   "at": "2027-03-22T04:10:00.750Z"
+  },
+  "result": {
+   "status": "done",
+   "bills": [
+    {
+     "bill_key": "BILL-20270322041000-000",
+     "file": "bill_020.pdf",
+     "status": "needs_review",
+     "supplier": "Metro Movers Transport",
+     "bill_no": "20306",
+     "bill_date": "2027-03-22",
+     "total": "3859",
+     "account": "6140 Freight and courier",
+     "pay_by": "2027-04-21",
+     "flags": [
+      "new supplier: a person confirms the account"
+     ],
+     "read_by": "rules",
+     "approved_by": ""
+    }
+   ],
+   "counts": {
+    "draft": 0,
+    "approved": 0,
+    "needs_review": 1,
+    "duplicate": 0,
+    "not_a_bill": 0,
+    "rejected": 0
+   }
+  },
+  "path": "bills:1",
+  "record_id": "BILL-20270322041000-000"
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "FIN2_MAIN_02",
+   "name": "FIN2 MAIN 02 Bills Inbox",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Run the bill desk",
+   "steps": [
+    {
+     "step": 1,
+     "title": "TAKE THE BILLS FROM THE MAIL",
+     "ran": true,
+     "steps_that_ran": [
+      "ALT: Get mailed bills",
+      "Config",
+      "Stop switch on?"
+     ],
+     "steps_skipped": [
+      "Stop: switch is on",
+      "Test link"
+     ],
+     "changed": [
+      {
+       "field": "settings.system",
+       "how": "new",
+       "value": "FIN-2"
+      },
+      {
+       "field": "settings.stop_switch_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_run_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_mode_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.business",
+       "how": "new",
+       "value": "Kaveri Home Store"
+      },
+      {
+       "field": "settings.alert_by",
+       "how": "new",
+       "value": "telegram"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "HAND OVER TO THE BILL DESK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start the note",
+      "Run the bill desk"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "subject",
+       "how": "gone"
+      },
+      {
+       "field": "from",
+       "how": "gone"
+      },
+      {
+       "field": "textPlain",
+       "how": "gone"
+      },
+      {
+       "field": "date",
+       "how": "gone"
+      },
+      {
+       "field": "system",
+       "how": "new",
+       "value": "FIN-2"
+      },
+      {
+       "field": "channel",
+       "how": "new",
+       "value": "email"
+      },
+      {
+       "field": "raw.subject",
+       "how": "new",
+       "value": "Bill for transport"
+      },
+      {
+       "field": "raw.from",
+       "how": "new",
+       "value": "accounts@example.com"
+      },
+      {
+       "field": "raw.textPlain",
+       "how": "new",
+       "value": "Please find our bill attached."
+      },
+      {
+       "field": "raw.date",
+       "how": "new",
+       "value": "2027-03-22T09:38:00+05:30"
+      },
+      {
+       "field": "test_mode",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "now",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.000Z"
+      },
+      {
+       "field": "started_at",
+       "how": "new",
+       "value": 1805688600250
+      },
+      {
+       "field": "intake_request.action",
+       "how": "new",
+       "value": "save"
+      },
+      {
+       "field": "intake_request.folder",
+       "how": "new",
+       "value": "FIN-2/2027-03"
+      },
+      {
+       "field": "intake_request.files",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "intake.files",
+       "how": "new",
+       "value": [
+        {
+         "name": "bill_020.pdf",
+         "size": 61,
+         "mime": "application/pdf",
+         "path": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf"
+        }
+       ]
+      },
+      {
+       "field": "intake.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "intake.store",
+       "how": "new",
+       "value": "disk"
+      },
+      {
+       "field": "need_model",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "supplier",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "bill_row.record_key",
+       "how": "new",
+       "value": "BILL-20270322041000-000"
+      },
+      {
+       "field": "bill_row.supplier_key",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "bill_row.supplier_name",
+       "how": "new",
+       "value": "Metro Movers Transport"
+      },
+      {
+       "field": "bill_row.gstin",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "bill_row.bill_no",
+       "how": "new",
+       "value": "20306"
+      },
+      {
+       "field": "bill_row.bill_date",
+       "how": "new",
+       "value": "2027-03-22"
+      },
+      {
+       "field": "bill_row.lines",
+       "how": "new",
+       "value": "[{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1600},{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1670}]"
+      },
+      {
+       "field": "bill_row.taxable",
+       "how": "new",
+       "value": "3270"
+      },
+      {
+       "field": "bill_row.cgst",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "bill_row.sgst",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "bill_row.igst",
+       "how": "new",
+       "value": "588.6"
+      },
+      {
+       "field": "bill_row.tds",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "bill_row.total",
+       "how": "new",
+       "value": "3859"
+      },
+      {
+       "field": "bill_row.account",
+       "how": "new",
+       "value": "6140 Freight and courier"
+      },
+      {
+       "field": "bill_row.status",
+       "how": "new",
+       "value": "needs_review"
+      },
+      {
+       "field": "bill_row.pay_by",
+       "how": "new",
+       "value": "2027-04-21"
+      },
+      {
+       "field": "bill_row.msme",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "bill_row.file_ref",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf"
+      },
+      {
+       "field": "bill_row.check_notes",
+       "how": "new",
+       "value": "new supplier: a person confirms the account"
+      },
+      {
+       "field": "bill_row.read_by",
+       "how": "new",
+       "value": "rules"
+      },
+      {
+       "field": "bill_row.approved_by",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "bill_row.received_at",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.000Z"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.750Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "result.bills",
+       "how": "new",
+       "value": "[{\"bill_key\":\"BILL-20270322041000-000\",\"file\":\"bill_020.pdf\",\"status\":\"needs_review\",\"supplier\":\"Metro Movers Transport\",\"bill_no\":\"20306\",\"bill_date\":\"2027-03-22\",\"total\":\"3859\",\"account\":\"6140 Freight and courier\",\"pay_by\":\"2027-04-21\",\"flags\":[\"new supplier: a person confirms the account\"],\"read_ ...(cut)"
+      },
+      {
+       "field": "result.counts.draft",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.counts.approved",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.counts.needs_review",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "result.counts.duplicate",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.counts.not_a_bill",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.counts.rejected",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "bills:1"
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "BILL-20270322041000-000"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "fin_bills",
+       "record_key": "BILL-20270322041000-000"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n1isddig0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": [
+      "The words of the PDF bill_020.pdf come from the demo data. No real PDF was opened."
+     ]
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "workflow": "FIN2_SUB_10",
+   "name": "FIN2 SUB 10 Receive Bills",
+   "call": 0,
+   "called_by": "FIN2_MAIN_02 > Run the bill desk",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "SAVE THE FILES",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "List the files",
+      "Save the files",
+      "Take each file",
+      "Open the file",
+      "Get the words"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "system",
+       "how": "gone"
+      },
+      {
+       "field": "channel",
+       "how": "gone"
+      },
+      {
+       "field": "raw",
+       "how": "gone"
+      },
+      {
+       "field": "settings",
+       "how": "gone"
+      },
+      {
+       "field": "test_mode",
+       "how": "gone"
+      },
+      {
+       "field": "now",
+       "how": "gone"
+      },
+      {
+       "field": "started_at",
+       "how": "gone"
+      },
+      {
+       "field": "text",
+       "how": "new",
+       "value": "\"Metro Movers Transport\\nGSTIN 06AAMFM7789L1ZB\\nINVOICE\\nInvoice # 20306\\nInvoice Date: 22/03/2027\\nDue Date: 22/04/2027\\nBill To: Kaveri Home Store (GSTIN 27AAKCK4821M1Z4)\\n# Item Qty Price Amount\\n1. Transport charges Delhi to Pune 40 40.00 1,600.00\\n2. Transport charges Delhi to Pune 1 1,670.00 1 ...(cut)"
+      },
+      {
+       "field": "numpages",
+       "how": "new",
+       "value": 1
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": [
+      "The words of the PDF bill_020.pdf come from the demo data. No real PDF was opened."
+     ]
+    },
+    {
+     "step": 2,
+     "title": "SAVE EACH BILL",
+     "ran": true,
+     "steps_that_ran": [
+      "Take each bill",
+      "Check one bill",
+      "Build result",
+      "Write run log",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "text",
+       "how": "gone"
+      },
+      {
+       "field": "numpages",
+       "how": "gone"
+      },
+      {
+       "field": "system",
+       "how": "new",
+       "value": "FIN-2"
+      },
+      {
+       "field": "channel",
+       "how": "new",
+       "value": "email"
+      },
+      {
+       "field": "raw.subject",
+       "how": "new",
+       "value": "Bill for transport"
+      },
+      {
+       "field": "raw.from",
+       "how": "new",
+       "value": "accounts@example.com"
+      },
+      {
+       "field": "raw.textPlain",
+       "how": "new",
+       "value": "Please find our bill attached."
+      },
+      {
+       "field": "raw.date",
+       "how": "new",
+       "value": "2027-03-22T09:38:00+05:30"
+      },
+      {
+       "field": "settings.system",
+       "how": "new",
+       "value": "FIN-2"
+      },
+      {
+       "field": "settings.stop_switch_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_run_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_mode_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.business",
+       "how": "new",
+       "value": "Kaveri Home Store"
+      },
+      {
+       "field": "settings.alert_by",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "test_mode",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "now",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.000Z"
+      },
+      {
+       "field": "started_at",
+       "how": "new",
+       "value": 1805688600250
+      },
+      {
+       "field": "intake_request.action",
+       "how": "new",
+       "value": "save"
+      },
+      {
+       "field": "intake_request.folder",
+       "how": "new",
+       "value": "FIN-2/2027-03"
+      },
+      {
+       "field": "intake_request.files",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "intake.files",
+       "how": "new",
+       "value": [
+        {
+         "name": "bill_020.pdf",
+         "size": 61,
+         "mime": "application/pdf",
+         "path": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf"
+        }
+       ]
+      },
+      {
+       "field": "intake.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "intake.store",
+       "how": "new",
+       "value": "disk"
+      },
+      {
+       "field": "need_model",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "supplier",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "bill_row.record_key",
+       "how": "new",
+       "value": "BILL-20270322041000-000"
+      },
+      {
+       "field": "bill_row.supplier_key",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "bill_row.supplier_name",
+       "how": "new",
+       "value": "Metro Movers Transport"
+      },
+      {
+       "field": "bill_row.gstin",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "bill_row.bill_no",
+       "how": "new",
+       "value": "20306"
+      },
+      {
+       "field": "bill_row.bill_date",
+       "how": "new",
+       "value": "2027-03-22"
+      },
+      {
+       "field": "bill_row.lines",
+       "how": "new",
+       "value": "[{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1600},{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1670}]"
+      },
+      {
+       "field": "bill_row.taxable",
+       "how": "new",
+       "value": "3270"
+      },
+      {
+       "field": "bill_row.cgst",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "bill_row.sgst",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "bill_row.igst",
+       "how": "new",
+       "value": "588.6"
+      },
+      {
+       "field": "bill_row.tds",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "bill_row.total",
+       "how": "new",
+       "value": "3859"
+      },
+      {
+       "field": "bill_row.account",
+       "how": "new",
+       "value": "6140 Freight and courier"
+      },
+      {
+       "field": "bill_row.status",
+       "how": "new",
+       "value": "needs_review"
+      },
+      {
+       "field": "bill_row.pay_by",
+       "how": "new",
+       "value": "2027-04-21"
+      },
+      {
+       "field": "bill_row.msme",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "bill_row.file_ref",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf"
+      },
+      {
+       "field": "bill_row.check_notes",
+       "how": "new",
+       "value": "new supplier: a person confirms the account"
+      },
+      {
+       "field": "bill_row.read_by",
+       "how": "new",
+       "value": "rules"
+      },
+      {
+       "field": "bill_row.approved_by",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "bill_row.received_at",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.000Z"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.750Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "result.bills",
+       "how": "new",
+       "value": "[{\"bill_key\":\"BILL-20270322041000-000\",\"file\":\"bill_020.pdf\",\"status\":\"needs_review\",\"supplier\":\"Metro Movers Transport\",\"bill_no\":\"20306\",\"bill_date\":\"2027-03-22\",\"total\":\"3859\",\"account\":\"6140 Freight and courier\",\"pay_by\":\"2027-04-21\",\"flags\":[\"new supplier: a person confirms the account\"],\"read_ ...(cut)"
+      },
+      {
+       "field": "result.counts.draft",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.counts.approved",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.counts.needs_review",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "result.counts.duplicate",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.counts.not_a_bill",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "result.counts.rejected",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "bills:1"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "fin_bills",
+       "record_key": "BILL-20270322041000-000"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n1isddig0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "workflow": "CORE_SUB_66",
+   "name": "CORE SUB 66 File Intake",
+   "call": 0,
+   "called_by": "FIN2_SUB_10 > Save the files",
+   "ended_at": "List the saved files",
+   "steps": [
+    {
+     "step": 1,
+     "title": "SEE WHAT IS NEEDED",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read the request",
+      "What to do?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_intake.store",
+       "how": "new",
+       "value": "disk"
+      },
+      {
+       "field": "_intake.folder",
+       "how": "new",
+       "value": "FIN-2/2027-03"
+      },
+      {
+       "field": "_intake.root",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow"
+      },
+      {
+       "field": "_intake.drive_folder_id",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_intake_route",
+       "how": "new",
+       "value": "disk"
+      },
+      {
+       "field": "_test_files",
+       "how": "new",
+       "value": []
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SAVE THE FILES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Take each file",
+      "MAIN: Save the file",
+      "List the saved files"
+     ],
+     "steps_skipped": [
+      "ALT: Save to Drive",
+      "Return (link)",
+      "Skip: use the list"
+     ],
+     "changed": [
+      {
+       "field": "_intake",
+       "how": "gone"
+      },
+      {
+       "field": "_intake_route",
+       "how": "gone"
+      },
+      {
+       "field": "_test_files",
+       "how": "gone"
+      },
+      {
+       "field": "intake.files",
+       "how": "new",
+       "value": [
+        {
+         "name": "bill_020.pdf",
+         "size": 61,
+         "mime": "application/pdf",
+         "path": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf"
+        }
+       ]
+      },
+      {
+       "field": "intake.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "intake.store",
+       "how": "new",
+       "value": "disk"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "workflow": "FIN2_SUB_11",
+   "name": "FIN2 SUB 11 Enter One Bill",
+   "call": 0,
+   "called_by": "FIN2_SUB_10 > Check one bill",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE BILL",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read by fixed rules",
+      "Did we find everything?",
+      "Skip: no AI needed",
+      "Join what we found"
+     ],
+     "steps_skipped": [
+      "Ask the AI"
+     ],
+     "changed": [
+      {
+       "field": "bill.found",
+       "how": "new",
+       "value": [
+        "gstin",
+        "bill_no",
+        "bill_date",
+        "total"
+       ]
+      },
+      {
+       "field": "bill.kind",
+       "how": "new",
+       "value": "bill"
+      },
+      {
+       "field": "bill.gstin",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "bill.supplier_name",
+       "how": "new",
+       "value": "Metro Movers Transport"
+      },
+      {
+       "field": "bill.bill_no",
+       "how": "new",
+       "value": "20306"
+      },
+      {
+       "field": "bill.bill_date",
+       "how": "new",
+       "value": "2027-03-22"
+      },
+      {
+       "field": "bill.taxable",
+       "how": "new",
+       "value": 3270
+      },
+      {
+       "field": "bill.cgst",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "bill.sgst",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "bill.igst",
+       "how": "new",
+       "value": 588.6
+      },
+      {
+       "field": "bill.cess",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "bill.round_off",
+       "how": "new",
+       "value": 0.4
+      },
+      {
+       "field": "bill.total",
+       "how": "new",
+       "value": 3859
+      },
+      {
+       "field": "bill.bill_of_supply",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "bill.lines",
+       "how": "new",
+       "value": [
+        {
+         "description": "Transport charges Delhi to Pune",
+         "amount": 1600
+        },
+        {
+         "description": "Transport charges Delhi to Pune",
+         "amount": 1670
+        }
+       ]
+      },
+      {
+       "field": "bill.text_chars",
+       "how": "new",
+       "value": 339
+      },
+      {
+       "field": "bill.file_ref",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf"
+      },
+      {
+       "field": "bill.file_name",
+       "how": "new",
+       "value": "bill_020.pdf"
+      },
+      {
+       "field": "bill.read_by",
+       "how": "new",
+       "value": "rules"
+      },
+      {
+       "field": "need_model",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "store_request.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_request.table",
+       "how": "new",
+       "value": "suppliers"
+      },
+      {
+       "field": "store_request.limit",
+       "how": "new",
+       "value": 5000
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "CHECK THE BILL",
+     "ran": true,
+     "steps_that_ran": [
+      "List suppliers",
+      "Find the supplier",
+      "Find earlier bills",
+      "Check the bill"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "bill.supplier_key",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "store_request.table",
+       "how": "changed",
+       "value": "bills"
+      },
+      {
+       "field": "store_request.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "supplier_key",
+         "value": "06AAMFM7789L1ZB"
+        }
+       ]
+      },
+      {
+       "field": "supplier",
+       "how": "new",
+       "value": null
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "bills"
+      },
+      {
+       "field": "check.status",
+       "how": "new",
+       "value": "needs_review"
+      },
+      {
+       "field": "check.flags",
+       "how": "new",
+       "value": [
+        "new supplier: a person confirms the account"
+       ]
+      },
+      {
+       "field": "check.account",
+       "how": "new",
+       "value": "6140 Freight and courier"
+      },
+      {
+       "field": "check.account_note",
+       "how": "new",
+       "value": "suggested from the words: new supplier"
+      },
+      {
+       "field": "check.pay_by",
+       "how": "new",
+       "value": "2027-04-21"
+      },
+      {
+       "field": "check.msme",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "check.tds",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "check.over_limit",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "bill_row.record_key",
+       "how": "new",
+       "value": "BILL-20270322041000-000"
+      },
+      {
+       "field": "bill_row.supplier_key",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "bill_row.supplier_name",
+       "how": "new",
+       "value": "Metro Movers Transport"
+      },
+      {
+       "field": "bill_row.gstin",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "bill_row.bill_no",
+       "how": "new",
+       "value": "20306"
+      },
+      {
+       "field": "bill_row.bill_date",
+       "how": "new",
+       "value": "2027-03-22"
+      },
+      {
+       "field": "bill_row.lines",
+       "how": "new",
+       "value": "[{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1600},{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1670}]"
+      },
+      {
+       "field": "bill_row.taxable",
+       "how": "new",
+       "value": "3270"
+      },
+      {
+       "field": "bill_row.cgst",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "bill_row.sgst",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "bill_row.igst",
+       "how": "new",
+       "value": "588.6"
+      },
+      {
+       "field": "bill_row.tds",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "bill_row.total",
+       "how": "new",
+       "value": "3859"
+      },
+      {
+       "field": "bill_row.account",
+       "how": "new",
+       "value": "6140 Freight and courier"
+      },
+      {
+       "field": "bill_row.status",
+       "how": "new",
+       "value": "needs_review"
+      },
+      {
+       "field": "bill_row.pay_by",
+       "how": "new",
+       "value": "2027-04-21"
+      },
+      {
+       "field": "bill_row.msme",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "bill_row.file_ref",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf"
+      },
+      {
+       "field": "bill_row.check_notes",
+       "how": "new",
+       "value": "new supplier: a person confirms the account"
+      },
+      {
+       "field": "bill_row.read_by",
+       "how": "new",
+       "value": "rules"
+      },
+      {
+       "field": "bill_row.approved_by",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "bill_row.received_at",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.000Z"
+      },
+      {
+       "field": "draft.text",
+       "how": "new",
+       "value": "Bill 20306 from Metro Movers Transport dated 2027-03-22: Rs 3859 (taxable 3270, GST 588.6). Account 6140 Freight and courier. Pay by 2027-04-21. Above the approval limit of Rs 50000."
+      },
+      {
+       "field": "draft.risk_flags",
+       "how": "new",
+       "value": [
+        "above the approval limit"
+       ]
+      },
+      {
+       "field": "outbound.to",
+       "how": "new",
+       "value": "Kiran"
+      },
+      {
+       "field": "outbound.channel",
+       "how": "new",
+       "value": "approval"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "GET A YES AND SAVE IT",
+     "ran": true,
+     "steps_that_ran": [
+      "Is it a big bill?",
+      "Skip: no yes needed",
+      "Apply the answer",
+      "Save the bill",
+      "Write to the team",
+      "Tell the team",
+      "Build result",
+      "Return"
+     ],
+     "steps_skipped": [
+      "Ask the approver"
+     ],
+     "changed": [
+      {
+       "field": "store_request",
+       "how": "gone"
+      },
+      {
+       "field": "store_result",
+       "how": "gone"
+      },
+      {
+       "field": "draft",
+       "how": "gone"
+      },
+      {
+       "field": "outbound",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.750Z"
+      },
+      {
+       "field": "result.bill_key",
+       "how": "new",
+       "value": "BILL-20270322041000-000"
+      },
+      {
+       "field": "result.file",
+       "how": "new",
+       "value": "bill_020.pdf"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "needs_review"
+      },
+      {
+       "field": "result.supplier",
+       "how": "new",
+       "value": "Metro Movers Transport"
+      },
+      {
+       "field": "result.bill_no",
+       "how": "new",
+       "value": "20306"
+      },
+      {
+       "field": "result.bill_date",
+       "how": "new",
+       "value": "2027-03-22"
+      },
+      {
+       "field": "result.total",
+       "how": "new",
+       "value": "3859"
+      },
+      {
+       "field": "result.account",
+       "how": "new",
+       "value": "6140 Freight and courier"
+      },
+      {
+       "field": "result.pay_by",
+       "how": "new",
+       "value": "2027-04-21"
+      },
+      {
+       "field": "result.flags",
+       "how": "new",
+       "value": [
+        "new supplier: a person confirms the account"
+       ]
+      },
+      {
+       "field": "result.read_by",
+       "how": "new",
+       "value": "rules"
+      },
+      {
+       "field": "result.approved_by",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "fin_bills",
+       "record_key": "BILL-20270322041000-000"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 0,
+   "called_by": "FIN2_SUB_11 > List suppliers",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "suppliers"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:fin_suppliers"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 5000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":1,\"record_key\":\"27AAGFS4410K1Z5\",\"name\":\"Shree Ganesh Textiles\",\"gstin\":\"27AAGFS4410K1Z5\",\"account\":\"5010 Purchases - stock\",\"msme\":\"yes\",\"agreement\":\"yes\",\"terms_days\":\"60\",\"tds_rate\":\"\"},{\"id\":2,\"record_key\":\"27AABCD7721M1ZF\",\"name\":\"Deccan Cotton Mills\",\"gstin\":\"27AABCD7721M1ZF\",\"account\": ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 10
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "suppliers"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 1,
+   "called_by": "FIN2_SUB_11 > Find earlier bills",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "bills"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:fin_bills"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "supplier_key",
+         "value": "06AAMFM7789L1ZB"
+        }
+       ]
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 5000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "bills"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 2,
+   "called_by": "FIN2_SUB_11 > Save the bill",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "bills"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:fin_bills"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "BILL-20270322041000-000"
+      },
+      {
+       "field": "_store.data.supplier_key",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "_store.data.supplier_name",
+       "how": "new",
+       "value": "Metro Movers Transport"
+      },
+      {
+       "field": "_store.data.gstin",
+       "how": "new",
+       "value": "06AAMFM7789L1ZB"
+      },
+      {
+       "field": "_store.data.bill_no",
+       "how": "new",
+       "value": "20306"
+      },
+      {
+       "field": "_store.data.bill_date",
+       "how": "new",
+       "value": "2027-03-22"
+      },
+      {
+       "field": "_store.data.lines",
+       "how": "new",
+       "value": "[{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1600},{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1670}]"
+      },
+      {
+       "field": "_store.data.taxable",
+       "how": "new",
+       "value": "3270"
+      },
+      {
+       "field": "_store.data.cgst",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "_store.data.sgst",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "_store.data.igst",
+       "how": "new",
+       "value": "588.6"
+      },
+      {
+       "field": "_store.data.tds",
+       "how": "new",
+       "value": "0"
+      },
+      {
+       "field": "_store.data.total",
+       "how": "new",
+       "value": "3859"
+      },
+      {
+       "field": "_store.data.account",
+       "how": "new",
+       "value": "6140 Freight and courier"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "needs_review"
+      },
+      {
+       "field": "_store.data.pay_by",
+       "how": "new",
+       "value": "2027-04-21"
+      },
+      {
+       "field": "_store.data.msme",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.file_ref",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf"
+      },
+      {
+       "field": "_store.data.check_notes",
+       "how": "new",
+       "value": "new supplier: a person confirms the account"
+      },
+      {
+       "field": "_store.data.read_by",
+       "how": "new",
+       "value": "rules"
+      },
+      {
+       "field": "_store.data.approved_by",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.received_at",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.rows",
+       "how": "changed",
+       "value": "[{\"id\":13,\"record_key\":\"BILL-20270322041000-000\",\"supplier_key\":\"06AAMFM7789L1ZB\",\"supplier_name\":\"Metro Movers Transport\",\"gstin\":\"06AAMFM7789L1ZB\",\"bill_no\":\"20306\",\"bill_date\":\"2027-03-22\",\"lines\":\"[{\\\"description\\\":\\\"Transport charges Delhi to Pune\\\",\\\"amount\\\":1600},{\\\"description\\\":\\\"Transport ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "changed",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "changed",
+       "value": "insert"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "fin_bills",
+       "record_key": "BILL-20270322041000-000"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "FIN2_SUB_11 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>FIN-2</b> Bill to check: Metro Movers Transport 20306\nneeds review: new supplier: a person confirms the account\nFile: /home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf\nTotal: 3859  Account: 6140 Freight and courier  Pay by: 2027-04-21"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "FIN-2 Bill to check: Metro Movers Transport 20306\nneeds review: new supplier: a person confirms the account\nFile: /home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf\nTotal: 3859  Account: 6140 Freight and courier  Pay by: 2027-04-21"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "FIN-2: Bill to check: Metro Movers Transport 20306"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-22T04:10:00.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "workflow": "CORE_SUB_62",
+   "name": "CORE SUB 62 Write Run Log",
+   "call": 0,
+   "called_by": "FIN2_SUB_10 > Write run log",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE IN THE LOG BOOK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Build log row",
+      "Save run log",
+      "Decision to log?",
+      "Skip: no decision",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "Build decision row",
+      "Save decision"
+     ],
+     "changed": [],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n1isddig0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 9,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 3,
+   "called_by": "CORE_SUB_62 > Save run log",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "run_log"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:core_run_log"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "R-n1isddig0f6"
+      },
+      {
+       "field": "_store.data.system",
+       "how": "new",
+       "value": "FIN-2"
+      },
+      {
+       "field": "_store.data.record_id",
+       "how": "new",
+       "value": "BILL-20270322041000-000"
+      },
+      {
+       "field": "_store.data.path",
+       "how": "new",
+       "value": "bills:1"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "done"
+      },
+      {
+       "field": "_store.data.settings_version",
+       "how": "new",
+       "value": "1"
+      },
+      {
+       "field": "_store.data.model_used",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.ms",
+       "how": "new",
+       "value": 1000
+      },
+      {
+       "field": "_store.data.used_fallback",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.dry_run",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.error",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.at",
+       "how": "new",
+       "value": "2027-03-22T04:10:01.500Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":14,\"record_key\":\"R-n1isddig0f6\",\"system\":\"FIN-2\",\"record_id\":\"BILL-20270322041000-000\",\"path\":\"bills:1\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1000,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-22T04:10:01.500Z\",\"createdAt\":\"2027-03-22T04:10:01.750Z\",\"upd ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "run_log"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n1isddig0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {
+  "fin_suppliers": [
+   {
+    "id": 1,
+    "record_key": "27AAGFS4410K1Z5",
+    "name": "Shree Ganesh Textiles",
+    "gstin": "27AAGFS4410K1Z5",
+    "account": "5010 Purchases - stock",
+    "msme": "yes",
+    "agreement": "yes",
+    "terms_days": "60",
+    "tds_rate": ""
+   },
+   {
+    "id": 2,
+    "record_key": "27AABCD7721M1ZF",
+    "name": "Deccan Cotton Mills",
+    "gstin": "27AABCD7721M1ZF",
+    "account": "5010 Purchases - stock",
+    "msme": "yes",
+    "agreement": "",
+    "terms_days": "30",
+    "tds_rate": ""
+   },
+   {
+    "id": 3,
+    "record_key": "08AACCJ3307P1ZC",
+    "name": "Jaipur Prints Pvt Ltd",
+    "gstin": "08AACCJ3307P1ZC",
+    "account": "5010 Purchases - stock",
+    "msme": "",
+    "agreement": "",
+    "terms_days": "30",
+    "tds_rate": ""
+   },
+   {
+    "id": 4,
+    "record_key": "27AAFCA9012B1Z5",
+    "name": "Airlink Broadband",
+    "gstin": "27AAFCA9012B1Z5",
+    "account": "6130 Telephone and internet",
+    "msme": "",
+    "agreement": "",
+    "terms_days": "15",
+    "tds_rate": ""
+   },
+   {
+    "id": 5,
+    "record_key": "27ABHFS5561C1Z5",
+    "name": "Swift Courier Services",
+    "gstin": "27ABHFS5561C1Z5",
+    "account": "6140 Freight and courier",
+    "msme": "",
+    "agreement": "",
+    "terms_days": "7",
+    "tds_rate": "2"
+   },
+   {
+    "id": 6,
+    "record_key": "27BQRPS2290D1ZG",
+    "name": "Om Sai Repairs",
+    "gstin": "27BQRPS2290D1ZG",
+    "account": "6150 Repairs and maintenance",
+    "msme": "yes",
+    "agreement": "",
+    "terms_days": "30",
+    "tds_rate": ""
+   },
+   {
+    "id": 7,
+    "record_key": "27AAKFP6634E1Z3",
+    "name": "Print Point Stationers",
+    "gstin": "27AAKFP6634E1Z3",
+    "account": "6160 Printing and stationery",
+    "msme": "",
+    "agreement": "",
+    "terms_days": "30",
+    "tds_rate": ""
+   },
+   {
+    "id": 8,
+    "record_key": "29AADFL1185F1ZC",
+    "name": "Lakshmi Furnishings",
+    "gstin": "29AADFL1185F1ZC",
+    "account": "5010 Purchases - stock",
+    "msme": "yes",
+    "agreement": "yes",
+    "terms_days": "45",
+    "tds_rate": ""
+   },
+   {
+    "id": 9,
+    "record_key": "29AAICC8843G1Z9",
+    "name": "CloudBooks Software",
+    "gstin": "29AAICC8843G1Z9",
+    "account": "6180 Software subscriptions",
+    "msme": "",
+    "agreement": "",
+    "terms_days": "30",
+    "tds_rate": ""
+   },
+   {
+    "id": 10,
+    "record_key": "27AAKFP3378H1ZU",
+    "name": "Patil and Associates",
+    "gstin": "27AAKFP3378H1ZU",
+    "account": "6170 Professional fees",
+    "msme": "",
+    "agreement": "",
+    "terms_days": "15",
+    "tds_rate": "10"
+   }
+  ],
+  "fin_bills": [
+   {
+    "id": 11,
+    "record_key": "BILL-20270315100000-000",
+    "supplier_key": "27AABCD7721M1ZF",
+    "supplier_name": "Deccan Cotton Mills",
+    "gstin": "27AABCD7721M1ZF",
+    "bill_no": "INV-6349",
+    "bill_date": "2027-03-15",
+    "lines": "[{\"description\":\"Kitchen towel set\",\"amount\":20050},{\"description\":\"Table runner\",\"amount\":20050},{\"description\":\"Cotton bedsheet double\",\"amount\":20050}]",
+    "taxable": "60150",
+    "cgst": "1503.75",
+    "sgst": "1503.75",
+    "igst": "0",
+    "tds": "0",
+    "total": "63158",
+    "account": "5010 Purchases - stock",
+    "status": "approved",
+    "pay_by": "2027-03-30",
+    "msme": "yes",
+    "file_ref": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_011.pdf",
+    "check_notes": "",
+    "read_by": "rules",
+    "approved_by": "approver",
+    "received_at": "2027-03-15T10:00:00.000Z",
+    "createdAt": "2027-03-15T10:00:01.000Z",
+    "updatedAt": "2027-03-15T10:00:01.000Z"
+   },
+   {
+    "id": 13,
+    "record_key": "BILL-20270322041000-000",
+    "supplier_key": "06AAMFM7789L1ZB",
+    "supplier_name": "Metro Movers Transport",
+    "gstin": "06AAMFM7789L1ZB",
+    "bill_no": "20306",
+    "bill_date": "2027-03-22",
+    "lines": "[{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1600},{\"description\":\"Transport charges Delhi to Pune\",\"amount\":1670}]",
+    "taxable": "3270",
+    "cgst": "0",
+    "sgst": "0",
+    "igst": "588.6",
+    "tds": "0",
+    "total": "3859",
+    "account": "6140 Freight and courier",
+    "status": "needs_review",
+    "pay_by": "2027-04-21",
+    "msme": "",
+    "file_ref": "/home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf",
+    "check_notes": "new supplier: a person confirms the account",
+    "read_by": "rules",
+    "approved_by": "",
+    "received_at": "2027-03-22T04:10:00.000Z",
+    "createdAt": "2027-03-22T04:10:00.500Z",
+    "updatedAt": "2027-03-22T04:10:00.500Z"
+   }
+  ],
+  "core_run_log": [
+   {
+    "id": 12,
+    "record_key": "R-n194sixo9la",
+    "system": "FIN-2",
+    "record_id": "BILL-20270315100000-000",
+    "path": "bills:1",
+    "status": "done",
+    "settings_version": "1",
+    "model_used": "",
+    "ms": 1500,
+    "used_fallback": false,
+    "dry_run": false,
+    "error": "",
+    "at": "2027-03-15T10:00:02.000Z",
+    "createdAt": "2027-03-15T10:00:02.250Z",
+    "updatedAt": "2027-03-15T10:00:02.250Z"
+   },
+   {
+    "id": 14,
+    "record_key": "R-n1isddig0f6",
+    "system": "FIN-2",
+    "record_id": "BILL-20270322041000-000",
+    "path": "bills:1",
+    "status": "done",
+    "settings_version": "1",
+    "model_used": "",
+    "ms": 1000,
+    "used_fallback": false,
+    "dry_run": false,
+    "error": "",
+    "at": "2027-03-22T04:10:01.500Z",
+    "createdAt": "2027-03-22T04:10:01.750Z",
+    "updatedAt": "2027-03-22T04:10:01.750Z"
+   }
+  ]
+ },
+ "would_send": [
+  {
+   "by": "telegram",
+   "to": "demo-team-chat",
+   "subject": "",
+   "text": "<b>FIN-2</b> Bill to check: Metro Movers Transport 20306\nneeds review: new supplier: a person confirms the account\nFile: /home/node/.n8n-files/autoflow/FIN-2/2027-03/bill_020.pdf\nTotal: 3859  Account: 6140 Freight and courier  Pay by: 2027-04-21"
+  }
+ ]
+}

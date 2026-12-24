@@ -52,7 +52,7 @@ c = classify('10k followers in 24 hrs at Rs 499 only, best price!', Object.assig
 check('17 Dec: spam with price words stays spam', c.intent === 'spam', c.intent);
 {
   // 17 Dec 2026 (root cause 2): the prompt explains every label, with the tie-break.
-  const BP = code('CORE_SUB_53.json', 'Build prompt');
+  const BP = code('CORE_SUB_53.json', 'Write the AI question');
   const u = run(BP, { settings: SETTINGS, message: { channel: 'email', text: 'Hi', subject: '' } }).llm_request.user;
   for (const lab of ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other']) {
     check(`17 Dec: the prompt explains ${lab}`, new RegExp(`\\b${lab} = `).test(u), u.slice(-700));
@@ -142,7 +142,7 @@ d = draft(null);
 check('model down: template', d.used_fallback, d);
 
 // ---- CORE SUB 54 > Build prompt: the model writes two plain sentences, nothing else
-const BUILD_PROMPT = code('CORE_SUB_54.json', 'Build prompt');
+const BUILD_PROMPT = code('CORE_SUB_54.json', 'Write the AI brief');
 const bp = run(BUILD_PROMPT, { settings: SETTINGS, message: { text: 'Do you offer teeth whitening?' }, draft_request: { purpose: 'enquiry_reply', to_name: 'Rohit Shah', ask_for: ['preferred date'], context: 'Service: Teeth whitening.' } }).llm_request;
 check('prompt asks for thanks and next_step only, and no question', /"thanks"/.test(bp.user) && /"next_step"/.test(bp.user) && !/"question"/.test(bp.user) && !/preferred date/.test(bp.user), bp.user);
 check('prompt does not hand the customer name to the model', !/Rohit/.test(bp.user + bp.system), bp.user);
@@ -160,7 +160,7 @@ d = draft(null);
 check('model down says template_fallback', d.source === 'template_fallback', d.source);
 const W54 = JSON.parse(fs.readFileSync(path.join(dir, 'CORE_SUB_54.json'), 'utf8'));
 const outs = (n) => ((W54.connections[n] || {}).main || []).map((o) => (o || []).map((x) => x.node));
-check('wiring: "Template only?" true skips the model', JSON.stringify(outs('Template only?')) === '[["Skip the model"],["Ask the model"]]' && JSON.stringify(outs('Skip the model')) === '[["Check draft"]]', outs('Template only?'));
+check('wiring: "Fixed reply only?" true skips the model', JSON.stringify(outs('Fixed reply only?')) === '[["Skip the AI"],["Ask the AI"]]' && JSON.stringify(outs('Skip the AI')) === '[["Check draft"]]', outs('Fixed reply only?'));
 
 // ---- SAL1 SUB 10 > Choose path
 const sub10 = path.join(dir, '..', 'sal1', 'SAL1_SUB_10.json');
@@ -197,14 +197,14 @@ check('an item with no keywords matches by its label words', k.items[2].status =
 k = cl(['x.pdf']); 
 check('nothing matched: everything missing, not complete', k.complete === false && k.missing.length === 3, k);
 
-// ---- CORE MAIN 01 Error Alert > Was the team told?
-const TOLD = (() => { try { return code('CORE_MAIN_01.json', 'Was the team told?'); } catch (e) { return null; } })();
+// ---- CORE MAIN 01 Error Alert > Check the team knows
+const TOLD = (() => { try { return code('CORE_MAIN_01.json', 'Check the team knows'); } catch (e) { return null; } })();
 const told = (alerted) => { try { run(TOLD, { alerted }); return 'ok'; } catch (e) { return 'threw: ' + e.message; } };
 check('error alert with no destination ends the run red', !!TOLD && /^threw: .*nobody was told/.test(told({ skipped: true, reason: 'alert destination not set in Config (settings.alert)' })), TOLD ? told({ skipped: true, reason: 'alert destination not set in Config (settings.alert)' }) : 'node missing');
 check('error alert that was sent ends green', !!TOLD && told({ skipped: false, channel: 'telegram' }) === 'ok', TOLD ? told({ skipped: false }) : 'node missing');
 check('kill switch skip is on purpose: green', !!TOLD && told({ skipped: true, reason: 'kill switch' }) === 'ok', TOLD ? told({ skipped: true, reason: 'kill switch' }) : 'node missing');
 const W01 = JSON.parse(fs.readFileSync(path.join(dir, 'CORE_MAIN_01.json'), 'utf8'));
-check('wiring: Alert the team -> Was the team told?', JSON.stringify(((W01.connections['Alert the team'] || {}).main || [[]])[0].map((x) => x.node)) === '["Was the team told?"]', W01.connections['Alert the team']);
+check('wiring: Alert the team -> Check the team knows', JSON.stringify(((W01.connections['Alert the team'] || {}).main || [[]])[0].map((x) => x.node)) === '["Check the team knows"]', W01.connections['Alert the team']);
 check('CORE MAIN 01 has no error workflow of its own (it cannot call itself)', !(W01.settings || {}).errorWorkflow, W01.settings);
 
 // ---- SAL1 MAIN 03 Daily Scorecard > Count the day
@@ -236,7 +236,7 @@ m = finish(reader('ALT: Read WhatsApp', { channel: 'whatsapp', raw: { entry: [{ 
 check('WhatsApp reader: name, phone, last 10 digits', m.sender.name === 'Kiran Rao' && m.sender.phone === '919812345678' && m.sender.phone_digits === '9812345678' && m.external_id === 'wamid.1', m);
 m = finish(reader('MAIN: Read form', { channel: 'form', raw: { Name: 'Tanvi K', Email: ' Tanvi@Example.com ', Phone: '98190 44 321', Service: 'Dental implant', Message: 'Two teeth.', submittedAt: '2026-12-10T10:00:00Z' } })).message;
 check('form reader: fields by label, email cleaned, service picked', m.sender.email === 'tanvi@example.com' && m.sender.phone_digits === '9819044321' && m.service_selected === 'Dental implant' && m.text === 'Two teeth.', m);
-m = finish(reader('ALT: Read any webhook', { channel: 'webhook', raw: { body: { name: 'A', message: '' } } })).message;
+m = finish(reader('ALT: Read other messages', { channel: 'webhook', raw: { body: { name: 'A', message: '' } } })).message;
 check('empty message and no way to reply are listed as problems', m.problems.includes('empty message') && m.problems.includes('no way to reply'), m.problems);
 
 // ---- iteration 3: the not-sales rule, the wider advice cue, quotes that are not details, detectors from the label, client cue words
@@ -244,7 +244,7 @@ const VISA = { business: { name: 'Meridian Visa and Legal', industry: 'Law firm'
   services: [{ name: 'Work visa', required_fields: ['nationality', 'destination', 'job_offer', 'timeline'] }, { name: 'Student visa', required_fields: ['nationality', 'destination', 'admission_status'] },
     { name: 'Company setup', required_fields: ['business_activity', 'destination', 'timeline'] }],
   field_labels: { nationality: 'Nationality', destination: 'Destination country', job_offer: 'Job offer', admission_status: 'Admission status', business_activity: 'Business activity', timeline: 'Timeline' } };
-const RULE_CHECKS = code('CORE_SUB_53.json', 'Rule checks');
+const RULE_CHECKS = code('CORE_SUB_53.json', 'Check the fixed rules');
 const rules = (text, settings, extra) => run(RULE_CHECKS, Object.assign({ settings: settings || VISA, message: { text, subject: '', service_selected: '' }, person: {} }, extra || {})).classification;
 c = rules('I hold a passport from Brazil. This is for Germany. I already have a job offer.');
 check('"I already have a job offer" is not decided by the not-sales rule', c.decided === false, c);
@@ -349,7 +349,7 @@ const bpSys = run(BUILD_PROMPT, { settings: SETTINGS, draft_request: { template_
 check("system template: the model is skipped", bpSys.draft_request.template_only === true, bpSys.draft_request);
 
 // ---- CORE SUB 58 Slots and Booking: business time zone, a fixed "now" for tests, and the check action (11 Dec 2026)
-const SLOTS = code('CORE_SUB_58.json', 'Free slots or booking');
+const SLOTS = code('CORE_SUB_58.json', 'Find times or book');
 const READ58 = code('CORE_SUB_58.json', 'Read request');
 const slots58 = (req, busy, biz) => {
   const ctx0 = new Function('$input', READ58)({ all: () => [{ json: { settings: { business: Object.assign({ timezone: 'Asia/Kolkata', hours: { open: 9, close: 19, days: [0, 1, 2, 3, 4, 5] } }, biz || {}), calendar: { type: 'table' } }, booking_request: req } }] })[0].json;
@@ -467,7 +467,7 @@ h57 = hb([BK({ r24_at: 'asked 2027-03-02T05:31:00.000Z' })], '2027-03-02T05:46:0
 check('57 before: any value in the sent field (asked, not sent) counts as handled', h57.due.length === 0, h57);
 
 // ---- CORE SUB 65 Payment Link and CORE SUB 66 File Intake (11 Dec 2026)
-const PAY = code('CORE_SUB_65.json', 'Make link');
+const PAY = code('CORE_SUB_65.json', 'Make the pay link');
 const pay = (req, payments) => run(PAY, { settings: { business: { name: 'Acme Traders' }, payments: payments || {} }, payment_request: req }).payment;
 let pl = pay({ amount: '₹12,400.50', ref: 'INV-104' }, { provider: 'upi', upi_id: 'acme@okhdfc' });
 check('65: UPI link carries payee, amount with 2 decimals and the invoice', pl.ok && pl.link === 'upi://pay?pa=acme%40okhdfc&pn=Acme%20Traders&am=12400.50&cu=INR&tn=INV-104', pl);
@@ -479,7 +479,7 @@ pl = pay({ amount: 0, ref: 'INV-1' }, { provider: 'upi', upi_id: 'x@upi' });
 check('65: no amount -> no link', !pl.ok && pl.reason === 'no amount', pl);
 pl = pay({ amount: 99.5, ref: 'INV-9' }, { provider: 'razorpay' });
 check('65: Razorpay route is chosen for the ALT provider', pl.route === 'razorpay', pl);
-const INTAKE = code('CORE_SUB_66.json', 'Read request');
+const INTAKE = code('CORE_SUB_66.json', 'Read the request');
 const intake = (req, cfg) => run(INTAKE, { settings: { intake: cfg || {} }, intake_request: req });
 let ik = intake({ action: 'make_link', form_path: 'fin3-upload', token: 'ab12' }, { base_url: 'https://n8n.example.in/' });
 check('66: upload link = base URL + form path + token', ik.intake.link === 'https://n8n.example.in/form/fin3-upload?token=ab12' && ik.intake.ok, ik.intake);
@@ -490,7 +490,7 @@ check('66: test-mode files are listed with safe names and no path tricks', ik._i
 
 // ---- CORE SUB 70 Match Records (11 Dec 2026, wave 3)
 {
-const M = code('CORE_SUB_70.json', 'Match');
+const M = code('CORE_SUB_70.json', 'Match the lists');
 const inv = (k, no, name, amount, o) => Object.assign({ record_key: k, invoice_no: no, customer_name: name, amount: String(amount), paid_amount: '0' }, o || {});
 const I = [inv('I1', 'INV-1042', 'Acme Trading Pvt Ltd', 11800), inv('I2', 'INV-1043', 'Bharat Steel', 23600), inv('I3', 'INV-1044', 'Bharat Steel', 5900),
   inv('I4', 'INV-1045', 'Chetan Foods', 4720), inv('I5', 'INV-1046', 'Deepak Motors', 9440), inv('I6', 'INV-1047', 'Deepak Motors', 9440), inv('I7', 'INV-1048', 'Esha Clinic', 2000, { paid_amount: '2000' })];
@@ -525,7 +525,7 @@ check('70 keys: same email (any case), same phone (last 10 digits) -> sure; two 
 
 // ---- CORE SUB 64 Make Document (11 Dec 2026, wave 3)
 {
-const DOC = code('CORE_SUB_64.json', 'Fill the template');
+const DOC = code('CORE_SUB_64.json', 'Fill in the paper');
 const S64 = { business: { name: 'Brightside Creative' }, documents: { letterhead: { name: 'Brightside Creative', gstin: '27AAKCK4821M1Z4' }, pdf_url: '',
   templates: { q: '<h2>Quote {quote_no}</h2>{{lines}}<p>Total Rs {total}</p><p>{note}</p>' } }, intake: { files_root: '/data' } };
 const d = run(DOC, { settings: S64, test_mode: true, document_request: { template_key: 'q', fields: { quote_no: 'Q-1', total: '1,180.00', note: '<script>x</script>' },
@@ -553,7 +553,7 @@ check('67: every number in the text comes from the request (or is its change)', 
 
 // ---- CORE SUB 68 Transcribe Audio and CORE SUB 69 Publish Post (11 Dec 2026, wave 4)
 {
-const TW = code('CORE_SUB_68.json', 'Which way?');
+const TW = code('CORE_SUB_68.json', 'Pick a way');
 check('68: given segments -> no service call; a set URL -> the service; nothing set -> none', run(TW, { settings: {}, transcribe_request: { segments: [] } })._tr_route === 'given'
   && run(TW, { settings: { transcribe: { url: 'http://whisper:9000' } } })._tr_route === 'service' && run(TW, { settings: {} })._tr_route === 'none', 0);
 const PF = code('CORE_SUB_69.json', 'Check the format');

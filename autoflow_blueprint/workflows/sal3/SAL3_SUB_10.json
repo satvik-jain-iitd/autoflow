@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "19cd6fd4-52e4-b642-a534-56337fff6830",
-      "name": "Note 1: CHECK THE DAY",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,74 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## CHECK THE DAY\n**What:** Only on a working day, in business hours, not on a holiday. Otherwise nothing is read or sent: the bottom row ends the run.\n**Needs:** settings.business (hours, timezone, holidays)",
-        "width": 1360,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to look after the quiet leads.\n**The job here:** We find the leads who are due for a reminder today, and follow up each one.\n**If a person did this job, they would:**\n1. Check that today is a normal working day.\n2. Go through the list of leads and see who has gone quiet.\n3. Cross out everyone who answered, booked or said no thanks.\n4. Send a reminder to each lead who is due today.\n**What goes back:** The result goes back: who got a reminder, who stopped and who waits.\n**Our example:** Three leads of a dental clinic, checked on a Wednesday morning.\n**People stay in charge:** The owner says yes before each reminder goes out.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "b64c505e-be09-52ed-eda6-330c7e6733fe",
-      "name": "Note 2: READ RECORDS",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 CHECK THE DAY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## READ RECORDS\n**What:** Leads, booked meetings and enquiries (for the lead's own service).\n**Needs:** Tables sal_leads, sal_bookings, sal1_enquiries (CORE SUB 63)",
-        "width": 980,
-        "height": 520,
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE DAY\n**Like a person:** You look at the calendar and the clock before you write to anyone.\n**What happens:**\n- Reminders go out only on a working day, inside the working hours.\n- On a holiday, or at night, nothing is read and nothing is sent.\n- In that case the bottom row ends the run with a short result.\n**For the builder:** settings.business (hours, timezone, holidays).",
+        "width": 1360,
+        "height": 660,
         "color": 1
       }
     },
     {
       "id": "5570fb95-d500-05a9-6ad0-a146a19c1599",
-      "name": "Note 3: WHO IS DUE",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 SEE WHO IS DUE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2800,
+        2380,
         60
       ],
       "parameters": {
-        "content": "## WHO IS DUE\n**What:** Open leads only. CORE SUB 57 in calendar-day mode: due today, stopped (replied, booked, opted out), closed, held by the daily cap, or waiting.\n**Needs:** settings.followup",
-        "width": 800,
-        "height": 520,
+        "content": "## STEP 2 OF 3 \u00b7 SEE WHO IS DUE\n**Like a person:** You go down the list and mark who has been quiet for long enough.\n**What happens:**\n- We read the leads, the booked meetings and the earlier messages.\n- The settings say after how many quiet days a lead is due.\n- Anyone who answered, booked or said no thanks is crossed out.\n- Only so many leads are written to in one day, and the rest wait.\n**For the builder:** Tables sal_leads, sal_bookings, sal1_enquiries (CORE SUB 63). settings.followup (days, max_touches, max_per_run), CORE SUB 57 in calendar-day mode.",
+        "width": 1700,
+        "height": 660,
         "color": 1
       }
     },
     {
       "id": "0c67b8be-291e-23dc-3449-ee9861c35378",
-      "name": "Note 4: FOLLOW UP",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 FOLLOW UP AND NOTE IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3800,
+        4280,
         60
       ],
       "parameters": {
-        "content": "## FOLLOW UP\n**What:** SAL3 SUB 11 once per due lead, one after another.\n**Needs:** SAL3 SUB 11",
-        "width": 480,
-        "height": 520,
+        "content": "## STEP 3 OF 3 \u00b7 FOLLOW UP AND NOTE IT\n**Like a person:** You write to each marked person and then tidy up the list.\n**What happens:**\n- Each lead who is due gets one reminder, one after another.\n- After that, we save the names we crossed out, with the reason.\n- At the end we write the result, and one line goes in the log book.\n**For the builder:** SAL3 SUB 11 once per due lead. Tables sal_leads and core_run_log (CORE SUB 63, 62).",
+        "width": 1800,
+        "height": 660,
         "color": 3
       }
     },
     {
       "id": "79abf614-a7a3-aacd-107e-48f4881db1b8",
-      "name": "Note 5: SAVE STOPS AND FINISH",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4480,
-        60
+        820,
+        880
       ],
       "parameters": {
-        "content": "## SAVE STOPS AND FINISH\n**What:** Saves who stopped and why, then the result and a run-log row.\n**Needs:** Tables sal_leads, core_run_log",
-        "width": 980,
-        "height": 520,
-        "color": 3
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **22 Sep at 10:40 am**.\n**After this step:**\n- Today is **22 Sep 2027**.\n- Is it a good time to write? Yes, it is a working day and the office is open.",
+        "width": 1360,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "8e94ecfd-c96d-c9d5-c09b-f00dea6891f9",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Due today: **2**. They are **Lalit Iyer** and **Priya Iyer**.\n- Waiting for a later day: **1**.\n- Crossed out: **0**.",
+        "width": 1700,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "2f86ba6f-763e-38a9-8b73-e7f2976f418b",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4280,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Reminders written: **2**. The first is for **Lalit Iyer**, about **Dental implant**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- Result: **done**. Leads that were crossed out: **0**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1800,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -90,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -107,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        345
       ]
     },
     {
@@ -142,8 +174,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        208
+        1340,
+        345
       ]
     },
     {
@@ -164,8 +196,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1700,
-        208
+        2460,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -181,8 +213,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1880,
-        208
+        2640,
+        345
       ]
     },
     {
@@ -203,8 +235,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2060,
-        208
+        2820,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -220,8 +252,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2240,
-        208
+        3000,
+        345
       ]
     },
     {
@@ -242,8 +274,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2420,
-        208
+        3180,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -259,8 +291,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
-        229
+        3360,
+        345
       ]
     },
     {
@@ -277,12 +309,12 @@
         }
       },
       "id": "0282ff77-155f-fa16-125a-df8b8c3b0717",
-      "name": "Who is due?",
+      "name": "Check who is due",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3060,
-        229
+        3540,
+        345
       ],
       "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
       "notesInFlow": false
@@ -298,8 +330,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3240,
-        229
+        3720,
+        345
       ]
     },
     {
@@ -333,8 +365,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3420,
-        229
+        3900,
+        345
       ]
     },
     {
@@ -344,12 +376,12 @@
         "jsCode": "// One item per due lead, without the big lists, so each SAL3 SUB 11 run carries only what it needs.\nconst ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.due_leads.map((L) => ({ json: Object.assign({}, slim, { _each: L }) }));\n"
       },
       "id": "341328e0-21f4-6945-49aa-c14afa7811aa",
-      "name": "One item per lead",
+      "name": "Take each lead",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3880,
-        208
+        4360,
+        345
       ]
     },
     {
@@ -370,8 +402,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4100,
-        208
+        4580,
+        345
       ],
       "notes": "Calls SAL3 SUB 11 Send One Follow-up. The installer fills in its id.",
       "notesInFlow": false
@@ -379,12 +411,12 @@
     {
       "parameters": {},
       "id": "da7b7757-b060-a920-bb05-c34e5f6cf8d5",
-      "name": "Nobody due",
+      "name": "Skip: nobody due",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        4100,
-        392
+        4580,
+        529
       ],
       "notes": "Lane node: a day with nobody due goes straight to saving the stops.",
       "notesInFlow": false
@@ -396,12 +428,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = Object.assign({}, item.json);\n  ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'followup:not now'; ctx.record_id = ctx.today_local;\n  delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "25f75160-b97c-3f16-a920-305f287f54ca",
-      "name": "Not now: Build result",
+      "name": "Build result (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        392
+        1560,
+        529
       ]
     },
     {
@@ -418,12 +450,12 @@
         }
       },
       "id": "396ecfd2-eb13-80f2-2236-9a9fd58977a3",
-      "name": "Not now: Write run log",
+      "name": "Write run log (not now)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1020,
-        392
+        1780,
+        529
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -435,12 +467,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "aeb1426e-a9f6-270b-d7bd-e0abd22428de",
-      "name": "Not now: Return",
+      "name": "Return (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        392
+        2000,
+        529
       ],
       "notes": "Ending outside working time: nothing was read or sent.",
       "notesInFlow": false
@@ -452,12 +484,12 @@
         "jsCode": "const ctx = Object.assign({}, $('Plan the run').first().json);\nctx.sent_list = []; try { ctx.sent_list = $('Follow up one lead').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;  // a dry run outside test mode writes nothing\nconst list = writes && ctx.stop_updates.length ? ctx.stop_updates : [{ action: 'find', table: 'leads', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "17711e3e-312a-ad61-408b-ba5c2d85c90c",
-      "name": "Stop updates",
+      "name": "List who stopped",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4560,
-        208
+        5020,
+        345
       ]
     },
     {
@@ -478,8 +510,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4740,
-        208
+        5240,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -488,15 +520,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Stop updates').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });\nctx.path = 'followup:' + ctx.result.status; ctx.record_id = ctx.result.today || '';\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_leads; delete ctx.stop_updates;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('List who stopped').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });\nctx.path = 'followup:' + ctx.result.status; ctx.record_id = ctx.result.today || '';\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_leads; delete ctx.stop_updates;\nreturn [{ json: ctx }];\n"
       },
       "id": "213a304d-570f-11c1-a793-101b020a0693",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4920,
-        208
+        5460,
+        345
       ]
     },
     {
@@ -517,8 +549,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5100,
-        208
+        5680,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -534,8 +566,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5280,
-        208
+        5900,
+        345
       ],
       "notes": "Ending. ctx.result: today, due, sent, stopped, held, waiting.",
       "notesInFlow": false
@@ -575,29 +607,29 @@
         ],
         [
           {
-            "node": "Not now: Build result",
+            "node": "Build result (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Build result": {
+    "Build result (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Write run log",
+            "node": "Write run log (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Write run log": {
+    "Write run log (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Return",
+            "node": "Return (not now)",
             "type": "main",
             "index": 0
           }
@@ -663,14 +695,14 @@
       "main": [
         [
           {
-            "node": "Who is due?",
+            "node": "Check who is due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Who is due?": {
+    "Check who is due": {
       "main": [
         [
           {
@@ -696,21 +728,21 @@
       "main": [
         [
           {
-            "node": "One item per lead",
+            "node": "Take each lead",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Nobody due",
+            "node": "Skip: nobody due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per lead": {
+    "Take each lead": {
       "main": [
         [
           {
@@ -725,25 +757,25 @@
       "main": [
         [
           {
-            "node": "Stop updates",
+            "node": "List who stopped",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Nobody due": {
+    "Skip: nobody due": {
       "main": [
         [
           {
-            "node": "Stop updates",
+            "node": "List who stopped",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop updates": {
+    "List who stopped": {
       "main": [
         [
           {

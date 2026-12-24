@@ -17,8 +17,10 @@ a datacenter server never talks to those sites). Every file of it must pass the 
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -70,6 +72,62 @@ def check_layout(path, is_main):
     return out.returncode == 0, (out.stdout + out.stderr).strip()
 
 
+READER = os.path.join(HERE, "reader")
+sys.path.insert(0, READER)
+import cards as reader_cards  # noqa: E402
+# The workflows of each round of the reader notes. A workflow on this list must pass the reader check (reader_check.js).
+READER_ROUND = [k for r in json.load(open(os.path.join(READER, "rounds.json")))["rounds"] for k in r["workflows"]]
+
+
+def data_cards(wfs):
+    """Reader notes. Runs every demo case (blueprint/reader/cases.json) through the workflow files with snapshot.js,
+    saves the short records in demo_data/snapshots, and fills each data card from the full record. Returns
+    {workflow key: {step index: card}}. A card line that names a fact the run did not give stops the build."""
+    readers = [w for w in wfs if w.reader()]
+    if not readers:
+        return {}
+    tmp = tempfile.mkdtemp(prefix="autoflow_reader_")
+    try:
+        os.makedirs(os.path.join(tmp, "workflows"))
+        steps = {}
+        for w in wfs:
+            with open(os.path.join(tmp, "workflows", w.key + ".json"), "w") as f:
+                json.dump(w.raw(), f)
+            steps[w.key] = [{"title": st["title"], "nodes": [n for row in st["rows"] for n in row if n]} for st in w.steps]
+        with open(os.path.join(tmp, "steps.json"), "w") as f:
+            json.dump(steps, f)
+        short = os.path.join(tmp, "short") if TARGET else os.path.join(ROOT, "demo_data", "snapshots")
+        run = subprocess.run(["node", os.path.join(READER, "snapshot.js"), "--workflows", tmp, "--steps", os.path.join(tmp, "steps.json"),
+                              "--out", short, "--full", os.path.join(tmp, "full")], capture_output=True, text=True)
+        if run.returncode != 0:
+            raise SystemExit("reader notes: the snapshot maker failed\n" + (run.stdout + run.stderr).strip())
+        records = {}
+        for name in os.listdir(os.path.join(tmp, "full")):
+            with open(os.path.join(tmp, "full", name)) as f:
+                records[name[:-5]] = json.load(f)
+        cards = {}
+        for w in readers:
+            ex = w.example or {}
+            rec = records.get(ex.get("case"))
+            if not rec:
+                raise SystemExit(f"{w.key}: its example case {ex.get('case')!r} is not in blueprint/reader/cases.json")
+            runs = [r for r in rec["runs"] if r["workflow"] == w.key and r["call"] == ex.get("call", 0)]
+            if not runs:
+                raise SystemExit(f"{w.key}: the case {ex['case']} never runs this workflow (call {ex.get('call', 0)})")
+            try:
+                cards[w.key] = reader_cards.make_cards(w, runs[0], {"started": rec.get("clock")})
+            except reader_cards.CardError as e:
+                raise SystemExit("reader notes: " + str(e))
+        return cards
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def check_reader(path):
+    out = subprocess.run(["node", os.path.join(READER, "reader_check.js"), path], capture_output=True, text=True)
+    return out.returncode == 0, (out.stdout + out.stderr).strip()
+
+
 def folder_for(system):
     return {"CORE": "core"}.get(system, system.lower().replace("-", ""))
 
@@ -81,9 +139,10 @@ def main():
     wfs = core.build_core(BASE_SETTINGS) + sal1.build_sal1(BASE_SETTINGS)
     if systems:
         wfs += systems.build_all(BASE_SETTINGS)
-    registry, fails = [], []
+    registry, fails, reader_fails, reader_checked = [], [], [], 0
+    cards = data_cards(wfs)
     for w in wfs:
-        data = w.placed()
+        data = w.placed(cards.get(w.key))
         # n8n 2.x refuses to publish a workflow while an enabled node lacks its credential.
         # So every ALT node that needs one arrives switched off. To use it: add the credential, then enable the node.
         if TARGET == "oracle":
@@ -104,6 +163,12 @@ def main():
         ok, msg = check_layout(path, w.kind == "MAIN")
         if not ok:
             fails.append((w.key, msg))
+        reader_ok = None
+        if w.reader() or w.key in READER_ROUND:
+            reader_checked += 1
+            reader_ok, rmsg = check_reader(path)
+            if not reader_ok:
+                reader_fails.append((w.key, rmsg))
         if TARGET:
             g = subprocess.run(["node", GUARD, "deploy", path, TARGET, "--targets=" + TARGETS], capture_output=True, text=True)
             if g.returncode != 0:
@@ -115,6 +180,8 @@ def main():
                          "folder": w.folder, "calls": sorted(w.calls), "credentials": w.credentials,
                          "tables": w.tables, "nodes": len([n for n in data["nodes"] if n["type"] != "n8n-nodes-base.stickyNote"]),
                          "layout_check": "PASS" if ok else "FAIL"})
+        if reader_ok is not None:
+            registry[-1]["reader_check"] = "PASS" if reader_ok else "FAIL"
     os.makedirs(os.path.join(OUT, "install"), exist_ok=True)
     order = sorted(registry, key=lambda r: (0 if r["kind"] == "SUB" and r["system"] == "CORE" else 1 if r["kind"] == "SUB" else 2,
                                             -len(r["calls"]) if r["kind"] == "SUB" else 0, r["key"]))
@@ -139,9 +206,15 @@ def main():
             json.dump({"folders": systems.SYSTEM_FOLDERS, "folder_of": systems.FOLDER_OF}, f, indent=2)
     print(f"built {len(registry)} workflows{' for ' + TARGET + ' in ' + os.path.relpath(OUT, ROOT) if TARGET else ''}; "
           f"layout{' and session guard' if TARGET else ''} PASS {len(registry) - len(set(k for k, _ in fails))}, FAIL {len(set(k for k, _ in fails))}")
+    if reader_checked:
+        print(f"reader check PASS {reader_checked - len(reader_fails)}, FAIL {len(reader_fails)} (of {reader_checked} workflows in the reader rounds)")
     for k, msg in fails:
         print(f"--- {k}\n{msg[:1500]}")
-    return 1 if fails else 0
+    quiet = os.environ.get("AUTOFLOW_READER_QUIET")
+    for k, msg in reader_fails:
+        lines = msg.split("\n")
+        print(lines[0] if quiet else "--- " + "\n".join(lines[:12]) + (f"\n  ... {len(lines) - 12} more" if len(lines) > 12 else ""))
+    return 1 if fails or reader_fails else 0
 
 
 if __name__ == "__main__":

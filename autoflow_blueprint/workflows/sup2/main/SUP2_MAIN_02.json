@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Every 15 minutes warns before a reply-by time is missed and alerts when it is.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup2-main02-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** We watch the open tickets, and warn the team before an answer is late.\n**If a person did this job, they would:**\n1. Look at the clock every few minutes.\n2. Ask the clock desk to check the open tickets.\n3. The desk tells the team which ones are late.\n**Our example:** The ticket about the charger that caught fire has no answer yet.\n**People stay in charge:** This workflow only warns the team. People still write the answers.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Every 15 minutes warns before a reply-by time is missed and alerts when it is.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup2-main02-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 680,
         "color": 5
       }
     },
     {
       "id": "ce11ec86-77cb-3c6b-68b0-f9970d25b30e",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 START EVERY FEW MINUTES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** A schedule every 15 minutes. The test webhook replays a dataset row.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 START EVERY FEW MINUTES\n**Like a person:** You look up at the clock on the wall.\n**What happens:**\n- A clock starts this workflow again and again, day and night.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Schedule Trigger, cron */15 * * * *. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 680,
         "color": 4
       }
     },
     {
       "id": "aa0b59c6-0c1c-e446-f379-34e6caec578b",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE CLOCK DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE CLOCK DESK\n**Like a person:** You ask someone to go through the open tickets.\n**What happens:**\n- We start a note with the time and all the settings.\n- The desk checks each open ticket and warns the team.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 680,
         "color": 1
       }
     },
     {
       "id": "20e512f2-5f1b-13b6-1ea1-ce797cd87c20",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        900
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SUP2 SUB 11 Watch the Clock. The test webhook gets the result back.\n**Needs:** SUP2 SUB 11 Watch the Clock id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n**After this step:**\n- The run started on **1 Mar at 12:15 pm**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "6d4f6901-3836-d038-9dd2-d4bf6e4ee00c",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Late now: **1**. Nearly late: **0**.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -81,8 +97,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        700,
-        229
+        900,
+        366
       ],
       "notes": "Runs on cron */15 * * * * (instance time zone).",
       "notesInFlow": false
@@ -97,12 +113,12 @@
         "authentication": "headerAuth"
       },
       "id": "10da91bb-5329-b387-21be-666939b99de5",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        550
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup2-main02-test",
       "notesInFlow": false,
@@ -121,8 +137,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        366
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -154,38 +170,38 @@
         "options": {}
       },
       "id": "8824ebdf-ad2e-425a-7ddd-d906cf4e74f5",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        366
       ]
     },
     {
       "parameters": {},
       "id": "0e03440e-1ab5-2818-492b-e0168ab08560",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        550
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Every 15 minutes\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Every 15 minutes\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "654e30e0-c6fe-56ea-847e-f229ebda7df5",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        250
+        2020,
+        366
       ]
     },
     {
@@ -202,12 +218,12 @@
         }
       },
       "id": "7d2665f6-c13d-b680-152a-dd285a78332c",
-      "name": "Run SUP2 SUB 11 Watch the Clock",
+      "name": "Run the clock desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        250
+        2200,
+        366
       ],
       "notes": "Calls SUP2 SUB 11 Watch the Clock. The installer fills in its id.",
       "notesInFlow": false
@@ -225,7 +241,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -240,36 +256,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SUP2 SUB 11 Watch the Clock",
+            "node": "Run the clock desk",
             "type": "main",
             "index": 0
           }

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "e8e83e6a-ef03-ea44-9fe9-a66e1c3dd67c",
-      "name": "Note 1: READ",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## READ\n**What:** The question, and every order, booking, project and task (CORE SUB 63).\n**Needs:** Tables ops_orders, sal_bookings, ops_projects, ops_tasks",
-        "width": 1700,
-        "height": 540,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer asks where an order, a booking or a project is.\n**The job here:** We look it up in the records and tell the customer how it stands.\n**If a person did this job, they would:**\n1. Read the question and open the lists of orders and bookings.\n2. Find the one that belongs to this customer, and never guess.\n3. Answer from the record, or pass it to the owner.\n**What goes back:** The result goes back: answered, asked which one, or passed on.\n**Our example:** A customer of an online store asks where an order is.\n**People stay in charge:** A person says yes before each answer goes out.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "d0e5ed8f-9852-8d13-1816-40e790040866",
-      "name": "Note 2: FIND AND DECIDE",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 READ THE QUESTION, OPEN THE LISTS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1960,
+        820,
         60
       ],
       "parameters": {
-        "content": "## FIND AND DECIDE\n**What:** Only the customer's own items. A number picks one; one open item is the one; several: ask; none, stale, or late with no new date: the owner.\n**Needs:** settings.status",
-        "width": 920,
-        "height": 540,
-        "color": 1
+        "content": "## STEP 1 OF 3 \u00b7 READ THE QUESTION, OPEN THE LISTS\n**Like a person:** You read the message and take out the order book.\n**What happens:**\n- We read who is asking, and what they want to know.\n- Then we open the lists of orders, bookings, projects and tasks.\n**For the builder:** Tables ops_orders, sal_bookings, ops_projects, ops_tasks (CORE SUB 63).",
+        "width": 1700,
+        "height": 680,
+        "color": 4
       }
     },
     {
       "id": "350a11ca-64af-7420-187d-2f4eb59d4bd2",
-      "name": "Note 3: ANSWER OR HAND OVER",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 FIND THE RIGHT ONE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3080,
+        2720,
         60
       ],
       "parameters": {
-        "content": "## ANSWER OR HAND OVER\n**What:** Top row: the template filled from the record only (CORE SUB 54), approved (CORE SUB 55), sent (CORE SUB 56); the ticket gets its first reply time. Bottom row: the ticket's owner gets a note with the reason.\n**Needs:** settings.templates.sup1_*, settings.alert, Table sup_tickets",
+        "content": "## STEP 2 OF 3 \u00b7 FIND THE RIGHT ONE\n**Like a person:** You run your finger down the list until you find their order.\n**What happens:**\n- We look only at things that belong to this customer.\n- If the message has an order number, we take that order.\n- If only one thing is open, it must be that one.\n- If more are open and there is no number, we ask which one.\n- If the record is old, or gives no new date, the owner must answer.\n**For the builder:** settings.status: number_patterns, open_order_statuses, stale_hours, order_words.",
+        "width": 920,
+        "height": 680,
+        "color": 1
+      }
+    },
+    {
+      "id": "8f912295-5d09-cdc4-d8cb-a6676b10b6cf",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 ANSWER, OR TELL THE OWNER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3840,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 ANSWER, OR TELL THE OWNER\n**Like a person:** You write back what the book says, or you ask your boss.\n**What happens:**\n- The top row fills in a fixed message with facts from the record.\n- A person reads it first, and it goes out after a yes.\n- We write the time of the answer on the ticket.\n- A delivered or cancelled order also closes the ticket.\n- The bottom row sends the question to the owner, with the reason.\n**For the builder:** settings.templates.sup1_* (CORE SUB 54), CORE SUB 55, 56, table sup_tickets (CORE SUB 63), CORE SUB 61 for the owner, CORE SUB 62.",
         "width": 2240,
-        "height": 540,
+        "height": 680,
         "color": 3
+      }
+    },
+    {
+      "id": "daeab1f5-f4f4-8706-acee-91e770a8e61d",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A message from **buyer004@example.com**: \"**Any update on order #K1057?**\"\n**After this step:**\n- We know who asks: **Asha**.\n- The lists are open. The question is on ticket **T-DEMO-004**.",
+        "width": 1700,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "da3b164d-9d2d-f72a-e405-577f804ebcf2",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2720,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- We found order **K1057**. The reason: **number given**.\n- The record says: **out for delivery**. What we do now: **answer the customer**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "60993d66-0a71-8ac9-81bd-58b9fb0de226",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3840,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The answer: \"**Your order K1057 is out for delivery today.**\"\n- The next line: \"**Expected delivery: 11 Mar 2027.**\"\n- Did a person say yes? **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2240,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -75,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        370
       ]
     },
     {
@@ -97,8 +161,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -114,8 +178,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        370
       ]
     },
     {
@@ -136,8 +200,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -153,8 +217,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        370
       ]
     },
     {
@@ -175,8 +239,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1220,
-        208
+        1980,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -192,8 +256,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1400,
-        208
+        2160,
+        370
       ]
     },
     {
@@ -214,8 +278,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1580,
-        208
+        2340,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -231,8 +295,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2040,
-        229
+        2800,
+        370
       ]
     },
     {
@@ -242,12 +306,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// answer: one item with a usable status. ask: several open items and no number. owner: no record, a number that is not\n// theirs, a stale record, or a late order with no new date in the record (the system has no answer).\nconst ctx = $input.first().json; const C = ctx.settings.status || {}; const now = Date.parse(ctx.now); const tz = (ctx.settings.business || {}).timezone;\nconst P = ctx.pick; let next = 'owner', note = '';\nif (!P) { next = ctx.find_reason === 'more than one open item' ? 'ask' : 'owner'; note = ctx.find_reason; }\nelse if (P.kind === 'order') {\n  const o = P.row; const stale = o.status !== 'delivered' && o.status !== 'cancelled' && o.updated_at && now - Date.parse(o.updated_at) > (C.stale_hours || 72) * 3600e3;\n  const late = !['delivered', 'cancelled'].includes(o.status) && o.expected_at && Date.parse(o.expected_at) < now;\n  if (!(C.order_words || {})[o.status]) note = 'unknown status: ' + o.status;\n  else if (stale) note = `record not updated since ${o.updated_at}`;\n  else if (late && !(o.new_expected_at && Date.parse(o.new_expected_at) >= now)) note = `late (expected ${o.expected_at}) and no new date in the record`;\n  else {\n    next = 'answer';\n    const dateLine = o.status === 'delivered' && o.delivered_at ? ` on ${fmtDate(o.delivered_at, tz)}` :\n      (o.status === 'cancelled' ? '' : (o.new_expected_at || o.expected_at) ? `\\n\\nExpected delivery: ${fmtDate(o.new_expected_at || o.expected_at, tz)}.` : '');\n    ctx.draft_request = { template_key: 'sup1_order', to_name: ctx.q.name, optional_fields: ['date_line', 'late_line', 'tracking_line'], fields: {\n      order_no: o.record_key, status_words: C.order_words[o.status] + (o.status === 'shipped' && o.courier ? ` with ${o.courier}` : ''),\n      date_line: o.status === 'delivered' ? dateLine.trim() ? ` ${dateLine.trim()}` : '' : dateLine,\n      late_line: late ? `\\n\\nIt is running later than we first said${o.delay_reason ? ' (' + o.delay_reason + ')' : ''}. Sorry for the wait.` : '',\n      tracking_line: o.tracking_link && !['delivered', 'cancelled'].includes(o.status) ? `\\n\\nTrack it here: ${o.tracking_link}` : '' } };\n    ctx.answer_facts = { status: o.status, dates: [o.delivered_at, o.new_expected_at || o.expected_at].filter(Boolean), link: o.tracking_link || '' };\n  }\n} else if (P.kind === 'booking') {\n  const b = P.row; next = 'answer';\n  ctx.draft_request = { template_key: 'sup1_booking', to_name: ctx.q.name, optional_fields: ['confirm_line'], fields: { service: b.service || 'your', when: fmtTime(b.start, tz),\n    confirm_line: b.confirmed_at ? ' You confirmed it already, thank you.' : '' } };\n  ctx.answer_facts = { status: 'booked', dates: [b.start], link: '' };\n} else if (P.kind === 'project') {\n  if (!P.next) note = 'project has no open task';\n  else { next = 'answer'; ctx.draft_request = { template_key: 'sup1_project', to_name: ctx.q.name, fields: { project: P.row.name, next_task: P.next.title, next_date: fmtDate(P.next.due_date, tz) } };\n    ctx.answer_facts = { status: 'open', dates: [P.next.due_date], link: '' }; }\n}\nif (next === 'ask') ctx.draft_request = { template_key: 'sup1_which', to_name: ctx.q.name, fields: { item_lines: ctx.items.filter(x => x.open).map(x => '- ' + x.label).join('\\n') } };\nctx.next = next; ctx.owner_note = note;\nreturn [{ json: ctx }];\n"
       },
       "id": "52b8d056-e658-39e9-1a0d-6249a21ed7c9",
-      "name": "Decide",
+      "name": "Choose what to do",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2260,
-        229
+        3020,
+        370
       ]
     },
     {
@@ -276,7 +340,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "answer"
+              "outputKey": "Answer the customer"
             },
             {
               "conditions": {
@@ -300,7 +364,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "ask"
+              "outputKey": "Skip: ask which one"
             },
             {
               "conditions": {
@@ -324,30 +388,30 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "owner"
+              "outputKey": "Tell the owner"
             }
           ]
         },
         "options": {}
       },
       "id": "3021860c-21e6-36cc-0cb8-fd8e2ae56626",
-      "name": "Answer, ask or owner?",
+      "name": "What to do?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        2480,
-        229
+        3240,
+        370
       ]
     },
     {
       "parameters": {},
       "id": "3a4f8deb-6fad-b318-3d22-dc6bde664439",
-      "name": "Ask which one",
+      "name": "Skip: ask which one",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2700,
-        413
+        3460,
+        554
       ],
       "notes": "Lane node: several open items and no number. The fixed question goes the same way as an answer.",
       "notesInFlow": false
@@ -370,8 +434,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3160,
-        208
+        3920,
+        370
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -383,12 +447,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.q.email, subject: ctx.draft.subject, text: ctx.draft.text }; ctx.draft.needs_approval = true; return { json: ctx }; });\n"
       },
       "id": "a19158c4-3b74-92cc-d5ee-5d9aaea148d5",
-      "name": "Message to send",
+      "name": "Prepare the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3380,
-        208
+        4140,
+        370
       ]
     },
     {
@@ -405,12 +469,12 @@
         }
       },
       "id": "c6ae5883-3adc-784e-cf38-e2a6fb0d1cae",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3600,
-        208
+        4360,
+        370
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -422,12 +486,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "d0608dfe-327b-bc1a-e859-14570ad37616",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3820,
-        208
+        4580,
+        370
       ]
     },
     {
@@ -444,12 +508,12 @@
         }
       },
       "id": "14eee8b6-38e5-9877-71dc-8bc62e907ef4",
-      "name": "Send",
+      "name": "Send the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4040,
-        208
+        4800,
+        370
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -461,12 +525,12 @@
         "jsCode": "// Answered: first reply time on the ticket; a delivered or cancelled order closes it. Asked: the ticket stays open.\nreturn $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || ''; const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  const closes = ctx.next === 'answer' && ctx.pick && ctx.pick.kind === 'order' && ['delivered', 'cancelled'].includes(ctx.pick.row.status);\n  ctx.store_request = ok && ctx.q.ticket_key ? { action: 'update', table: 'tickets', data: Object.assign({ record_key: ctx.q.ticket_key, first_reply_at: ctx.now, updated_at: ctx.now }, closes ? { status: 'closed' } : {}) }\n    : { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { action: ctx.next, item: ctx.pick ? ctx.pick.key : '', kind: ctx.pick ? ctx.pick.kind : '', why: ctx.find_reason, items: ctx.items.map(x => x.key),\n    send_status: st, facts: ctx.answer_facts || null, text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
       },
       "id": "7fe9b68a-18c5-5fb1-d220-db868a17705e",
-      "name": "Save on the ticket",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4260,
-        208
+        5020,
+        370
       ]
     },
     {
@@ -483,12 +547,12 @@
         }
       },
       "id": "c8ba78be-f5d1-8c08-6e4c-89e19cdbdd86",
-      "name": "Save it",
+      "name": "Save on the ticket",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4480,
-        208
+        5240,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -500,12 +564,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.alert = { kind: 'info', title: `Status question for ${ctx.q.owner || 'the team'}`, text: `${ctx.q.name || ctx.q.email} (ticket ${ctx.q.ticket_key || 'none'}): ${ctx.owner_note}. They asked: \"${String(ctx.q.text).slice(0, 300)}\"` };\n  ctx.result = { action: 'owner', item: ctx.pick ? ctx.pick.key : '', kind: ctx.pick ? ctx.pick.kind : '', why: ctx.owner_note, items: ctx.items.map(x => x.key), send_status: '', facts: null };\n  return { json: ctx }; });\n"
       },
       "id": "6cfb22e1-ec8b-f26d-e0ea-250b7d5ae256",
-      "name": "Note for the owner",
+      "name": "Write the owner's note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3160,
-        392
+        3920,
+        554
       ]
     },
     {
@@ -526,8 +590,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3380,
-        392
+        4140,
+        554
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -543,8 +607,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4700,
-        208
+        5460,
+        370
       ]
     },
     {
@@ -565,8 +629,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4920,
-        208
+        5680,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -582,8 +646,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5140,
-        208
+        5900,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -595,12 +659,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'status:' + ctx.result.action; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
       },
       "id": "e2b293a8-cf29-ec27-7c23-74611e662f7f",
-      "name": "Owner: Build result",
+      "name": "Build result (owner)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4700,
-        392
+        5460,
+        554
       ]
     },
     {
@@ -617,12 +681,12 @@
         }
       },
       "id": "cd5affa2-953b-d7d4-643a-a9939d0cc3e0",
-      "name": "Owner: Write run log",
+      "name": "Write run log (owner)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4920,
-        392
+        5680,
+        554
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -634,12 +698,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "ed7f1960-c5d4-76f2-0d97-22ab57080096",
-      "name": "Owner: Return",
+      "name": "Return (owner)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5140,
-        392
+        5900,
+        554
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -749,25 +813,25 @@
       "main": [
         [
           {
-            "node": "Decide",
+            "node": "Choose what to do",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Decide": {
+    "Choose what to do": {
       "main": [
         [
           {
-            "node": "Answer, ask or owner?",
+            "node": "What to do?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Answer, ask or owner?": {
+    "What to do?": {
       "main": [
         [
           {
@@ -778,21 +842,21 @@
         ],
         [
           {
-            "node": "Ask which one",
+            "node": "Skip: ask which one",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Note for the owner",
+            "node": "Write the owner's note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask which one": {
+    "Skip: ask which one": {
       "main": [
         [
           {
@@ -807,47 +871,58 @@
       "main": [
         [
           {
-            "node": "Message to send",
+            "node": "Prepare the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Message to send": {
+    "Prepare the message": {
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the message": {
+      "main": [
+        [
+          {
+            "node": "List what to save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List what to save": {
       "main": [
         [
           {
@@ -859,17 +934,6 @@
       ]
     },
     "Save on the ticket": {
-      "main": [
-        [
-          {
-            "node": "Save it",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Save it": {
       "main": [
         [
           {
@@ -902,7 +966,7 @@
         ]
       ]
     },
-    "Note for the owner": {
+    "Write the owner's note": {
       "main": [
         [
           {
@@ -917,29 +981,29 @@
       "main": [
         [
           {
-            "node": "Owner: Build result",
+            "node": "Build result (owner)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Owner: Build result": {
+    "Build result (owner)": {
       "main": [
         [
           {
-            "node": "Owner: Write run log",
+            "node": "Write run log (owner)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Owner: Write run log": {
+    "Write run log (owner)": {
       "main": [
         [
           {
-            "node": "Owner: Return",
+            "node": "Return (owner)",
             "type": "main",
             "index": 0
           }

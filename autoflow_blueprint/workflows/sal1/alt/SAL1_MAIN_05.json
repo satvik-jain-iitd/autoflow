@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** ALT intake. Any system that can POST JSON (website, CRM, ad lead forms) feeds the same steps.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** POST a dataset row to the test webhook sal1-main05-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** When another tool sends an enquiry, we reply fast, save the lead and tell the team.\n**If a person did this job, they would:**\n1. Take each enquiry that another tool sends in.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the message to the enquiry desk, which does the work.\n4. The desk saves the lead, writes a reply and tells the team.\n**Our example:** Vikram, a customer we know, asks about a booking.\n**People stay in charge:** The owner approves each reply that the AI writes before it is sent.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** ALT intake. Any system that can POST JSON (website, CRM, ad lead forms) feeds the same steps.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** POST a dataset row to the test webhook sal1-main05-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 800,
         "color": 5
       }
     },
     {
       "id": "b6cd4c8c-35fb-da2e-2d55-52e6ca00710a",
-      "name": "Note 2: ALT INTAKE: WEBHOOK ENQUIRY",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE ENQUIRY FROM ANOTHER TOOL",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ALT INTAKE: WEBHOOK ENQUIRY\n**What:** ALT. Any system that can POST JSON: website forms, CRMs, ad lead forms, Zapier.\n**Needs:** Header Auth 'AutoFlow Intake Key'",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE ENQUIRY FROM ANOTHER TOOL\n**Like a person:** You take the enquiries that other tools pass on to you.\n**What happens:**\n- Another tool, such as a website or an ad form, sends the enquiry here.\n- The sender must show a private key, so that strangers cannot post here.\n- Each enquiry that arrives starts one run of this workflow.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Header Auth 'AutoFlow Intake Key' on the path sal1-enquiry-in. Any system that can POST JSON: website forms, CRMs, ad lead forms, Zapier. Test webhook sal1-main05-test: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 800,
         "color": 4
       }
     },
     {
       "id": "92795642-05d5-4004-3b79-6dbd39cdfbcd",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK\n**Like a person:** You write a cover note and pass the message to the desk that does the work.\n**What happens:**\n- We start a note for this message, with the channel and the raw message.\n- We pass the note to the enquiry desk, which does all the work.\n- The desk reads, labels, answers and saves the message.\n- Its short result comes back here when the desk is done.\n**For the builder:** Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (install.py fills its id). A run from the test webhook gets the result back.",
+        "width": 480,
+        "height": 800,
         "color": 1
       }
     },
     {
       "id": "96134843-393b-2ba0-a537-7810807a01ef",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        1020
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SAL1 SUB 10. The test webhook gets the result back.\n**Needs:** SAL1 SUB 10 id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- An enquiry passed on by another tool, from **Vikram Joshi**.\n- Its subject line is \"**Question about my booking**\".\n**After this step:**\n- The enquiry goes on as it came, from **Vikram Joshi**, **vikram.joshi93@example.com**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "4fb60c19-42bb-c1d2-f056-828ca75d99c1",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        1020
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: kind **existing customer**, urgent **no**.\n- The path it took: a customer we know.\n- The reply: none, the support team takes over.\n- Rows added to our lists: **3**. Team messages: **1**.",
+        "width": 480,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -74,12 +90,12 @@
         "authentication": "headerAuth"
       },
       "id": "37b7f976-3f2c-986a-bb3d-b34c7dc75620",
-      "name": "Enquiry webhook",
+      "name": "Enquiry from another tool",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        700,
-        229
+        900,
+        484
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal1-enquiry-in",
       "notesInFlow": false,
@@ -95,12 +111,12 @@
         "authentication": "headerAuth"
       },
       "id": "1661b62c-2564-1113-7722-942cc2f21225",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        668
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal1-main05-test",
       "notesInFlow": false,
@@ -119,8 +135,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        484
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -152,38 +168,38 @@
         "options": {}
       },
       "id": "af26abe9-b264-b751-306e-afbee930286c",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        484
       ]
     },
     {
       "parameters": {},
       "id": "0186980a-4245-e24c-6a52-b1ae7ee5a078",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        668
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every SAL-1 run carries. raw = what the trigger received.\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let fromTest = false; try { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\n  const raw = fromTest ? (j.body || j) : (j.body && j.headers ? j.body : j);\n  out.push({ json: { system: 'SAL-1', channel: fromTest ? 'webhook' : 'webhook', raw, settings,\n    test_mode: fromTest && settings.test_mode_on_test_webhook !== false, started_at: Date.now() } });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every SAL-1 run carries. raw = what the trigger received.\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let fromTest = false; try { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\n  const raw = fromTest ? (j.body || j) : (j.body && j.headers ? j.body : j);\n  out.push({ json: { system: 'SAL-1', channel: fromTest ? 'webhook' : 'webhook', raw, settings,\n    test_mode: fromTest && settings.test_mode_on_test_webhook !== false, started_at: Date.now() } });\n}\nreturn out;\n"
       },
       "id": "6ed4e642-7330-473a-3be1-daa39a5811e4",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        484
       ]
     },
     {
@@ -200,19 +216,19 @@
         }
       },
       "id": "ff6191b4-54ff-0543-8335-7c02fc5eede9",
-      "name": "Run SAL1 SUB 10",
+      "name": "Run the enquiry desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        484
       ],
       "notes": "Calls SAL1_SUB_10. The installer fills in its id.",
       "notesInFlow": false
     }
   ],
   "connections": {
-    "Enquiry webhook": {
+    "Enquiry from another tool": {
       "main": [
         [
           {
@@ -223,7 +239,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -238,36 +254,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SAL1 SUB 10",
+            "node": "Run the enquiry desk",
             "type": "main",
             "index": 0
           }

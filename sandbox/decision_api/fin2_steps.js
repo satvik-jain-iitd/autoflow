@@ -43,7 +43,7 @@ function score(dir, answersPath) {
     const a = ans[r.id]; if (!a) continue;
     const ctx = r.state;
     const llmCtx = run(READ, [a.resp], { 'Build request': [{ want_json: true, provider: 'groq', model: '', started: Date.now() }], Start: [ctx] })[0];
-    const checked = run(code('CORE_SUB_59', 'Check fields'), [Object.assign({}, ctx, { llm: llmCtx.llm })])[0];
+    const checked = run(code('CORE_SUB_59', 'Check the facts'), [Object.assign({}, ctx, { llm: llmCtx.llm })])[0];
     const merged = run(code('FIN2_SUB_11', 'Merge and find supplier'), [Object.assign({}, ctx, { document: checked.document, bill: JSON.parse(JSON.stringify(ctx.bill)) })])[0];
     const need = KEYS.filter((k) => ctx.bill[k] == null || ctx.bill[k] === '');
     const per = {};

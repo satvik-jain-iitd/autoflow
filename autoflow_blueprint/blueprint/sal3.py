@@ -65,13 +65,13 @@ return $input.all().map((item) => { const ctx = item.json; const L = ctx._each |
   return { json: ctx }; });
 """)
     run_sub(w, "Write the message", "CORE_SUB_54")
-    code(w, "Follow-up to send", r"""
+    code(w, "Prepare the follow-up", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.outbound = { channel: 'email', to: ctx.lead.email, subject: ctx.draft.subject, text: ctx.draft.text };
   ctx.draft.needs_approval = true; return { json: ctx }; });
 """)
-    run_sub(w, "Approve follow-up", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
   else ctx.outbound.text = a.final_text || ctx.outbound.text;
@@ -106,30 +106,62 @@ return $input.all().map((item) => { const ctx = item.json; const L = ctx.lead; c
 """)
     run_sub(w, "Save lead", "CORE_SUB_63")
     if_(w, "Closed now?", "={{ $json.result.outcome === 'closed' }}")
-    code(w, "Note for the owner", r"""
+    code(w, "Write the owner's note", r"""
 return $input.all().map((item) => { const ctx = item.json; const L = ctx.lead;
   ctx.alert = { kind: 'info', title: 'Lead closed', text: `${L.name || L.email}: no reply after ${ctx.result.step} follow-ups about ${L._topic}. Closed.` };
   return { json: ctx }; });
 """)
     run_sub(w, "Tell the owner", "CORE_SUB_61")
-    code(w, "Closed: Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));",
+    code(w, "Return (closed)", "return $input.all().map((item) => ({ json: { result: item.json.result } }));",
          notes="Ending. Only ctx.result goes back, so the caller does not carry every lead's settings.")
     code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));",
          notes="Ending. Only ctx.result goes back.")
-    w.chain("Start", "Write follow-up", "Write the message", "Follow-up to send", "Approve follow-up", "Approved?",
+    w.chain("Start", "Write follow-up", "Write the message", "Prepare the follow-up", "Ask the approver", "Apply the answer",
             "Send follow-up", "Save the step", "Save lead", "Closed now?")
-    w.link("Closed now?", "Note for the owner", 0)
+    w.link("Closed now?", "Write the owner's note", 0)
     w.link("Closed now?", "Return", 1)
-    w.chain("Note for the owner", "Tell the owner", "Closed: Return")
-    w.step("WRITE", "The owner's template for this step (CORE SUB 54), with the lead's own service or request. "
-           "Facts come from the record.", "settings.templates.sal3_*", "logic",
-           [["Start", "Write follow-up", "Write the message", "Follow-up to send"]])
-    w.step("APPROVE AND SEND", "A person approves (CORE SUB 55), then CORE SUB 56 sends.", "settings.approval, settings.send",
-           "write", [["Approve follow-up", "Approved?", "Send follow-up"]])
-    w.step("SAVE THE STEP", "Sent: step and dates saved. Said no: paused. No answer: nothing changes, due again next run.",
-           "Table sal_leads (CORE SUB 63)", "write", [["Save the step", "Save lead", "Closed now?"]])
-    w.step("FINISH", "After the closing note the owner gets one line. Returns ctx.result.", "settings.alert", "logic",
-           [["Note for the owner", "Tell the owner", "Closed: Return"], [None, None, "Return"]], grid=True)
+    w.chain("Write the owner's note", "Tell the owner", "Return (closed)")
+    w.here = {"from": "The daily follow-up run hands over one quiet lead at a time.",
+              "job": "We write one friendly reminder, send it after a yes, and note it down.",
+              "person": ["Read what this lead asked about last time.", "Write a short message with one easy question in it.",
+                         "Show it to the owner and send it after a yes.", "Write the date of the next reminder in the list."],
+              "back": "A short result goes back: sent, paused, closed or still waiting.",
+              "example": "Lalit asked about a dental implant and has been quiet since then.",
+              "people": "The owner says yes before each reminder goes out."}
+    w.example = {"case": "sal3_run", "call": 0}
+    w.step("WRITE THE REMINDER",
+           ["Each reminder has its own words, which the owner wrote in the settings.",
+            "We fill in the name of the lead and the service that they asked about.",
+            "The last reminder says goodbye and leaves the door open."],
+           "settings.templates.sal3_step1 to 3 and sal3_close (CORE SUB 54). ctx._each = the lead from SAL3 SUB 10.",
+           "logic",
+           [["Start", "Write follow-up", "Write the message", "Prepare the follow-up"]],
+           like="You write a short note about the thing that the person asked for.",
+           comes_in=["One lead: {in._each.name}, who asked about {in._each._topic}.",
+                     "This is reminder number {in._each._attempt}, due since {in._each._due_day|day}."],
+           card=["The subject line is \"{out.outbound.subject}\"", "The message asks: \"{out.outbound.text|line:3}\""])
+    w.step("GET A YES AND SEND IT",
+           ["The owner sees the reminder first and says yes or no.",
+            "After a yes, the reminder goes to the lead by email.",
+            "After a no, or without any answer, nothing is sent to anyone."],
+           "CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send).",
+           "write",
+           [["Ask the approver", "Apply the answer", "Send follow-up"]],
+           like="You show the note to the owner and post it after a yes.",
+           card=["It is for {out.outbound.to}.", "The owner's answer: {out.approval.decision}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
+    w.step("NOTE IT DOWN",
+           ["After a real send, we save the date and the day of the next reminder.",
+            "If the owner said no, or the address is blocked, this lead is paused.",
+            "If nobody answered, nothing changes, and the lead is due again on the next run.",
+            "After the last reminder the lead is closed, and the owner gets a short note."],
+           "Table sal_leads (CORE SUB 63): followup_step, next_followup_at, status, stop_reason. settings.followup, settings.alert (CORE SUB 61). Returns only ctx.result.",
+           "write",
+           [["Save the step", "Save lead", "Closed now?", "Write the owner's note", "Tell the owner", "Return (closed)"], [None, None, None, "Return", None, None]],
+           grid=True,
+           like="You write in the list what you did and when to write again.",
+           cases=[("In a test run", ["The list does not change, because nothing was really sent."])],
+           card=["Rows changed in the leads list: {rows_updated|count}.",
+                 "The result that goes back: {out.result.outcome|say:sent=sent;closed=closed;paused=paused;waiting=still waiting, since nothing was really sent}."])
     return w
 
 
@@ -199,7 +231,7 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
 """
 
 RESULT_JS = r"""
-const ctx = Object.assign({}, $('Stop updates').first().json);
+const ctx = Object.assign({}, $('List who stopped').first().json);
 ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });
 ctx.path = 'followup:' + ctx.result.status; ctx.record_id = ctx.result.today || '';
 delete ctx.store_request; delete ctx.store_result; delete ctx.due_leads; delete ctx.stop_updates;
@@ -230,21 +262,21 @@ return $input.all().map((item) => { const ctx = item.json; const biz = (ctx.sett
          "ctx.store_request = { action: 'list', table: 'enquiries', limit: 100000 }; return { json: ctx }; });")
     run_sub(w, "List enquiries", "CORE_SUB_63")
     code(w, "Prepare leads", PREPARE_JS)
-    run_sub(w, "Who is due?", "CORE_SUB_57")
+    run_sub(w, "Check who is due", "CORE_SUB_57")
     code(w, "Plan the run", PLAN_JS)
     if_(w, "Anyone due?", "={{ ($json.due_leads || []).length > 0 }}")
-    code(w, "One item per lead", SPREAD_JS)
+    code(w, "Take each lead", SPREAD_JS)
     run_sub(w, "Follow up one lead", "SAL3_SUB_11", each=True)
-    noop(w, "Nobody due", notes="Lane node: a day with nobody due goes straight to saving the stops.")
-    code(w, "Not now: Build result", r"""
+    noop(w, "Skip: nobody due", notes="Lane node: a day with nobody due goes straight to saving the stops.")
+    code(w, "Build result (not now)", r"""
 return $input.all().map((item) => { const ctx = Object.assign({}, item.json);
   ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'followup:not now'; ctx.record_id = ctx.today_local;
   delete ctx.store_request; return { json: ctx }; });
 """)
-    run_sub(w, "Not now: Write run log", "CORE_SUB_62")
-    code(w, "Not now: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
+    run_sub(w, "Write run log (not now)", "CORE_SUB_62")
+    code(w, "Return (not now)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
          notes="Ending outside working time: nothing was read or sent.")
-    code(w, "Stop updates", STOPS_JS)
+    code(w, "List who stopped", STOPS_JS)
     run_sub(w, "Save stops", "CORE_SUB_63", each=True)
     code(w, "Build result", RESULT_JS)
     run_sub(w, "Write run log", "CORE_SUB_62")
@@ -252,32 +284,59 @@ return $input.all().map((item) => { const ctx = Object.assign({}, item.json);
          notes="Ending. ctx.result: today, due, sent, stopped, held, waiting.")
     w.chain("Start", "Check the day", "Working time?")
     w.link("Working time?", "List leads", 0)
-    w.link("Working time?", "Not now: Build result", 1)
-    w.chain("Not now: Build result", "Not now: Write run log", "Not now: Return")
+    w.link("Working time?", "Build result (not now)", 1)
+    w.chain("Build result (not now)", "Write run log (not now)", "Return (not now)")
     w.chain("List leads", "Ask for bookings", "List bookings", "Ask for enquiries", "List enquiries", "Prepare leads",
-            "Who is due?", "Plan the run", "Anyone due?")
-    w.link("Anyone due?", "One item per lead", 0)
-    w.link("Anyone due?", "Nobody due", 1)
-    w.chain("One item per lead", "Follow up one lead", "Stop updates")
-    w.link("Nobody due", "Stop updates")
-    w.chain("Stop updates", "Save stops", "Build result", "Write run log", "Return")
+            "Check who is due", "Plan the run", "Anyone due?")
+    w.link("Anyone due?", "Take each lead", 0)
+    w.link("Anyone due?", "Skip: nobody due", 1)
+    w.chain("Take each lead", "Follow up one lead", "List who stopped")
+    w.link("Skip: nobody due", "List who stopped")
+    w.chain("List who stopped", "Save stops", "Build result", "Write run log", "Return")
     N = None
-    w.step("CHECK THE DAY", "Only on a working day, in business hours, not on a holiday. Otherwise nothing is read or sent: "
-           "the bottom row ends the run.",
-           "settings.business (hours, timezone, holidays)", "logic",
-           [["Start", "Check the day", "Working time?", N, N, N],
-            [N, N, N, "Not now: Build result", "Not now: Write run log", "Not now: Return"]], grid=True)
-    w.step("READ RECORDS", "Leads, booked meetings and enquiries (for the lead's own service).",
-           "Tables sal_leads, sal_bookings, sal1_enquiries (CORE SUB 63)", "logic",
-           [["List leads", "Ask for bookings", "List bookings", "Ask for enquiries", "List enquiries"]])
-    w.step("WHO IS DUE", "Open leads only. CORE SUB 57 in calendar-day mode: due today, stopped (replied, booked, opted out), "
-           "closed, held by the daily cap, or waiting.", "settings.followup", "logic",
-           [["Prepare leads", "Who is due?", "Plan the run", "Anyone due?"]])
-    w.step("FOLLOW UP", "SAL3 SUB 11 once per due lead, one after another.", "SAL3 SUB 11", "write",
-           [["One item per lead", "Follow up one lead"], [N, "Nobody due"]], grid=True)
-    w.step("SAVE STOPS AND FINISH", "Saves who stopped and why, then the result and a run-log row.",
-           "Tables sal_leads, core_run_log", "write",
-           [["Stop updates", "Save stops", "Build result", "Write run log", "Return"]])
+    w.here = {"from": "The morning run asks us to look after the quiet leads.",
+              "job": "We find the leads who are due for a reminder today, and follow up each one.",
+              "person": ["Check that today is a normal working day.", "Go through the list of leads and see who has gone quiet.",
+                         "Cross out everyone who answered, booked or said no thanks.", "Send a reminder to each lead who is due today."],
+              "back": "The result goes back: who got a reminder, who stopped and who waits.",
+              "example": "Three leads of a dental clinic, checked on a Wednesday morning.",
+              "people": "The owner says yes before each reminder goes out."}
+    w.example = {"case": "sal3_run", "call": 0}
+    N = None
+    w.step("CHECK THE DAY",
+           ["Reminders go out only on a working day, inside the working hours.",
+            "On a holiday, or at night, nothing is read and nothing is sent.",
+            "In that case the bottom row ends the run with a short result."],
+           "settings.business (hours, timezone, holidays).",
+           "logic",
+           [["Start", "Check the day", "Working time?", N, N, N], [N, N, N, "Build result (not now)", "Write run log (not now)", "Return (not now)"]],
+           grid=True,
+           like="You look at the calendar and the clock before you write to anyone.",
+           comes_in=["The morning run, on {in.now|when}."],
+           card=["Today is {out.today_local|day}.", "Is it a good time to write? {out.not_now|say:=Yes, it is a working day and the office is open;holiday=No, it is a holiday;outside business hours=No, the office is closed}."])
+    w.step("SEE WHO IS DUE",
+           ["We read the leads, the booked meetings and the earlier messages.",
+            "The settings say after how many quiet days a lead is due.",
+            "Anyone who answered, booked or said no thanks is crossed out.",
+            "Only so many leads are written to in one day, and the rest wait."],
+           "Tables sal_leads, sal_bookings, sal1_enquiries (CORE SUB 63). settings.followup (days, max_touches, max_per_run), CORE SUB 57 in calendar-day mode.",
+           "logic",
+           [["List leads", "Ask for bookings", "List bookings", "Ask for enquiries", "List enquiries", "Prepare leads", "Check who is due", "Plan the run", "Anyone due?"]],
+           like="You go down the list and mark who has been quiet for long enough.",
+           card=["Due today: {out.summary.due}. They are {out.due_leads.0.name} and {out.due_leads.1.name}.",
+                 "Waiting for a later day: {out.summary.waiting}.", "Crossed out: {out.summary.stopped|count}."])
+    w.step("FOLLOW UP AND NOTE IT",
+           ["Each lead who is due gets one reminder, one after another.",
+            "After that, we save the names we crossed out, with the reason.",
+            "At the end we write the result, and one line goes in the log book."],
+           "SAL3 SUB 11 once per due lead. Tables sal_leads and core_run_log (CORE SUB 63, 62).",
+           "write",
+           [["Take each lead", "Follow up one lead", N, "List who stopped", "Save stops", "Build result", "Write run log", "Return"], [N, "Skip: nobody due", N, N, N, N, N, N]],
+           grid=True,
+           like="You write to each marked person and then tidy up the list.",
+           card=["Reminders written: {out.result.sent|count}. The first is for {out.result.sent.0.name}, about {out.result.sent.0.topic}.",
+                 "Was it sent? {out.result.sent.0.send_status|say:dry_run=No, this is a test run, so nothing is really sent;sent=Yes;blocked=No, it was blocked;cancelled=No, it was cancelled}.",
+                 "Result: {out.result.status}. Leads that were crossed out: {out.result.stopped|count}."])
     return w
 
 
@@ -293,5 +352,23 @@ def build_sal3(base):
               "Each working morning sends the quiet leads the follow-up step that is due (day 2, 5, 10, closing note on "
               "day 21), after a person approves each one. Stops at once when a lead replies, books or opts out.",
               FOLDER, s, "SAL3_SUB_10", [sched], "sal3-main01-test",
-              "Body: {now}. The result lists who got which step, who stopped and who waits.")
+              "Body: {now}. The result lists who got which step, who stopped and who waits.",
+              reader={
+                  "story": {"job": "Each working morning we send a friendly reminder to leads who went quiet.",
+                            "person": ["Start each working morning, before the day gets busy.", "Read the house rules, and stop if the owner said stop.",
+                                       "Ask the follow-up desk to see who has gone quiet.", "The desk writes to each person who is due today."],
+                            "example": "Three leads of a dental clinic, checked on a Wednesday morning.",
+                            "people": "The owner says yes before each reminder goes out."},
+                  "case": "sal3_run", "title": "START EACH MORNING", "desk": "Run the follow-up desk",
+                  "like": "You begin this job at the same time each working morning.",
+                  "what": ["A clock starts this workflow each morning from Monday to Saturday.",
+                           "It uses the time zone of the n8n server, not of the business."],
+                  "needs": "Schedule Trigger, cron 40 10 * * 1-6. Holidays and hours are checked again inside.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."],
+                  "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE FOLLOW-UP DESK", "like": "You ask the person who looks after quiet leads to begin.",
+                           "what": ["We start a note that carries the time and all the settings.", "The follow-up desk finds the leads who are due and writes to them.",
+                                    "Its result comes back here after the desk has finished."],
+                           "card": ["Leads due today: {out.result.due}. Leads that wait: {out.result.waiting}.",
+                                    "Reminders written: {out.result.sent|count}, but not sent in a test run."]}})
     return subs + [m1]

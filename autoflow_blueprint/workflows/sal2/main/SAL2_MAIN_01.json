@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Sends a lead two or three free meeting times, each with its own booking link, after a person approves the message.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal2-main01-test. Body: {name, email, service, now}. The result lists the offered times and, in test mode, their tokens. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** The owner names a lead, and we email that person several meeting times to pick from.\n**If a person did this job, they would:**\n1. Take the form with the lead's name, email address and service.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the request to the booking desk, which finds the times.\n4. The desk writes the offer and sends it after a yes.\n**Our example:** The clinic offers Asha three times for a teeth cleaning.\n**People stay in charge:** The owner says yes before the offer goes out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Sends a lead two or three free meeting times, each with its own booking link, after a person approves the message.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal2-main01-test. Body: {name, email, service, now}. The result lists the offered times and, in test mode, their tokens. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 740,
         "color": 5
       }
     },
     {
       "id": "ec4f8646-c9a7-1c01-6191-83fee975fe6d",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE REQUEST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** An owner form (or another system) asks for times to be offered. The test webhook replays a dataset row.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE REQUEST\n**Like a person:** You take a slip that says who wants a meeting.\n**What happens:**\n- The owner fills in a short form about one lead.\n- The form asks for the name, the email, the phone and the service.\n- Another workflow can hand over the same request.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sal2-offer. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 740,
         "color": 4
       }
     },
     {
       "id": "31edca5d-5864-a316-b637-d1baa0412154",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE OFFER DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE OFFER DESK\n**Like a person:** You pass the slip to the person who keeps the diary.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The offer desk finds the available times and writes the email.\n- Its result comes back here after the desk has finished.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 740,
         "color": 1
       }
     },
     {
       "id": "e153cfe9-0b91-32e2-8f7f-62fdf3375b34",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        960
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SAL2 SUB 10 Offer Slots. The test webhook gets the result back.\n**Needs:** SAL2 SUB 10 Offer Slots id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about **Asha Shah**, **asha.34@example.com**.\n- The service: **Teeth cleaning**.\n**After this step:**\n- The form goes on as it came, for **Asha Shah**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "7304e0a0-965f-c57d-cc18-203fc8624ccf",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        960
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **offered**, with **3** times.\n- The first time offered: **1 Mar at 12:30 pm**.\n- The reply: written, but not sent in a test run.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -100,8 +116,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        416
       ],
       "notes": "Public form. Path: sal2-offer",
       "notesInFlow": false,
@@ -117,12 +133,12 @@
         "authentication": "headerAuth"
       },
       "id": "26d01227-ebb6-df95-191f-d3762077bbbd",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        600
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal2-main01-test",
       "notesInFlow": false,
@@ -141,8 +157,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        416
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -174,38 +190,38 @@
         "options": {}
       },
       "id": "e9ba0775-1146-755d-34e9-65be698b84a4",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        416
       ]
     },
     {
       "parameters": {},
       "id": "c1b234aa-0bad-8870-523b-83904a7fb41d",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        600
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Owner form: offer times\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Owner form: offer times\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "ee747643-2af7-c004-5bce-c7ddf3761685",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        416
       ]
     },
     {
@@ -222,12 +238,12 @@
         }
       },
       "id": "602fb090-8f9f-b9cc-010d-336e10d2116d",
-      "name": "Run SAL2 SUB 10 Offer Slots",
+      "name": "Run the offer desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        416
       ],
       "notes": "Calls SAL2 SUB 10 Offer Slots. The installer fills in its id.",
       "notesInFlow": false
@@ -245,7 +261,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -260,36 +276,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SAL2 SUB 10 Offer Slots",
+            "node": "Run the offer desk",
             "type": "main",
             "index": 0
           }

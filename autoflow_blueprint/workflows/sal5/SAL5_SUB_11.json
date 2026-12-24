@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "7fe5b020-96a6-2bf2-f045-6a879905a546",
-      "name": "Note 1: TODAY'S LIST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## TODAY'S LIST\n**What:** Prospects and opt-outs; follow-ups due first, then new ones, within the daily cap.\n**Needs:** Tables sal_prospects, sal_optouts, settings.outbound.daily_cap",
-        "width": 1160,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to write to a few new companies.\n**The job here:** We pick a few companies for today and write to them, one after another.\n**If a person did this job, they would:**\n1. Open the company list and the list of people who said stop.\n2. Pick the second notes that are due, and then some new companies.\n3. Stop picking when the limit for one day is reached.\n4. Write a short note to each company on today's list.\n**What goes back:** The result goes back: who got a note today, and who did not.\n**Our example:** One dental clinic in Pune is waiting for its first note.\n**People stay in charge:** A person reads and approves each note before it goes out.",
+        "width": 560,
+        "height": 640,
+        "color": 5
       }
     },
     {
       "id": "02d6960c-03f8-5504-3c73-23347671f01d",
-      "name": "Note 2: ONE BY ONE",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 PICK TODAY'S COMPANIES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1420,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ONE BY ONE\n**What:** SAL5 SUB 12 per prospect: website fact, message, a person approves, send.\n**Needs:** SAL5 SUB 12",
+        "content": "## STEP 1 OF 2 \u00b7 PICK TODAY'S COMPANIES\n**Like a person:** You take the list and mark the few companies you will write to today.\n**What happens:**\n- We leave out everyone who answered, said stop or was turned down.\n- Second notes that are due go first, and new companies come after them.\n- There is a limit for each day, and both kinds of note count.\n**For the builder:** Tables sal_prospects, sal_optouts. settings.outbound.daily_cap, max_touches.",
+        "width": 1160,
+        "height": 640,
+        "color": 1
+      }
+    },
+    {
+      "id": "6898352a-2b7b-1000-1a89-2bba0a466e28",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 WRITE TO EACH ONE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 WRITE TO EACH ONE\n**Like a person:** You sit down and write the notes, starting from the top.\n**What happens:**\n- Each company gets its own note, one after another.\n- If nobody is due today, we skip this and write only the result.\n- At the end we save one line in the log book.\n**For the builder:** SAL5 SUB 12 once per company. CORE SUB 62 for the run log.",
         "width": 1140,
-        "height": 520,
+        "height": 640,
         "color": 3
+      }
+    },
+    {
+      "id": "c2ed8b30-5183-a6dd-590b-55ed19f13a66",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **2 Mar at 10:05 am**.\n**After this step:**\n- Picked for today: **1**. The first is **Om Lotus Dental**.\n- The limit is **15** notes a day, and **0** went out before this run.",
+        "width": 1160,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "ebce0af9-a191-d681-874d-478b32cdf679",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Notes written today: **1**.\n- It is for **meera@omlotusdentala.example.com**, and it quotes their own website.\n- The list says **sent**, but a test run does not really send.\n- The website is a demo page, not a real one.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1140,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'prospects', limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "0e7d0cd2-b076-9937-ab38-3689c0d8a4d2",
-      "name": "Ask for prospects",
+      "name": "Ask for companies",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        320
       ]
     },
     {
@@ -77,12 +125,12 @@
         }
       },
       "id": "fde76a1a-3dd9-c5ca-7e85-c0a9155be820",
-      "name": "Prospects",
+      "name": "List the companies",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._prospects = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'optouts', limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "9769df37-3c2f-85fe-aed3-18bd3f8cf2ef",
-      "name": "Ask for opt-outs",
+      "name": "Ask who said stop",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        320
       ]
     },
     {
@@ -116,12 +164,12 @@
         }
       },
       "id": "e2cedfff-2e45-3e16-c196-5cfc5e666b83",
-      "name": "Opt-outs",
+      "name": "List who said stop",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -137,8 +185,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        320
       ]
     },
     {
@@ -172,8 +220,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1500,
-        208
+        2260,
+        320
       ]
     },
     {
@@ -194,8 +242,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1720,
-        208
+        2480,
+        320
       ],
       "notes": "Calls SAL5 SUB 12 Write One Message. The installer fills in its id.",
       "notesInFlow": false
@@ -203,12 +251,12 @@
     {
       "parameters": {},
       "id": "7dfe83ac-f2e9-b93c-4d9e-56195a5f29a0",
-      "name": "Nobody today",
+      "name": "Skip: nobody today",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1720,
-        392
+        2480,
+        504
       ],
       "notes": "Lane node: the cap is used, or nobody is due.",
       "notesInFlow": false
@@ -224,8 +272,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1940,
-        208
+        2700,
+        320
       ]
     },
     {
@@ -246,8 +294,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2160,
-        208
+        2920,
+        320
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -263,8 +311,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2380,
-        208
+        3140,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -275,47 +323,47 @@
       "main": [
         [
           {
-            "node": "Ask for prospects",
+            "node": "Ask for companies",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for prospects": {
+    "Ask for companies": {
       "main": [
         [
           {
-            "node": "Prospects",
+            "node": "List the companies",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prospects": {
+    "List the companies": {
       "main": [
         [
           {
-            "node": "Ask for opt-outs",
+            "node": "Ask who said stop",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for opt-outs": {
+    "Ask who said stop": {
       "main": [
         [
           {
-            "node": "Opt-outs",
+            "node": "List who said stop",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Opt-outs": {
+    "List who said stop": {
       "main": [
         [
           {
@@ -348,7 +396,7 @@
         ],
         [
           {
-            "node": "Nobody today",
+            "node": "Skip: nobody today",
             "type": "main",
             "index": 0
           }
@@ -366,7 +414,7 @@
         ]
       ]
     },
-    "Nobody today": {
+    "Skip: nobody today": {
       "main": [
         [
           {

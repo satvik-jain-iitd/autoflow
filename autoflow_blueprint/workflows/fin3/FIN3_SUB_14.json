@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "5d0ac55e-f536-1871-8c08-60c08c689ab4",
-      "name": "Note 1: WRITE AND SEND",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## WRITE AND SEND\n**What:** Only the missing items (and why a file did not count); approved unless switched off; sent.\n**Needs:** settings.templates.fin3_reminder",
-        "width": 1800,
-        "height": 520,
-        "color": 3
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run hands over one client at a time.\n**The job here:** We remind one client about the papers that are still missing.\n**If a person did this job, they would:**\n1. Write a short note with only the missing papers.\n2. Send it after a yes, and note the date.\n**What goes back:** The result goes back: which reminder it was, and if it went out.\n**Our example:** Khan Logistics has not sent the bank statement for June.\n**People stay in charge:** A person approves each email, unless the owner switched that off.",
+        "width": 560,
+        "height": 640,
+        "color": 5
       }
     },
     {
       "id": "1f03b34b-bfa8-3e94-cdc9-116c37a2ef3b",
-      "name": "Note 2: SAVE",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 WRITE THE REMINDER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SAVE\n**What:** Reminder count and time.\n**Needs:** Table fin_doc_requests",
-        "width": 620,
-        "height": 520,
+        "content": "## STEP 1 OF 2 \u00b7 WRITE THE REMINDER\n**Like a person:** You look at the list, and write down what has no tick.\n**What happens:**\n- We name only the papers that are still missing.\n- If a file was not good, we say why.\n- The link to upload is the same as before.\n**For the builder:** settings.templates.fin3_reminder (CORE SUB 54). Tables fin_doc_requests, fin_doc_items.",
+        "width": 800,
+        "height": 640,
+        "color": 1
+      }
+    },
+    {
+      "id": "4a472048-d0f4-cadb-8e94-3f9dcc3ad99d",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 GET A YES AND SEND IT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, and post it.\n**What happens:**\n- A person reads it first, unless the owner switched that off.\n- After a yes, it goes to the client by email.\n- We count the reminders and note the date.\n**For the builder:** settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56. Table fin_doc_requests: reminder_count, last_reminder_at.",
+        "width": 1580,
+        "height": 640,
         "color": 3
+      }
+    },
+    {
+      "id": "c26c740b-df0f-0cc7-8f56-4ec2f0531418",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One client: **Khan Logistics**, with **1** paper missing.\n**After this step:**\n- The subject line is \"**Still needed for June 2027**\"\n- Still missing: **Bank statement**.",
+        "width": 800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "194d17da-3545-0cdd-1768-691fdd82a1d7",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- This is reminder number **1**.\n- Was it sent? **Yes**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1580,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "const MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];\n// period: 'YYYY-MM' (monthly) or 'FY YYYY-YY' (yearly, April to March). Returns { from, to, label } as YYYY-MM-DD.\nconst periodRange = (p) => { let m;\n  if ((m = String(p).match(/^(\\d{4})-(\\d{2})$/))) { const y = +m[1], mo = +m[2]; const last = new Date(Date.UTC(y, mo, 0)).getUTCDate();\n    return { from: `${m[1]}-${m[2]}-01`, to: `${m[1]}-${m[2]}-${String(last).padStart(2, '0')}`, label: `${MONTHS_LONG[mo - 1]} ${y}` }; }\n  if ((m = String(p).match(/^FY (\\d{4})-(\\d{2})$/))) { const y = +m[1]; return { from: `${y}-04-01`, to: `${y + 1}-03-31`, label: `the year April ${y} to March ${y + 1}` }; }\n  return null; };\n\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const R = ctx._each; const pr = periodRange(R.period);\n  ctx.request = R; ctx.record_id = R.record_key;\n  ctx.draft_request = { template_key: 'fin3_reminder', to_name: R.client_name, fields: { period_label: pr ? pr.label : R.period,\n    missing_items: R._missing.map(x => `- ${x.label}${x.status === 'flagged' && x.check_result ? ' (the file we got: ' + x.check_result + ')' : ''}`).join('\\n'),\n    upload_link: R.upload_link || '', deadline: fmtDate(R.due_date, (ctx.settings.business || {}).timezone) } };\n  return { json: ctx }; });\n"
       },
       "id": "743709c9-35d2-8a25-5fbc-3af1a177a878",
-      "name": "Write reminder",
+      "name": "List what is missing",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1080,
+        320
       ]
     },
     {
@@ -81,8 +129,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        580,
-        208
+        1260,
+        320
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.request.client_email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !(((ctx.settings.doc_chase || {}).auto_send) === true) || (ctx.draft.risk_flags || []).length > 0;\n  return { json: ctx }; });\n"
       },
       "id": "27e47b29-7dbb-297a-6ddd-ca9f18899a5d",
-      "name": "Message to send",
+      "name": "Prepare the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        208
+        1440,
+        320
       ]
     },
     {
@@ -133,8 +181,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1020,
-        208
+        1900,
+        320
       ]
     },
     {
@@ -151,12 +199,12 @@
         }
       },
       "id": "fd636f53-ece5-4dd2-98b8-1fe917989eaf",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1240,
-        208
+        2120,
+        320
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -168,23 +216,23 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "f18deeae-285a-30e8-f9db-2d90e362a058",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1460,
-        208
+        2340,
+        320
       ]
     },
     {
       "parameters": {},
       "id": "aafd20dc-fb68-936e-a905-9268d13f56b6",
-      "name": "Sends by itself",
+      "name": "Skip: no yes needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1240,
-        392
+        2120,
+        504
       ],
       "notes": "Lane node: the owner switched these messages to send without approval.",
       "notesInFlow": false
@@ -192,12 +240,12 @@
     {
       "parameters": {},
       "id": "63305671-8b4d-575e-0fce-8f4be81ea86a",
-      "name": "Skip approval",
+      "name": "Skip: go to send",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1460,
-        392
+        2340,
+        504
       ],
       "notes": "Lane node: carries the no-approval path along the empty row to the send step.",
       "notesInFlow": false
@@ -216,12 +264,12 @@
         }
       },
       "id": "6632d27f-148f-398e-ed16-90af68c2fcca",
-      "name": "Send",
+      "name": "Send the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        208
+        2560,
+        320
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -233,12 +281,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const R = ctx.request; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = ok ? { action: 'update', table: 'requests', data: { record_key: R.record_key, reminder_count: String(R._attempt), last_reminder_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'requests', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { request_key: R.record_key, reminder: R._attempt, missing: R._missing.map(x => x.item), send_status: st, outcome: ok ? 'sent' : 'waiting',\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
       },
       "id": "fea3e541-61d1-4765-272d-619214923709",
-      "name": "Save reminder",
+      "name": "Note the reminder",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2140,
-        208
+        2780,
+        320
       ]
     },
     {
@@ -255,12 +303,12 @@
         }
       },
       "id": "35bb39d8-d650-6470-f80f-5302e1cf0140",
-      "name": "Save it",
+      "name": "Save the reminder",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2320,
-        208
+        3000,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -276,15 +324,15 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2500,
-        208
+        3220,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
     }
   ],
   "connections": {
-    "Write reminder": {
+    "List what is missing": {
       "main": [
         [
           {
@@ -299,14 +347,14 @@
       "main": [
         [
           {
-            "node": "Message to send",
+            "node": "Prepare the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Message to send": {
+    "Prepare the message": {
       "main": [
         [
           {
@@ -321,87 +369,87 @@
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Sends by itself",
+            "node": "Skip: no yes needed",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sends by itself": {
+    "Skip: no yes needed": {
       "main": [
         [
           {
-            "node": "Skip approval",
+            "node": "Skip: go to send",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip approval": {
+    "Skip: go to send": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the message": {
       "main": [
         [
           {
-            "node": "Save reminder",
+            "node": "Note the reminder",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save reminder": {
+    "Note the reminder": {
       "main": [
         [
           {
-            "node": "Save it",
+            "node": "Save the reminder",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save it": {
+    "Save the reminder": {
       "main": [
         [
           {
@@ -416,7 +464,7 @@
       "main": [
         [
           {
-            "node": "Write reminder",
+            "node": "List what is missing",
             "type": "main",
             "index": 0
           }

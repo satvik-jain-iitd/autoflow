@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "6aacdacc-a160-e5f7-ca24-ae45fcdc4d07",
-      "name": "Note 1: PROJECT AND TASKS",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## PROJECT AND TASKS\n**What:** The service's task template: each task with its owner (from the team list) and a due date.\n**Needs:** settings.onboarding.services[].tasks, Tables ops_projects, ops_tasks",
-        "width": 620,
-        "height": 360,
-        "color": 3
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer has sent all that we asked for.\n**The job here:** We open the project, share out the tasks, and set up the first call.\n**If a person did this job, they would:**\n1. Write down each task, with a name and a day.\n2. Offer the customer times for the first call, and tell the owner.\n**What goes back:** The project and its tasks go back.\n**Our example:** Arjun Nair has sent everything for the new website.\n**People stay in charge:** A person approves the email with the times.",
+        "width": 560,
+        "height": 480,
+        "color": 5
       }
     },
     {
       "id": "a1b28f03-c30d-d5a8-5e99-06f176e96466",
-      "name": "Note 2: KICKOFF AND OWNER",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 OPEN THE PROJECT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## KICKOFF AND OWNER\n**What:** Kickoff times offered through SAL2 SUB 10 (approval, then send); the owner is told.\n**Needs:** settings.booking, settings.alert",
-        "width": 980,
-        "height": 360,
+        "content": "## STEP 1 OF 2 \u00b7 OPEN THE PROJECT\n**Like a person:** You write the tasks on cards, and put a name on each.\n**What happens:**\n- Each service has a list of tasks that is always the same.\n- Each task gets a person from the team, and a day to finish.\n- We save the project and all its tasks.\n**For the builder:** settings.onboarding: services.tasks (role, days), team. Tables ops_projects, ops_tasks.",
+        "width": 620,
+        "height": 480,
         "color": 3
+      }
+    },
+    {
+      "id": "ab053b34-9d7d-b5e7-3191-72ba8a7e4dea",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SET UP THE FIRST CALL",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 SET UP THE FIRST CALL\n**Like a person:** You ask the customer when they have time to talk.\n**What happens:**\n- The customer gets an email with a few free times.\n- One click books the call.\n- The owner hears that the project is open.\n**For the builder:** SAL2 SUB 10 (offer times), settings.booking, templates sal2_*. CORE SUB 61.",
+        "width": 980,
+        "height": 480,
+        "color": 3
+      }
+    },
+    {
+      "id": "b48c9bd8-2875-a7d3-5a60-f72e7705cfc2",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The file of **Arjun Nair**, for **Website build**.\n**After this step:**\n- Tasks: **6**. The first is \"**Kickoff call**\", for **Riya Sen**, by **16 Sep 2027**.",
+        "width": 620,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "919f8dfa-9357-69bd-7700-b3117d7d70e3",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The offer for the call is **offered**.\n- The project is called \"**Arjun Nair: Website build**\", and **Riya Sen** looks after it.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 980,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        229
+        900,
+        341
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -59,8 +107,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        229
+        1080,
+        341
       ]
     },
     {
@@ -77,12 +125,12 @@
         }
       },
       "id": "166d0b52-a24b-9b41-d9ec-369f7704b235",
-      "name": "Save project and tasks",
+      "name": "Save the project",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        229
+        1260,
+        341
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "const ctx = $('Plan the project').first().json; const B = ctx.onboarding;\nreturn [{ json: { system: ctx.system, channel: 'kickoff', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at,\n  raw: { name: B.name, email: B.email, service: 'Kickoff call', lead_key: B.customer_key } } }];\n"
       },
       "id": "fe206551-177b-1a92-ba0a-e8eb72d78c6f",
-      "name": "Kickoff request",
+      "name": "Prepare the call",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        208
+        1720,
+        341
       ]
     },
     {
@@ -116,12 +164,12 @@
         }
       },
       "id": "45e54851-bc60-3c1d-24ca-c55d24ef01b6",
-      "name": "Offer kickoff times",
+      "name": "Offer times to call",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1140,
-        208
+        1900,
+        341
       ],
       "notes": "Calls SAL2 SUB 10 Offer Slots. The installer fills in its id.",
       "notesInFlow": false
@@ -133,12 +181,12 @@
         "jsCode": "const ctx = Object.assign({}, $('Plan the project').first().json); const o = $input.first().json.result || {};\nctx.kickoff = { status: o.status || '', offer_key: o.offer_key || '' };\nctx.alert = { kind: 'info', title: 'Project opened', text: `${ctx.project.name}: ${ctx.tasks.length} tasks created (${ctx.tasks.map(t => t.title + ' - ' + (t.owner || 'no owner')).join('; ')}). Kickoff times: ${ctx.kickoff.status}.` };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "dde39f2d-f882-b42a-9ecd-d4147053e863",
-      "name": "Owner note",
+      "name": "Write to the owner",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2080,
+        341
       ]
     },
     {
@@ -159,8 +207,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1500,
-        208
+        2260,
+        341
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -176,8 +224,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        208
+        2440,
+        341
       ],
       "notes": "Ending. The project, its tasks and the kickoff offer.",
       "notesInFlow": false
@@ -199,47 +247,47 @@
       "main": [
         [
           {
-            "node": "Save project and tasks",
+            "node": "Save the project",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save project and tasks": {
+    "Save the project": {
       "main": [
         [
           {
-            "node": "Kickoff request",
+            "node": "Prepare the call",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kickoff request": {
+    "Prepare the call": {
       "main": [
         [
           {
-            "node": "Offer kickoff times",
+            "node": "Offer times to call",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Offer kickoff times": {
+    "Offer times to call": {
       "main": [
         [
           {
-            "node": "Owner note",
+            "node": "Write to the owner",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Owner note": {
+    "Write to the owner": {
       "main": [
         [
           {

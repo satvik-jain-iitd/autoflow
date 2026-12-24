@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Reads a customer's reply to an invoice note: a dispute stops the chase, 'paid' goes to the owner to check, a promise with a date pauses the chase until then.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin1-main02-test. Body: {from, text, invoice_no, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 560,
+        "content": "## START HERE\n**The job:** When a customer answers a reminder, we change how we follow up.\n**If a person did this job, they would:**\n1. Take the reply from the customer.\n2. Ask the reply desk to read it and change the invoice.\n**Our example:** Sunita Kumar writes that the money will come on 10 October.\n**People stay in charge:** The owner checks each payment. If the words are not clear, a person takes over.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Reads a customer's reply to an invoice note: a dispute stops the chase, 'paid' goes to the owner to check, a promise with a date pauses the chase until then.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin1-main02-test. Body: {from, text, invoice_no, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "88b1275e-55e1-025c-eb8b-d2bc4d6eaaf8",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE REPLY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** A customer's reply, forwarded as {from, text, invoice_no}. The test webhook replays a dataset row.\n**Needs:** Header Auth 'AutoFlow Intake Key' (the same forwarder as SAL-1)",
-        "width": 440,
-        "height": 560,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE REPLY\n**Like a person:** You open the letter that came back.\n**What happens:**\n- Another tool reads the mailbox and passes the reply to us.\n- It sends the address, the words and maybe the invoice number.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Webhook POST fin1-reply, Header Auth 'AutoFlow Intake Key'. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "b10fbb52-cfea-5a8f-aac1-4236a6aa6a2a",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE REPLY DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 560,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE REPLY DESK\n**Like a person:** You pass the letter to the person who keeps the invoices.\n**What happens:**\n- We start a note with the reply and all the settings.\n- The desk reads it and changes the invoice.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "6cb29bb8-f953-e75a-8e50-d931a803592b",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs FIN1 SUB 12 Read Reply. The test webhook gets the result back.\n**Needs:** FIN1 SUB 12 Read Reply id (install.py fills it)",
-        "width": 440,
-        "height": 560,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A reply from **accounts.13@example.com**.\n**After this step:**\n- The reply goes on as it came: \"**Will transfer the amount by 10 October**\"\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "5c4d829f-f567-24bb-9219-2d7c2da327d1",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- It is about invoice **BSD/27-28/113**.\n- The day they named: **10 Oct 2027**. We wait until then.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -78,8 +94,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        700,
-        250
+        900,
+        391
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin1-reply",
       "notesInFlow": false,
@@ -95,12 +111,12 @@
         "authentication": "headerAuth"
       },
       "id": "1f3444ab-916e-4bd2-2678-22731c32a529",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        434
+        900,
+        575
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin1-main02-test",
       "notesInFlow": false,
@@ -119,8 +135,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -152,38 +168,38 @@
         "options": {}
       },
       "id": "c1d55267-2d90-6e95-6b4b-bbbc9820a8b7",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "bde61a2d-301d-b098-f2fa-1bbb17bf61b1",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Reply in words\", \"channel\": \"reply\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Reply in words\", \"channel\": \"reply\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "aa8c13f4-a928-ad07-acbf-0424f68bb8f3",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        391
       ]
     },
     {
@@ -200,12 +216,12 @@
         }
       },
       "id": "e44f3853-c534-3675-6872-9086f7838394",
-      "name": "Run FIN1 SUB 12 Read Reply",
+      "name": "Run the reply desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        391
       ],
       "notes": "Calls FIN1 SUB 12 Read Reply. The installer fills in its id.",
       "notesInFlow": false
@@ -223,7 +239,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -238,36 +254,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run FIN1 SUB 12 Read Reply",
+            "node": "Run the reply desk",
             "type": "main",
             "index": 0
           }

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "57f7ccbb-2c5f-53e9-0941-0d7835d0e040",
-      "name": "Note 1: READ",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,74 +11,138 @@
         60
       ],
       "parameters": {
-        "content": "## READ\n**What:** The request (items and quantities), the price list, earlier quotes and the lead.\n**Needs:** Tables sal_price_list, sal_quotes, sal_leads",
-        "width": 1340,
-        "height": 520,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The owner fills in a form about what one customer needs.\n**The job here:** We work out the price from the list, and send a clear quote after a yes.\n**If a person did this job, they would:**\n1. Read which items the customer needs, and the quantity of each.\n2. Look up each price in the price list, and never guess one.\n3. Write the quote on the company's letter paper.\n4. Show it to the approver, then send it and keep a copy.\n**What goes back:** The result goes back: the quote number, the total and what was saved.\n**Our example:** Kiran Rao wants six posts for social media.\n**People stay in charge:** A person says yes before each quote goes out.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "de6b0cd8-a90f-892d-018f-726948b756ce",
-      "name": "Note 2: PRICE",
+      "name": "Note 2: STEP 1 OF 4 \u00b7 READ THE REQUEST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1600,
+        820,
         60
       ],
       "parameters": {
-        "content": "## PRICE\n**What:** Only from the price list, in paise: minimums, bundles, discount, rush, travel, GST per item, round off; number and version. An item not on the list stops the quote and the owner is told (bottom row).\n**Needs:** settings.quotes",
-        "width": 1580,
-        "height": 520,
-        "color": 1
+        "content": "## STEP 1 OF 4 \u00b7 READ THE REQUEST\n**Like a person:** You read the order slip and put the price list next to it.\n**What happens:**\n- We read who the quote is for, and which items the customer needs.\n- After that, we open the price list and the earlier quotes.\n- We also look for this customer in the list of leads.\n**For the builder:** Tables sal_price_list, sal_quotes, sal_leads (CORE SUB 63).",
+        "width": 1340,
+        "height": 660,
+        "color": 4
       }
     },
     {
       "id": "6bfce5bf-cd1b-764a-2834-7b0ea667709a",
-      "name": "Note 3: DOCUMENT AND LINKS",
+      "name": "Note 3: STEP 2 OF 4 \u00b7 WORK OUT THE PRICE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3380,
+        2360,
         60
       ],
       "parameters": {
-        "content": "## DOCUMENT AND LINKS\n**What:** The quote on the letterhead (CORE SUB 64), a one-time token, the advance pay link (CORE SUB 65).\n**Needs:** settings.documents, settings.payments",
-        "width": 800,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 2 OF 4 \u00b7 WORK OUT THE PRICE\n**Like a person:** You take a calculator and add up the order, line by line.\n**What happens:**\n- Each price comes from the price list, and we never guess a price.\n- We add the fees and the tax, and take off any discount.\n- Each quote gets its own number, and a changed quote gets a new version.\n**If an item has no price:** The bottom row stops the quote and tells the owner which item is missing.\n**For the builder:** settings.quotes: minimums, bundles, rush_pct, per_km, discount_limit_pct, min_margin_pct. GST per item, in paise. CORE SUB 61 for the bottom row.",
+        "width": 1580,
+        "height": 660,
+        "color": 1
       }
     },
     {
       "id": "c8a6c92c-6d77-76c7-f71f-77f3bccefdb4",
-      "name": "Note 4: APPROVE AND SEND",
+      "name": "Note 4: STEP 3 OF 4 \u00b7 WRITE THE QUOTE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4380,
+        4140,
         60
       ],
       "parameters": {
-        "content": "## APPROVE AND SEND\n**What:** The message with the view and accept links (CORE SUB 54); a person approves with totals, margin and flags (CORE SUB 55); sent (CORE SUB 56).\n**Needs:** settings.templates.sal4_quote",
+        "content": "## STEP 3 OF 4 \u00b7 WRITE THE QUOTE\n**Like a person:** You type the quote on letter paper and write a short email to go with it.\n**What happens:**\n- The quote is laid out on the company's letter paper and saved as a file.\n- We make a private link, so only this customer can open the quote.\n- If online payment is set up, we add a link to pay a part first.\n- Then we write a short email with the total and the links.\n**For the builder:** CORE SUB 64 (settings.documents), Crypto token, CORE SUB 65 (settings.payments), CORE SUB 54 (settings.templates.sal4_quote).",
         "width": 1160,
-        "height": 520,
+        "height": 660,
         "color": 3
       }
     },
     {
       "id": "a8edfa5f-01d0-fee7-13fc-bdb14981c498",
-      "name": "Note 5: SAVE AND FINISH",
+      "name": "Note 5: STEP 4 OF 4 \u00b7 GET A YES AND SEND IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        5740,
+        5500,
         60
       ],
       "parameters": {
-        "content": "## SAVE AND FINISH\n**What:** The new version saved, the old one superseded, the lead marked quoted; result and a run-log row.\n**Needs:** Tables sal_quotes, sal_leads, core_run_log",
-        "width": 980,
-        "height": 520,
+        "content": "## STEP 4 OF 4 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the quote to your boss, post it, and put a copy in the folder.\n**What happens:**\n- The approver sees the total, the profit and any warning before saying yes.\n- A big discount carries a warning that the owner must decide.\n- After a yes the email goes out, and after a no it does not.\n- We save the quote, and mark an older version as replaced.\n**For the builder:** CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send). Tables sal_quotes, sal_leads, core_run_log (CORE SUB 63, 62).",
+        "width": 1700,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "b5ce1300-0127-8c54-8a57-d90c732cd0db",
+      "name": "Note 6: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form for **Kiran Rao**, **s04@example.com**.\n- Items: **Social media post x 6**.\n**After this step:**\n- We read **6** of **Social media post**, for the state of **Gujarat**.",
+        "width": 1340,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "dc26ef71-8e5c-7123-4b54-dbc1780c33c5",
+      "name": "Note 7: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2360,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Quote number **Q-2703-0001**, version **1**. It is good until **16 Mar 2027**.\n- The work costs Rs **8,997.00**, and the tax is Rs **1,619.46**.\n- The total is Rs **10,616.00**, after rounding.",
+        "width": 1580,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "96535172-d89a-e750-6d98-e4a10a71f889",
+      "name": "Note 8: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        4140,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The file is called **Q-2703-0001-v1.html**.\n- The subject line is \"**Quote Q-2703-0001 for Social media management**\"\n- Is there a payment link? No, online payment is not set up in the demo.",
+        "width": 1160,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "bb2d678b-e0b9-7188-8270-d05e1bf88718",
+      "name": "Note 9: DATA AFTER STEP 4",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        5500,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 4\n**After this step:**\n- What the approver sees: \"**Quote Q-2703-0001-v1: Rs 10,616.00 (taxable 8,997.00, GST 1,619.46, discount 0.00)**\"\n- The answer: **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The quote is saved as **Q-2703-0001-v1**, marked **approved not sent**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1700,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -90,8 +154,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -107,8 +171,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -125,12 +189,12 @@
         }
       },
       "id": "6b871ee9-44fd-f726-79cf-dcae0128922d",
-      "name": "Price list",
+      "name": "List the prices",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -146,8 +210,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -164,12 +228,12 @@
         }
       },
       "id": "8255ff59-b981-02f3-da20-e169d0bba157",
-      "name": "All quotes",
+      "name": "List earlier quotes",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -185,8 +249,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        345
       ]
     },
     {
@@ -203,12 +267,12 @@
         }
       },
       "id": "ef9ca462-c254-822a-9e01-a3213b51db9e",
-      "name": "The lead",
+      "name": "Find the lead",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1220,
-        208
+        1980,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -220,12 +284,12 @@
         "jsCode": "// Everything in paise (whole numbers). Half a paisa rounds up.\nconst P = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? Math.round(n * 100) : 0; };\nconst pct = (p, r) => Math.round(p * Number(r) / 100);\nconst rs = (p) => (p / 100).toFixed(2);\nconst inr = (p) => { const neg = p < 0; let [w, f] = (Math.abs(p) / 100).toFixed(2).split('.'); if (w.length > 3) { let h = w.slice(0, -3); const t = w.slice(-3); const parts = []; while (h.length > 2) { parts.unshift(h.slice(-2)); h = h.slice(0, -2); } if (h) parts.unshift(h); w = parts.join(',') + ',' + t; } return (neg ? '-' : '') + w + '.' + f; };\nconst priceQuote = (req, list, Q) => {\n  const find = (n) => { n = String(n || '').trim().toLowerCase(); return list.find(i => String(i.record_key).toLowerCase() === n || String(i.name).toLowerCase() === n); };\n  const missing = [], work = [];\n  for (const it of req.items || []) { const L = find(it.item); if (!L) { missing.push(String(it.item)); continue; }\n    let qty = Math.max(0, Math.round(Number(it.qty || 1))); const notes = [];\n    const minq = Number(L.min_qty || 0); if (minq && qty < minq) { notes.push(`minimum ${minq} ${L.unit}`); qty = minq; }\n    const price = P(L.price); const bq = Number(L.bundle_qty || 0), bp = P(L.bundle_price); let amount;\n    if (bq > 1 && bp > 0 && qty >= bq) { amount = Math.floor(qty / bq) * bp + (qty % bq) * price; notes.push(`${Math.floor(qty / bq)} x bundle of ${bq} at Rs ${rs(bp)}`); }\n    else amount = qty * price;\n    const minc = P(L.min_charge); if (minc && amount < minc) { amount = minc; notes.push(`minimum charge Rs ${rs(minc)}`); }\n    work.push({ item: L.name, key: L.record_key, unit: L.unit, qty, rate: price, amount, tax_rate: Number(L.tax_rate || 18), cost: L.cost !== '' && L.cost != null ? qty * P(L.cost) : null, note: notes.join('; ') }); }\n  if (missing.length || !work.length) return { ok: false, missing: missing.length ? missing : ['no items'] };\n  const d = Number(req.discount_pct || 0);\n  work.forEach(l => { l.discount = pct(l.amount, d); l.taxable = l.amount - l.discount; });\n  const fees = []; const workTaxable = work.reduce((a, l) => a + l.taxable, 0);\n  if (req.rush && Number(Q.rush_pct)) { const a = pct(workTaxable, Q.rush_pct); fees.push({ item: 'Rush delivery', key: 'rush', unit: 'fee', qty: 1, rate: a, amount: a, discount: 0, taxable: a, tax_rate: 18, cost: 0, note: `${Q.rush_pct}% of the work` }); }\n  const km = Math.round(Number(req.travel_km || 0)) - Number(Q.free_km || 0);\n  if (km > 0) { const a = km * P(Q.per_km); fees.push({ item: 'Travel', key: 'travel', unit: 'km', qty: km, rate: P(Q.per_km), amount: a, discount: 0, taxable: a, tax_rate: 18, cost: a, note: `beyond ${Q.free_km} km` }); }\n  const lines = work.concat(fees); const inter = String(req.customer_state || Q.business_state).toLowerCase() !== String(Q.business_state).toLowerCase();\n  lines.forEach(l => { l.tax = pct(l.taxable, l.tax_rate); if (inter) { l.igst = l.tax; l.cgst = 0; l.sgst = 0; } else { l.cgst = Math.round(l.tax / 2); l.sgst = l.tax - l.cgst; l.igst = 0; } });\n  const sum = (k, arr) => (arr || lines).reduce((a, l) => a + l[k], 0);\n  const t = { subtotal: sum('amount', work), discount: sum('discount', work), fees: sum('amount', fees), taxable: sum('taxable'), tax: sum('tax'), cgst: sum('cgst'), sgst: sum('sgst'), igst: sum('igst') };\n  t.grand = t.taxable + t.tax; t.total = Math.round(t.grand / 100) * 100; t.round_off = t.total - t.grand;\n  const costed = work.every(l => l.cost != null); const cost = costed ? sum('cost', work) : null;\n  t.margin_pct = costed && workTaxable ? Math.round((workTaxable - cost) * 1000 / workTaxable) / 10 : null;\n  const flags = [];\n  if (d > Number(Q.discount_limit_pct)) flags.push(`discount ${d}% is above the ${Q.discount_limit_pct}% limit: the owner decides`);\n  if (t.margin_pct != null && t.margin_pct < Number(Q.min_margin_pct)) flags.push(`margin ${t.margin_pct}% is below ${Q.min_margin_pct}%`);\n  return { ok: true, lines, totals: t, inter, flags, discount_pct: d };\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const Q = ctx.settings.quotes || {}; const lead = ((ctx.store_result || {}).rows || [])[0] || null;\n  const q = priceQuote(ctx.req, ctx._list, Q); ctx.quote = q;\n  if (q.ok) {\n    // A new version when this lead already has an open quote for the same service; otherwise a new number.\n    const mine = ctx._quotes.filter(x => String(x.lead_email).toLowerCase() === ctx.req.email && x.service === ctx.req.service && ['sent', 'awaiting_approval'].includes(x.status));\n    const prev = mine.sort((a, b) => Number(b.version) - Number(a.version))[0];\n    const seq = new Set(ctx._quotes.map(x => x.quote_no)).size + 1; const day = String(ctx.now || '').slice(2, 7).replace('-', '');\n    q.quote_no = prev ? prev.quote_no : `Q-${day}-${String(seq).padStart(4, '0')}`; q.version = prev ? Number(prev.version) + 1 : 1; q.previous = prev ? prev.record_key : '';\n    q.record_key = `${q.quote_no}-v${q.version}`; q.lead_key = lead ? lead.record_key : '';\n    const vu = new Date(Date.parse(ctx.now) + Number(Q.validity_days || 15) * 864e5); q.valid_until = vu.toISOString().slice(0, 10);\n    const t = q.totals;\n    ctx.document_request = { template_key: 'sal4_quote', file_name: q.record_key, folder: 'SAL-4', fields: { quote_no: q.quote_no, version: String(q.version),\n      date: String(ctx.now).slice(0, 10), valid_until: q.valid_until, customer: `${ctx.req.name} (${ctx.req.email})`, service: ctx.req.service, subtotal: inr(t.subtotal),\n      discount: t.discount ? '-' + inr(t.discount) : '0.00', fees: inr(t.fees), taxable: inr(t.taxable), tax_label: q.inter ? 'IGST' : `CGST ${inr(t.cgst)} + SGST ${inr(t.sgst)}`,\n      tax: inr(t.tax), round_off: inr(t.round_off), total: inr(t.total), terms: Q.terms || '' },\n      lines: q.lines.map(l => ({ item: l.item + (l.note ? ` (${l.note})` : ''), qty: String(l.qty), unit: l.unit, rate: inr(l.rate), amount: inr(l.taxable), tax: l.tax_rate + '%' })),\n      columns: [['Item', 'item'], ['Qty', 'qty'], ['Unit', 'unit'], ['Rate', 'rate'], ['Amount', 'amount'], ['GST', 'tax']] }; }\n  delete ctx._list; delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx }; });\n"
       },
       "id": "b5627b9a-a2f3-eb73-e50f-0e5ee72629c8",
-      "name": "Price the quote",
+      "name": "Work out the price",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        208
+        2440,
+        345
       ]
     },
     {
@@ -255,12 +319,12 @@
         "options": {}
       },
       "id": "a42be732-5a85-c705-82ed-7854c956a18b",
-      "name": "All items on the list?",
+      "name": "Every price found?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1900,
-        208
+        2660,
+        345
       ]
     },
     {
@@ -270,12 +334,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const Q = ctx.settings.quotes || {};\n  ctx.alert = { kind: 'info', title: `Quote for ${ctx.req.name || ctx.req.email} not made`, text: `Not on the price list: ${ctx.quote.missing.join(', ')}. Add them to the price list (or type the price) and make the quote again. Nothing was sent.` };\n  ctx.result = { status: 'stopped', why: 'not on the price list', missing: ctx.quote.missing }; return { json: ctx }; });\n"
       },
       "id": "28bb2723-2698-3fd3-3fdc-215a8a6372ed",
-      "name": "Missing items",
+      "name": "Note the missing items",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2120,
-        392
+        2880,
+        529
       ]
     },
     {
@@ -296,8 +360,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        392
+        3100,
+        529
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -320,8 +384,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3460,
-        208
+        4220,
+        345
       ],
       "notes": "Calls CORE SUB 64 Make Document. The installer fills in its id.",
       "notesInFlow": false
@@ -334,12 +398,12 @@
         "stringLength": 32
       },
       "id": "bc9a73af-c4fe-9f1b-3217-68f2c25761f2",
-      "name": "Make a token",
+      "name": "Make private code",
       "type": "n8n-nodes-base.crypto",
       "typeVersion": 2,
       "position": [
-        3640,
-        208
+        4400,
+        345
       ],
       "notes": "One-time token for the accept link and the quote page.",
       "notesInFlow": false
@@ -351,12 +415,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const Q = ctx.settings.quotes || {}; const q = ctx.quote; q.token = ctx.token;\n  const adv = Math.round(q.totals.total * Number(Q.advance_pct || 0) / 100); q.advance = adv;\n  ctx.payment_request = adv > 0 ? { amount: (adv / 100).toFixed(2), ref: q.record_key, description: `Advance for quote ${q.quote_no}`, customer: { name: ctx.req.name, email: ctx.req.email } } : { amount: 0 };\n  return { json: ctx }; });\n"
       },
       "id": "c4aa1d9c-b053-e635-2a51-a1b4d26e9dcd",
-      "name": "Ask for the pay link",
+      "name": "Plan the payment",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3820,
-        208
+        4580,
+        345
       ]
     },
     {
@@ -373,12 +437,12 @@
         }
       },
       "id": "ba370a22-df43-b9e0-2298-83860975c3c6",
-      "name": "Pay link",
+      "name": "Get payment link",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4000,
-        208
+        4760,
+        345
       ],
       "notes": "Calls CORE SUB 65 Payment Link. The installer fills in its id.",
       "notesInFlow": false
@@ -390,12 +454,12 @@
         "jsCode": "// Everything in paise (whole numbers). Half a paisa rounds up.\nconst P = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? Math.round(n * 100) : 0; };\nconst pct = (p, r) => Math.round(p * Number(r) / 100);\nconst rs = (p) => (p / 100).toFixed(2);\nconst inr = (p) => { const neg = p < 0; let [w, f] = (Math.abs(p) / 100).toFixed(2).split('.'); if (w.length > 3) { let h = w.slice(0, -3); const t = w.slice(-3); const parts = []; while (h.length > 2) { parts.unshift(h.slice(-2)); h = h.slice(0, -2); } if (h) parts.unshift(h); w = parts.join(',') + ',' + t; } return (neg ? '-' : '') + w + '.' + f; };\nconst priceQuote = (req, list, Q) => {\n  const find = (n) => { n = String(n || '').trim().toLowerCase(); return list.find(i => String(i.record_key).toLowerCase() === n || String(i.name).toLowerCase() === n); };\n  const missing = [], work = [];\n  for (const it of req.items || []) { const L = find(it.item); if (!L) { missing.push(String(it.item)); continue; }\n    let qty = Math.max(0, Math.round(Number(it.qty || 1))); const notes = [];\n    const minq = Number(L.min_qty || 0); if (minq && qty < minq) { notes.push(`minimum ${minq} ${L.unit}`); qty = minq; }\n    const price = P(L.price); const bq = Number(L.bundle_qty || 0), bp = P(L.bundle_price); let amount;\n    if (bq > 1 && bp > 0 && qty >= bq) { amount = Math.floor(qty / bq) * bp + (qty % bq) * price; notes.push(`${Math.floor(qty / bq)} x bundle of ${bq} at Rs ${rs(bp)}`); }\n    else amount = qty * price;\n    const minc = P(L.min_charge); if (minc && amount < minc) { amount = minc; notes.push(`minimum charge Rs ${rs(minc)}`); }\n    work.push({ item: L.name, key: L.record_key, unit: L.unit, qty, rate: price, amount, tax_rate: Number(L.tax_rate || 18), cost: L.cost !== '' && L.cost != null ? qty * P(L.cost) : null, note: notes.join('; ') }); }\n  if (missing.length || !work.length) return { ok: false, missing: missing.length ? missing : ['no items'] };\n  const d = Number(req.discount_pct || 0);\n  work.forEach(l => { l.discount = pct(l.amount, d); l.taxable = l.amount - l.discount; });\n  const fees = []; const workTaxable = work.reduce((a, l) => a + l.taxable, 0);\n  if (req.rush && Number(Q.rush_pct)) { const a = pct(workTaxable, Q.rush_pct); fees.push({ item: 'Rush delivery', key: 'rush', unit: 'fee', qty: 1, rate: a, amount: a, discount: 0, taxable: a, tax_rate: 18, cost: 0, note: `${Q.rush_pct}% of the work` }); }\n  const km = Math.round(Number(req.travel_km || 0)) - Number(Q.free_km || 0);\n  if (km > 0) { const a = km * P(Q.per_km); fees.push({ item: 'Travel', key: 'travel', unit: 'km', qty: km, rate: P(Q.per_km), amount: a, discount: 0, taxable: a, tax_rate: 18, cost: a, note: `beyond ${Q.free_km} km` }); }\n  const lines = work.concat(fees); const inter = String(req.customer_state || Q.business_state).toLowerCase() !== String(Q.business_state).toLowerCase();\n  lines.forEach(l => { l.tax = pct(l.taxable, l.tax_rate); if (inter) { l.igst = l.tax; l.cgst = 0; l.sgst = 0; } else { l.cgst = Math.round(l.tax / 2); l.sgst = l.tax - l.cgst; l.igst = 0; } });\n  const sum = (k, arr) => (arr || lines).reduce((a, l) => a + l[k], 0);\n  const t = { subtotal: sum('amount', work), discount: sum('discount', work), fees: sum('amount', fees), taxable: sum('taxable'), tax: sum('tax'), cgst: sum('cgst'), sgst: sum('sgst'), igst: sum('igst') };\n  t.grand = t.taxable + t.tax; t.total = Math.round(t.grand / 100) * 100; t.round_off = t.total - t.grand;\n  const costed = work.every(l => l.cost != null); const cost = costed ? sum('cost', work) : null;\n  t.margin_pct = costed && workTaxable ? Math.round((workTaxable - cost) * 1000 / workTaxable) / 10 : null;\n  const flags = [];\n  if (d > Number(Q.discount_limit_pct)) flags.push(`discount ${d}% is above the ${Q.discount_limit_pct}% limit: the owner decides`);\n  if (t.margin_pct != null && t.margin_pct < Number(Q.min_margin_pct)) flags.push(`margin ${t.margin_pct}% is below ${Q.min_margin_pct}%`);\n  return { ok: true, lines, totals: t, inter, flags, discount_pct: d };\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const q = ctx.quote; const base = String((ctx.settings.intake || {}).base_url || '').replace(/\\/$/, '');\n  const p = ctx.payment || {};\n  ctx.draft_request = { template_key: 'sal4_quote', to_name: ctx.req.name, optional_fields: ['pay_line'], fields: { quote_no: q.quote_no, version: String(q.version), service: ctx.req.service,\n    total: inr(q.totals.total), valid_until: q.valid_until, view_link: `${base}/webhook/sal4-quote?t=${q.token}`, accept_link: `${base}/form/sal4-accept?token=${q.token}`,\n    pay_line: p.ok && p.link ? `\\n\\nTo start, the advance of Rs ${inr(q.advance)} can be paid here: ${p.link}` : '' } };\n  return { json: ctx }; });\n"
       },
       "id": "09773263-ee20-1c71-754e-fd8d27f72952",
-      "name": "Ask for the message",
+      "name": "Collect the facts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4460,
-        208
+        4940,
+        345
       ]
     },
     {
@@ -416,8 +480,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4640,
-        208
+        5120,
+        345
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -429,12 +493,12 @@
         "jsCode": "// Everything in paise (whole numbers). Half a paisa rounds up.\nconst P = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? Math.round(n * 100) : 0; };\nconst pct = (p, r) => Math.round(p * Number(r) / 100);\nconst rs = (p) => (p / 100).toFixed(2);\nconst inr = (p) => { const neg = p < 0; let [w, f] = (Math.abs(p) / 100).toFixed(2).split('.'); if (w.length > 3) { let h = w.slice(0, -3); const t = w.slice(-3); const parts = []; while (h.length > 2) { parts.unshift(h.slice(-2)); h = h.slice(0, -2); } if (h) parts.unshift(h); w = parts.join(',') + ',' + t; } return (neg ? '-' : '') + w + '.' + f; };\nconst priceQuote = (req, list, Q) => {\n  const find = (n) => { n = String(n || '').trim().toLowerCase(); return list.find(i => String(i.record_key).toLowerCase() === n || String(i.name).toLowerCase() === n); };\n  const missing = [], work = [];\n  for (const it of req.items || []) { const L = find(it.item); if (!L) { missing.push(String(it.item)); continue; }\n    let qty = Math.max(0, Math.round(Number(it.qty || 1))); const notes = [];\n    const minq = Number(L.min_qty || 0); if (minq && qty < minq) { notes.push(`minimum ${minq} ${L.unit}`); qty = minq; }\n    const price = P(L.price); const bq = Number(L.bundle_qty || 0), bp = P(L.bundle_price); let amount;\n    if (bq > 1 && bp > 0 && qty >= bq) { amount = Math.floor(qty / bq) * bp + (qty % bq) * price; notes.push(`${Math.floor(qty / bq)} x bundle of ${bq} at Rs ${rs(bp)}`); }\n    else amount = qty * price;\n    const minc = P(L.min_charge); if (minc && amount < minc) { amount = minc; notes.push(`minimum charge Rs ${rs(minc)}`); }\n    work.push({ item: L.name, key: L.record_key, unit: L.unit, qty, rate: price, amount, tax_rate: Number(L.tax_rate || 18), cost: L.cost !== '' && L.cost != null ? qty * P(L.cost) : null, note: notes.join('; ') }); }\n  if (missing.length || !work.length) return { ok: false, missing: missing.length ? missing : ['no items'] };\n  const d = Number(req.discount_pct || 0);\n  work.forEach(l => { l.discount = pct(l.amount, d); l.taxable = l.amount - l.discount; });\n  const fees = []; const workTaxable = work.reduce((a, l) => a + l.taxable, 0);\n  if (req.rush && Number(Q.rush_pct)) { const a = pct(workTaxable, Q.rush_pct); fees.push({ item: 'Rush delivery', key: 'rush', unit: 'fee', qty: 1, rate: a, amount: a, discount: 0, taxable: a, tax_rate: 18, cost: 0, note: `${Q.rush_pct}% of the work` }); }\n  const km = Math.round(Number(req.travel_km || 0)) - Number(Q.free_km || 0);\n  if (km > 0) { const a = km * P(Q.per_km); fees.push({ item: 'Travel', key: 'travel', unit: 'km', qty: km, rate: P(Q.per_km), amount: a, discount: 0, taxable: a, tax_rate: 18, cost: a, note: `beyond ${Q.free_km} km` }); }\n  const lines = work.concat(fees); const inter = String(req.customer_state || Q.business_state).toLowerCase() !== String(Q.business_state).toLowerCase();\n  lines.forEach(l => { l.tax = pct(l.taxable, l.tax_rate); if (inter) { l.igst = l.tax; l.cgst = 0; l.sgst = 0; } else { l.cgst = Math.round(l.tax / 2); l.sgst = l.tax - l.cgst; l.igst = 0; } });\n  const sum = (k, arr) => (arr || lines).reduce((a, l) => a + l[k], 0);\n  const t = { subtotal: sum('amount', work), discount: sum('discount', work), fees: sum('amount', fees), taxable: sum('taxable'), tax: sum('tax'), cgst: sum('cgst'), sgst: sum('sgst'), igst: sum('igst') };\n  t.grand = t.taxable + t.tax; t.total = Math.round(t.grand / 100) * 100; t.round_off = t.total - t.grand;\n  const costed = work.every(l => l.cost != null); const cost = costed ? sum('cost', work) : null;\n  t.margin_pct = costed && workTaxable ? Math.round((workTaxable - cost) * 1000 / workTaxable) / 10 : null;\n  const flags = [];\n  if (d > Number(Q.discount_limit_pct)) flags.push(`discount ${d}% is above the ${Q.discount_limit_pct}% limit: the owner decides`);\n  if (t.margin_pct != null && t.margin_pct < Number(Q.min_margin_pct)) flags.push(`margin ${t.margin_pct}% is below ${Q.min_margin_pct}%`);\n  return { ok: true, lines, totals: t, inter, flags, discount_pct: d };\n};\n\n// The approver sees the totals, the margin and every flag. A discount over the limit names the owner as the one who decides.\nreturn $input.all().map((item) => { const ctx = item.json; const q = ctx.quote; const Q = ctx.settings.quotes || {}; const t = q.totals;\n  const owner = q.flags.some(f => /discount/.test(f));\n  ctx.draft.needs_approval = true;\n  ctx.draft.risk_flags = [`Quote ${q.record_key}: Rs ${inr(t.total)} (taxable ${inr(t.taxable)}, GST ${inr(t.tax)}, discount ${inr(t.discount)})`,\n    t.margin_pct == null ? 'margin: no cost on the price list' : `margin ${t.margin_pct}%`].concat(q.flags).concat([`Decides: ${owner ? (Q.owner || 'the owner') : (Q.desk || 'the desk')}`]);\n  q.approval_reason = owner ? 'owner: ' + q.flags.join('; ') : 'every quote';\n  ctx.outbound = { channel: 'email', to: ctx.req.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  return { json: ctx }; });\n"
       },
       "id": "e841ba32-e0ef-c358-7917-1f9ca11d8246",
-      "name": "Message to approve",
+      "name": "Prepare the approval",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4820,
-        208
+        5580,
+        345
       ]
     },
     {
@@ -451,12 +515,12 @@
         }
       },
       "id": "7143bacb-9078-82ad-cc26-9f8df8c9018e",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5000,
-        208
+        5760,
+        345
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -468,12 +532,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "a37c165b-7891-1a1a-0d30-3147371af8bb",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5180,
-        208
+        5940,
+        345
       ]
     },
     {
@@ -490,12 +554,12 @@
         }
       },
       "id": "ff9f69ce-90d1-ab71-1766-23693a0adebd",
-      "name": "Send",
+      "name": "Send the quote",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5360,
-        208
+        6120,
+        345
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -507,12 +571,12 @@
         "jsCode": "// Everything in paise (whole numbers). Half a paisa rounds up.\nconst P = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? Math.round(n * 100) : 0; };\nconst pct = (p, r) => Math.round(p * Number(r) / 100);\nconst rs = (p) => (p / 100).toFixed(2);\nconst inr = (p) => { const neg = p < 0; let [w, f] = (Math.abs(p) / 100).toFixed(2).split('.'); if (w.length > 3) { let h = w.slice(0, -3); const t = w.slice(-3); const parts = []; while (h.length > 2) { parts.unshift(h.slice(-2)); h = h.slice(0, -2); } if (h) parts.unshift(h); w = parts.join(',') + ',' + t; } return (neg ? '-' : '') + w + '.' + f; };\nconst priceQuote = (req, list, Q) => {\n  const find = (n) => { n = String(n || '').trim().toLowerCase(); return list.find(i => String(i.record_key).toLowerCase() === n || String(i.name).toLowerCase() === n); };\n  const missing = [], work = [];\n  for (const it of req.items || []) { const L = find(it.item); if (!L) { missing.push(String(it.item)); continue; }\n    let qty = Math.max(0, Math.round(Number(it.qty || 1))); const notes = [];\n    const minq = Number(L.min_qty || 0); if (minq && qty < minq) { notes.push(`minimum ${minq} ${L.unit}`); qty = minq; }\n    const price = P(L.price); const bq = Number(L.bundle_qty || 0), bp = P(L.bundle_price); let amount;\n    if (bq > 1 && bp > 0 && qty >= bq) { amount = Math.floor(qty / bq) * bp + (qty % bq) * price; notes.push(`${Math.floor(qty / bq)} x bundle of ${bq} at Rs ${rs(bp)}`); }\n    else amount = qty * price;\n    const minc = P(L.min_charge); if (minc && amount < minc) { amount = minc; notes.push(`minimum charge Rs ${rs(minc)}`); }\n    work.push({ item: L.name, key: L.record_key, unit: L.unit, qty, rate: price, amount, tax_rate: Number(L.tax_rate || 18), cost: L.cost !== '' && L.cost != null ? qty * P(L.cost) : null, note: notes.join('; ') }); }\n  if (missing.length || !work.length) return { ok: false, missing: missing.length ? missing : ['no items'] };\n  const d = Number(req.discount_pct || 0);\n  work.forEach(l => { l.discount = pct(l.amount, d); l.taxable = l.amount - l.discount; });\n  const fees = []; const workTaxable = work.reduce((a, l) => a + l.taxable, 0);\n  if (req.rush && Number(Q.rush_pct)) { const a = pct(workTaxable, Q.rush_pct); fees.push({ item: 'Rush delivery', key: 'rush', unit: 'fee', qty: 1, rate: a, amount: a, discount: 0, taxable: a, tax_rate: 18, cost: 0, note: `${Q.rush_pct}% of the work` }); }\n  const km = Math.round(Number(req.travel_km || 0)) - Number(Q.free_km || 0);\n  if (km > 0) { const a = km * P(Q.per_km); fees.push({ item: 'Travel', key: 'travel', unit: 'km', qty: km, rate: P(Q.per_km), amount: a, discount: 0, taxable: a, tax_rate: 18, cost: a, note: `beyond ${Q.free_km} km` }); }\n  const lines = work.concat(fees); const inter = String(req.customer_state || Q.business_state).toLowerCase() !== String(Q.business_state).toLowerCase();\n  lines.forEach(l => { l.tax = pct(l.taxable, l.tax_rate); if (inter) { l.igst = l.tax; l.cgst = 0; l.sgst = 0; } else { l.cgst = Math.round(l.tax / 2); l.sgst = l.tax - l.cgst; l.igst = 0; } });\n  const sum = (k, arr) => (arr || lines).reduce((a, l) => a + l[k], 0);\n  const t = { subtotal: sum('amount', work), discount: sum('discount', work), fees: sum('amount', fees), taxable: sum('taxable'), tax: sum('tax'), cgst: sum('cgst'), sgst: sum('sgst'), igst: sum('igst') };\n  t.grand = t.taxable + t.tax; t.total = Math.round(t.grand / 100) * 100; t.round_off = t.total - t.grand;\n  const costed = work.every(l => l.cost != null); const cost = costed ? sum('cost', work) : null;\n  t.margin_pct = costed && workTaxable ? Math.round((workTaxable - cost) * 1000 / workTaxable) / 10 : null;\n  const flags = [];\n  if (d > Number(Q.discount_limit_pct)) flags.push(`discount ${d}% is above the ${Q.discount_limit_pct}% limit: the owner decides`);\n  if (t.margin_pct != null && t.margin_pct < Number(Q.min_margin_pct)) flags.push(`margin ${t.margin_pct}% is below ${Q.min_margin_pct}%`);\n  return { ok: true, lines, totals: t, inter, flags, discount_pct: d };\n};\n\n// The new version is saved; the one before it is marked superseded; the lead is marked quoted.\nconst ctx = Object.assign({}, $input.first().json); const q = ctx.quote; const t = q.totals; const a = ctx.approval || {}; const st = (ctx.sent || {}).status || '';\nconst sent = a.decision === 'approved' && (st === 'sent' || (ctx.test_mode === true && st === 'dry_run'));\nconst row = { record_key: q.record_key, quote_no: q.quote_no, version: String(q.version), lead_key: q.lead_key, lead_email: ctx.req.email, lead_name: ctx.req.name,\n  service: ctx.req.service, lines: JSON.stringify(q.lines.map(l => ({ item: l.item, key: l.key, qty: l.qty, rate: rs(l.rate), amount: rs(l.amount), discount: rs(l.discount), taxable: rs(l.taxable), tax_rate: l.tax_rate, tax: rs(l.tax) }))).slice(0, 8000),\n  subtotal: rs(t.subtotal), discount: rs(t.discount), fees: rs(t.fees), taxable: rs(t.taxable), tax: rs(t.tax), round_off: rs(t.round_off), total: rs(t.total),\n  discount_pct: String(q.discount_pct), margin_pct: t.margin_pct == null ? '' : String(t.margin_pct), valid_until: q.valid_until,\n  status: sent ? 'sent' : a.decision === 'approved' ? 'approved_not_sent' : 'awaiting_approval', pdf_ref: (ctx.document || {}).path || '', token: q.token,\n  approval_reason: q.approval_reason, approved_by: a.decision === 'approved' ? (a.by || 'approver') : '', sent_at: sent ? ctx.now : '', accepted_at: '', superseded_by: '', created_at: ctx.now };\nconst writes = [{ action: 'insert', table: 'quotes', data: row }];\nif (q.previous) writes.push({ action: 'update', table: 'quotes', data: { record_key: q.previous, status: 'superseded', superseded_by: q.record_key } });\nif (q.lead_key) writes.push({ action: 'update', table: 'leads', data: { record_key: q.lead_key, status: 'quoted' } });\nctx.result = { status: 'done', quote: q.record_key, quote_no: q.quote_no, version: q.version, saved_status: row.status, totals: Object.fromEntries(Object.entries(t).map(([k, v]) => [k, typeof v === 'number' && k !== 'margin_pct' ? rs(v) : v])),\n  flags: q.flags, approval_reason: q.approval_reason, approved_by: row.approved_by, token: q.token, lines: q.lines.map(l => ({ key: l.key, qty: l.qty, taxable: rs(l.taxable), tax: rs(l.tax) })),\n  document: { ok: (ctx.document || {}).ok, kind: (ctx.document || {}).kind, missing_fields: (ctx.document || {}).missing_fields }, text: ctx.test_mode ? (ctx.draft || {}).text : undefined };\ndelete ctx._quotes;\nreturn writes.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "d845ebf1-08d0-4fad-a7d8-43bc5d9f6168",
-      "name": "Save the quote",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5820,
-        208
+        6300,
+        345
       ]
     },
     {
@@ -529,12 +593,12 @@
         }
       },
       "id": "3334b0b5-250c-9bc5-967c-7265503631f7",
-      "name": "Save",
+      "name": "Save the quote",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6000,
-        208
+        6480,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -550,8 +614,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6180,
-        208
+        6660,
+        345
       ]
     },
     {
@@ -572,8 +636,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6360,
-        208
+        6840,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -589,8 +653,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6540,
-        208
+        7020,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -602,12 +666,12 @@
         "jsCode": "return [{ json: Object.assign({}, $input.first().json, { path: 'quote:' + ($input.first().json.result || {}).status, record_id: (($input.first().json.quote || {}).record_key || ''), store_request: undefined, store_result: undefined, document: undefined }) }];\n"
       },
       "id": "a6a58240-a4eb-f6b7-62e7-36887d928674",
-      "name": "Owner: Build result",
+      "name": "Build result (stopped)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2560,
-        392
+        3320,
+        529
       ]
     },
     {
@@ -624,12 +688,12 @@
         }
       },
       "id": "458f7010-4d3e-1949-259f-8ac56b494599",
-      "name": "Owner: Write run log",
+      "name": "Write run log (stopped)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2780,
-        392
+        3540,
+        529
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -641,12 +705,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "83515ca2-a729-be65-4c84-5fb7997e2dee",
-      "name": "Owner: Return",
+      "name": "Return (stopped)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3000,
-        392
+        3760,
+        529
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -668,14 +732,14 @@
       "main": [
         [
           {
-            "node": "Price list",
+            "node": "List the prices",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Price list": {
+    "List the prices": {
       "main": [
         [
           {
@@ -690,14 +754,14 @@
       "main": [
         [
           {
-            "node": "All quotes",
+            "node": "List earlier quotes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "All quotes": {
+    "List earlier quotes": {
       "main": [
         [
           {
@@ -712,36 +776,36 @@
       "main": [
         [
           {
-            "node": "The lead",
+            "node": "Find the lead",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "The lead": {
+    "Find the lead": {
       "main": [
         [
           {
-            "node": "Price the quote",
+            "node": "Work out the price",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Price the quote": {
+    "Work out the price": {
       "main": [
         [
           {
-            "node": "All items on the list?",
+            "node": "Every price found?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "All items on the list?": {
+    "Every price found?": {
       "main": [
         [
           {
@@ -752,14 +816,14 @@
         ],
         [
           {
-            "node": "Missing items",
+            "node": "Note the missing items",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Missing items": {
+    "Note the missing items": {
       "main": [
         [
           {
@@ -774,29 +838,29 @@
       "main": [
         [
           {
-            "node": "Owner: Build result",
+            "node": "Build result (stopped)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Owner: Build result": {
+    "Build result (stopped)": {
       "main": [
         [
           {
-            "node": "Owner: Write run log",
+            "node": "Write run log (stopped)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Owner: Write run log": {
+    "Write run log (stopped)": {
       "main": [
         [
           {
-            "node": "Owner: Return",
+            "node": "Return (stopped)",
             "type": "main",
             "index": 0
           }
@@ -807,47 +871,47 @@
       "main": [
         [
           {
-            "node": "Make a token",
+            "node": "Make private code",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Make a token": {
+    "Make private code": {
       "main": [
         [
           {
-            "node": "Ask for the pay link",
+            "node": "Plan the payment",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for the pay link": {
+    "Plan the payment": {
       "main": [
         [
           {
-            "node": "Pay link",
+            "node": "Get payment link",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Pay link": {
+    "Get payment link": {
       "main": [
         [
           {
-            "node": "Ask for the message",
+            "node": "Collect the facts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for the message": {
+    "Collect the facts": {
       "main": [
         [
           {
@@ -862,47 +926,58 @@
       "main": [
         [
           {
-            "node": "Message to approve",
+            "node": "Prepare the approval",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Message to approve": {
+    "Prepare the approval": {
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the quote",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the quote": {
+      "main": [
+        [
+          {
+            "node": "List what to save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List what to save": {
       "main": [
         [
           {
@@ -914,17 +989,6 @@
       ]
     },
     "Save the quote": {
-      "main": [
-        [
-          {
-            "node": "Save",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Save": {
       "main": [
         [
           {

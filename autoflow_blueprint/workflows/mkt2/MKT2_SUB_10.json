@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "5b57ba83-a74e-5ac6-7018-42176a39df85",
-      "name": "Note 1: WHAT GOES NOW",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## WHAT GOES NOW\n**What:** Approved posts only; window, today's minute, gap, daily cap, no near copy.\n**Needs:** Table mkt_posts, settings.posting",
-        "width": 980,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The clock asks us to look at the posts.\n**The job here:** We post what the owner said yes to, at a good time of the day.\n**If a person did this job, they would:**\n1. Look which post should go out now.\n2. Post it, and write down that it is done.\n3. Tell the owner if something is wrong.\n**What goes back:** The result goes back: what went out, what failed, and what we held back.\n**Our example:** One morning in April, two posts wait for LinkedIn.\n**People stay in charge:** A post only goes out if a person said yes to it before.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "9ebc3787-9ade-db84-0088-58e827577c02",
-      "name": "Note 2: POST",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 SEE WHAT GOES OUT NOW",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## POST\n**What:** CORE SUB 69 posts and reads back (dry run in tests); saved with serial and link, or failed and alerted.\n**Needs:** CORE SUB 69, settings.social",
-        "width": 920,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 1 OF 3 \u00b7 SEE WHAT GOES OUT NOW\n**Like a person:** You look at the calendar to see what goes out now.\n**What happens:**\n- Each place has its own good hours, such as the morning for LinkedIn.\n- We take the oldest post that has a yes and whose day has come.\n- The settings say how many posts a day go out in each place.\n- A post that is almost the same as a recent one is held back.\n**For the builder:** Table mkt_posts (status approved, approved_by set). settings.posting: windows, min_gap_hours, daily_cap, similar_limit.",
+        "width": 980,
+        "height": 680,
+        "color": 1
       }
     },
     {
       "id": "169ddd9d-e79a-38ea-d1ec-d4ff27de3064",
-      "name": "Note 3: HELD AND FINISH",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 POST IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2360,
+        2000,
         60
       ],
       "parameters": {
-        "content": "## HELD AND FINISH\n**What:** Near copies held and the owner told; result and a run-log row.\n**Needs:** Table mkt_posts, core_run_log",
-        "width": 1340,
-        "height": 520,
+        "content": "## STEP 2 OF 3 \u00b7 POST IT\n**Like a person:** You put the post up and tick it in the calendar.\n**What happens:**\n- We send each post to its place.\n- If it went out, we save the time and the link.\n- If it failed, we save why, and the owner gets a message.\n- Known problem: a test run also marks the post as posted.\n- The bottom row is for a run with nothing to post.\n**For the builder:** CORE SUB 69 (settings.social, settings.dry_run), CORE SUB 63, CORE SUB 61.",
+        "width": 920,
+        "height": 680,
         "color": 3
+      }
+    },
+    {
+      "id": "bbe7c18c-8b89-fbb2-8d37-b1e498d44175",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 TELL ABOUT HELD POSTS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3120,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 TELL ABOUT HELD POSTS\n**Like a person:** You tell your boss that one post looks like an old one.\n**What happens:**\n- A post we held back is marked, so we do not look at it again.\n- The owner gets one message with the reason.\n- We write one line in the log book.\n**For the builder:** Table mkt_posts: status held_similar. CORE SUB 61, CORE SUB 62.",
+        "width": 1340,
+        "height": 680,
+        "color": 3
+      }
+    },
+    {
+      "id": "9b08daeb-533e-8ea6-3ab1-0f210a75e48d",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The clock, at **14 Apr at 9:45 am**.\n**After this step:**\n- Posts to send now: **1**. Held back: **1**.\n- The post says: \"**Hand embroidered cushion covers from Lucknow. Ask us anything in the comments.**\"",
+        "width": 980,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "41a98f9b-154f-f884-3eaf-51e70f9e6a9f",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The place: **linkedin**. Did it work? **yes**.\n- This is a test run, so nothing was really posted.\n- But the list now says: **posted**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "d75ab17e-5846-e472-3c2f-206fdf75cfe6",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3120,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Went out: **1**. Failed: **0**. Held back: **1**.\n- Why it was held: **too close to P14 (100% the same words)**.",
+        "width": 1340,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -75,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        370
       ]
     },
     {
@@ -93,12 +157,12 @@
         }
       },
       "id": "a64e4bd5-87ec-d08c-07b9-d08ff7e85160",
-      "name": "Posts",
+      "name": "List the posts",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -110,12 +174,12 @@
         "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Which post goes now, per channel. Only status 'approved' with a name in approved_by. Inside a window, at or after that\n// window's minute for today (a fixed spread inside the window), gap and daily cap kept, never a near copy of a recent post.\nconst hm = (s) => { const [h, m] = String(s).split(':').map(Number); return h * 60 + m; };\nconst words = (t) => new Set(String(t || '').toLowerCase().replace(/https?:\\/\\/\\S+/g, '').split(/[^a-z0-9#]+/).filter(w => w.length > 2));\nconst jacc = (a, b) => { const A = words(a), B = words(b); if (!A.size || !B.size) return 0; let n = 0; for (const x of A) if (B.has(x)) n++; return n / (A.size + B.size - n); };\nconst hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h; };\nconst planRun = (posts, P, nowMs, tz) => {\n  const L = localOf(nowMs, tz); const mins = Math.round(L.hr * 60); const today = L.ymd; const out = [], held = [];\n  for (const [ch, wins] of Object.entries(P.windows || {})) {\n    const win = wins.find(w => mins >= hm(w[0]) && mins < hm(w[1])); if (!win) continue;\n    const slot = hm(win[0]) + (hash(today + ch + win[0]) % Math.max(1, hm(win[1]) - hm(win[0]) - 15));\n    if (mins < slot) continue;\n    const mine = posts.filter(p => p.channel === ch);\n    const posted = mine.filter(p => p.status === 'posted').sort((a, b) => String(b.posted_at).localeCompare(String(a.posted_at)));\n    if (posted.filter(p => localOf(Date.parse(p.posted_at), tz).ymd === today).length >= Number(P.daily_cap || 1)) continue;\n    if (posted[0] && nowMs - Date.parse(posted[0].posted_at) < Number(P.min_gap_hours || 0) * 3600e3) continue;\n    const due = mine.filter(p => p.status === 'approved' && String(p.approved_by || '').trim() && String(p.plan_date || '') <= today)\n      .sort((a, b) => String(a.plan_date).localeCompare(String(b.plan_date)) || String(a.record_key).localeCompare(String(b.record_key)));\n    const recent = posted.filter(p => nowMs - Date.parse(p.posted_at) < Number(P.similar_days || 14) * 864e5);\n    for (const p of due) { const twin = recent.find(r => jacc(r.text, p.text) >= Number(P.similar_limit || 0.6));\n      if (twin) { held.push({ key: p.record_key, why: `too close to ${twin.record_key} (${Math.round(jacc(twin.text, p.text) * 100)}% the same words)` }); continue; }\n      out.push({ key: p.record_key, channel: ch, text: p.text, media_url: p.media_url || '', test_fail: p.test_fail === 'yes', window: win.join('-'), slot });\n      break; } }\n  return { go: out, held, local: `${today} ${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}` };\n};\n\nconst ctx = Object.assign({}, $input.first().json); const rows = (ctx.store_result || {}).rows || [];\nconst plan = planRun(rows, ctx.settings.posting || {}, Date.parse(ctx.now), (ctx.settings.business || {}).timezone);\nctx.run_plan = { local: plan.local, go: plan.go.map(g => g.key), held: plan.held };\nctx._serials = Object.fromEntries(Object.keys((ctx.settings.posting || {}).windows || {}).map(ch => [ch, rows.filter(r => r.channel === ch && r.status === 'posted').length]));\ndelete ctx.store_result; delete ctx.store_request;\nif (!plan.go.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nreturn plan.go.map(g => ({ json: Object.assign({}, ctx, { publish_request: { post_key: g.key, channel: g.channel, text: g.text, media_url: g.media_url, test_fail: g.test_fail } }) }));\n"
       },
       "id": "6fc6cae5-c102-09f9-39fc-c66fe1914243",
-      "name": "What goes now?",
+      "name": "Pick what goes now",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        370
       ]
     },
     {
@@ -149,8 +213,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        860,
-        208
+        1620,
+        370
       ]
     },
     {
@@ -167,12 +231,12 @@
         }
       },
       "id": "491ae18d-c21a-126f-f24f-1f6ad87eb3cb",
-      "name": "Publish",
+      "name": "Post each one",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1320,
-        208
+        2080,
+        370
       ],
       "notes": "Calls CORE SUB 69 Publish Post. The installer fills in its id.",
       "notesInFlow": false
@@ -184,12 +248,12 @@
         "jsCode": "// Posted: serial, link, time. Failed: status failed, the error, and an alert to the owner.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request; const r = ctx.published || {};\n  const serial = (ctx._serials[p.channel] || 0) + 1;\n  ctx.store_request = r.ok ? { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'posted', posted_at: ctx.now, channel_post_id: r.id || '', url: r.url || '', serial: String(serial), error: '' } }\n    : { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'failed', error: (r.errors || []).join('; ').slice(0, 500), failed_at: ctx.now } };\n  ctx.alert = r.ok ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\\nFix it and set it back to approved.' };\n  ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, error: (r.errors || []).join('; ') };\n  return { json: ctx }; });\n"
       },
       "id": "a44141df-ac53-c017-1084-5f196112ace1",
-      "name": "Save or alert",
+      "name": "Note how it went",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1540,
-        208
+        2300,
+        370
       ]
     },
     {
@@ -206,12 +270,12 @@
         }
       },
       "id": "98406544-4203-bc74-6703-6aeaf0991ac4",
-      "name": "Save",
+      "name": "Save the result",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1760,
-        208
+        2520,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -230,12 +294,12 @@
         }
       },
       "id": "49cdbd57-d8ea-9edd-4a02-45dfd796e3cc",
-      "name": "Alert",
+      "name": "Tell the team",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        208
+        2740,
+        370
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -243,12 +307,12 @@
     {
       "parameters": {},
       "id": "40e2334f-ea1d-2f4c-cb60-e27a1bd52557",
-      "name": "Nothing due",
+      "name": "Skip: nothing due",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1320,
-        392
+        2080,
+        554
       ],
       "notes": "Lane node: no channel is in its window, or nothing approved is due, or the gap or cap holds.",
       "notesInFlow": false
@@ -256,12 +320,12 @@
     {
       "parameters": {},
       "id": "4292d875-4ce8-d897-5c54-ff004f84334e",
-      "name": "Nothing due: on",
+      "name": "Skip: go on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1980,
-        392
+        2740,
+        554
       ],
       "notes": "Lane node: carries the empty run past the posting steps.",
       "notesInFlow": false
@@ -273,12 +337,12 @@
         "jsCode": "// Held near copies are marked once and the owner is told; posted and failed results are gathered.\nconst outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {});\nctx.results = outs.map(o => o.post_result).filter(Boolean);\nconst held = ((ctx.run_plan || {}).held) || [];\nctx.alert = held.length ? { kind: 'info', title: `${held.length} post(s) held: too close to a recent post`, text: held.map(h => `${h.key}: ${h.why}`).join('\\n') } : { skip: true };\nconst list = held.length ? held.map(h => ({ action: 'update', table: 'posts', data: { record_key: h.key, status: 'held_similar', error: h.why } })) : [{ action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.post_result; delete ctx.published; delete ctx.publish_request;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "a6976e07-d425-9440-0271-bafde7de5c81",
-      "name": "Held? Tell the owner",
+      "name": "List the held posts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2440,
-        208
+        3200,
+        370
       ]
     },
     {
@@ -295,12 +359,12 @@
         }
       },
       "id": "4fc57172-ded0-cc72-711a-9ef9a6a48dc4",
-      "name": "Mark held",
+      "name": "Mark the held posts",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2620,
-        208
+        3380,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -309,15 +373,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: $('Held? Tell the owner').first().json }];\n"
+        "jsCode": "return [{ json: $('List the held posts').first().json }];\n"
       },
       "id": "6c7594e4-a878-78f4-acbb-be8f1a4457d5",
-      "name": "One item",
+      "name": "Join to one note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2800,
-        208
+        3560,
+        370
       ],
       "notes": "Back to one item after the per-row saves.",
       "notesInFlow": false
@@ -340,8 +404,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2980,
-        208
+        3740,
+        370
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -357,8 +421,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3160,
-        208
+        3920,
+        370
       ]
     },
     {
@@ -379,8 +443,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3340,
-        208
+        4100,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -396,8 +460,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3520,
-        208
+        4280,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -419,25 +483,25 @@
       "main": [
         [
           {
-            "node": "Posts",
+            "node": "List the posts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Posts": {
+    "List the posts": {
       "main": [
         [
           {
-            "node": "What goes now?",
+            "node": "Pick what goes now",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "What goes now?": {
+    "Pick what goes now": {
       "main": [
         [
           {
@@ -452,109 +516,109 @@
       "main": [
         [
           {
-            "node": "Publish",
+            "node": "Post each one",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Nothing due",
+            "node": "Skip: nothing due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Publish": {
+    "Post each one": {
       "main": [
         [
           {
-            "node": "Save or alert",
+            "node": "Note how it went",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save or alert": {
+    "Note how it went": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the result",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the result": {
       "main": [
         [
           {
-            "node": "Alert",
+            "node": "Tell the team",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Alert": {
+    "Tell the team": {
       "main": [
         [
           {
-            "node": "Held? Tell the owner",
+            "node": "List the held posts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Nothing due": {
+    "Skip: nothing due": {
       "main": [
         [
           {
-            "node": "Nothing due: on",
+            "node": "Skip: go on",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Nothing due: on": {
+    "Skip: go on": {
       "main": [
         [
           {
-            "node": "Held? Tell the owner",
+            "node": "List the held posts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Held? Tell the owner": {
+    "List the held posts": {
       "main": [
         [
           {
-            "node": "Mark held",
+            "node": "Mark the held posts",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Mark held": {
+    "Mark the held posts": {
       "main": [
         [
           {
-            "node": "One item",
+            "node": "Join to one note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item": {
+    "Join to one note": {
       "main": [
         [
           {

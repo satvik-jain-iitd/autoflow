@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "f237580f-d588-1f49-e8d8-6dcd8452d00d",
-      "name": "Note 1: CHECK THE LINK",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,74 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## CHECK THE LINK\n**What:** Finds the offer by its token. An unknown, used or expired link ends here with a short page.\n**Needs:** Table sal_bookings (CORE SUB 63)",
-        "width": 1800,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A lead clicks one of the times in the offer email.\n**The job here:** We book that time, if it is still free, and confirm it by email.\n**If a person did this job, they would:**\n1. Check that the link belongs to a real offer.\n2. Look in the diary again, in case the time is gone.\n3. Write the booking in and cross out the other times.\n4. Send a short email that confirms the meeting.\n**What goes back:** The result goes back with a short page for the person who clicked.\n**Our example:** Asha clicks the first of the three times that the clinic offered.\n**People stay in charge:** The owner says yes before the confirmation goes out.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "020014dd-afcd-c936-eba3-82d820e97f2e",
-      "name": "Note 2: BOOK",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 CHECK THE LINK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## BOOK\n**What:** Checks the time again (CORE SUB 58) and books it. If someone else got the same time first, or it is no longer free, the offer is marked and fresh times are sent (SAL2 SUB 10).\n**Needs:** settings.booking",
-        "width": 3340,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE LINK\n**Like a person:** You check the name on the ticket before you let someone in.\n**What happens:**\n- Each link belongs to one time in the bookings list.\n- We look up the link and see whether that offer is still open.\n- A wrong, used or expired link ends here, and the person sees a short page.\n**For the builder:** ctx.raw.t = the token, table sal_bookings (CORE SUB 63). ctx.stop = invalid, already_booked or expired.",
+        "width": 1800,
+        "height": 680,
+        "color": 1
       }
     },
     {
       "id": "56f5df99-78b2-688c-5f8a-9953bd828c4b",
-      "name": "Note 3: CLOSE THE REST",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 BOOK THE TIME",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        5600,
+        2820,
         60
       ],
       "parameters": {
-        "content": "## CLOSE THE REST\n**What:** The other offered times expire; a booking this one replaces is cancelled.\n**Needs:** Table sal_bookings",
-        "width": 620,
-        "height": 520,
+        "content": "## STEP 2 OF 3 \u00b7 BOOK THE TIME\n**Like a person:** You write the name in the diary and cross out the other times.\n**What happens:**\n- We look in the diary once more, because someone else may have taken the time.\n- If the time is free, we mark it as booked.\n- Two people can click at the same moment, and then the first one wins.\n- The other times of this offer are closed, so their links stop working.\n**If the time is gone:** The bottom row says sorry and sends the lead new times.\n**For the builder:** settings.booking (buffer_min, max_per_day), CORE SUB 58 (check), CORE SUB 63 (sal_bookings), SAL2 SUB 10 for fresh times. A booking that this one replaces is cancelled.",
+        "width": 3340,
+        "height": 680,
         "color": 3
       }
     },
     {
       "id": "5a7d26f9-3f48-7c70-09d4-77b2b2c84822",
-      "name": "Note 4: CONFIRM",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 CONFIRM IT AND TELL THE TEAM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        6420,
+        6360,
         60
       ],
       "parameters": {
-        "content": "## CONFIRM\n**What:** The owner's confirmation template, approved by a person, then sent; the team is told.\n**Needs:** settings.templates.sal2_confirm, settings.alert",
-        "width": 1340,
-        "height": 520,
+        "content": "## STEP 3 OF 3 \u00b7 CONFIRM IT AND TELL THE TEAM\n**Like a person:** You send a short note that confirms the meeting, and tell the team.\n**What happens:**\n- The confirmation names the service, the time and the place.\n- The owner sees it first, and it goes out after a yes.\n- The team gets a short note about the new meeting.\n- At the end we write the result, the page text and one log line.\n**For the builder:** settings.templates.sal2_confirm (CORE SUB 54), CORE SUB 55, 56, 61, 62. Sets ctx.result and ctx.page_html.",
+        "width": 1880,
+        "height": 680,
         "color": 3
       }
     },
     {
       "id": "bad21467-0179-107e-2509-57f0b2ee09e8",
-      "name": "Note 5: FINISH",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        7960,
-        60
+        820,
+        900
       ],
       "parameters": {
-        "content": "## FINISH\n**What:** Result, page text and a run-log row.\n**Needs:** Table core_run_log",
-        "width": 620,
-        "height": 520,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A click on one of the links in the offer email.\n**After this step:**\n- The link belongs to **Asha Shah**, for **Teeth cleaning**.\n- The time: **1 Mar at 12:30 pm**. The offer is still **open**.",
+        "width": 1800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "c04052e3-f558-4bfe-203c-94282912396e",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Is the time still free? **yes**.\n- The booking row now says **booked**.\n- Rows changed in all: **3**. The other times of this offer now say **expired**.",
+        "width": 3340,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "a75d5500-42ca-bf97-85fe-22145fea3b9a",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        6360,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The email says: \"**Your Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).**\"\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The page that **Asha** sees: \"**Thank you. Your meeting is booked for Mon 1 Mar, 12:30 pm. A confirmation is on its way.**\"\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1880,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -90,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        366
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -107,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        366
       ]
     },
     {
@@ -129,8 +161,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        580,
-        208
+        1340,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -146,8 +178,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        208
+        1560,
+        366
       ]
     },
     {
@@ -181,8 +213,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1020,
-        208
+        1780,
+        366
       ]
     },
     {
@@ -203,8 +235,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2140,
-        208
+        2900,
+        366
       ],
       "notes": "Calls CORE SUB 58 Slots and Booking. The installer fills in its id.",
       "notesInFlow": false
@@ -240,8 +272,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2360,
-        208
+        3120,
+        366
       ]
     },
     {
@@ -255,8 +287,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2580,
-        208
+        3340,
+        366
       ]
     },
     {
@@ -277,8 +309,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2800,
-        208
+        3560,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -294,8 +326,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3020,
-        208
+        3780,
+        366
       ]
     },
     {
@@ -316,8 +348,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3240,
-        208
+        4000,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -329,12 +361,12 @@
         "jsCode": "// Two people may click the same time at once. Both rows are 'booked' for a moment; the earlier booking wins, the other is undone.\nreturn $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row; const s0 = Date.parse(me.start), e0 = Date.parse(me.end);\n  const rows = ((ctx.store_result || {}).rows || []).filter(r => r.record_key !== me.record_key && Date.parse(r.start) < e0 && Date.parse(r.end) > s0);\n  const myAt = ctx.now;\n  const beaten = rows.some(r => (r.booked_at || '') < myAt || ((r.booked_at || '') === myAt && r.record_key < me.record_key));\n  ctx.lost_race = beaten;\n  ctx.store_request = beaten ? { action: 'update', table: 'bookings', data: { record_key: me.record_key, status: 'conflict', updated_at: ctx.now } }\n    : { action: 'list', table: 'bookings', where: [{ field: 'offer_key', value: me.offer_key }] };\n  return { json: ctx }; });\n"
       },
       "id": "30169f35-3cdb-d18b-823e-15be46e28d4b",
-      "name": "Who won?",
+      "name": "Check who was first",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3460,
-        208
+        4220,
+        366
       ]
     },
     {
@@ -368,8 +400,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3680,
-        208
+        4440,
+        366
       ]
     },
     {
@@ -390,8 +422,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5680,
-        208
+        4660,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -407,8 +439,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5860,
-        208
+        4880,
+        366
       ]
     },
     {
@@ -429,8 +461,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6040,
-        208
+        5100,
+        366
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -439,15 +471,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $('Who won?').first().json); const s = ctx.settings; const me = ctx.offer_row; const tz = (s.business || {}).timezone;\nctx.booking = { record_key: me.record_key, start: me.start, end: me.end, status: 'booked' };\nctx.draft_request = { template_key: 'sal2_confirm', to_name: me.name, fields: { service: me.service || 'your', when: fmtTime(me.start, tz), timezone: tz || 'UTC', place: (s.booking || {}).place } };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nconst ctx = Object.assign({}, $('Check who was first').first().json); const s = ctx.settings; const me = ctx.offer_row; const tz = (s.business || {}).timezone;\nctx.booking = { record_key: me.record_key, start: me.start, end: me.end, status: 'booked' };\nctx.draft_request = { template_key: 'sal2_confirm', to_name: me.name, fields: { service: me.service || 'your', when: fmtTime(me.start, tz), timezone: tz || 'UTC', place: (s.booking || {}).place } };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "5584ec90-8240-19f0-73de-b05681e9953a",
       "name": "Build confirmation",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6500,
-        208
+        6440,
+        366
       ]
     },
     {
@@ -468,8 +500,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        6680,
-        208
+        6620,
+        366
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -481,12 +513,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.offer_row.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });\n"
       },
       "id": "229c8a27-f64c-d203-efba-7b7c6688d911",
-      "name": "Confirmation to send",
+      "name": "Prepare the email",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6860,
-        208
+        6800,
+        366
       ]
     },
     {
@@ -503,12 +535,12 @@
         }
       },
       "id": "7ed533a3-95fb-372f-72ea-0331ad70df0c",
-      "name": "Approve confirmation",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        7040,
-        392
+        6980,
+        366
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -524,8 +556,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        7220,
-        392
+        7160,
+        366
       ]
     },
     {
@@ -546,8 +578,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        7400,
-        392
+        7340,
+        366
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -570,8 +602,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        7580,
-        392
+        7520,
+        366
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -583,12 +615,12 @@
         "jsCode": "// The time went to someone else (or is no longer free). Mark this offer and send fresh times.\nreturn $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row;\n  ctx.taken = true;\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: me.record_key, status: ctx.lost_race ? 'conflict' : 'taken', updated_at: ctx.now } };\n  return { json: ctx }; });\n"
       },
       "id": "ac24997c-7374-94af-e2d9-897850e4ec83",
-      "name": "Slot is taken",
+      "name": "Mark it taken",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3900,
-        392
+        4660,
+        550
       ]
     },
     {
@@ -609,8 +641,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4120,
-        392
+        4880,
+        550
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -622,12 +654,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row;\n  return { json: { system: ctx.system, channel: 'reoffer', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at,\n    raw: { name: me.name, email: me.email, phone: me.phone, service: me.service, lead_key: me.person_key, replaces_booking: me.replaces_booking }, offer_row: me, lost_race: ctx.lost_race } }; });\n"
       },
       "id": "cd9aa4d4-1145-d5a4-a21e-d364a7cd7b7f",
-      "name": "New offer request",
+      "name": "Ask for new times",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4340,
-        392
+        5100,
+        550
       ]
     },
     {
@@ -648,8 +680,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4560,
-        392
+        5320,
+        550
       ],
       "notes": "Calls SAL2 SUB 10 Offer Slots. The installer fills in its id.",
       "notesInFlow": false
@@ -665,8 +697,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8040,
-        208
+        7700,
+        366
       ]
     },
     {
@@ -687,8 +719,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        8220,
-        208
+        7880,
+        366
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -704,8 +736,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        8400,
-        208
+        8060,
+        366
       ],
       "notes": "Ending. ctx.result and ctx.page_html.",
       "notesInFlow": false
@@ -717,12 +749,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// One result whatever the path: booked, taken (new times sent), already booked, expired or invalid. page = what the person sees.\nconst ctx = Object.assign({}, $input.first().json); const tz = ((ctx.settings || {}).business || {}).timezone;\nlet status, page;\nif (ctx.stop) { status = ctx.stop; }\nelse if (ctx.booking) status = 'booked';\nelse status = 'taken';\nconst biz = ((ctx.settings || {}).business || {}).name || 'us';\nconst row = ctx.offer_row || {};\npage = { booked: `Thank you. Your meeting is booked for ${fmtTime(row.start, tz)}. A confirmation is on its way.`,\n  already_booked: `This time is already booked for you: ${fmtTime(row.start, tz)}.`,\n  taken: `Sorry, that time was just taken. We have sent you new times by email.`,\n  expired: `This link has expired. Please reply to our email and we will send new times.`,\n  invalid: `This link is not valid. Please contact ${biz}.` }[status];\nctx.result = { status, record_key: row.record_key || '', start: row.start || '', page,\n  new_offer: status === 'taken' ? ((ctx.result || {}).offer_key || '') : '', send_status: (ctx.sent || {}).status || '' };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'book:' + status;\nreturn [{ json: ctx }];\n"
       },
       "id": "2a0c35b4-1395-44bd-fd2a-e4c85d35778b",
-      "name": "Stop: Build result",
+      "name": "Build result (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        392
+        2000,
+        550
       ]
     },
     {
@@ -739,12 +771,12 @@
         }
       },
       "id": "9641a501-df03-5287-7f75-8b2f7418d5fa",
-      "name": "Stop: Write run log",
+      "name": "Write run log (stop)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1460,
-        392
+        2220,
+        550
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -756,12 +788,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "52a7372b-2f54-4912-dcf0-ee70bb8bd1b9",
-      "name": "Stop: Return",
+      "name": "Return (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        392
+        2440,
+        550
       ],
       "notes": "Ending. ctx.result and ctx.page_html.",
       "notesInFlow": false
@@ -773,12 +805,12 @@
         "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// One result whatever the path: booked, taken (new times sent), already booked, expired or invalid. page = what the person sees.\nconst ctx = Object.assign({}, $input.first().json); const tz = ((ctx.settings || {}).business || {}).timezone;\nlet status, page;\nif (ctx.stop) { status = ctx.stop; }\nelse if (ctx.booking) status = 'booked';\nelse status = 'taken';\nconst biz = ((ctx.settings || {}).business || {}).name || 'us';\nconst row = ctx.offer_row || {};\npage = { booked: `Thank you. Your meeting is booked for ${fmtTime(row.start, tz)}. A confirmation is on its way.`,\n  already_booked: `This time is already booked for you: ${fmtTime(row.start, tz)}.`,\n  taken: `Sorry, that time was just taken. We have sent you new times by email.`,\n  expired: `This link has expired. Please reply to our email and we will send new times.`,\n  invalid: `This link is not valid. Please contact ${biz}.` }[status];\nctx.result = { status, record_key: row.record_key || '', start: row.start || '', page,\n  new_offer: status === 'taken' ? ((ctx.result || {}).offer_key || '') : '', send_status: (ctx.sent || {}).status || '' };\nctx.page_html = `<!doctype html><html><head><meta name=\"viewport\" content=\"width=device-width\"><title>${biz}</title></head><body style=\"font-family:sans-serif;max-width:520px;margin:48px auto;padding:0 16px\"><h2>${biz}</h2><p>${page}</p></body></html>`;\nctx.path = 'book:' + status;\nreturn [{ json: ctx }];\n"
       },
       "id": "3d3b85e4-c92d-c4e7-82ce-f29e44a402ef",
-      "name": "Taken: Build result",
+      "name": "Build result (taken)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4780,
-        392
+        5540,
+        550
       ]
     },
     {
@@ -795,12 +827,12 @@
         }
       },
       "id": "1259cf34-dd1a-a248-7d96-f54123cac0c9",
-      "name": "Taken: Write run log",
+      "name": "Write run log (taken)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5000,
-        392
+        5760,
+        550
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -812,12 +844,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "6f99a322-e9ba-39ae-1686-397fe7190cbb",
-      "name": "Taken: Return",
+      "name": "Return (taken)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5220,
-        392
+        5980,
+        550
       ],
       "notes": "Ending. ctx.result and ctx.page_html.",
       "notesInFlow": false
@@ -825,14 +857,14 @@
     {
       "parameters": {},
       "id": "ac55703d-1bfa-aafa-11e2-7bcd5195c59f",
-      "name": "Not free any more",
+      "name": "Skip: not free now",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2580,
-        392
+        3340,
+        550
       ],
-      "notes": "Lane node: carries a slot that is no longer free along the empty row to 'Slot is taken'.",
+      "notes": "Lane node: carries a slot that is no longer free along the empty row to 'Mark it taken'.",
       "notesInFlow": false
     }
   ],
@@ -892,29 +924,29 @@
         ],
         [
           {
-            "node": "Stop: Build result",
+            "node": "Build result (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Build result": {
+    "Build result (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Write run log",
+            "node": "Write run log (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Write run log": {
+    "Write run log (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Return",
+            "node": "Return (stop)",
             "type": "main",
             "index": 0
           }
@@ -943,18 +975,18 @@
         ],
         [
           {
-            "node": "Not free any more",
+            "node": "Skip: not free now",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not free any more": {
+    "Skip: not free now": {
       "main": [
         [
           {
-            "node": "Slot is taken",
+            "node": "Mark it taken",
             "type": "main",
             "index": 0
           }
@@ -998,14 +1030,14 @@
       "main": [
         [
           {
-            "node": "Who won?",
+            "node": "Check who was first",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Who won?": {
+    "Check who was first": {
       "main": [
         [
           {
@@ -1020,7 +1052,7 @@
       "main": [
         [
           {
-            "node": "Slot is taken",
+            "node": "Mark it taken",
             "type": "main",
             "index": 0
           }
@@ -1034,7 +1066,7 @@
         ]
       ]
     },
-    "Slot is taken": {
+    "Mark it taken": {
       "main": [
         [
           {
@@ -1049,14 +1081,14 @@
       "main": [
         [
           {
-            "node": "New offer request",
+            "node": "Ask for new times",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "New offer request": {
+    "Ask for new times": {
       "main": [
         [
           {
@@ -1071,29 +1103,29 @@
       "main": [
         [
           {
-            "node": "Taken: Build result",
+            "node": "Build result (taken)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Taken: Build result": {
+    "Build result (taken)": {
       "main": [
         [
           {
-            "node": "Taken: Write run log",
+            "node": "Write run log (taken)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Taken: Write run log": {
+    "Write run log (taken)": {
       "main": [
         [
           {
-            "node": "Taken: Return",
+            "node": "Return (taken)",
             "type": "main",
             "index": 0
           }
@@ -1148,25 +1180,25 @@
       "main": [
         [
           {
-            "node": "Confirmation to send",
+            "node": "Prepare the email",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Confirmation to send": {
+    "Prepare the email": {
       "main": [
         [
           {
-            "node": "Approve confirmation",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve confirmation": {
+    "Ask the approver": {
       "main": [
         [
           {

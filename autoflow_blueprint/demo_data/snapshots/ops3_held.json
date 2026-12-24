@@ -1,0 +1,2080 @@
+{
+ "case": "ops3_held",
+ "about": "A big order with payment at the door comes in. It goes on hold.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": "demo_data/ops3",
+  "row": "order KH1013 (scenarios.json)"
+ },
+ "clock": "2027-03-02T17:10:00+05:30",
+ "stand_ins": [
+  "The web address and the two chat names stand in the Config values, and the safe test switch is off, so the demo lists are really changed.",
+  "The stock of curtains was set to 16 by hand, so that the shelf runs low. The rest is the built demo store."
+ ],
+ "input": {
+  "headers": {
+   "content-type": "application/json"
+  },
+  "params": {},
+  "query": {},
+  "body": {
+   "order_no": "KH1013",
+   "name": "Customer 13",
+   "email": "khc13@example.com",
+   "phone": "9842688076",
+   "address": "Flat 12, Shanti Apartments, Kothrud, Pune 411038",
+   "pin": "",
+   "payment": "cod",
+   "payment_status": "",
+   "items": [
+    {
+     "sku": "BED-K",
+     "qty": 3,
+     "price": 1850
+    }
+   ],
+   "total": 5550
+  }
+ },
+ "output": {
+  "system": "OPS-3",
+  "channel": "webhook",
+  "raw": {
+   "order_no": "KH1013",
+   "name": "Customer 13",
+   "email": "khc13@example.com",
+   "phone": "9842688076",
+   "address": "Flat 12, Shanti Apartments, Kothrud, Pune 411038",
+   "pin": "",
+   "payment": "cod",
+   "payment_status": "",
+   "items": [
+    {
+     "sku": "BED-K",
+     "qty": 3,
+     "price": 1850
+    }
+   ],
+   "total": 5550
+  },
+  "settings": {
+   "system": "OPS-3",
+   "stop_switch_on": false,
+   "test_run_on": false,
+   "test_mode_on": false,
+   "business": "Kaveri Home Store",
+   "alert_by": "telegram"
+  },
+  "test_mode": false,
+  "now": "2027-03-02T11:40:00.000Z",
+  "started_at": 1803987600250,
+  "order": {
+   "order_no": "KH1013",
+   "name": "Customer 13",
+   "email": "khc13@example.com",
+   "phone": "9842688076",
+   "address": "Flat 12, Shanti Apartments, Kothrud, Pune 411038",
+   "pin": "",
+   "payment": "cod",
+   "payment_status": "",
+   "channel": "webhook",
+   "items": [
+    {
+     "sku": "BED-K",
+     "qty": 3,
+     "price": 1850,
+     "name": ""
+    }
+   ],
+   "total": 5550
+  },
+  "record_id": "KH1013",
+  "check": {
+   "ok": false,
+   "checks": [
+    "cod",
+    "stock"
+   ],
+   "hold": [
+    "cash on delivery above Rs 5000"
+   ]
+  },
+  "reorder": [],
+  "alerted": {
+   "channel": "telegram",
+   "skipped": false,
+   "reason": "",
+   "at": "2027-03-02T11:40:00.750Z"
+  },
+  "result": {
+   "status": "on_hold",
+   "order": "KH1013",
+   "checks": [
+    "cod",
+    "stock"
+   ],
+   "hold": [
+    "cash on delivery above Rs 5000"
+   ],
+   "stock_after": [
+    {
+     "sku": "BED-D",
+     "on_hand": 40,
+     "reserved": 0
+    },
+    {
+     "sku": "BED-K",
+     "on_hand": 25,
+     "reserved": 0
+    },
+    {
+     "sku": "CUR-B",
+     "on_hand": 13,
+     "reserved": 0
+    },
+    {
+     "sku": "LMP-C",
+     "on_hand": 15,
+     "reserved": 0
+    }
+   ],
+   "purchase_orders": [],
+   "po_decision": ""
+  },
+  "path": "order:on_hold"
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "OPS3_MAIN_01",
+   "name": "OPS3 MAIN 01 New Order",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Run the order desk",
+   "steps": [
+    {
+     "step": 1,
+     "title": "TAKE THE ORDER",
+     "ran": true,
+     "steps_that_ran": [
+      "New order",
+      "Config",
+      "Stop switch on?"
+     ],
+     "steps_skipped": [
+      "Order form",
+      "Stop: switch is on",
+      "Test link"
+     ],
+     "changed": [
+      {
+       "field": "settings.system",
+       "how": "new",
+       "value": "OPS-3"
+      },
+      {
+       "field": "settings.stop_switch_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_run_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_mode_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.business",
+       "how": "new",
+       "value": "Kaveri Home Store"
+      },
+      {
+       "field": "settings.alert_by",
+       "how": "new",
+       "value": "telegram"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "HAND OVER TO THE ORDER DESK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start the note",
+      "Run the order desk"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "headers",
+       "how": "gone"
+      },
+      {
+       "field": "params",
+       "how": "gone"
+      },
+      {
+       "field": "query",
+       "how": "gone"
+      },
+      {
+       "field": "body",
+       "how": "gone"
+      },
+      {
+       "field": "system",
+       "how": "new",
+       "value": "OPS-3"
+      },
+      {
+       "field": "channel",
+       "how": "new",
+       "value": "webhook"
+      },
+      {
+       "field": "raw.order_no",
+       "how": "new",
+       "value": "KH1013"
+      },
+      {
+       "field": "raw.name",
+       "how": "new",
+       "value": "Customer 13"
+      },
+      {
+       "field": "raw.email",
+       "how": "new",
+       "value": "khc13@example.com"
+      },
+      {
+       "field": "raw.phone",
+       "how": "new",
+       "value": "9842688076"
+      },
+      {
+       "field": "raw.address",
+       "how": "new",
+       "value": "Flat 12, Shanti Apartments, Kothrud, Pune 411038"
+      },
+      {
+       "field": "raw.pin",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "raw.payment",
+       "how": "new",
+       "value": "cod"
+      },
+      {
+       "field": "raw.payment_status",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "raw.items",
+       "how": "new",
+       "value": [
+        {
+         "sku": "BED-K",
+         "qty": 3,
+         "price": 1850
+        }
+       ]
+      },
+      {
+       "field": "raw.total",
+       "how": "new",
+       "value": 5550
+      },
+      {
+       "field": "test_mode",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "now",
+       "how": "new",
+       "value": "2027-03-02T11:40:00.000Z"
+      },
+      {
+       "field": "started_at",
+       "how": "new",
+       "value": 1803987600250
+      },
+      {
+       "field": "order.order_no",
+       "how": "new",
+       "value": "KH1013"
+      },
+      {
+       "field": "order.name",
+       "how": "new",
+       "value": "Customer 13"
+      },
+      {
+       "field": "order.email",
+       "how": "new",
+       "value": "khc13@example.com"
+      },
+      {
+       "field": "order.phone",
+       "how": "new",
+       "value": "9842688076"
+      },
+      {
+       "field": "order.address",
+       "how": "new",
+       "value": "Flat 12, Shanti Apartments, Kothrud, Pune 411038"
+      },
+      {
+       "field": "order.pin",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "order.payment",
+       "how": "new",
+       "value": "cod"
+      },
+      {
+       "field": "order.payment_status",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "order.channel",
+       "how": "new",
+       "value": "webhook"
+      },
+      {
+       "field": "order.items",
+       "how": "new",
+       "value": [
+        {
+         "sku": "BED-K",
+         "qty": 3,
+         "price": 1850,
+         "name": ""
+        }
+       ]
+      },
+      {
+       "field": "order.total",
+       "how": "new",
+       "value": 5550
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "KH1013"
+      },
+      {
+       "field": "check.ok",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "check.checks",
+       "how": "new",
+       "value": [
+        "cod",
+        "stock"
+       ]
+      },
+      {
+       "field": "check.hold",
+       "how": "new",
+       "value": [
+        "cash on delivery above Rs 5000"
+       ]
+      },
+      {
+       "field": "reorder",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-02T11:40:00.750Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "on_hold"
+      },
+      {
+       "field": "result.order",
+       "how": "new",
+       "value": "KH1013"
+      },
+      {
+       "field": "result.checks",
+       "how": "new",
+       "value": [
+        "cod",
+        "stock"
+       ]
+      },
+      {
+       "field": "result.hold",
+       "how": "new",
+       "value": [
+        "cash on delivery above Rs 5000"
+       ]
+      },
+      {
+       "field": "result.stock_after",
+       "how": "new",
+       "value": [
+        {
+         "sku": "BED-D",
+         "on_hand": 40,
+         "reserved": 0
+        },
+        {
+         "sku": "BED-K",
+         "on_hand": 25,
+         "reserved": 0
+        },
+        {
+         "sku": "CUR-B",
+         "on_hand": 13,
+         "reserved": 0
+        },
+        {
+         "sku": "LMP-C",
+         "on_hand": 15,
+         "reserved": 0
+        }
+       ]
+      },
+      {
+       "field": "result.purchase_orders",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "result.po_decision",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "order:on_hold"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_orders",
+       "record_key": "KH1013"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0qnn1ig0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "workflow": "OPS3_SUB_10",
+   "name": "OPS3 SUB 10 Check Order",
+   "call": 0,
+   "called_by": "OPS3_MAIN_01 > Run the order desk",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "CHECK THE ORDER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read the order",
+      "List old orders",
+      "Ask for stock",
+      "Look at the stock",
+      "Ask what we bought",
+      "List what we bought",
+      "Check the order",
+      "Is stock running low?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "order.order_no",
+       "how": "new",
+       "value": "KH1013"
+      },
+      {
+       "field": "order.name",
+       "how": "new",
+       "value": "Customer 13"
+      },
+      {
+       "field": "order.email",
+       "how": "new",
+       "value": "khc13@example.com"
+      },
+      {
+       "field": "order.phone",
+       "how": "new",
+       "value": "9842688076"
+      },
+      {
+       "field": "order.address",
+       "how": "new",
+       "value": "Flat 12, Shanti Apartments, Kothrud, Pune 411038"
+      },
+      {
+       "field": "order.pin",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "order.payment",
+       "how": "new",
+       "value": "cod"
+      },
+      {
+       "field": "order.payment_status",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "order.channel",
+       "how": "new",
+       "value": "webhook"
+      },
+      {
+       "field": "order.items",
+       "how": "new",
+       "value": [
+        {
+         "sku": "BED-K",
+         "qty": 3,
+         "price": 1850,
+         "name": ""
+        }
+       ]
+      },
+      {
+       "field": "order.total",
+       "how": "new",
+       "value": 5550
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "KH1013"
+      },
+      {
+       "field": "check.ok",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "check.checks",
+       "how": "new",
+       "value": [
+        "cod",
+        "stock"
+       ]
+      },
+      {
+       "field": "check.hold",
+       "how": "new",
+       "value": [
+        "cash on delivery above Rs 5000"
+       ]
+      },
+      {
+       "field": "reorder",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_writes",
+       "how": "new",
+       "value": "[{\"action\":\"insert\",\"table\":\"orders\",\"data\":{\"record_key\":\"KH1013\",\"customer_email\":\"khc13@example.com\",\"customer_name\":\"Customer 13\",\"customer_phone\":\"9842688076\",\"address\":\"Flat 12, Shanti Apartments, Kothrud, Pune 411038\",\"pin\":\"\",\"payment\":\"cod\",\"payment_status\":\"\",\"cod_risk\":\"cash on delivery a ...(cut)"
+      },
+      {
+       "field": "_stock_after",
+       "how": "new",
+       "value": [
+        {
+         "sku": "BED-D",
+         "on_hand": 40,
+         "reserved": 0
+        },
+        {
+         "sku": "BED-K",
+         "on_hand": 25,
+         "reserved": 0
+        },
+        {
+         "sku": "CUR-B",
+         "on_hand": 13,
+         "reserved": 0
+        },
+        {
+         "sku": "LMP-C",
+         "on_hand": 15,
+         "reserved": 0
+        }
+       ]
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "ORDER MORE IF IT RUNS LOW",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: enough stock"
+     ],
+     "steps_skipped": [
+      "Ask the owner",
+      "Collect the facts",
+      "Draft the paper",
+      "Prepare the question"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "SAVE IT, TELL THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "List what to save",
+      "Save the changes",
+      "Write to the team",
+      "Tell the team",
+      "Build result",
+      "Write run log",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_writes",
+       "how": "gone"
+      },
+      {
+       "field": "_stock_after",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-02T11:40:00.750Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "on_hold"
+      },
+      {
+       "field": "result.order",
+       "how": "new",
+       "value": "KH1013"
+      },
+      {
+       "field": "result.checks",
+       "how": "new",
+       "value": [
+        "cod",
+        "stock"
+       ]
+      },
+      {
+       "field": "result.hold",
+       "how": "new",
+       "value": [
+        "cash on delivery above Rs 5000"
+       ]
+      },
+      {
+       "field": "result.stock_after",
+       "how": "new",
+       "value": [
+        {
+         "sku": "BED-D",
+         "on_hand": 40,
+         "reserved": 0
+        },
+        {
+         "sku": "BED-K",
+         "on_hand": 25,
+         "reserved": 0
+        },
+        {
+         "sku": "CUR-B",
+         "on_hand": 13,
+         "reserved": 0
+        },
+        {
+         "sku": "LMP-C",
+         "on_hand": 15,
+         "reserved": 0
+        }
+       ]
+      },
+      {
+       "field": "result.purchase_orders",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "result.po_decision",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "order:on_hold"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_orders",
+       "record_key": "KH1013"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0qnn1ig0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 0,
+   "called_by": "OPS3_SUB_10 > List old orders",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "orders"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_orders"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":5,\"record_key\":\"KH1007\",\"customer_email\":\"khc7@example.com\",\"customer_name\":\"Customer 7\",\"status\":\"shipped\",\"placed_at\":\"2027-03-01T06:50:00.000Z\",\"items\":\"[{\\\"sku\\\":\\\"CUR-B\\\",\\\"qty\\\":3,\\\"price\\\":2199,\\\"name\\\":\\\"\\\"}]\",\"total\":\"6597\",\"updated_at\":\"2027-03-02T10:30:00.000Z\",\"customer_phone\":\"70 ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "orders"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 1,
+   "called_by": "OPS3_SUB_10 > Look at the stock",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "stock"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_stock"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.rows",
+       "how": "changed",
+       "value": "[{\"id\":1,\"record_key\":\"BED-D\",\"name\":\"Cotton bedsheet double\",\"on_hand\":\"40\",\"reserved\":\"0\",\"daily_sales\":\"2.0\",\"lead_days\":\"7\",\"safety_days\":\"3\",\"cover_days\":\"30\",\"min_order\":\"5\",\"supplier\":\"Supplier BED\",\"supplier_email\":\"orders.bed@example.com\",\"unit_cost\":\"700\",\"updated_at\":\"\"},{\"id\":2,\"record_k ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "changed",
+       "value": 4
+      },
+      {
+       "field": "store_result.table",
+       "how": "changed",
+       "value": "stock"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 2,
+   "called_by": "OPS3_SUB_10 > List what we bought",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "pos"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_purchase_orders"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.rows",
+       "how": "changed",
+       "value": "[{\"id\":7,\"record_key\":\"PO-2703-0001\",\"po_no\":\"PO-2703-0001\",\"supplier\":\"Supplier CUR\",\"supplier_email\":\"orders.cur@example.com\",\"sku\":\"CUR-B\",\"qty\":\"27\",\"unit_cost\":\"1100\",\"total\":\"29700\",\"status\":\"approved\",\"reason\":\"Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety  ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "changed",
+       "value": 1
+      },
+      {
+       "field": "store_result.table",
+       "how": "changed",
+       "value": "pos"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 3,
+   "called_by": "OPS3_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "orders"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_orders"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "KH1013"
+      },
+      {
+       "field": "_store.data.customer_email",
+       "how": "new",
+       "value": "khc13@example.com"
+      },
+      {
+       "field": "_store.data.customer_name",
+       "how": "new",
+       "value": "Customer 13"
+      },
+      {
+       "field": "_store.data.customer_phone",
+       "how": "new",
+       "value": "9842688076"
+      },
+      {
+       "field": "_store.data.address",
+       "how": "new",
+       "value": "Flat 12, Shanti Apartments, Kothrud, Pune 411038"
+      },
+      {
+       "field": "_store.data.pin",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.payment",
+       "how": "new",
+       "value": "cod"
+      },
+      {
+       "field": "_store.data.payment_status",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.cod_risk",
+       "how": "new",
+       "value": "cash on delivery above Rs 5000"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "on_hold"
+      },
+      {
+       "field": "_store.data.hold_reason",
+       "how": "new",
+       "value": "cash on delivery above Rs 5000"
+      },
+      {
+       "field": "_store.data.checks",
+       "how": "new",
+       "value": "cod,stock"
+      },
+      {
+       "field": "_store.data.channel",
+       "how": "new",
+       "value": "webhook"
+      },
+      {
+       "field": "_store.data.placed_at",
+       "how": "new",
+       "value": "2027-03-02T11:40:00.000Z"
+      },
+      {
+       "field": "_store.data.items",
+       "how": "new",
+       "value": "[{\"sku\":\"BED-K\",\"qty\":3,\"price\":1850,\"name\":\"\"}]"
+      },
+      {
+       "field": "_store.data.total",
+       "how": "new",
+       "value": "5550"
+      },
+      {
+       "field": "_store.data.updated_at",
+       "how": "new",
+       "value": "2027-03-02T11:40:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":9,\"record_key\":\"KH1013\",\"customer_email\":\"khc13@example.com\",\"customer_name\":\"Customer 13\",\"status\":\"on_hold\",\"placed_at\":\"2027-03-02T11:40:00.000Z\",\"items\":\"[{\\\"sku\\\":\\\"BED-K\\\",\\\"qty\\\":3,\\\"price\\\":1850,\\\"name\\\":\\\"\\\"}]\",\"total\":\"5550\",\"updated_at\":\"2027-03-02T11:40:00.000Z\",\"customer_phone\":\" ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "orders"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_orders",
+       "record_key": "KH1013"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "OPS3_SUB_10 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>OPS-3</b> Order KH1013 on hold\ncash on delivery above Rs 5000\nCustomer 13 9842688076 Flat 12, Shanti Apartments, Kothrud, Pune 411038\nItems: 3 x BED-K, Rs 5550. Use the Hold Decision form."
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "OPS-3 Order KH1013 on hold\ncash on delivery above Rs 5000\nCustomer 13 9842688076 Flat 12, Shanti Apartments, Kothrud, Pune 411038\nItems: 3 x BED-K, Rs 5550. Use the Hold Decision form."
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "OPS-3: Order KH1013 on hold"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-02T11:40:00.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "workflow": "CORE_SUB_62",
+   "name": "CORE SUB 62 Write Run Log",
+   "call": 0,
+   "called_by": "OPS3_SUB_10 > Write run log",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE IN THE LOG BOOK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Build log row",
+      "Save run log",
+      "Decision to log?",
+      "Skip: no decision",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "Build decision row",
+      "Save decision"
+     ],
+     "changed": [],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0qnn1ig0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 4,
+   "called_by": "CORE_SUB_62 > Save run log",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "run_log"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:core_run_log"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "R-n0qnn1ig0f6"
+      },
+      {
+       "field": "_store.data.system",
+       "how": "new",
+       "value": "OPS-3"
+      },
+      {
+       "field": "_store.data.record_id",
+       "how": "new",
+       "value": "KH1013"
+      },
+      {
+       "field": "_store.data.path",
+       "how": "new",
+       "value": "order:on_hold"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "on_hold"
+      },
+      {
+       "field": "_store.data.settings_version",
+       "how": "new",
+       "value": "1"
+      },
+      {
+       "field": "_store.data.model_used",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.ms",
+       "how": "new",
+       "value": 1000
+      },
+      {
+       "field": "_store.data.used_fallback",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.dry_run",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.error",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.at",
+       "how": "new",
+       "value": "2027-03-02T11:40:01.500Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":10,\"record_key\":\"R-n0qnn1ig0f6\",\"system\":\"OPS-3\",\"record_id\":\"KH1013\",\"path\":\"order:on_hold\",\"status\":\"on_hold\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1000,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-02T11:40:01.500Z\",\"createdAt\":\"2027-03-02T11:40:01.750Z\",\"updatedAt\": ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "run_log"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0qnn1ig0f6"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {
+  "ops_stock": [
+   {
+    "id": 1,
+    "record_key": "BED-D",
+    "name": "Cotton bedsheet double",
+    "on_hand": "40",
+    "reserved": "0",
+    "daily_sales": "2.0",
+    "lead_days": "7",
+    "safety_days": "3",
+    "cover_days": "30",
+    "min_order": "5",
+    "supplier": "Supplier BED",
+    "supplier_email": "orders.bed@example.com",
+    "unit_cost": "700",
+    "updated_at": ""
+   },
+   {
+    "id": 2,
+    "record_key": "BED-K",
+    "name": "Cotton bedsheet king",
+    "on_hand": "25",
+    "reserved": "0",
+    "daily_sales": "1.5",
+    "lead_days": "7",
+    "safety_days": "3",
+    "cover_days": "30",
+    "min_order": "5",
+    "supplier": "Supplier BED",
+    "supplier_email": "orders.bed@example.com",
+    "unit_cost": "900",
+    "updated_at": ""
+   },
+   {
+    "id": 3,
+    "record_key": "CUR-B",
+    "name": "Blackout curtain pair",
+    "on_hand": "13",
+    "reserved": "0",
+    "daily_sales": "1.0",
+    "lead_days": "10",
+    "safety_days": "4",
+    "cover_days": "30",
+    "min_order": "5",
+    "supplier": "Supplier CUR",
+    "supplier_email": "orders.cur@example.com",
+    "unit_cost": "1100",
+    "updated_at": "2027-03-02T10:30:00.000Z",
+    "updatedAt": "2027-03-02T10:30:01.000Z"
+   },
+   {
+    "id": 4,
+    "record_key": "LMP-C",
+    "name": "Ceramic table lamp",
+    "on_hand": "15",
+    "reserved": "0",
+    "daily_sales": "0.8",
+    "lead_days": "10",
+    "safety_days": "4",
+    "cover_days": "30",
+    "min_order": "5",
+    "supplier": "Supplier LMP",
+    "supplier_email": "orders.lmp@example.com",
+    "unit_cost": "900",
+    "updated_at": ""
+   }
+  ],
+  "ops_orders": [
+   {
+    "id": 5,
+    "record_key": "KH1007",
+    "customer_email": "khc7@example.com",
+    "customer_name": "Customer 7",
+    "status": "shipped",
+    "placed_at": "2027-03-01T06:50:00.000Z",
+    "items": "[{\"sku\":\"CUR-B\",\"qty\":3,\"price\":2199,\"name\":\"\"}]",
+    "total": "6597",
+    "updated_at": "2027-03-02T10:30:00.000Z",
+    "customer_phone": "7097907047",
+    "address": "22/4, MG Road, Camp, Pune 411001",
+    "pin": "",
+    "payment": "prepaid",
+    "payment_status": "paid",
+    "cod_risk": "",
+    "hold_reason": "",
+    "checks": "payment,stock",
+    "channel": "webhook",
+    "createdAt": "2027-03-01T06:50:01.000Z",
+    "updatedAt": "2027-03-02T10:30:00.500Z",
+    "shipped_at": "2027-03-02T10:30:00.000Z",
+    "expected_at": "2027-03-05",
+    "courier": "Demo Couriers",
+    "tracking_link": "https://track.example.com/KH1007"
+   },
+   {
+    "id": 9,
+    "record_key": "KH1013",
+    "customer_email": "khc13@example.com",
+    "customer_name": "Customer 13",
+    "status": "on_hold",
+    "placed_at": "2027-03-02T11:40:00.000Z",
+    "items": "[{\"sku\":\"BED-K\",\"qty\":3,\"price\":1850,\"name\":\"\"}]",
+    "total": "5550",
+    "updated_at": "2027-03-02T11:40:00.000Z",
+    "customer_phone": "9842688076",
+    "address": "Flat 12, Shanti Apartments, Kothrud, Pune 411038",
+    "pin": "",
+    "payment": "cod",
+    "payment_status": "",
+    "cod_risk": "cash on delivery above Rs 5000",
+    "hold_reason": "cash on delivery above Rs 5000",
+    "checks": "cod,stock",
+    "channel": "webhook",
+    "createdAt": "2027-03-02T11:40:00.500Z",
+    "updatedAt": "2027-03-02T11:40:00.500Z"
+   }
+  ],
+  "ops_purchase_orders": [
+   {
+    "id": 7,
+    "record_key": "PO-2703-0001",
+    "po_no": "PO-2703-0001",
+    "supplier": "Supplier CUR",
+    "supplier_email": "orders.cur@example.com",
+    "sku": "CUR-B",
+    "qty": "27",
+    "unit_cost": "1100",
+    "total": "29700",
+    "status": "approved",
+    "reason": "Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))",
+    "pdf_ref": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html",
+    "approved_by": "approver",
+    "created_at": "2027-03-01T06:50:00.000Z",
+    "createdAt": "2027-03-01T06:50:01.750Z",
+    "updatedAt": "2027-03-01T06:50:01.750Z"
+   }
+  ],
+  "ops_tasks": [
+   {
+    "id": 6,
+    "record_key": "PACK-KH1007",
+    "project_key": "",
+    "title": "Pack order KH1007: 3 x CUR-B",
+    "role": "warehouse",
+    "owner": "Ravi",
+    "due_date": "2027-03-02T06:50:00.000Z",
+    "status": "done",
+    "order": "",
+    "createdAt": "2027-03-01T06:50:01.500Z",
+    "updatedAt": "2027-03-02T10:30:00.750Z"
+   }
+  ],
+  "core_run_log": [
+   {
+    "id": 8,
+    "record_key": "R-n0oxu9vu9la",
+    "system": "OPS-3",
+    "record_id": "KH1007",
+    "path": "order:placed",
+    "status": "placed",
+    "settings_version": "1",
+    "model_used": "",
+    "ms": 2250,
+    "used_fallback": false,
+    "dry_run": false,
+    "error": "",
+    "at": "2027-03-01T06:50:02.750Z",
+    "createdAt": "2027-03-01T06:50:03.000Z",
+    "updatedAt": "2027-03-01T06:50:03.000Z"
+   },
+   {
+    "id": 10,
+    "record_key": "R-n0qnn1ig0f6",
+    "system": "OPS-3",
+    "record_id": "KH1013",
+    "path": "order:on_hold",
+    "status": "on_hold",
+    "settings_version": "1",
+    "model_used": "",
+    "ms": 1000,
+    "used_fallback": false,
+    "dry_run": false,
+    "error": "",
+    "at": "2027-03-02T11:40:01.500Z",
+    "createdAt": "2027-03-02T11:40:01.750Z",
+    "updatedAt": "2027-03-02T11:40:01.750Z"
+   }
+  ]
+ },
+ "would_send": [
+  {
+   "by": "telegram",
+   "to": "demo-team-chat",
+   "subject": "",
+   "text": "<b>OPS-3</b> Order KH1013 on hold\ncash on delivery above Rs 5000\nCustomer 13 9842688076 Flat 12, Shanti Apartments, Kothrud, Pune 411038\nItems: 3 x BED-K, Rs 5550. Use the Hold Decision form."
+  }
+ ]
+}

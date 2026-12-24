@@ -1,0 +1,388 @@
+{
+ "case": "core_due_check",
+ "about": "The follow-up system asks which of three leads are due for a follow-up today. The leads are from the SAL-3 demo data, in their starting state.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": "demo_data/sal3",
+  "row": "leads P-DEMO-001, P-DEMO-006 and P-DEMO-005 (scenarios.json), in the shape SAL3 SUB 10 hands over"
+ },
+ "clock": "2027-09-22T10:40:00+05:30",
+ "stand_ins": [
+  "The three leads are put in the shape SAL3 SUB 10 hands over, with their starting dates from the demo data."
+ ],
+ "input": {
+  "settings": {
+   "system": "SAL-3",
+   "stop_switch_on": false,
+   "test_run_on": true,
+   "test_mode_on": false,
+   "business": "BrightSmile Dental",
+   "alert_by": "telegram"
+  },
+  "system": "SAL-3",
+  "now": "2027-09-22T05:10:00.000Z",
+  "due_request": {
+   "mode": "calendar_days",
+   "days": [
+    2,
+    5,
+    10,
+    21
+   ],
+   "max_attempts": 4,
+   "max_per_run": 40,
+   "anchor_field": "_anchor",
+   "attempts_field": "followup_step",
+   "last_field": "last_outbound_at",
+   "inbound_field": "last_inbound_at",
+   "stop_if": [
+    {
+     "field": "_opted",
+     "op": "eq",
+     "value": "yes",
+     "why": "opted out"
+    },
+    {
+     "field": "_booked",
+     "op": "eq",
+     "value": "yes",
+     "why": "booked"
+    }
+   ],
+   "business": {
+    "name": "BrightSmile Dental",
+    "industry": "Dental clinic",
+    "city": "Pune",
+    "timezone": "Asia/Kolkata",
+    "hours": {
+     "open": 9,
+     "close": 19,
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    "tone": "warm, short and clear",
+    "signature": "Team BrightSmile Dental",
+    "facts": [
+     "We are open Monday to Saturday, 9 am to 7 pm",
+     "We reply within one working day"
+    ],
+    "never_state": [
+     "prices",
+     "medical advice",
+     "promised dates"
+    ],
+    "holidays": [
+     "2027-01-26",
+     "2027-08-15",
+     "2027-10-02",
+     "2027-12-25"
+    ]
+   },
+   "now": "2027-09-22T05:10:00.000Z",
+   "items": [
+    {
+     "record_key": "P-DEMO-001",
+     "name": "Lalit Iyer",
+     "email": "lalit.1@example.com",
+     "followup_step": 0,
+     "last_inbound_at": "2027-09-13T08:50:00.000Z",
+     "last_outbound_at": "",
+     "_anchor": "2027-09-13T08:50:00.000Z",
+     "_topic": "Dental implant",
+     "_named": true,
+     "_opted": "no",
+     "_booked": "no"
+    },
+    {
+     "record_key": "P-DEMO-006",
+     "name": "Priya Iyer",
+     "email": "priya.6@example.com",
+     "followup_step": 0,
+     "last_inbound_at": "2027-09-20T09:50:00.000Z",
+     "last_outbound_at": "",
+     "_anchor": "2027-09-20T09:50:00.000Z",
+     "_topic": "Braces or aligners",
+     "_named": true,
+     "_opted": "no",
+     "_booked": "no"
+    },
+    {
+     "record_key": "P-DEMO-005",
+     "name": "Vani Mehta",
+     "email": "vani.5@example.com",
+     "followup_step": 0,
+     "last_inbound_at": "2027-09-21T10:10:00.000Z",
+     "last_outbound_at": "",
+     "_anchor": "2027-09-21T10:10:00.000Z",
+     "_topic": "Teeth whitening",
+     "_named": true,
+     "_opted": "no",
+     "_booked": "no"
+    }
+   ]
+  }
+ },
+ "output": {
+  "settings": {
+   "system": "SAL-3",
+   "stop_switch_on": false,
+   "test_run_on": true,
+   "test_mode_on": false,
+   "business": "BrightSmile Dental",
+   "alert_by": "telegram"
+  },
+  "system": "SAL-3",
+  "now": "2027-09-22T05:10:00.000Z",
+  "due_request": {
+   "mode": "calendar_days",
+   "days": [
+    2,
+    5,
+    10,
+    21
+   ],
+   "max_attempts": 4,
+   "max_per_run": 40,
+   "anchor_field": "_anchor",
+   "attempts_field": "followup_step",
+   "last_field": "last_outbound_at",
+   "inbound_field": "last_inbound_at",
+   "stop_if": [
+    {
+     "field": "_opted",
+     "op": "eq",
+     "value": "yes",
+     "why": "opted out"
+    },
+    {
+     "field": "_booked",
+     "op": "eq",
+     "value": "yes",
+     "why": "booked"
+    }
+   ],
+   "business": {
+    "name": "BrightSmile Dental",
+    "industry": "Dental clinic",
+    "city": "Pune",
+    "timezone": "Asia/Kolkata",
+    "hours": {
+     "open": 9,
+     "close": 19,
+     "days": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+     ]
+    },
+    "tone": "warm, short and clear",
+    "signature": "Team BrightSmile Dental",
+    "facts": [
+     "We are open Monday to Saturday, 9 am to 7 pm",
+     "We reply within one working day"
+    ],
+    "never_state": [
+     "prices",
+     "medical advice",
+     "promised dates"
+    ],
+    "holidays": [
+     "2027-01-26",
+     "2027-08-15",
+     "2027-10-02",
+     "2027-12-25"
+    ]
+   },
+   "now": "2027-09-22T05:10:00.000Z",
+   "items": [
+    {
+     "record_key": "P-DEMO-001",
+     "name": "Lalit Iyer",
+     "email": "lalit.1@example.com",
+     "followup_step": 0,
+     "last_inbound_at": "2027-09-13T08:50:00.000Z",
+     "last_outbound_at": "",
+     "_anchor": "2027-09-13T08:50:00.000Z",
+     "_topic": "Dental implant",
+     "_named": true,
+     "_opted": "no",
+     "_booked": "no"
+    },
+    {
+     "record_key": "P-DEMO-006",
+     "name": "Priya Iyer",
+     "email": "priya.6@example.com",
+     "followup_step": 0,
+     "last_inbound_at": "2027-09-20T09:50:00.000Z",
+     "last_outbound_at": "",
+     "_anchor": "2027-09-20T09:50:00.000Z",
+     "_topic": "Braces or aligners",
+     "_named": true,
+     "_opted": "no",
+     "_booked": "no"
+    },
+    {
+     "record_key": "P-DEMO-005",
+     "name": "Vani Mehta",
+     "email": "vani.5@example.com",
+     "followup_step": 0,
+     "last_inbound_at": "2027-09-21T10:10:00.000Z",
+     "last_outbound_at": "",
+     "_anchor": "2027-09-21T10:10:00.000Z",
+     "_topic": "Teeth whitening",
+     "_named": true,
+     "_opted": "no",
+     "_booked": "no"
+    }
+   ]
+  },
+  "due": {
+   "due": [
+    {
+     "record_key": "P-DEMO-001",
+     "name": "Lalit Iyer",
+     "email": "lalit.1@example.com",
+     "followup_step": 0,
+     "last_inbound_at": "2027-09-13T08:50:00.000Z",
+     "last_outbound_at": "",
+     "_anchor": "2027-09-13T08:50:00.000Z",
+     "_topic": "Dental implant",
+     "_named": true,
+     "_opted": "no",
+     "_booked": "no",
+     "_attempt": 1,
+     "_final": false,
+     "_due_day": "2027-09-15",
+     "_skipped": 0
+    },
+    {
+     "record_key": "P-DEMO-006",
+     "name": "Priya Iyer",
+     "email": "priya.6@example.com",
+     "followup_step": 0,
+     "last_inbound_at": "2027-09-20T09:50:00.000Z",
+     "last_outbound_at": "",
+     "_anchor": "2027-09-20T09:50:00.000Z",
+     "_topic": "Braces or aligners",
+     "_named": true,
+     "_opted": "no",
+     "_booked": "no",
+     "_attempt": 1,
+     "_final": false,
+     "_due_day": "2027-09-22",
+     "_skipped": 0
+    }
+   ],
+   "escalate": [],
+   "stopped": [],
+   "waiting": [
+    {
+     "record_key": "P-DEMO-005",
+     "name": "Vani Mehta",
+     "email": "vani.5@example.com",
+     "followup_step": 0,
+     "last_inbound_at": "2027-09-21T10:10:00.000Z",
+     "last_outbound_at": "",
+     "_anchor": "2027-09-21T10:10:00.000Z",
+     "_topic": "Teeth whitening",
+     "_named": true,
+     "_opted": "no",
+     "_booked": "no",
+     "_due_day": "2027-09-23"
+    }
+   ],
+   "held": [],
+   "today": "2027-09-22",
+   "checked_at": "2027-09-22T05:10:00.000Z"
+  }
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "CORE_SUB_57",
+   "name": "CORE SUB 57 Due Check",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Find due items",
+   "steps": [
+    {
+     "step": 1,
+     "title": "SORT WHAT IS DUE",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Find due items"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "due.due",
+       "how": "new",
+       "value": "[{\"record_key\":\"P-DEMO-001\",\"name\":\"Lalit Iyer\",\"email\":\"lalit.1@example.com\",\"followup_step\":0,\"last_inbound_at\":\"2027-09-13T08:50:00.000Z\",\"last_outbound_at\":\"\",\"_anchor\":\"2027-09-13T08:50:00.000Z\",\"_topic\":\"Dental implant\",\"_named\":true,\"_opted\":\"no\",\"_booked\":\"no\",\"_attempt\":1,\"_final\":false,\"_d ...(cut)"
+      },
+      {
+       "field": "due.escalate",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "due.stopped",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "due.waiting",
+       "how": "new",
+       "value": [
+        {
+         "record_key": "P-DEMO-005",
+         "name": "Vani Mehta",
+         "email": "vani.5@example.com",
+         "followup_step": 0,
+         "last_inbound_at": "2027-09-21T10:10:00.000Z",
+         "last_outbound_at": "",
+         "_anchor": "2027-09-21T10:10:00.000Z",
+         "_topic": "Teeth whitening",
+         "_named": true,
+         "_opted": "no",
+         "_booked": "no",
+         "_due_day": "2027-09-23"
+        }
+       ]
+      },
+      {
+       "field": "due.held",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "due.today",
+       "how": "new",
+       "value": "2027-09-22"
+      },
+      {
+       "field": "due.checked_at",
+       "how": "new",
+       "value": "2027-09-22T05:10:00.000Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {},
+ "would_send": []
+}

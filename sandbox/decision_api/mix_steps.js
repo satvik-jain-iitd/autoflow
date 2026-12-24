@@ -40,13 +40,13 @@ for (const r of reqs) {
   const ctx1 = run(KEY, 'Build decision questions', [ctx0])[0];
   const read = run('CORE_SUB_71', 'Read answers', [{ answers: d.dm, model: d.model, usage: (d.resp || {}).usage || {} }],
     { 'Build request': [{ model: d.model, copies_words: copies === 'true', started: Date.now() - (d.ms || 0) }], Start: [ctx1] })[0];
-  const ctx2 = run(KEY, 'Decision to answer', [read])[0];
+  const ctx2 = run(KEY, step === 'sal1' ? 'Read its answer' : 'Decision to answer', [read])[0];
   let final; let by;
   if (ctx2.decision_sure) { final = ctx2; by = 'decision model'; }
   else {
     const a = llm[r.id];
     if (!a) { missingLlm++; rows.push({ id: r.id, gold: r.gold, got: null, by: 'text model (no saved answer yet)', why: ctx2.decision_note }); continue; }
-    const withPrompt = step === 'sal1' ? run(KEY, 'Build prompt', [ctx2])[0] : ctx2;
+    const withPrompt = step === 'sal1' ? run(KEY, 'Write the AI question', [ctx2])[0] : ctx2;
     const llmCtx = run('CORE_SUB_50', 'Read answer', [a.resp], { 'Build request': [{ want_json: true, provider: 'groq', model: '', started: Date.now() }], Start: [withPrompt] })[0];
     final = Object.assign({}, withPrompt, { llm: llmCtx.llm }); by = 'text model';
   }

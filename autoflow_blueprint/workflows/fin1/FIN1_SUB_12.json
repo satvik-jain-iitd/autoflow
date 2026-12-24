@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "0d6d348f-41e3-fec6-5e3f-9e9a0e35d263",
-      "name": "Note 1: READ THE REPLY",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## READ THE REPLY\n**What:** Finds the customer's open invoices and reads the reply with fixed rules (dispute, paid, a promise with a date). Anything else goes to a person.\n**Needs:** Table fin_invoices (CORE SUB 63)",
-        "width": 980,
-        "height": 900,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer answers one of our reminders.\n**The job here:** We read the answer and change how we follow up.\n**If a person did this job, they would:**\n1. Find the invoice the customer writes about.\n2. Work out what the customer says.\n3. Change the invoice, and tell the owner.\n**What goes back:** The result goes back: what the customer said, and what we did.\n**Our example:** Sunita Kumar writes that the money will come on 10 October.\n**People stay in charge:** The owner checks each payment. If the words are not clear, a person takes over.",
+        "width": 560,
+        "height": 1060,
+        "color": 5
       }
     },
     {
       "id": "bbaf2e8c-bad2-e8cb-062f-56aeec4441f7",
-      "name": "Note 2: ACT",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 READ THE REPLY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ACT\n**What:** Dispute: the chase stops. Paid: the owner checks. Promise: the chase waits for the date. Then the owner is told.\n**Needs:** Table fin_invoices, settings.alert",
-        "width": 1580,
-        "height": 900,
+        "content": "## STEP 1 OF 2 \u00b7 READ THE REPLY\n**Like a person:** You read the letter, and pull the invoice from the folder.\n**What happens:**\n- We find the open invoice of this customer.\n- Fixed words tell us if they paid, will pay, or do not agree.\n- For a promise, we also look for the day.\n- If the words are not clear, we do not guess.\n**For the builder:** Table fin_invoices, by customer_email (CORE SUB 63). The word rules are in the Code step.",
+        "width": 800,
+        "height": 1060,
+        "color": 1
+      }
+    },
+    {
+      "id": "76c8fee2-f5c8-b4e0-9b14-bffd2d2db754",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 CHANGE THE INVOICE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 CHANGE THE INVOICE\n**Like a person:** You write it on the invoice, and tell your boss.\n**What happens:**\n- They do not agree: we stop the reminders at once.\n- They say it is paid: we stop, and the owner checks the bank.\n- They name a day: we wait until that day.\n- Not clear: a person in the team answers.\n- The owner gets a message each time.\n**For the builder:** Table fin_invoices: status, dispute, promise_date. CORE SUB 61 (alert), CORE SUB 62.",
+        "width": 2020,
+        "height": 1060,
         "color": 3
+      }
+    },
+    {
+      "id": "76f6f250-f304-01bc-1576-fcbd6b874322",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1280
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A reply from **accounts.13@example.com**: \"**Will transfer the amount by 10 October**\"\n**After this step:**\n- It is about invoice **BSD/27-28/113**, for **Sunita Kumar**.\n- What it means: they will pay later. The day they named: **10 Oct 2027**.",
+        "width": 800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "0a9d66ca-00bb-60fc-51fe-59d01cc862c1",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        1280
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The result: we wait for the day they named.\n- No reminder goes out until **10 Oct 2027** is over.",
+        "width": 2020,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        229
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.reply = { from: String(r.from || r.email || '').trim().toLowerCase(), text: String(r.text || r.message || '').trim(), invoice_no: String(r.invoice_no || '').trim() };\n  ctx.today_local = localOf(Date.parse(ctx.now), ((ctx.settings || {}).business || {}).timezone).ymd;\n  ctx.store_request = { action: 'list', table: 'invoices', where: [{ field: 'customer_email', value: ctx.reply.from || '__none__' }], limit: 100000 };\n  return { json: ctx }; });\n"
       },
       "id": "b40b3b64-479c-805a-95de-7f4cc5af6f84",
-      "name": "Read reply",
+      "name": "Read the reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        229
+        1080,
+        370
       ]
     },
     {
@@ -81,8 +129,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        229
+        1260,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "// Fixed rules. Dispute wins (it stops the chase), then \"paid\" (the owner checks), then a promise with a date we can read.\n// A promise without a clear date, or anything else, goes to a person. Dates are read in the business time zone.\nconst MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];\nconst WD = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];\nconst ymd = (y, m, d) => { const t = new Date(Date.UTC(y, m, d)); return (t.getUTCMonth() === m && t.getUTCDate() === d) ? t.toISOString().slice(0, 10) : ''; };\nconst readDate = (text, today) => {\n  const t = String(text || '').toLowerCase(); const [Y, M, D] = today.split('-').map(Number); const base = new Date(Date.UTC(Y, M - 1, D));\n  const plus = (n) => { const x = new Date(base); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };\n  let m;\n  if ((m = t.match(/\\b(\\d{1,2})[\\/.-](\\d{1,2})(?:[\\/.-](\\d{2,4}))?\\b/))) { const y = m[3] ? (m[3].length === 2 ? 2000 + Number(m[3]) : Number(m[3])) : Y; const r = ymd(y, Number(m[2]) - 1, Number(m[1])); if (r) return r < today && !m[3] ? ymd(y + 1, Number(m[2]) - 1, Number(m[1])) : r; }\n  if ((m = t.match(/\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\b/)) || (m = t.match(/\\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\s+(\\d{1,2})(?:st|nd|rd|th)?\\b/))) {\n    const day = Number(/\\d/.test(m[1]) ? m[1] : m[2]); const mon = MON.indexOf(/\\d/.test(m[1]) ? m[2] : m[1]);\n    let r = ymd(Y, mon, day); if (r && r < today) r = ymd(Y + 1, mon, day); if (r) return r; }\n  if (/\\b(tomorrow|kal)\\b/.test(t)) return plus(1);\n  if (/\\btoday\\b|\\baaj\\b/.test(t)) return today;\n  if (/\\bnext week\\b|\\bagle hafte\\b/.test(t)) { const wd = (base.getUTCDay() + 6) % 7; return plus(7 - wd); }\n  if (/\\b(end of (the |this )?month|month end|month-end)\\b/.test(t)) { const r = new Date(Date.UTC(Y, M, 0)); return r.toISOString().slice(0, 10); }\n  for (let i = 0; i < 7; i++) if (new RegExp('\\\\b' + WD[i] + '\\\\b').test(t)) { const wd = (base.getUTCDay() + 6) % 7; let n = (i - wd + 7) % 7; if (n === 0) n = 7; return plus(n); }\n  if ((m = t.match(/\\b(?:on|by|before)\\s+(?:the\\s+)?(\\d{1,2})(?:st|nd|rd|th)\\b/))) { let r = ymd(Y, M - 1, Number(m[1])); if (r && r < today) r = ymd(M === 12 ? Y + 1 : Y, M % 12, Number(m[1])); if (r) return r; }\n  return '';\n};\nconst readReply = (text, today) => {\n  const t = ' ' + String(text || '').toLowerCase().replace(/[\u2019']/g, \"'\") + ' ';\n  const DISPUTE = /(\\bdispute|\\bwrong (amount|invoice|rate|bill)|\\b(amount|invoice|bill|rate|price)\\b[^.?!]{0,30}\\b(is |are )?(wrong|incorrect)\\b|\\bincorrect\\b|\\bnot (yet )?(received|delivered)|\\bnever (received|got)|\\bovercharg|\\bissue with (the |this )?(invoice|bill)|\\bdiscrepan|\\bgalat\\b|\\bdid not (order|receive)|\\bdidn't (order|receive))/;\n  const PAID = /(\\balready paid|\\bhave paid|\\bhas been paid|\\bpaid (it|this|yesterday|today|last|on|the)|\\bpayment (is )?(done|made|sent|transferred|completed)|\\btransferred\\b|\\bneft\\b|\\bimps\\b|\\butr\\b|\\bpaisa (bhej|de) diya|\\bpayment kar (di|diya)|\\bkar diya\\b)/;\n  const PROMISE = /(\\bwill (pay|transfer|clear|release|send)|\\bshall (pay|transfer)|\\bpay (by|on|before)|\\bpayment (by|on|before|will)|\\bcan pay\\b|\\bde denge|\\bkar denge|\\bbhej denge|\\brelease (it|the payment))/;\n  if (DISPUTE.test(t)) return { meaning: 'dispute' };\n  if (PAID.test(t)) return { meaning: 'paid' };\n  if (PROMISE.test(t)) { const d = readDate(t, today); return d ? { meaning: 'promise', date: d } : { meaning: 'unclear', why: 'a promise with no clear date' }; }\n  return { meaning: 'unclear' };\n};\n\nconst num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; };\nconst balanceOf = (I) => Math.round((num(I.amount) - num(I.paid_amount)) * 100) / 100;\n\n// The invoice: the number written in the reply, else the one named by the forwarder, else the oldest open one.\nreturn $input.all().map((item) => { const ctx = item.json; const R = ctx.reply; const rows = ((ctx.store_result || {}).rows || []).filter(x => x.status === 'open' || x.status === 'with_owner');\n  const named = rows.find(x => x.invoice_no && (R.text.toLowerCase().includes(String(x.invoice_no).toLowerCase()) || String(x.invoice_no) === R.invoice_no));\n  const I = named || rows.filter(x => balanceOf(x) > 0).sort((a, b) => String(a.due_date).localeCompare(String(b.due_date)))[0] || null;\n  const m = readReply(R.text, ctx.today_local);\n  ctx.invoice = I; ctx.meaning = m.meaning; ctx.promise_date = m.date || ''; ctx.record_id = (I || {}).record_key || '';\n  ctx.next = !I ? 'person' : m.meaning === 'unclear' ? 'person' : m.meaning;\n  delete ctx.store_result;\n  return { json: ctx }; });\n"
       },
       "id": "2e34f473-f715-ea8b-faf3-6f1d021cff58",
-      "name": "Find the meaning",
+      "name": "Read the meaning",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        229
+        1440,
+        370
       ]
     },
     {
@@ -128,7 +176,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "dispute"
+              "outputKey": "They do not agree"
             },
             {
               "conditions": {
@@ -152,7 +200,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "paid"
+              "outputKey": "They say it is paid"
             },
             {
               "conditions": {
@@ -176,7 +224,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "promise"
+              "outputKey": "They name a day"
             },
             {
               "conditions": {
@@ -200,7 +248,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "person"
+              "outputKey": "Not clear"
             }
           ]
         },
@@ -211,8 +259,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        860,
-        229
+        1900,
+        370
       ]
     },
     {
@@ -222,12 +270,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;\n  ctx.store_request = { action: 'update', table: 'invoices', data: { record_key: I.record_key, dispute: 'yes', status: 'disputed', updated_at: ctx.now } };\n  ctx.alert = { kind: 'info', urgent: true, title: 'Invoice disputed: chase stopped', text: `${I.customer_name}: invoice ${I.invoice_no}. They wrote: \"${ctx.reply.text.slice(0, 300)}\"` };\n  ctx.reply_status = 'disputed'; return { json: ctx }; });\n"
       },
       "id": "fb54280f-a936-4d8f-38f2-ed3ee7b0b02d",
-      "name": "Stop for dispute",
+      "name": "Stop the reminders",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2120,
+        370
       ]
     },
     {
@@ -237,12 +285,12 @@
         "jsCode": "// The chase stops until the owner sees the money (then marks it paid) or puts the invoice back to open.\nreturn $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;\n  ctx.store_request = { action: 'update', table: 'invoices', data: { record_key: I.record_key, status: 'check_payment', updated_at: ctx.now } };\n  ctx.alert = { kind: 'info', title: 'Customer says they paid: please check', text: `${I.customer_name}: invoice ${I.invoice_no}. They wrote: \"${ctx.reply.text.slice(0, 300)}\". Mark it paid, or set the status back to open.` };\n  ctx.reply_status = 'check_payment'; return { json: ctx }; });\n"
       },
       "id": "262c1d1a-8d79-55fd-ce85-8f9f5fda5aab",
-      "name": "Owner checks payment",
+      "name": "Ask for a check",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        392
+        2120,
+        554
       ]
     },
     {
@@ -252,12 +300,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;\n  ctx.store_request = { action: 'update', table: 'invoices', data: { record_key: I.record_key, promise_date: ctx.promise_date, updated_at: ctx.now } };\n  ctx.alert = { kind: 'info', title: 'Promise to pay', text: `${I.customer_name}: invoice ${I.invoice_no} promised for ${ctx.promise_date}. The chase waits until then.` };\n  ctx.reply_status = 'promised'; return { json: ctx }; });\n"
       },
       "id": "24b79f6d-0621-5d9b-c312-ff0bee39355b",
-      "name": "Pause until the promise",
+      "name": "Wait for that day",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        576
+        2120,
+        738
       ]
     },
     {
@@ -267,23 +315,23 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice || {};\n  ctx.alert = { kind: 'info', title: 'Invoice reply needs a person', text: `${I.customer_name || ctx.reply.from}${I.invoice_no ? ' (invoice ' + I.invoice_no + ')' : ' (no open invoice found)'}: \"${ctx.reply.text.slice(0, 300)}\"` };\n  ctx.reply_status = 'to_person'; ctx.store_request = { action: 'find', table: 'invoices', where: [{ field: 'record_key', value: '__none__' }] }; return { json: ctx }; });\n"
       },
       "id": "3cbfa219-4c24-62ba-937c-dcbed9497450",
-      "name": "Hand to a person",
+      "name": "Write to the team",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        760
+        2120,
+        922
       ]
     },
     {
       "parameters": {},
       "id": "7478a9fd-0e7a-83b7-5b3a-e97a4bae4cd3",
-      "name": "To the save step",
+      "name": "Skip: save the check",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1540,
-        392
+        2340,
+        554
       ],
       "notes": "Lane node: carries the 'paid' path along its own row.",
       "notesInFlow": false
@@ -291,12 +339,12 @@
     {
       "parameters": {},
       "id": "1c866bb1-ecbd-c8c3-a65d-7d37597afd6f",
-      "name": "To the save step 2",
+      "name": "Skip: save the day",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1540,
-        576
+        2340,
+        738
       ],
       "notes": "Lane node: carries the promise path along its own row.",
       "notesInFlow": false
@@ -304,12 +352,12 @@
     {
       "parameters": {},
       "id": "0620db16-f117-3f1e-47e4-e36ef9dbca50",
-      "name": "To the save step 3",
+      "name": "Skip: save nothing",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1540,
-        760
+        2340,
+        922
       ],
       "notes": "Lane node: carries the person path along its own row.",
       "notesInFlow": false
@@ -332,8 +380,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1760,
-        208
+        2780,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -356,8 +404,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1980,
-        208
+        3000,
+        370
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -373,8 +421,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2200,
-        208
+        3220,
+        370
       ]
     },
     {
@@ -395,8 +443,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2420,
-        208
+        3440,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -412,8 +460,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
-        208
+        3660,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -424,14 +472,14 @@
       "main": [
         [
           {
-            "node": "Read reply",
+            "node": "Read the reply",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read reply": {
+    "Read the reply": {
       "main": [
         [
           {
@@ -446,14 +494,14 @@
       "main": [
         [
           {
-            "node": "Find the meaning",
+            "node": "Read the meaning",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Find the meaning": {
+    "Read the meaning": {
       "main": [
         [
           {
@@ -468,35 +516,35 @@
       "main": [
         [
           {
-            "node": "Stop for dispute",
+            "node": "Stop the reminders",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Owner checks payment",
+            "node": "Ask for a check",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Pause until the promise",
+            "node": "Wait for that day",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Hand to a person",
+            "node": "Write to the team",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop for dispute": {
+    "Stop the reminders": {
       "main": [
         [
           {
@@ -507,51 +555,40 @@
         ]
       ]
     },
-    "Owner checks payment": {
+    "Ask for a check": {
       "main": [
         [
           {
-            "node": "To the save step",
+            "node": "Skip: save the check",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Pause until the promise": {
+    "Wait for that day": {
       "main": [
         [
           {
-            "node": "To the save step 2",
+            "node": "Skip: save the day",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Hand to a person": {
+    "Write to the team": {
       "main": [
         [
           {
-            "node": "To the save step 3",
+            "node": "Skip: save nothing",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "To the save step": {
-      "main": [
-        [
-          {
-            "node": "Save the change",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "To the save step 2": {
+    "Skip: save the check": {
       "main": [
         [
           {
@@ -562,7 +599,18 @@
         ]
       ]
     },
-    "To the save step 3": {
+    "Skip: save the day": {
+      "main": [
+        [
+          {
+            "node": "Save the change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: save nothing": {
       "main": [
         [
           {

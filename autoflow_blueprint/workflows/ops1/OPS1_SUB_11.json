@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "14b159cf-76de-fc08-7bb9-8e09b693f174",
-      "name": "Note 1: EVERY MAP",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## EVERY MAP\n**What:** One run of OPS1 SUB 10 per map.\n**Needs:** settings.sync.maps",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The night run asks us to compare all the lists.\n**The job here:** We go through each pair of lists, one after another.\n**If a person did this job, they would:**\n1. Take one pair of lists, and make them the same.\n2. Then take the next pair.\n**What goes back:** The result goes back, with one line for each pair.\n**Our example:** The sales list and the books are one pair.\n**People stay in charge:** If both lists changed the same thing, a person decides.",
+        "width": 560,
+        "height": 460,
+        "color": 5
+      }
+    },
+    {
+      "id": "f1ea41d4-90ec-d5a7-f1d6-f6547e6bc823",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 COMPARE EACH PAIR",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 COMPARE EACH PAIR\n**Like a person:** You take the first two address books from the pile.\n**What happens:**\n- The settings say which lists belong together.\n- Each pair is done on its own.\n- At the end we put all the results in one list.\n**For the builder:** settings.sync.maps. OPS1 SUB 10 once per map.",
         "width": 800,
-        "height": 340,
+        "height": 460,
         "color": 1
+      }
+    },
+    {
+      "id": "a05dd193-9203-4943-c6bc-66b2453b6c00",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The night run, on **2 Mar at 1:40 am**.\n**After this step:**\n- Pairs compared: **1**.\n- In the first pair, **1** things were copied.",
+        "width": 800,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -39,12 +71,12 @@
         "jsCode": "const ctx = $input.first().json; const maps = (ctx.settings.sync || {}).maps || [];\nreturn maps.map(m => ({ json: Object.assign({}, ctx, { map_name: m.name }) }));\n"
       },
       "id": "e635413e-7bfe-48df-9f70-244579bea598",
-      "name": "One item per map",
+      "name": "Take each pair",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        320
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "44203023-484a-a4ef-48a9-cbc447cc2701",
-      "name": "Sync each map",
+      "name": "Compare one pair",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        320
       ],
       "notes": "Calls OPS1 SUB 10 Sync One Map. The installer fills in its id.",
       "notesInFlow": false
@@ -82,8 +114,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        320
       ],
       "notes": "Ending. ctx.result.maps.",
       "notesInFlow": false
@@ -94,25 +126,25 @@
       "main": [
         [
           {
-            "node": "One item per map",
+            "node": "Take each pair",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per map": {
+    "Take each pair": {
       "main": [
         [
           {
-            "node": "Sync each map",
+            "node": "Compare one pair",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sync each map": {
+    "Compare one pair": {
       "main": [
         [
           {

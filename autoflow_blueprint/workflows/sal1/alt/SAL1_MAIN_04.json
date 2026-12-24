@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** ALT intake. WhatsApp messages from the Cloud API go through the same steps; replies go back on WhatsApp.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. Set send.whatsapp.phone_number_id.\n**Test:** POST a dataset row to the test webhook sal1-main04-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 560,
+        "content": "## START HERE\n**The job:** When a WhatsApp message comes in, we reply fast, save the lead and tell the team.\n**If a person did this job, they would:**\n1. Pick up each new WhatsApp message that reaches the business number.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the message to the enquiry desk, which does the work.\n4. The desk saves the lead, writes a reply and tells the team.\n**Our example:** Sneha must move in within three weeks and asks for a fast start.\n**People stay in charge:** The owner approves each reply that the AI writes before it is sent.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** ALT intake. WhatsApp messages from the Cloud API go through the same steps; replies go back on WhatsApp.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. Set send.whatsapp.phone_number_id.\n**Test:** POST a dataset row to the test webhook sal1-main04-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 800,
         "color": 5
       }
     },
     {
       "id": "04db3a78-7a86-0eaa-4606-f7411502ce9f",
-      "name": "Note 2: ALT INTAKE: WHATSAPP ENQUIRY",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE WHATSAPP MESSAGE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ALT INTAKE: WHATSAPP ENQUIRY\n**What:** ALT. Receives WhatsApp Cloud API messages. Meta must be pointed at this URL.\n**Needs:** Meta app, WhatsApp number, webhook verify step (see SETUP)",
-        "width": 440,
-        "height": 560,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE WHATSAPP MESSAGE\n**Like a person:** You watch the business phone and pick up each new chat message.\n**What happens:**\n- WhatsApp sends each new message to a web link of this workflow.\n- Each message that arrives starts one run of this workflow.\n- The message comes with the sender's name, phone number and text.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Meta app, WhatsApp number, webhook verify step (see SETUP). Meta must be pointed at the path sal1-whatsapp. Test webhook sal1-main04-test: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 800,
         "color": 4
       }
     },
     {
       "id": "56257786-65e0-4cea-49f6-bce1e37c5e2e",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 560,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK\n**Like a person:** You write a cover note and pass the message to the desk that does the work.\n**What happens:**\n- We start a note for this message, with the channel and the raw message.\n- We pass the note to the enquiry desk, which does all the work.\n- The desk reads, labels, answers and saves the message.\n- Its short result comes back here when the desk is done.\n**For the builder:** Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (install.py fills its id). A run from the test webhook gets the result back.",
+        "width": 480,
+        "height": 800,
         "color": 1
       }
     },
     {
       "id": "efdd44b8-89d3-51c4-e680-20da1faf2031",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        1020
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SAL1 SUB 10. The test webhook gets the result back.\n**Needs:** SAL1 SUB 10 id (install.py fills it)",
-        "width": 440,
-        "height": 560,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A WhatsApp message from **Sneha Iyer**.\n- It says: \"**We have to move in within three weeks. Can you start right away? Thanks Sneha**\"\n**After this step:**\n- The message goes on as it came, from **Sneha Iyer**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 340,
+        "color": 7
+      }
+    },
+    {
+      "id": "1c1ed9b1-85dc-5b10-ec89-6686ce15b435",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        1020
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: kind **new enquiry**, urgent **yes**.\n- The path it took: **a new enquiry**.\n- The reply: written, but not sent in a test run.\n- Rows added to our lists: **4**. Team messages: **2**.\n- The AI's labels here are a stand-in from the demo data's answer sheet. No AI was called.\n- The AI's two sentences here are a stand-in. No AI was called.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 340,
+        "color": 7
       }
     },
     {
@@ -73,12 +89,12 @@
         "options": {}
       },
       "id": "aa091999-7226-af17-6d97-7fa100d95a2c",
-      "name": "WhatsApp webhook",
+      "name": "New WhatsApp message",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        700,
-        250
+        900,
+        484
       ],
       "notes": "Path: sal1-whatsapp",
       "notesInFlow": false,
@@ -94,12 +110,12 @@
         "authentication": "headerAuth"
       },
       "id": "e0e8b354-d71c-9e96-a623-d335918c8cad",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        434
+        900,
+        668
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal1-main04-test",
       "notesInFlow": false,
@@ -118,8 +134,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        484
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -151,38 +167,38 @@
         "options": {}
       },
       "id": "739a9f16-eef4-1f70-e12f-be3cd439e486",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        484
       ]
     },
     {
       "parameters": {},
       "id": "7a046dbc-ed22-e524-26ca-3dbc6e6e10fd",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        668
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every SAL-1 run carries. raw = what the trigger received.\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let fromTest = false; try { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\n  const raw = fromTest ? (j.body || j) : (j.body && j.headers ? j.body : j);\n  out.push({ json: { system: 'SAL-1', channel: fromTest ? 'webhook' : 'whatsapp', raw, settings,\n    test_mode: fromTest && settings.test_mode_on_test_webhook !== false, started_at: Date.now() } });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every SAL-1 run carries. raw = what the trigger received.\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let fromTest = false; try { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\n  const raw = fromTest ? (j.body || j) : (j.body && j.headers ? j.body : j);\n  out.push({ json: { system: 'SAL-1', channel: fromTest ? 'webhook' : 'whatsapp', raw, settings,\n    test_mode: fromTest && settings.test_mode_on_test_webhook !== false, started_at: Date.now() } });\n}\nreturn out;\n"
       },
       "id": "8810ad6f-dff7-07ac-1378-e84989532b51",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        484
       ]
     },
     {
@@ -199,19 +215,19 @@
         }
       },
       "id": "5b7c2e6a-705e-1f4b-fdf5-b3aa68dd124b",
-      "name": "Run SAL1 SUB 10",
+      "name": "Run the enquiry desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        484
       ],
       "notes": "Calls SAL1_SUB_10. The installer fills in its id.",
       "notesInFlow": false
     }
   ],
   "connections": {
-    "WhatsApp webhook": {
+    "New WhatsApp message": {
       "main": [
         [
           {
@@ -222,7 +238,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -237,36 +253,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SAL1 SUB 10",
+            "node": "Run the enquiry desk",
             "type": "main",
             "index": 0
           }

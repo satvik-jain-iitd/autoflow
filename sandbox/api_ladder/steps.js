@@ -71,10 +71,10 @@ const STEPS = {
   sal1: {
     what: 'SAL-1 sort: CORE SUB 53 Rule checks, Build prompt, CORE SUB 50 Build request (built Config AI settings), Read answer, Check answer',
     cases: sal1Cases,
-    rules(c) { return run(code('CORE_SUB_53', 'Rule checks'), [c.ctx])[0]; },
+    rules(c) { return run(code('CORE_SUB_53', 'Check the fixed rules'), [c.ctx])[0]; },
     needsModel(out) { return !(out.classification && out.classification.decided); },
     request(out) {
-      const p = run(code('CORE_SUB_53', 'Build prompt'), [out])[0];
+      const p = run(code('CORE_SUB_53', 'Write the AI question'), [out])[0];
       out.llm_request = p.llm_request;
       return p.llm_request;
     },

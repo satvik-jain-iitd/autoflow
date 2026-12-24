@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "f99ae7f1-e87f-06a4-4a43-3ac26c688304",
-      "name": "Note 1: CHECK THE DAY",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,58 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## CHECK THE DAY\n**What:** Only on a working day, in business hours. Otherwise the bottom row ends the run.\n**Needs:** settings.business",
-        "width": 1360,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to look at the open requests.\n**The job here:** We find who still owes us papers, and remind each of them.\n**If a person did this job, they would:**\n1. Check that the office is open.\n2. Find the clients with papers missing.\n3. Remind them, and tell the accountant if time is short.\n**What goes back:** The result goes back: who was reminded, and which ones are late.\n**Our example:** Khan Logistics has not sent the bank statement for June.\n**People stay in charge:** A person approves each email. The accountant decides what to do close to the last day.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "8377f6f2-960d-6a79-f925-f5a2fff37620",
-      "name": "Note 2: WHO IS DUE",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 CHECK THE DAY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## WHO IS DUE\n**What:** Open requests that were sent and still miss something. CORE SUB 57: a reminder on the set days after the request. Near the deadline: the accountant.\n**Needs:** Tables fin_doc_requests, fin_doc_items, settings.doc_chase",
-        "width": 1340,
-        "height": 520,
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE DAY\n**Like a person:** You look at the calendar before you write to anyone.\n**What happens:**\n- We write to clients only in working hours.\n- At other times the run ends in the bottom row, and nobody hears from us.\n**For the builder:** settings.business: hours, timezone, holidays.",
+        "width": 1360,
+        "height": 660,
         "color": 1
       }
     },
     {
       "id": "4f0b11a3-cff3-696d-6f8b-a612b836a50c",
-      "name": "Note 3: REMIND",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 FIND WHO IS LATE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3160,
+        2380,
         60
       ],
       "parameters": {
-        "content": "## REMIND\n**What:** FIN3 SUB 14 once per due request.\n**Needs:** FIN3 SUB 14",
-        "width": 480,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 2 OF 3 \u00b7 FIND WHO IS LATE\n**Like a person:** You go through the lists, and look for empty boxes.\n**What happens:**\n- We take the requests that still miss a paper.\n- The settings say how many days we wait before each reminder.\n- We also look for clients whose last day is very close.\n**For the builder:** Tables fin_doc_requests (open), fin_doc_items. settings.doc_chase: reminder_days, escalate_days_before. CORE SUB 57 (calendar days).",
+        "width": 1160,
+        "height": 660,
+        "color": 1
       }
     },
     {
       "id": "205b9327-e635-42a1-44df-5ecc7503fb59",
-      "name": "Note 4: ESCALATE AND FINISH",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 REMIND EACH ONE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3840,
+        3740,
         60
       ],
       "parameters": {
-        "content": "## ESCALATE AND FINISH\n**What:** One message to the accountant for requests near the deadline (once each), then the result.\n**Needs:** settings.alert, Table core_run_log",
-        "width": 1340,
-        "height": 520,
+        "content": "## STEP 3 OF 3 \u00b7 REMIND EACH ONE\n**Like a person:** You write to each client, and warn your boss about the last ones.\n**What happens:**\n- Each client gets a reminder, one after another.\n- The accountant gets one message about the clients who are nearly too late.\n- Each client is in that message only once.\n- At the end we write one line in the log book.\n**For the builder:** FIN3 SUB 14 once per request. CORE SUB 61, CORE SUB 62. Table fin_doc_requests: escalated_at.",
+        "width": 2460,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "835bf543-61e3-b398-b8f8-a58e41a2446f",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **5 Jul at 11:05 am**.\n**After this step:**\n- Is it working time? Yes, the office is open. The date is **5 Jul 2027**.",
+        "width": 1360,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "aea86ed6-1df1-9d21-acf9-c7817d049011",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2380,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Clients to remind today: **1**. The first is **Khan Logistics**.\n- Clients very close to the last day: **1**.",
+        "width": 1160,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "9d40ac5c-55b1-898f-f3de-6c659e2cf96c",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3740,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Reminders written: **1**.\n- The accountant heard about **1** client who is close to the last day.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2460,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -74,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -91,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        345
       ]
     },
     {
@@ -126,8 +174,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        208
+        1340,
+        345
       ]
     },
     {
@@ -137,12 +185,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = Object.assign({}, item.json);\n  ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'chase:not now'; ctx.record_id = ctx.today_local;\n  delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "a25c0976-8b15-201e-2c29-15f749309909",
-      "name": "Not now: Build result",
+      "name": "Build result (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        392
+        1560,
+        529
       ]
     },
     {
@@ -159,12 +207,12 @@
         }
       },
       "id": "a17c02cf-687e-ce10-1972-c54bf31457b1",
-      "name": "Not now: Write run log",
+      "name": "Write run log (not now)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1020,
-        392
+        1780,
+        529
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -176,12 +224,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "7de63190-c870-2021-95b7-a08ca34fc896",
-      "name": "Not now: Return",
+      "name": "Return (not now)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        392
+        2000,
+        529
       ],
       "notes": "Ending outside working time.",
       "notesInFlow": false
@@ -204,8 +252,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1700,
-        208
+        2460,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -217,12 +265,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'items', limit: 100000 }; return { json: ctx }; });\n"
       },
       "id": "a15e98ca-f9db-3ac7-eaf0-8e09c66337c0",
-      "name": "Ask for items",
+      "name": "Ask for checklists",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1880,
-        208
+        2640,
+        345
       ]
     },
     {
@@ -239,12 +287,12 @@
         }
       },
       "id": "56df7d16-e74b-4647-51ec-0c497122aaa9",
-      "name": "List items",
+      "name": "Open the lists",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2060,
-        208
+        2820,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -256,12 +304,12 @@
         "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Requests that were sent and still miss something. Missing = 'missing' or 'flagged' (a file that did not count).\nconst ctx = Object.assign({}, $input.first().json); const D = ctx.settings.doc_chase || {}; const tz = (ctx.settings.business || {}).timezone;\nconst reqs = ($('List open requests').first().json.store_result || {}).rows || []; const items = (ctx.store_result || {}).rows || [];\nconst by = {}; for (const it of items) (by[it.request_key] = by[it.request_key] || []).push(it);\nconst list = [], escalate = [], done = [];\nfor (const R of reqs) {\n  if (!R.sent_at) continue;\n  const miss = (by[R.record_key] || []).filter(x => x.status === 'missing' || x.status === 'flagged').map(x => ({ item: x.item, label: x.label, status: x.status, check_result: x.check_result }));\n  if (!miss.length) { done.push(R.record_key); continue; }\n  list.push(Object.assign({}, R, { reminder_count: Number(R.reminder_count || 0), _missing: miss }));\n  const left = daysBetween(Date.parse(ctx.now), Date.parse(R.due_date), tz);\n  if (!R.escalated_at && left <= (D.escalate_days_before ?? 2)) escalate.push({ record_key: R.record_key, client: R.client_name, period: R.period, due: R.due_date, missing: miss.map(x => x.label) });\n}\nctx.escalate = escalate; ctx.done_keys = done;\nctx.due_request = { mode: 'calendar_days', items: list, days: D.reminder_days || [3, 6, 9], anchor_field: 'sent_at', attempts_field: 'reminder_count',\n  last_field: 'last_reminder_at', inbound_field: '_none', business: ctx.settings.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "9db535f6-ac81-e1d5-1de0-c835030206f9",
-      "name": "Prepare",
+      "name": "Find what is missing",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2240,
-        208
+        3000,
+        345
       ]
     },
     {
@@ -278,12 +326,12 @@
         }
       },
       "id": "fa130320-1486-ec99-1818-ba9f77094518",
-      "name": "Who is due?",
+      "name": "Check who is due",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2420,
-        208
+        3180,
+        345
       ],
       "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
       "notesInFlow": false
@@ -299,8 +347,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2600,
-        208
+        3360,
+        345
       ]
     },
     {
@@ -334,8 +382,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2780,
-        208
+        3820,
+        345
       ]
     },
     {
@@ -345,12 +393,12 @@
         "jsCode": "const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };\nreturn ctx.due_requests.map((R) => ({ json: Object.assign({}, slim, { _each: R }) }));\n"
       },
       "id": "032034f2-44a0-663c-b62c-e4c26e5efae9",
-      "name": "One item per request",
+      "name": "Take each request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3240,
-        208
+        4040,
+        345
       ]
     },
     {
@@ -371,8 +419,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3460,
-        208
+        4260,
+        345
       ],
       "notes": "Calls FIN3 SUB 14 Send One Reminder. The installer fills in its id.",
       "notesInFlow": false
@@ -380,12 +428,12 @@
     {
       "parameters": {},
       "id": "7c1716b8-6ca9-e486-a11a-edf5e3589747",
-      "name": "Nobody due",
+      "name": "Skip: nobody due",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        3460,
-        392
+        4040,
+        529
       ],
       "notes": "Lane node: no reminder due today.",
       "notesInFlow": false
@@ -397,12 +445,12 @@
         "jsCode": "// Near the deadline the accountant gets one message listing every client still missing documents; each request is marked.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nctx.sent_list = []; try { ctx.sent_list = $('Remind one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nctx.alert = ctx.escalate.length ? { kind: 'info', urgent: true, title: 'Documents still missing near the deadline',\n  text: ctx.escalate.map(x => `${x.client} (${x.period}, due ${x.due}): ${x.missing.join(', ')}`).join('\\n') } : { skip: true };\nconst ups = writes ? ctx.escalate.map(x => ({ action: 'update', table: 'requests', data: { record_key: x.record_key, escalated_at: ctx.now, updated_at: ctx.now } })) : [];\nconst list = ups.length ? ups : [{ action: 'find', table: 'requests', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "c64b04f0-5625-a3b4-7faf-b04cd2983d6f",
-      "name": "Escalations",
+      "name": "List the late ones",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3920,
-        208
+        4700,
+        345
       ]
     },
     {
@@ -419,12 +467,12 @@
         }
       },
       "id": "0351149f-e3fa-48b3-b53b-1f16ad15a8fe",
-      "name": "Save escalations",
+      "name": "Save the marks",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4100,
-        208
+        4920,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -436,12 +484,12 @@
         "jsCode": "return [{ json: $input.first().json }];\n"
       },
       "id": "00e6ae2f-db3b-7156-343e-8acb6ac17f81",
-      "name": "One alert",
+      "name": "Join the marks",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4280,
-        208
+        5140,
+        345
       ],
       "notes": "Back to one item after the per-row saves.",
       "notesInFlow": false
@@ -464,8 +512,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4460,
-        208
+        5360,
+        345
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -474,15 +522,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Escalations').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list }); ctx.path = 'chase:done'; ctx.record_id = ctx.today_local;\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_requests; delete ctx.escalate; delete ctx.alert;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('List the late ones').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list }); ctx.path = 'chase:done'; ctx.record_id = ctx.today_local;\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_requests; delete ctx.escalate; delete ctx.alert;\nreturn [{ json: ctx }];\n"
       },
       "id": "d31c6357-fd43-015f-ab1c-e3b95ee87cd9",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4640,
-        208
+        5580,
+        345
       ]
     },
     {
@@ -503,8 +551,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4820,
-        208
+        5800,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -520,8 +568,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5000,
-        208
+        6020,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -561,29 +609,29 @@
         ],
         [
           {
-            "node": "Not now: Build result",
+            "node": "Build result (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Build result": {
+    "Build result (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Write run log",
+            "node": "Write run log (not now)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not now: Write run log": {
+    "Write run log (not now)": {
       "main": [
         [
           {
-            "node": "Not now: Return",
+            "node": "Return (not now)",
             "type": "main",
             "index": 0
           }
@@ -594,47 +642,47 @@
       "main": [
         [
           {
-            "node": "Ask for items",
+            "node": "Ask for checklists",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for items": {
+    "Ask for checklists": {
       "main": [
         [
           {
-            "node": "List items",
+            "node": "Open the lists",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List items": {
+    "Open the lists": {
       "main": [
         [
           {
-            "node": "Prepare",
+            "node": "Find what is missing",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prepare": {
+    "Find what is missing": {
       "main": [
         [
           {
-            "node": "Who is due?",
+            "node": "Check who is due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Who is due?": {
+    "Check who is due": {
       "main": [
         [
           {
@@ -660,21 +708,21 @@
       "main": [
         [
           {
-            "node": "One item per request",
+            "node": "Take each request",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Nobody due",
+            "node": "Skip: nobody due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per request": {
+    "Take each request": {
       "main": [
         [
           {
@@ -689,47 +737,47 @@
       "main": [
         [
           {
-            "node": "Escalations",
+            "node": "List the late ones",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Nobody due": {
+    "Skip: nobody due": {
       "main": [
         [
           {
-            "node": "Escalations",
+            "node": "List the late ones",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Escalations": {
+    "List the late ones": {
       "main": [
         [
           {
-            "node": "Save escalations",
+            "node": "Save the marks",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save escalations": {
+    "Save the marks": {
       "main": [
         [
           {
-            "node": "One alert",
+            "node": "Join the marks",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One alert": {
+    "Join the marks": {
       "main": [
         [
           {

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "26775e99-6b5f-9dad-106e-0bf44f21f0cc",
-      "name": "Note 1: DRAFT AND CHECK",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## DRAFT AND CHECK\n**What:** The owner's template around the exact quote and time; the brand check.\n**Needs:** settings.content.template, MKT3 SUB 10",
-        "width": 620,
-        "height": 340,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The talk desk gives us one good line from a talk.\n**The job here:** We make one post from it, and ask the owner.\n**If a person did this job, they would:**\n1. Put the line in a post, with the name and the time.\n2. Check it against the brand rules.\n3. Ask the owner, and save the post.\n**What goes back:** The result goes back: the post, and what the owner said.\n**Our example:** A line from the talk by Meera becomes a post.\n**People stay in charge:** The owner says yes or no to each post. Nothing goes out from here.",
+        "width": 560,
+        "height": 480,
+        "color": 5
       }
     },
     {
       "id": "c4be6644-6e38-6a32-7fe5-6433c6544211",
-      "name": "Note 2: APPROVE AND SAVE",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 WRITE THE POST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## APPROVE AND SAVE\n**What:** The owner approves, edits or rejects (brand issues on the card); saved to mkt_posts. Never posts.\n**Needs:** CORE SUB 55, Table mkt_posts",
+        "content": "## STEP 1 OF 2 \u00b7 WRITE THE POST\n**Like a person:** You copy the line onto a card, word for word.\n**What happens:**\n- The post has a title, the exact words, the name and the time.\n- We do not change the words of the speaker.\n- Then we check it against the brand rules.\n**For the builder:** settings.content.template, settings.content.channel. MKT3 SUB 10 (brand check).",
+        "width": 620,
+        "height": 480,
+        "color": 1
+      }
+    },
+    {
+      "id": "0c108c5d-9bbc-e48b-b237-0a521bd3416b",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 ASK THE OWNER AND SAVE IT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 ASK THE OWNER AND SAVE IT\n**Like a person:** You show the card to your boss, and put it in the folder.\n**What happens:**\n- The owner sees the post, and each brand problem next to it.\n- The owner can say yes, say no, or change the words.\n- We save the post with the answer and a day to post it.\n- Another workflow posts it later, but only after a yes.\n**For the builder:** CORE SUB 55 (approval). Table mkt_posts: status approved, rejected or waiting.",
         "width": 980,
-        "height": 340,
+        "height": 480,
         "color": 3
+      }
+    },
+    {
+      "id": "66efab5b-fd75-9291-250f-d35aefbe74b9",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A line from the talk, said at **5:30**.\n**After this step:**\n- The post starts: \"**Wash linen cold and it lasts longer**\"\n- It is for **linkedin**. Brand check: **nothing to fix**.",
+        "width": 620,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "8f13b436-4d95-0266-90c1-fa3da2474b51",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The answer: **approved**.\n- Saved for **2 Mar 2027**, as: **approved**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 980,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -59,8 +107,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -77,12 +125,12 @@
         }
       },
       "id": "2f6e044c-7f72-b360-46c0-65599900a446",
-      "name": "Brand check",
+      "name": "Check the brand rules",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls MKT3 SUB 10 Check Draft. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const bc = ctx.brand_check || {};\n  ctx.draft = { text: ctx.post_draft.text, needs_approval: true, risk_flags: ['post from a recording', `quote at ${ctx.moment.time}`]\n    .concat((bc.issues || []).map(i => `brand: ${i.kind} \"${i.quote}\" -> ${i.fix}`)) };\n  ctx.outbound = { channel: 'none', to: ((ctx.settings.approval || {}).approver) || 'owner' }; return { json: ctx }; });\n"
       },
       "id": "e0b489e8-069c-61d6-46bb-e6e13daa6998",
-      "name": "Card for approval",
+      "name": "Prepare the question",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        208
+        1720,
+        345
       ]
     },
     {
@@ -116,12 +164,12 @@
         }
       },
       "id": "b6c389da-9493-2e52-ede3-152db55a7d3c",
-      "name": "Owner approves",
+      "name": "Ask the owner",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1140,
-        208
+        1900,
+        345
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -133,12 +181,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const bc = ctx.brand_check || {}; const ok = a.decision === 'approved';\n  ctx.store_request = { action: 'insert', table: 'posts', data: { record_key: ctx.post_draft.key, recording_key: ctx.rec.key, idea: ctx.moment.title, channel: ctx.post_draft.channel,\n    text: a.final_text || ctx.post_draft.text, media_url: '', quote: ctx.moment.quote, timestamp: ctx.moment.time, status: ok ? 'approved' : a.decision === 'timed_out' ? 'waiting' : 'rejected',\n    approved_by: ok ? (a.by || 'owner') : '', plan_date: ctx.moment.plan_date, brand_result: bc.result || '', created_at: ctx.now } };\n  ctx.post_saved = { key: ctx.post_draft.key, n: ctx.moment.n, time: ctx.moment.time, title: ctx.moment.title, quote: ctx.moment.quote, by: ctx.moment.by,\n    text: ctx.post_draft.text, brand: bc.result || '', brand_issues: bc.issues || [], decision: a.decision || '' };\n  return { json: ctx }; });\n"
       },
       "id": "c27f4e9f-192a-b49f-329d-39f9434d1b12",
-      "name": "Save the post",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2080,
+        345
       ]
     },
     {
@@ -155,12 +203,12 @@
         }
       },
       "id": "7e4984c7-6d93-c30b-6b51-6b9552a288c8",
-      "name": "Save",
+      "name": "Save the post",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1500,
-        208
+        2260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -176,8 +224,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        208
+        2440,
+        345
       ],
       "notes": "Ending. ctx.post_saved.",
       "notesInFlow": false
@@ -199,36 +247,47 @@
       "main": [
         [
           {
-            "node": "Brand check",
+            "node": "Check the brand rules",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Brand check": {
+    "Check the brand rules": {
       "main": [
         [
           {
-            "node": "Card for approval",
+            "node": "Prepare the question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Card for approval": {
+    "Prepare the question": {
       "main": [
         [
           {
-            "node": "Owner approves",
+            "node": "Ask the owner",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Owner approves": {
+    "Ask the owner": {
+      "main": [
+        [
+          {
+            "node": "List what to save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List what to save": {
       "main": [
         [
           {
@@ -240,17 +299,6 @@
       ]
     },
     "Save the post": {
-      "main": [
-        [
-          {
-            "node": "Save",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Save": {
       "main": [
         [
           {

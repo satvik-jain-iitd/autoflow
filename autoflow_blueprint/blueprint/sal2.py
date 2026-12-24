@@ -66,14 +66,14 @@ return $input.all().map((item) => {
 """)
     run_sub(w, "Find free slots", "CORE_SUB_58")
     if_(w, "Slots and an email?", "={{ ($json.slots || []).length > 0 && !$json.invalid }}")
-    code(w, "One item per slot", r"""
+    code(w, "Take each time", r"""
 const ctx = $input.first().json; const b = ctx.settings.booking || {};
 const offer_key = 'O-' + Date.parse(ctx.now).toString(36) + Math.random().toString(36).slice(2, 6);
 const expires = new Date(Date.parse(ctx.now) + (b.hold_hours || 48) * 3600e3).toISOString();
 return ctx.slots.map((sl, i) => ({ json: { offer_key, slot: sl, i, expires_at: expires } }));
 """)
-    token(w, "Make link tokens")
-    code(w, "Offer rows", r"""
+    token(w, "Make private links")
+    code(w, "Build the offer rows", r"""
 const ctx = $('Read lead').first().json; const L = ctx.lead;
 return $input.all().map((it) => { const j = it.json;
   const row = { record_key: j.offer_key + '-' + j.i, offer_key: j.offer_key, person_key: L.lead_key, name: L.name, email: L.email, phone: L.phone,
@@ -83,7 +83,7 @@ return $input.all().map((it) => { const j = it.json;
 """)
     run_sub(w, "Save offered slot", "CORE_SUB_63", each=True)
     code(w, "Build offer message", FMT_TIME_JS + r"""
-const items = $('Offer rows').all().map(x => x.json.offer_row);
+const items = $('Build the offer rows').all().map(x => x.json.offer_row);
 const ctx = Object.assign({}, $('Read lead').first().json); const s = ctx.settings; const b = s.booking || {};
 const base = String((s.intake || {}).base_url || '').replace(/\/$/, '');
 const tz = (s.business || {}).timezone;
@@ -94,49 +94,83 @@ ctx.draft_request = { template_key: 'sal2_offer', to_name: ctx.lead.name,
 return [{ json: ctx }];
 """)
     run_sub(w, "Write offer", "CORE_SUB_54")
-    code(w, "Offer to send", r"""
+    code(w, "Prepare the offer", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.outbound = { channel: 'email', to: ctx.lead.email, subject: ctx.draft.subject, text: ctx.draft.text }; ctx.draft.needs_approval = true; return { json: ctx }; });
 """)
-    run_sub(w, "Approve offer", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
   else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
     run_sub(w, "Send offer", "CORE_SUB_56")
-    code(w, "No slots or no email", r"""
+    code(w, "Write a team note", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.alert = { kind: 'info', title: 'No meeting offered', text: `${ctx.lead.name || ctx.lead.email || 'A lead'} (${ctx.lead.service || 'no service'}): ${ctx.invalid || 'no free slot in the next ' + ((ctx.settings.booking || {}).days_ahead || 5) + ' days'}. Please arrange it by hand.` };
   return { json: ctx }; });
 """)
     run_sub(w, "Tell the team", "CORE_SUB_61")
-    for prefix in ("", "No slot: "):
-        code(w, f"{prefix}Build result" if prefix else "Build result", OFFER_RESULT_JS)
-        run_sub(w, f"{prefix}Write run log" if prefix else "Write run log", "CORE_SUB_62")
-        code(w, f"{prefix}Return" if prefix else "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
+    for end in ("", " (no time)"):
+        code(w, "Build result" + end, OFFER_RESULT_JS)
+        run_sub(w, "Write run log" + end, "CORE_SUB_62")
+        code(w, "Return" + end, "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
              notes="Ending. ctx.result for the caller.")
     w.chain("Start", "Read lead", "Find free slots", "Slots and an email?")
-    w.link("Slots and an email?", "One item per slot", 0)
-    w.link("Slots and an email?", "No slots or no email", 1)
-    w.chain("No slots or no email", "Tell the team", "No slot: Build result", "No slot: Write run log", "No slot: Return")
-    w.chain("One item per slot", "Make link tokens", "Offer rows", "Save offered slot", "Build offer message", "Write offer",
-            "Offer to send", "Approve offer", "Approved?", "Send offer", "Build result", "Write run log", "Return")
-    w.step("READ LEAD AND FIND SLOTS", "Reads the lead and finds free slots (CORE SUB 58: hours, time zone, buffer, daily cap). "
-           "No slot or no email: the team is told to arrange it by hand.",
-           "ctx.raw, settings.booking, settings.business, settings.alert", "logic",
+    w.link("Slots and an email?", "Take each time", 0)
+    w.link("Slots and an email?", "Write a team note", 1)
+    w.chain("Write a team note", "Tell the team", "Build result (no time)", "Write run log (no time)", "Return (no time)")
+    w.chain("Take each time", "Make private links", "Build the offer rows", "Save offered slot", "Build offer message", "Write offer",
+            "Prepare the offer", "Ask the approver", "Apply the answer", "Send offer", "Build result", "Write run log", "Return")
+    w.here = {"from": "The owner's form or another workflow asks for a meeting with one lead.",
+              "job": "We find free times and send the lead an offer to pick from.",
+              "person": ["Look in the diary for a few free times.", "Write down which times you offer to this lead.",
+                         "Write a short email with one link for each time.", "Show the email to the owner and send it after a yes."],
+              "back": "The result goes back: offer sent, no free time, or not sent.",
+              "example": "Asha wants a teeth cleaning, and the clinic offers three times.",
+              "people": "The owner says yes before the offer goes out."}
+    w.example = {"case": "sal2_offer", "call": 0}
+    w.step("FIND FREE TIMES",
+           ["We read the details of the lead and the service that they want.",
+            "The kind of service decides how many minutes the meeting takes.",
+            "Then we look in the diary for free times over the next few working days."],
+           "ctx.raw {name, email, phone, service, lead_key, replaces_booking}, settings.booking (durations, buffer_min, max_per_day, days_ahead, min_notice_hours, slots_to_offer), CORE SUB 58, CORE SUB 61 for the team note.",
+           "logic",
            [["Start", "Read lead", "Find free slots", "Slots and an email?", None, None, None, None, None],
-            [None, None, None, None, "No slots or no email", "Tell the team", "No slot: Build result", "No slot: Write run log", "No slot: Return"]],
-           grid=True)
-    w.step("SAVE THE OFFER", "One row per slot, status offered, each with its own random link token.",
-           "Table sal_bookings (CORE SUB 63)", "write", [["One item per slot", "Make link tokens", "Offer rows", "Save offered slot"]])
-    w.step("WRITE THE OFFER", "The owner's offer template, filled with the slot links.", "settings.templates.sal2_offer", "logic",
-           [["Build offer message", "Write offer", "Offer to send"]])
-    w.step("APPROVE AND SEND", "A person approves (CORE SUB 55), then CORE SUB 56 sends.", "settings.approval, settings.send",
-           "write", [["Approve offer", "Approved?", "Send offer"]])
-    w.step("FINISH", "Result for the caller and one run-log row.", "Table core_run_log", "logic",
-           [["Build result", "Write run log", "Return"]])
+            [None, None, None, None, "Write a team note", "Tell the team", "Build result (no time)", "Write run log (no time)", "Return (no time)"]],
+           grid=True,
+           like="You look in the diary for a few times that fit.",
+           cases=[("If there is no free time, or no email address", ["The team gets a note to arrange the meeting by hand, and the run ends."])],
+           comes_in=["A request from {in.raw.Name}, {in.raw.Email}.", "The service: {in.raw.Service}."],
+           card=["The meeting takes {out.booking_request.duration_min} minutes.",
+                 "Free times found: {out.slots|count}. The first is {out.slots.0.start|when}."])
+    w.step("NOTE THE TIMES, WRITE THE OFFER",
+           ["Each time gets its own row in the bookings list, marked as offered.",
+            "Each time also gets its own private link, which nobody can guess.",
+            "The settings say when the offer runs out.",
+            "Until then, the first person to click a time gets it.",
+            "The email uses the owner's own words, with the links filled in."],
+           "Table sal_bookings (CORE SUB 63), Crypto node for the link tokens, settings.booking.hold_hours and pick_path, settings.intake.base_url, settings.templates.sal2_offer (CORE SUB 54).",
+           "write",
+           [["Take each time", "Make private links", "Build the offer rows", "Save offered slot", "Build offer message", "Write offer", "Prepare the offer"]],
+           like="You note which times you offered and write a short email.",
+           card=["Rows added to the bookings list: {rows_added|count}, each marked {rows_added.0.row.status}.",
+                 "The subject line is \"{out.outbound.subject}\"",
+                 "The email starts: \"{out.outbound.text|line:2}\"",
+                 "The first time offered: {rows_added.0.row.start|when}. The links work until {out.offer.expires_at|when}."])
+    w.step("GET A YES AND SEND IT",
+           ["The owner sees the email first and says yes or no.",
+            "After a yes, the email with the offered times goes to the lead.",
+            "After a no, or without any answer, nothing is sent to anyone.",
+            "At the end we record the result and write one line in the log book."],
+           "CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send), CORE SUB 62 (core_run_log). Returns ctx.result {status, slots, send_status, text}.",
+           "write",
+           [["Ask the approver", "Apply the answer", "Send offer", "Build result", "Write run log", "Return"]],
+           like="You show the email to the owner and post it after a yes.",
+           card=["The owner's answer: {out.approval.decision}.",
+                 "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}.",
+                 "The result that goes back: {out.result.status}, with {out.result.slots|count} times."])
     return w
 
 
@@ -199,7 +233,7 @@ return $input.all().map((item) => { const ctx = item.json;
   ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }] }; return { json: ctx }; });
 """)
     run_sub(w, "List booked", "CORE_SUB_63")
-    code(w, "Who won?", r"""
+    code(w, "Check who was first", r"""
 // Two people may click the same time at once. Both rows are 'booked' for a moment; the earlier booking wins, the other is undone.
 return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row; const s0 = Date.parse(me.start), e0 = Date.parse(me.end);
   const rows = ((ctx.store_result || {}).rows || []).filter(r => r.record_key !== me.record_key && Date.parse(r.start) < e0 && Date.parse(r.end) > s0);
@@ -223,18 +257,18 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
 """)
     run_sub(w, "Save closed offers", "CORE_SUB_63", each=True)
     code(w, "Build confirmation", FMT_TIME_JS + r"""
-const ctx = Object.assign({}, $('Who won?').first().json); const s = ctx.settings; const me = ctx.offer_row; const tz = (s.business || {}).timezone;
+const ctx = Object.assign({}, $('Check who was first').first().json); const s = ctx.settings; const me = ctx.offer_row; const tz = (s.business || {}).timezone;
 ctx.booking = { record_key: me.record_key, start: me.start, end: me.end, status: 'booked' };
 ctx.draft_request = { template_key: 'sal2_confirm', to_name: me.name, fields: { service: me.service || 'your', when: fmtTime(me.start, tz), timezone: tz || 'UTC', place: (s.booking || {}).place } };
 delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
     run_sub(w, "Write confirmation", "CORE_SUB_54")
-    code(w, "Confirmation to send", r"""
+    code(w, "Prepare the email", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.outbound = { channel: 'email', to: ctx.offer_row.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });
 """)
-    run_sub(w, "Approve confirmation", "CORE_SUB_55")
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
     code(w, "Send if approved", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
@@ -244,7 +278,7 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
 """)
     run_sub(w, "Send confirmation", "CORE_SUB_56")
     run_sub(w, "Tell the team", "CORE_SUB_61")
-    code(w, "Slot is taken", r"""
+    code(w, "Mark it taken", r"""
 // The time went to someone else (or is no longer free). Mark this offer and send fresh times.
 return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row;
   ctx.taken = true;
@@ -252,48 +286,81 @@ return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_
   return { json: ctx }; });
 """)
     run_sub(w, "Save taken", "CORE_SUB_63")
-    code(w, "New offer request", r"""
+    code(w, "Ask for new times", r"""
 return $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row;
   return { json: { system: ctx.system, channel: 'reoffer', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at,
     raw: { name: me.name, email: me.email, phone: me.phone, service: me.service, lead_key: me.person_key, replaces_booking: me.replaces_booking }, offer_row: me, lost_race: ctx.lost_race } }; });
 """)
     run_sub(w, "Offer new times", "SAL2_SUB_10")
-    for prefix in ("", "Stop: ", "Taken: "):
-        code(w, f"{prefix}Build result", FMT_TIME_JS + BOOK_RESULT_JS)
-        run_sub(w, f"{prefix}Write run log", "CORE_SUB_62")
-        code(w, f"{prefix}Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
+    for end in ("", " (stop)", " (taken)"):
+        code(w, "Build result" + end, FMT_TIME_JS + BOOK_RESULT_JS)
+        run_sub(w, "Write run log" + end, "CORE_SUB_62")
+        code(w, "Return" + end, "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
              notes="Ending. ctx.result and ctx.page_html.")
     w.chain("Start", "Read click", "Find the offer", "Check offer", "Offer still open?")
     w.link("Offer still open?", "Check the slot again", 0)
-    w.link("Offer still open?", "Stop: Build result", 1)
-    w.chain("Stop: Build result", "Stop: Write run log", "Stop: Return")
+    w.link("Offer still open?", "Build result (stop)", 1)
+    w.chain("Build result (stop)", "Write run log (stop)", "Return (stop)")
     w.chain("Check the slot again", "Slot free?")
     w.link("Slot free?", "Mark booked", 0)
-    noop(w, "Not free any more", notes="Lane node: carries a slot that is no longer free along the empty row to 'Slot is taken'.")
-    w.link("Slot free?", "Not free any more", 1)
-    w.link("Not free any more", "Slot is taken")
-    w.chain("Mark booked", "Save booking", "Read booked again", "List booked", "Who won?", "Lost the race?")
-    w.link("Lost the race?", "Slot is taken", 0)
+    noop(w, "Skip: not free now", notes="Lane node: carries a slot that is no longer free along the empty row to 'Mark it taken'.")
+    w.link("Slot free?", "Skip: not free now", 1)
+    w.link("Skip: not free now", "Mark it taken")
+    w.chain("Mark booked", "Save booking", "Read booked again", "List booked", "Check who was first", "Lost the race?")
+    w.link("Lost the race?", "Mark it taken", 0)
     w.link("Lost the race?", "Read my other offers", 1)
-    w.chain("Slot is taken", "Save taken", "New offer request", "Offer new times", "Taken: Build result", "Taken: Write run log", "Taken: Return")
+    w.chain("Mark it taken", "Save taken", "Ask for new times", "Offer new times", "Build result (taken)", "Write run log (taken)", "Return (taken)")
     w.chain("Read my other offers", "Close the rest", "Save closed offers", "Build confirmation", "Write confirmation",
-            "Confirmation to send", "Approve confirmation", "Send if approved", "Send confirmation", "Tell the team", "Build result",
+            "Prepare the email", "Ask the approver", "Send if approved", "Send confirmation", "Tell the team", "Build result",
             "Write run log", "Return")
-    w.step("CHECK THE LINK", "Finds the offer by its token. An unknown, used or expired link ends here with a short page.",
-           "Table sal_bookings (CORE SUB 63)", "logic",
+    w.here = {"from": "A lead clicks one of the times in the offer email.",
+              "job": "We book that time, if it is still free, and confirm it by email.",
+              "person": ["Check that the link belongs to a real offer.", "Look in the diary again, in case the time is gone.",
+                         "Write the booking in and cross out the other times.", "Send a short email that confirms the meeting."],
+              "back": "The result goes back with a short page for the person who clicked.",
+              "example": "Asha clicks the first of the three times that the clinic offered.",
+              "people": "The owner says yes before the confirmation goes out."}
+    w.example = {"case": "sal2_pick", "call": 0}
+    w.step("CHECK THE LINK",
+           ["Each link belongs to one time in the bookings list.",
+            "We look up the link and see whether that offer is still open.",
+            "A wrong, used or expired link ends here, and the person sees a short page."],
+           "ctx.raw.t = the token, table sal_bookings (CORE SUB 63). ctx.stop = invalid, already_booked or expired.",
+           "logic",
            [["Start", "Read click", "Find the offer", "Check offer", "Offer still open?", None, None, None],
-            [None, None, None, None, None, "Stop: Build result", "Stop: Write run log", "Stop: Return"]], grid=True)
-    w.step("BOOK", "Checks the time again (CORE SUB 58) and books it. If someone else got the same time first, or it is no "
-           "longer free, the offer is marked and fresh times are sent (SAL2 SUB 10).", "settings.booking", "write",
-           [["Check the slot again", "Slot free?", "Mark booked", "Save booking", "Read booked again", "List booked", "Who won?", "Lost the race?", None, None, None, None, None, None, None],
-            [None, None, "Not free any more", None, None, None, None, None, "Slot is taken", "Save taken", "New offer request", "Offer new times", "Taken: Build result", "Taken: Write run log", "Taken: Return"]],
-           grid=True)
-    w.step("CLOSE THE REST", "The other offered times expire; a booking this one replaces is cancelled.", "Table sal_bookings",
-           "write", [["Read my other offers", "Close the rest", "Save closed offers"]])
-    w.step("CONFIRM", "The owner's confirmation template, approved by a person, then sent; the team is told.",
-           "settings.templates.sal2_confirm, settings.alert", "write",
-           [["Build confirmation", "Write confirmation", "Confirmation to send"], ["Approve confirmation", "Send if approved", "Send confirmation", "Tell the team"]])
-    w.step("FINISH", "Result, page text and a run-log row.", "Table core_run_log", "logic", [["Build result", "Write run log", "Return"]])
+            [None, None, None, None, None, "Build result (stop)", "Write run log (stop)", "Return (stop)"]],
+           grid=True,
+           like="You check the name on the ticket before you let someone in.",
+           comes_in=["A click on one of the links in the offer email."],
+           card=["The link belongs to {out.offer_row.name}, for {out.offer_row.service}.",
+                 "The time: {out.offer_row.start|when}. The offer is still {out.offer_row.status|say:offered=open;*=closed}."])
+    w.step("BOOK THE TIME",
+           ["We look in the diary once more, because someone else may have taken the time.",
+            "If the time is free, we mark it as booked.",
+            "Two people can click at the same moment, and then the first one wins.",
+            "The other times of this offer are closed, so their links stop working."],
+           "settings.booking (buffer_min, max_per_day), CORE SUB 58 (check), CORE SUB 63 (sal_bookings), SAL2 SUB 10 for fresh times. A booking that this one replaces is cancelled.",
+           "write",
+           [["Check the slot again", "Slot free?", "Mark booked", "Save booking", "Read booked again", "List booked", "Check who was first", "Lost the race?", "Read my other offers", "Close the rest", "Save closed offers", None, None, None, None],
+            [None, None, "Skip: not free now", None, None, None, None, None, "Mark it taken", "Save taken", "Ask for new times", "Offer new times", "Build result (taken)", "Write run log (taken)", "Return (taken)"]],
+           grid=True,
+           like="You write the name in the diary and cross out the other times.",
+           cases=[("If the time is gone", ["The bottom row says sorry and sends the lead new times."])],
+           card=["Is the time still free? {out.slot_check.free|yesno}.",
+                 "The booking row now says {rows_updated.0.changed.status}.",
+                 "Rows changed in all: {rows_updated|count}. The other times of this offer now say {rows_updated.1.changed.status}."])
+    w.step("CONFIRM IT AND TELL THE TEAM",
+           ["The confirmation names the service, the time and the place.",
+            "The owner sees it first, and it goes out after a yes.",
+            "The team gets a short note about the new meeting.",
+            "At the end we write the result, the page text and one log line."],
+           "settings.templates.sal2_confirm (CORE SUB 54), CORE SUB 55, 56, 61, 62. Sets ctx.result and ctx.page_html.",
+           "write",
+           [["Build confirmation", "Write confirmation", "Prepare the email", "Ask the approver", "Send if approved", "Send confirmation", "Tell the team", "Build result", "Write run log", "Return"]],
+           like="You send a short note that confirms the meeting, and tell the team.",
+           card=["The email says: \"{out.outbound.text|line:2}\"",
+                 "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}.",
+                 "The page that {out.offer_row.name|first} sees: \"{out.result.page}\""])
     return w
 
 
@@ -312,13 +379,51 @@ def build_sal2(base):
     m1 = main("SAL2_MAIN_01", "SAL2 MAIN 01 Offer Slots", SYSTEM,
               "Sends a lead two or three free meeting times, each with its own booking link, after a person approves the message.",
               FOLDER, s, "SAL2_SUB_10", [offer_form], "sal2-main01-test",
-              "Body: {name, email, service, now}. The result lists the offered times and, in test mode, their tokens.")
+              "Body: {name, email, service, now}. The result lists the offered times and, in test mode, their tokens.",
+              reader={
+                  "story": {"job": "The owner names a lead, and we email that person several meeting times to pick from.",
+                            "person": ["Take the form with the lead's name, email address and service.", "Read the house rules, and stop if the owner said stop.",
+                                       "Pass the request to the booking desk, which finds the times.", "The desk writes the offer and sends it after a yes."],
+                            "example": "The clinic offers Asha three times for a teeth cleaning.",
+                            "people": "The owner says yes before the offer goes out."},
+                  "case": "sal2_offer", "title": "TAKE THE REQUEST", "desk": "Run the offer desk",
+                  "like": "You take a slip that says who wants a meeting.",
+                  "what": ["The owner fills in a short form about one lead.",
+                           "The form asks for the name, the email, the phone and the service.",
+                           "Another workflow can hand over the same request."],
+                  "needs": "Form Trigger, path sal2-offer.",
+                  "comes_in": ["A form about {in.Name}, {in.Email}.", "The service: {in.Service}."],
+                  "card": ["The form goes on as it came, for {out.Name}."],
+                  "hand": {"title": "HAND OVER TO THE OFFER DESK", "like": "You pass the slip to the person who keeps the diary.",
+                           "what": ["We start a note that carries the request and all the settings.", "The offer desk finds the available times and writes the email.",
+                                    "Its result comes back here after the desk has finished."],
+                           "card": ["The desk's result: {out.result.status}, with {out.result.slots|count} times.",
+                                    "The first time offered: {out.result.slots.0.start|when}.",
+                                    "The reply: {out.result.send_status|say:dry_run=written, but not sent in a test run;sent=sent;blocked=blocked;cancelled=cancelled}."]}})
     link = {"make": lambda w: _pick_hook(w), "channel": "link", "what": "A lead clicks a time in the offer email",
             "needs": "settings.intake.base_url so the links point here"}
     m2 = main("SAL2_MAIN_02", "SAL2 MAIN 02 Slot Picked", SYSTEM,
               "Runs when a lead clicks one of the offered times: books it if it is still free and shows a short page.",
               FOLDER, s, "SAL2_SUB_11", [link], "sal2-main02-test", "Body: {t: <token>, now}.",
               link_reply="={{ $json.page_html }}",
+              reader={
+                  "story": {"job": "When a lead clicks an offered time, we book the meeting and show a short page.",
+                            "person": ["See which meeting time the person picked from the email.", "Read the house rules, and stop if the owner said stop.",
+                                       "Ask the booking desk to write the time in the diary.", "Tell the person at once if the time is booked."],
+                            "example": "Asha clicks the first time in the offer email.",
+                            "people": "The owner says yes before the confirmation goes out."},
+                  "case": "sal2_pick", "title": "TAKE THE CLICK", "desk": "Run the booking desk",
+                  "like": "You pick up the phone, and the lead says which time they want.",
+                  "what": ["The offer email has a separate link for every meeting time.", "A click on any link starts one run of this workflow.",
+                           "The link carries a private code that belongs to one meeting time."],
+                  "needs": "Webhook GET sal2-pick, open to everyone. settings.intake.base_url so the links point here.",
+                  "comes_in": ["A click on a link, with the private code {in.query.t|clip:12}."],
+                  "card": ["The click goes on as it came, with its private code."],
+                  "hand": {"title": "BOOK IT AND ANSWER THE PERSON", "like": "You write the time in the diary and tell the person at once.",
+                           "what": ["We start a note that carries the click and all the settings.", "The booking desk checks the link and then books the meeting.",
+                                    "The person who clicked sees a short page, but only after the owner has answered.", "A run from the test door gets the result as data instead."],
+                           "card": ["The desk's result: {out.result.status}, for {out.result.start|when}.",
+                                    "The page says: \"{out.result.page}\""]}},
               wf_settings={"saveDataSuccessExecution": "none", "saveManualExecutions": False})
     return subs + [m1, m2]
 

@@ -58,31 +58,40 @@ return out;
 
 
 def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path, test_note,
-         link_reply=None, wf_settings=None):
-    """triggers: [{"make": fn(w) -> node name, "channel": text, "what": text, "needs": text}].
+         link_reply=None, wf_settings=None, reader=None):
+    """reader: the plain notes (blueprint/reader/README.md) = {"story", "case", "call", "title", "like", "what", "needs", "comes_in",
+    "card", "desk" (the plain name of the step that runs the SUB), "hand" {"title", "like", "what", "card"}}.
+    triggers: [{"make": fn(w) -> node name, "channel": text, "what": text, "needs": text}].
     link_reply: an expression for the HTML page, when a trigger is a link a person clicks (channel 'link')."""
     w = WF(key, name, "MAIN", system, desc,
            start=start_box(desc, f"POST a JSON body to the test webhook {test_path}. {test_note} "
                                  "Test mode: nothing is sent, approvals are automatic.".strip()),
-           folder=folder, credentials=["Header Auth 'AutoFlow Test Key' on the test webhook"], settings=wf_settings)
+           folder=folder, credentials=["Header Auth 'AutoFlow Test Key' on the test webhook"], settings=wf_settings,
+           story=(reader or {}).get("story"), example={"case": reader["case"], "call": reader.get("call", 0)} if reader else None)
+    # The step names: plain ones in the reader format, the first ones elsewhere (reader/renamed.json keeps the ids).
+    test, switch, stopped, note = (("Test link", "Stop switch on?", "Stop: switch is on", "Start the note") if reader else
+                                   ("Test webhook", "Kill switch on?", "Stopped by kill switch", "Build context"))
     names = [t["make"](w) for t in triggers]
     # n8n refuses a workflow that has a Respond to Webhook node while a webhook answers with its last node,
     # so when a link gets a page, the test webhook also answers through a Respond node (seen on n8n 2.34.6, 11 Dec 2026).
-    webhook(w, "Test webhook", test_path, respond="responseNode" if link_reply else "lastNode")
+    webhook(w, test, test_path, respond="responseNode" if link_reply else "lastNode")
     config(w, "Config", settings)
-    if_(w, "Kill switch on?", "={{ $json.settings.kill_switch }}")
-    noop(w, "Stopped by kill switch")
+    if_(w, switch, "={{ $json.settings.kill_switch }}")
+    noop(w, stopped)
     tmap = [{"node": n, "channel": t["channel"]} for n, t in zip(names, triggers)]
-    code(w, "Build context", HAND_OVER.replace("__TRIGGERS__", json.dumps(tmap)))
+    code(w, note, HAND_OVER.replace("__TRIGGERS__", json.dumps(tmap)).replace("$('Test webhook')", f"$('{test}')"))
     sub_title = NAMES.get(sub_key, sub_key)  # the SUB is built first, so its full name is known
-    run_sub(w, f"Run {sub_title}", sub_key)
+    desk = reader["desk"] if reader else f"Run {sub_title}"
+    run_sub(w, desk, sub_key)
     for n in names:
         w.link(n, "Config")
-    w.link("Test webhook", "Config")
-    w.chain("Config", "Kill switch on?")
-    w.link("Kill switch on?", "Stopped by kill switch", 0)
-    w.link("Kill switch on?", "Build context", 1)
-    w.chain("Build context", f"Run {sub_title}")
+    w.link(test, "Config")
+    w.chain("Config", switch)
+    w.link(switch, stopped, 0)
+    w.link(switch, note, 1)
+    w.chain(note, desk)
+    if reader:
+        return _reader_steps(w, reader, names, test, switch, stopped, note, desk, link_reply)
     w.step("TRIGGERS", "; ".join(t["what"] for t in triggers) + ". The test webhook replays a dataset row.",
            "; ".join(t["needs"] for t in triggers if t.get("needs")) or "Nothing", "input",
            [[n] for n in names] + [["Test webhook"]])
@@ -105,6 +114,31 @@ def main(key, name, system, desc, folder, settings, sub_key, triggers, test_path
     else:
         w.step("HAND OVER", f"Builds the context and runs {sub_title}. The test webhook gets the result back.",
                f"{sub_title} id (install.py fills it)", "logic", [["Build context", f"Run {sub_title}"]])
+    return w
+
+
+def _reader_steps(w, r, names, test, switch, stopped, note, desk, link_reply):
+    """The two boxes every MAIN has: take it (with the settings and the stop switch), and hand it over (and answer a link)."""
+    from lib import SETTINGS_WHAT, SETTINGS_NEEDS, SETTINGS_CARD, TEST_DOOR, first_rows
+    w.step(r["title"], r["what"] + SETTINGS_WHAT + [TEST_DOOR],
+           r.get("needs", "Nothing to set.") + " Test webhook: Header Auth 'AutoFlow Test Key'." + SETTINGS_NEEDS, "input",
+           first_rows(names, switch, stopped, test), grid=True,
+           like=r["like"], comes_in=r["comes_in"], card=r["card"] + SETTINGS_CARD, card_skipped=r.get("card_skipped"))
+    h = r["hand"]
+    rows, needs = [[note, desk]], "Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id)."
+    if link_reply:
+        from lib import respond_html
+        if_(w, "Answer a link?", "={{ $json.channel === 'link' }}",
+            notes="True when a person clicked the link: they get a page. The test webhook gets the JSON result.")
+        respond_html(w, "Show the page", link_reply)
+        w.add("Return result", "n8n-nodes-base.respondToWebhook", 1.1, {"respondWith": "firstIncomingItem", "options": {}},
+              notes="Ending for the test webhook: answers with the result as JSON.")
+        w.chain(desk, "Answer a link?")
+        w.link("Answer a link?", "Show the page", 0)
+        w.link("Answer a link?", "Return result", 1)
+        rows = [[note, desk, "Answer a link?", "Show the page"], [None, None, None, "Return result"]]
+        needs += " The person who clicked gets a page; the test webhook gets the JSON result."
+    w.step(h["title"], h["what"], needs, "logic", rows, grid=bool(link_reply), like=h["like"], card=h["card"])
     return w
 
 

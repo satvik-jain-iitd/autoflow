@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "9c55da22-e023-bba2-4950-47fb48820017",
-      "name": "Note 1: BUILD REQUEST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## BUILD REQUEST\n**What:** Reads settings.ai and the prompt. Picks the route.\n**Needs:** settings.ai, llm_request",
-        "width": 620,
-        "height": 700,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Any workflow that needs the AI hands over one question at a time.\n**The job here:** We send the question to the AI and bring back its answer.\n**What goes back:** The answer goes back as plain text and, when asked, as sorted facts.\n**Our example:** The labels question for Arjun's message, with a stand-in for the AI's answer.",
+        "width": 560,
+        "height": 960,
+        "color": 5
       }
     },
     {
       "id": "eae70c75-fc07-7b0a-4663-bc706ad01685",
-      "name": "Note 2: CALL THE MODEL",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 GET THE QUESTION READY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## CALL THE MODEL\n**What:** MAIN: local model, no key. ALT: keyed model or Anthropic. Retries 3 times.\n**Needs:** ALT only: Header Auth credential",
+        "content": "## STEP 1 OF 3 \u00b7 GET THE QUESTION READY\n**Like a person:** You pick which AI to ask and write the question in its form.\n**What happens:**\n- We read which AI service the business has chosen in its settings.\n- When we need sorted facts, we also tell the AI to answer with those facts only.\n- Then we pick one of three ways to reach that AI.\n**For the builder:** settings.ai (provider, base_url, model, json_mode, use_local, local), ctx.llm_request {system, user, json, max_tokens, temperature}. Throws if llm_request.user is empty.",
         "width": 620,
-        "height": 700,
-        "color": 6
+        "height": 960,
+        "color": 1
       }
     },
     {
       "id": "fc8613e9-65f7-be6c-6ea3-3e31434ef632",
-      "name": "Note 3: READ THE ANSWER",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 ASK THE AI",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1700,
+        1640,
         60
       ],
       "parameters": {
-        "content": "## READ THE ANSWER\n**What:** One answer shape for every provider. Parses JSON if asked.\n**Needs:** Nothing",
-        "width": 260,
-        "height": 700,
+        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI\n**Like a person:** You send the question and wait for the answer to come back.\n**What happens:**\n- Only one of the three rows runs, the one that was picked in the step before.\n- The top row asks an AI that runs on our own computer, without a private key.\n- The other two rows ask an outside AI service that needs a private key.\n- If the AI does not answer, we try again two more times before giving up.\n**For the builder:** MAIN: no credential. ALT: Header Auth 'AutoFlow AI Key' or 'AutoFlow Anthropic Key'. 3 tries, 3 seconds apart. A failed call goes on as an error item, it does not stop the run.",
+        "width": 620,
+        "height": 960,
+        "color": 6
+      }
+    },
+    {
+      "id": "a3536705-2c4d-5feb-7e53-b25cede2a403",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 READ THE ANSWER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2460,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 READ THE ANSWER\n**Like a person:** You read the answer and copy the facts onto the note.\n**What happens:**\n- Each AI service answers in its own form, so we turn it into one form.\n- We cut away any thinking text and keep only the answer.\n- If we asked for sorted facts, we check that they can be read.\n- A bad or empty answer is marked as failed, so the caller can use a back-up.\n**For the builder:** Sets ctx.llm = {ok, text, data, error, provider, model_used, usage, cost, ms}. Nothing to set.",
+        "width": 480,
+        "height": 960,
         "color": 1
+      }
+    },
+    {
+      "id": "830a8e2d-f124-6dd4-436c-daf85f82ad8d",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1180
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A question for the AI. It starts: \"**You sort incoming messages for Studio Northlight (Interior design or architecture studio).**\"\n- It is about the message from **Arjun Reddy**.\n**After this step:**\n- The AI to ask: **openai/gpt-oss-20b**, at **groq**.\n- Way to reach it: an AI service that needs a key.",
+        "width": 620,
+        "height": 280,
+        "color": 7
+      }
+    },
+    {
+      "id": "73cc27ca-e22d-c508-9a82-3032997855bd",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1180
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The raw answer starts: \"**{\"intent\": \"new_enquiry\", \"urgency\": \"normal\", \"service\": \"Full home ...**\"\n- The AI's labels here are a stand-in from the demo data's answer sheet. No AI was called.",
+        "width": 620,
+        "height": 280,
+        "color": 7
+      }
+    },
+    {
+      "id": "b4063142-e3a0-c9a8-9b43-e07b6bc52c8d",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2460,
+        1180
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Did the AI answer well? **yes**.\n- Facts read from the answer: kind **new enquiry**, service **Full home interiors**.\n- They go back on the note for the message from **Arjun Reddy**.",
+        "width": 480,
+        "height": 280,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        450
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -75,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        450
       ]
     },
     {
@@ -105,7 +169,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "main_no_key"
+              "outputKey": "Our own AI"
             },
             {
               "conditions": {
@@ -129,7 +193,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "alt_with_key"
+              "outputKey": "An AI with a key"
             },
             {
               "conditions": {
@@ -153,13 +217,13 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "alt_anthropic"
+              "outputKey": "The Anthropic AI"
             }
           ]
         },
         "options": {
           "fallbackOutput": "extra",
-          "renameFallbackOutput": "Other"
+          "renameFallbackOutput": "Any other way"
         }
       },
       "id": "b3d9e984-d89c-21e6-f2f4-9980f27f99f3",
@@ -167,8 +231,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        500,
-        208
+        1260,
+        450
       ]
     },
     {
@@ -183,12 +247,12 @@
         "jsonBody": "={{ JSON.stringify($json.body) }}"
       },
       "id": "b1477530-af52-ed96-481b-02d35654fb38",
-      "name": "MAIN: Call local model",
+      "name": "MAIN: Ask our own AI",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        208
+        1720,
+        450
       ],
       "notes": "MAIN. OpenAI-compatible endpoint with no key, for example Ollama at http://<host>:11434/v1.",
       "notesInFlow": false,
@@ -211,12 +275,12 @@
         "jsonBody": "={{ JSON.stringify($json.body) }}"
       },
       "id": "e0bf2a0e-bae1-8e0b-c4fd-f64ea1f5d669",
-      "name": "ALT: Call model with key",
+      "name": "ALT: Ask AI with key",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        392
+        1720,
+        634
       ],
       "notes": "ALT. Credential: Header Auth 'AutoFlow AI Key' = Authorization: Bearer <key>. OpenRouter, OpenAI, Groq.",
       "notesInFlow": false,
@@ -252,8 +316,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        576
+        1720,
+        818
       ],
       "notes": "ALT. Credential: Header Auth 'AutoFlow Anthropic Key' = x-api-key: <key>.",
       "notesInFlow": false,
@@ -273,8 +337,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1780,
-        229
+        2540,
+        450
       ]
     }
   ],
@@ -305,14 +369,14 @@
       "main": [
         [
           {
-            "node": "MAIN: Call local model",
+            "node": "MAIN: Ask our own AI",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Call model with key",
+            "node": "ALT: Ask AI with key",
             "type": "main",
             "index": 0
           }
@@ -326,14 +390,14 @@
         ],
         [
           {
-            "node": "MAIN: Call local model",
+            "node": "MAIN: Ask our own AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "MAIN: Call local model": {
+    "MAIN: Ask our own AI": {
       "main": [
         [
           {
@@ -344,7 +408,7 @@
         ]
       ]
     },
-    "ALT: Call model with key": {
+    "ALT: Ask AI with key": {
       "main": [
         [
           {

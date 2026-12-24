@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "aa7b0070-6b6c-3f0f-ae90-6e0717a93993",
-      "name": "Note 1: READ REQUEST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## READ REQUEST\n**What:** make_link: the upload link for a request. save: files from the form.\n**Needs:** ctx.intake_request, settings.intake",
-        "width": 620,
-        "height": 920,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow needs a link to ask for files, or it has files to save.\n**The job here:** We make the link, or we put the files in a folder.\n**What goes back:** The note goes back with the link, or with the list of saved files.\n**Our example:** Someone uploads a bill from Deccan Cotton Mills.",
+        "width": 560,
+        "height": 1060,
+        "color": 5
       }
     },
     {
       "id": "92983dc4-f7b6-2bbf-a07b-65b7e1fa866f",
-      "name": "Note 2: SAVE FILES",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 SEE WHAT IS NEEDED",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SAVE FILES\n**What:** MAIN: one file per item, written to files_root/folder. ALT: Google Drive.\n**Needs:** settings.intake.files_root; ALT Google Drive credential",
-        "width": 480,
-        "height": 920,
-        "color": 3
+        "content": "## STEP 1 OF 2 \u00b7 SEE WHAT IS NEEDED\n**Like a person:** You ask: do you want to give me files, or get them?\n**What happens:**\n- There are two jobs: make a link, or save files.\n- The link opens a form, and only works for one request.\n- For files, we pick a folder and take odd signs out of the names.\n**For the builder:** ctx.intake_request {action make_link | save, form_path, token, folder}, settings.intake (base_url, files_root, store).",
+        "width": 620,
+        "height": 1060,
+        "color": 1
       }
     },
     {
       "id": "84c7b79c-06b4-0564-56d4-f573dff827fd",
-      "name": "Note 3: LIST FILES",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SAVE THE FILES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1560,
+        1640,
         60
       ],
       "parameters": {
-        "content": "## LIST FILES\n**What:** Returns ctx.intake.files: name, size, type and where it was saved.\n**Needs:** Nothing",
-        "width": 260,
-        "height": 920,
-        "color": 1
+        "content": "## STEP 2 OF 2 \u00b7 SAVE THE FILES\n**Like a person:** You put each file in the right folder.\n**What happens:**\n- Only one of the rows runs.\n- The top row saves each file on our own computer.\n- The next one puts it in Google Drive, if the business wants that.\n- The other two rows are for a test, and for a link that is ready.\n**For the builder:** settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO); ALT Google Drive OAuth2, settings.intake.drive_folder_id. Sets ctx.intake.",
+        "width": 920,
+        "height": 1060,
+        "color": 3
+      }
+    },
+    {
+      "id": "2d67e79e-5ec1-664a-6f20-0009ebbfc1c2",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1280
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A job for the folder \"**FIN-2/2027-03**\".\n**After this step:**\n- The job: save the files on our own computer.",
+        "width": 620,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "199ca38c-ff8a-8a18-961c-686bd7849016",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1280
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Files saved: **1**. The first one: **bill_011.pdf**.",
+        "width": 920,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        366
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +103,12 @@
         "jsCode": "// ctx.intake_request = { action: 'make_link', form_path, token }  or  { action: 'save', folder, files: [{ name, size, mime }] (test mode) }\n// settings.intake = { base_url, files_root, store: 'disk' | 'drive', drive_folder_id }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const cfg = Object.assign({ base_url: '', files_root: '/home/node/.n8n-files/autoflow', store: 'disk' }, s.intake || {});\n  const r = ctx.intake_request || {};\n  if (r.action === 'make_link') {\n    if (!r.form_path || !r.token) throw new Error('CORE SUB 66: make_link needs form_path and token');\n    const base = String(cfg.base_url || '').replace(/\\/$/, '');\n    ctx.intake = { link: `${base}/form/${r.form_path}?token=${encodeURIComponent(r.token)}`, ok: !!base, reason: base ? '' : 'settings.intake.base_url is empty' };\n    ctx._intake_route = 'done';\n  } else if (r.action === 'save') {\n    const safe = (x) => String(x || '').replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);\n    const folder = String(r.folder || 'misc').split('/').map(safe).join('/');\n    ctx._intake = { store: cfg.store, folder, root: String(cfg.files_root).replace(/\\/$/, ''), drive_folder_id: cfg.drive_folder_id || '' };\n    ctx._intake_route = (item.binary && Object.keys(item.binary).length) ? cfg.store : 'no_binary';\n    ctx._test_files = (r.files || []).map(f => ({ name: safe(f.name), size: Number(f.size || 0), mime: f.mime || '', path: 'test://' + folder + '/' + safe(f.name), text: f.text || '' }));\n  } else throw new Error('CORE SUB 66: unknown action ' + r.action);\n  return { json: ctx, binary: item.binary };\n});\n"
       },
       "id": "c2766053-881a-9f91-2614-e2709cee6246",
-      "name": "Read request",
+      "name": "Read the request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        366
       ]
     },
     {
@@ -105,7 +137,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "disk"
+              "outputKey": "On our own computer"
             },
             {
               "conditions": {
@@ -129,7 +161,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "drive"
+              "outputKey": "In Google Drive"
             },
             {
               "conditions": {
@@ -153,7 +185,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "no_binary"
+              "outputKey": "No real files"
             },
             {
               "conditions": {
@@ -177,7 +209,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "done"
+              "outputKey": "The link is ready"
             }
           ]
         },
@@ -188,8 +220,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        500,
-        208
+        1260,
+        366
       ]
     },
     {
@@ -199,12 +231,12 @@
         "jsCode": "// A form with a file field gives one binary key per file. Write each one on its own.\nconst out = [];\nfor (const item of $input.all()) { const ctx = item.json; const i = ctx._intake;\n  for (const [k, b] of Object.entries(item.binary || {})) {\n    const name = String(b.fileName || k).replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);\n    out.push({ json: { path: `${i.root}/${i.folder}/${name}`, name, size: Number(b.fileSize ? String(b.fileSize).replace(/[^0-9.]/g, '') : 0), mime: b.mimeType || '' }, binary: { data: b } });\n  } }\nreturn out;\n"
       },
       "id": "aa940602-923c-3e30-8ed2-c27cb472329e",
-      "name": "MAIN: One item per file",
+      "name": "MAIN: Take each file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        229
+        1720,
+        366
       ]
     },
     {
@@ -215,12 +247,12 @@
         "options": {}
       },
       "id": "7a0b4ff0-da93-2610-c5a9-944521db8163",
-      "name": "MAIN: Write file",
+      "name": "MAIN: Save the file",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        1180,
-        229
+        1940,
+        366
       ],
       "notes": "Writes the file on the n8n machine. The folder must be inside N8N_RESTRICT_FILE_ACCESS_TO (default ~/.n8n-files).",
       "notesInFlow": false
@@ -244,12 +276,12 @@
         "options": {}
       },
       "id": "2b7f433d-bacb-8608-b9e4-674ade8b1e12",
-      "name": "ALT: Upload to Drive",
+      "name": "ALT: Save to Drive",
       "type": "n8n-nodes-base.googleDrive",
       "typeVersion": 3,
       "position": [
-        960,
-        413
+        1720,
+        550
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Drive OAuth2. One file per run of this node.",
       "notesInFlow": false,
@@ -259,15 +291,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const starts = $('Read request').all(); const ctx = Object.assign({}, starts[0].json);\nconst files = $input.all().map((it) => { const j = it.json || {}; return { name: j.name || j.fileName || '', size: j.size || 0, mime: j.mime || j.mimeType || '', path: j.path || j.webViewLink || j.id || '' }; });\nctx.intake = { files, ok: files.length > 0, store: ctx._intake.store };\ndelete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return [{ json: ctx }];\n"
+        "jsCode": "const starts = $('Read the request').all(); const ctx = Object.assign({}, starts[0].json);\nconst files = $input.all().map((it) => { const j = it.json || {}; return { name: j.name || j.fileName || '', size: j.size || 0, mime: j.mime || j.mimeType || '', path: j.path || j.webViewLink || j.id || '' }; });\nctx.intake = { files, ok: files.length > 0, store: ctx._intake.store };\ndelete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return [{ json: ctx }];\n"
       },
       "id": "1f54f949-1da6-42cb-726d-2d60f460d3b1",
-      "name": "List saved files",
+      "name": "List the saved files",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1640,
-        250
+        2380,
+        366
       ]
     },
     {
@@ -277,12 +309,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const files = ctx._test_files || [];\n  ctx.intake = { files, ok: files.length > 0, store: 'test', reason: files.length ? 'file list given (test mode or no binary)' : 'no files' };\n  delete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return { json: ctx }; });\n"
       },
       "id": "e637be53-61e2-c4e4-2543-05038aaded65",
-      "name": "No files: use the list",
+      "name": "Skip: use the list",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        597
+        1720,
+        734
       ]
     },
     {
@@ -292,12 +324,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx._intake_route; return { json: ctx }; });\n"
       },
       "id": "339e8285-2dff-d344-0f8d-425dc78e1c6b",
-      "name": "Return link",
+      "name": "Return (link)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        781
+        1720,
+        918
       ],
       "notes": "Ending for make_link.",
       "notesInFlow": false
@@ -308,14 +340,14 @@
       "main": [
         [
           {
-            "node": "Read request",
+            "node": "Read the request",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read request": {
+    "Read the request": {
       "main": [
         [
           {
@@ -330,61 +362,61 @@
       "main": [
         [
           {
-            "node": "MAIN: One item per file",
+            "node": "MAIN: Take each file",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Upload to Drive",
+            "node": "ALT: Save to Drive",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "No files: use the list",
+            "node": "Skip: use the list",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Return link",
+            "node": "Return (link)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "MAIN: One item per file": {
+    "MAIN: Take each file": {
       "main": [
         [
           {
-            "node": "MAIN: Write file",
+            "node": "MAIN: Save the file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "MAIN: Write file": {
+    "MAIN: Save the file": {
       "main": [
         [
           {
-            "node": "List saved files",
+            "node": "List the saved files",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ALT: Upload to Drive": {
+    "ALT: Save to Drive": {
       "main": [
         [
           {
-            "node": "List saved files",
+            "node": "List the saved files",
             "type": "main",
             "index": 0
           }

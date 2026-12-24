@@ -20,7 +20,7 @@ const out = path.join(__dirname, 'run'); fs.mkdirSync(out, { recursive: true });
 const reqs = []; const ruled = [];
 for (const r of rows) {
   const ctx = { settings: settingsFor[r.industry], message: { text: r.text, subject: '', channel: 'form', service_selected: '', is_auto_reply: false }, person: { is_customer: false, is_follow_up: false } };
-  const o = run('CORE_SUB_53', 'Rule checks', [ctx])[0];
+  const o = run('CORE_SUB_53', 'Check the fixed rules', [ctx])[0];
   if (o.classification && o.classification.decided) ruled.push({ id: r.id, gold: r.gold, part: 'fresh', got: o.classification.intent });
   else reqs.push({ id: r.id, gold: r.gold, part: 'fresh', state: o });
 }

@@ -91,7 +91,7 @@ def sub10(base):
            "touching a row that is done or moved by hand), and sends the owner one list to check.", folder=FOLDER,
            tables=["fin_deadlines", "core_run_log"])
     start(w)
-    code(w, "Read the window", TZ_JS + r"""
+    code(w, "Choose the dates", TZ_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const C = ctx.settings.compliance || {}; const tz = (ctx.settings.business || {}).timezone;
   const l = localOf(Date.parse(ctx.now), tz); const r = ctx.raw || {};
   const months = Number(r.months || C.horizon_months || 3); const end = new Date(Date.UTC(l.y, l.m + months, 0)).toISOString().slice(0, 10);
@@ -99,7 +99,7 @@ return $input.all().map((item) => { const ctx = item.json; const C = ctx.setting
   ctx.store_request = { action: 'list', table: 'deadlines', limit: 100000 };
   return { json: ctx }; });
 """)
-    run_sub(w, "List deadlines", "CORE_SUB_63")
+    run_sub(w, "List old deadlines", "CORE_SUB_63")
     code(w, "Run the rules", ENGINE_JS + r"""
 // New rows only. A row already there (same entity, obligation and period) is left alone: it may be done, or moved by a notice.
 const ctx = Object.assign({}, $input.first().json); const C = ctx.settings.compliance || {}; const have = new Set(((ctx.store_result || {}).rows || []).map(r => r.record_key));
@@ -117,7 +117,7 @@ delete ctx.store_result;
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
     run_sub(w, "Save new deadlines", "CORE_SUB_63", each=True)
-    code(w, "Digest for the owner", r"""
+    code(w, "Write the list", r"""
 const ctx = Object.assign({}, $('Run the rules').first().json);
 const lines = ctx.calendar.slice(0, 60).map(r => `${r.due_date}  ${r.entity_name}: ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''}`);
 ctx.alert = ctx.calendar.length ? { kind: 'info', title: `Deadlines ${ctx.window.from} to ${ctx.window.to}: please check`,
@@ -132,13 +132,20 @@ return $input.all().map((item) => { const ctx = item.json; ctx.result = { status
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the window", "List deadlines", "Run the rules", "Save new deadlines", "Digest for the owner", "Tell the owner",
+    w.chain("Start", "Choose the dates", "List old deadlines", "Run the rules", "Save new deadlines", "Write the list", "Tell the owner",
             "Build result", "Write run log", "Return")
-    w.step("RULES", "The window (today to the end of the third month), the rule engine per entity profile, only new rows saved.",
-           "settings.compliance, Table fin_deadlines", "write",
-           [["Start", "Read the window", "List deadlines", "Run the rules", "Save new deadlines"]])
-    w.step("DIGEST AND FINISH", "One list to the owner to check; result and a run-log row.", "settings.alert, Table core_run_log", "write",
-           [["Digest for the owner", "Tell the owner", "Build result", "Write run log", "Return"]])
+    w.here = {"from": "A new month starts, and a clock starts this run.", "job": "We list the coming tax and office dates for each business we look after.",
+              "person": ["Look at what each business must file and pay.", "Work out the last day for each of them.", "Send the owner the list to check."], "back": "The result goes back: how many dates there are, and how many are new.",
+              "example": "Sharma Textiles must file and pay many things each month.", "people": "The owner checks the list. This workflow files and pays nothing."}
+    w.example = {"case": "fin5_calendar", "call": 0}
+    w.step("WORK OUT THE DATES", ["We take today, and look about three months ahead.", "Fixed rules give the last day for each tax, filing and renewal.", "The rules depend on the kind of business and the state.", "We add only new dates, so nothing you changed by hand is lost."],
+           "settings.compliance: entities, horizon_months, prep_days, qrmp_22_states. The rules are in the Code step. Table fin_deadlines.", "write",
+           [["Start", "Choose the dates", "List old deadlines", "Run the rules", "Save new deadlines"]],
+           like="You take next month's calendar and write in the last days.", comes_in=["The monthly run, on {in.now|when}."],
+           card=["We look from {out.window.from|day} to {out.window.to|day}.", "Dates found: {out.calendar|count}. The first is {out.calendar.0.obligation}, on {out.calendar.0.due_date|day}."])
+    w.step("TELL THE OWNER", ["The owner gets one message with all the dates.", "The owner checks it, since rules can change.", "If the government moves a date, the owner tells us in a form.", "At the end we write one line in the log book."],
+           "CORE SUB 61 (alert, up to 60 lines), CORE SUB 62.", "write", [["Write the list", "Tell the owner", "Build result", "Write run log", "Return"]],
+           like="You hang the calendar on the wall and show it to your boss.", card=["The first date in the message: \"{would_send.0.text|line:2}\"", "New dates in our list: {out.result.new_rows}."] )
     return w
 
 
@@ -148,8 +155,8 @@ def sub11(base):
            "and an alert every day once overdue. Done ones get nothing.", folder=FOLDER, tables=["fin_deadlines", "core_run_log"])
     start(w)
     code(w, "Ask for open deadlines", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'deadlines', where: [{ field: 'status', value: 'open' }], limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Open deadlines", "CORE_SUB_63")
-    code(w, "Prepare", TZ_JS + r"""
+    run_sub(w, "List open ones", "CORE_SUB_63")
+    code(w, "Prepare the list", TZ_JS + r"""
 // Reminders count down to the due date every day of the week (deadlines do not wait for working days).
 const ctx = Object.assign({}, $input.first().json); const C = ctx.settings.compliance || {};
 const rows = ((ctx.store_result || {}).rows || []).map(r => Object.assign({}, r, { reminders_sent: Number(r.reminders_sent || 0) }));
@@ -161,8 +168,8 @@ ctx.due_request = { mode: 'calendar_days', items: rows.filter(r => r.due_date >=
 delete ctx.store_result; delete ctx.store_request;
 return [{ json: ctx }];
 """)
-    run_sub(w, "Which reminders?", "CORE_SUB_57")
-    code(w, "Plan alerts", r"""
+    run_sub(w, "Check what is due", "CORE_SUB_57")
+    code(w, "Write the message", r"""
 // One alert per run listing every reminder and every overdue deadline; each row is marked so it is not repeated today.
 const ctx = Object.assign({}, $input.first().json); const d = ctx.due || {};
 const due = d.due || []; const over = ctx.overdue || [];
@@ -178,20 +185,27 @@ const list = ups.length ? ups : [{ action: 'find', table: 'deadlines', where: [{
 delete ctx.due; delete ctx.due_request; delete ctx.overdue;
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Save marks", "CORE_SUB_63", each=True)
-    code(w, "One alert", "return [{ json: $('Plan alerts').first().json }];", notes="Back to one item after the per-row saves.")
+    run_sub(w, "Save the marks", "CORE_SUB_63", each=True)
+    code(w, "Join the marks", "return [{ json: $('Write the message').first().json }];", notes="Back to one item after the per-row saves.")
     run_sub(w, "Tell the owner", "CORE_SUB_61")
     code(w, "Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.result = Object.assign({ status: 'done', today: ctx.today_local }, ctx.sent_now); "
          "ctx.path = 'deadlines:' + ctx.sent_now.overdue.length; ctx.record_id = ctx.today_local; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Ask for open deadlines", "Open deadlines", "Prepare", "Which reminders?", "Plan alerts", "Save marks", "One alert",
+    w.chain("Start", "Ask for open deadlines", "List open ones", "Prepare the list", "Check what is due", "Write the message", "Save the marks", "Join the marks",
             "Tell the owner", "Build result", "Write run log", "Return")
-    w.step("WHO TO REMIND", "Open deadlines: a reminder 10, 5, 2 and 0 days before (CORE SUB 57); overdue ones every day.",
-           "Table fin_deadlines, settings.compliance.reminder_days_before", "logic",
-           [["Start", "Ask for open deadlines", "Open deadlines", "Prepare", "Which reminders?"]])
-    w.step("ALERT AND FINISH", "One alert listing them; each row marked; result and a run-log row.", "settings.alert, Table fin_deadlines",
-           "write", [["Plan alerts", "Save marks", "One alert", "Tell the owner", "Build result", "Write run log", "Return"]])
+    w.here = {"from": "The morning run asks us to look at the list of dates.", "job": "We warn the owner before a last day, and each day after it.",
+              "person": ["Look at the dates that are not done yet.", "Write one message with what is close and what is late."], "back": "The result goes back: what we warned about.",
+              "example": "Sharma Textiles is late with one payment, and more dates are close.", "people": "The owner files and pays. This workflow only sends reminders."}
+    w.example = {"case": "fin5_reminder", "call": 0}
+    w.step("FIND WHAT IS CLOSE", ["We take each date that is not done.", "The settings say how many days before we remind.", "Once a date is over, we remind every day until it is done.", "Weekends count too, since these dates do not move."],
+           "Table fin_deadlines (open). settings.compliance.reminder_days_before. CORE SUB 57 (calendar days).", "logic",
+           [["Start", "Ask for open deadlines", "List open ones", "Prepare the list", "Check what is due"]],
+           like="You look at the calendar on the wall.", comes_in=["The morning run, on {in.now|when}."], card=["Already late: {out.overdue|count}. Close: {out.due.due|count}.", "The late one is {out.overdue.0.obligation}, due on {out.overdue.0.due_date|day}."])
+    w.step("TELL THE OWNER", ["The owner gets one message a day, not one for each date.", "Late ones stand at the top.", "We mark each date, so the same reminder does not come twice.", "At the end we write one line in the log book."],
+           "CORE SUB 61 (alert), CORE SUB 62. Table fin_deadlines: reminders_sent, last_reminder_at, last_alert_day.", "write",
+           [["Write the message", "Save the marks", "Join the marks", "Tell the owner", "Build result", "Write run log", "Return"]],
+           like="You put one note on your boss's desk.", card=["Dates in the message: {out.result.overdue|count} late and {out.result.reminders|count} close.", "The first line: \"{would_send.0.text|line:2}\""])
     return w
 
 
@@ -212,12 +226,18 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   ctx.record_id = key; ctx.store_request = data ? { action: 'update', table: 'deadlines', data } : { action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: '__none__' }] };
   ctx.result = { status, deadline: key }; return { json: ctx }; });
 """)
-    run_sub(w, "Save", "CORE_SUB_63")
+    run_sub(w, "Save the change", "CORE_SUB_63")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the form", "Save", "Write run log", "Return")
-    w.step("DONE OR MOVED", "Done with an acknowledgement number, or moved to a new date by a notice.", "Table fin_deadlines", "write",
-           [["Start", "Read the form", "Save", "Write run log", "Return"]])
+    w.chain("Start", "Read the form", "Save the change", "Write run log", "Return")
+    w.here = {"from": "The owner fills in a form about one date.", "job": "We mark it as done, or we move it to a new day.",
+              "person": ["Find the date in the list, and tick it or move it."], "back": "The result goes back: done, moved, or what is missing in the form.",
+              "example": "The owner paid the tax for Sharma Textiles, and has the number to prove it.", "people": "The owner does the filing. This workflow only writes it down."}
+    w.example = {"case": "fin5_done", "call": 0}
+    w.step("TICK IT OR MOVE IT", ["Done needs the number that the government gives as proof.", "Then the reminders for this date stop.", "Moved needs a new day, and the reminders start again.", "If something is missing, nothing is saved."],
+           "Table fin_deadlines: status, ack_no, done_at, due_date, overridden. CORE SUB 62.", "write", [["Start", "Read the form", "Save the change", "Write run log", "Return"]],
+           like="You tick the date on the wall calendar.", comes_in=["A form about \"{in.raw.Deadline}\", with the number {in.raw.Acknowledgement number}."],
+           card=["The result: {out.result.status}.", "Changed in our list: {rows_updated.0.changed.status}, with the number {rows_updated.0.changed.ack_no}."])
     return w
 
 
@@ -236,11 +256,35 @@ def build_fin5(base):
     subs = [sub10(base), sub11(base), sub12(base)]
     m1 = main("FIN5_MAIN_01", "FIN5 MAIN 01 Make Calendar", SYSTEM,
               "On the 1st of each month makes the next three months' deadlines for every entity from the rules, and sends the "
-              "owner one list to check.", FOLDER, s, "FIN5_SUB_10", [monthly], "fin5-main01-test", "Body: {now, from, to}.")
+              "owner one list to check.", FOLDER, s, "FIN5_SUB_10", [monthly], "fin5-main01-test", "Body: {now, from, to}.",
+              reader={
+                  "story": {"job": "Each month we list the tax and office dates that are coming.", "person": ["Start on the first day of the month.", "Ask the calendar desk to work out the dates."],
+                            "example": "Sharma Textiles must file and pay many things each month.", "people": "The owner checks the list. This workflow files and pays nothing."},
+                  "case": "fin5_calendar", "title": "START EACH MONTH", "desk": "Run the calendar desk", "like": "You turn the page of the calendar, and a new month begins.",
+                  "what": ["A clock starts this workflow on the first of each month.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 35 10 1 * *.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE CALENDAR DESK", "like": "You ask someone to fill in the calendar.",
+                           "what": ["We start a note with the time and all the settings.", "The desk works out the dates and tells the owner.", "Its result comes back here at the end."], "card": ["Dates in the list: {out.result.deadlines|count}. New ones: {out.result.new_rows}."]}})
     m2 = main("FIN5_MAIN_02", "FIN5 MAIN 02 Reminder Run", SYSTEM,
               "Each morning reminds the owner 10, 5, 2 and 0 days before each open deadline, and every day once one is overdue.",
-              FOLDER, s, "FIN5_SUB_11", [daily], "fin5-main02-test", "Body: {now}.")
+              FOLDER, s, "FIN5_SUB_11", [daily], "fin5-main02-test", "Body: {now}.",
+              reader={
+                  "story": {"job": "Each morning we warn the owner about dates that are close or late.", "person": ["Start each morning, also at the weekend.", "Ask the reminder desk to look at the calendar."],
+                            "example": "Sharma Textiles is late with one payment, and more dates are close.", "people": "The owner files and pays. This workflow only sends reminders."},
+                  "case": "fin5_reminder", "title": "START EACH MORNING", "desk": "Run the reminder desk", "like": "You look at the wall calendar with your first coffee.",
+                  "what": ["A clock starts this workflow each morning.", "These dates do not wait for a working day."], "needs": "Schedule Trigger, cron 50 9 * * *.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE REMINDER DESK", "like": "You ask someone to check the calendar.",
+                           "what": ["We start a note with the time and all the settings.", "The desk finds what is close and writes one message.", "Its result comes back here at the end."], "card": ["Close: {out.result.reminders|count}. Already late: {out.result.overdue|count}."]}})
     m3 = main("FIN5_MAIN_03", "FIN5 MAIN 03 Done or Moved", SYSTEM,
               "The owner marks a deadline done (with the acknowledgement number) or moved by a notice; reminders follow.",
-              FOLDER, s, "FIN5_SUB_12", [form], "fin5-main03-test", "Body: {deadline, ack_no, new_date, notice, now}.")
+              FOLDER, s, "FIN5_SUB_12", [form], "fin5-main03-test", "Body: {deadline, ack_no, new_date, notice, now}.",
+              reader={
+                  "story": {"job": "The owner tells us that a date is done, or that it has moved.", "person": ["Take the short form from the owner.", "Ask the calendar desk to tick the date or move it."],
+                            "example": "The owner paid the tax for Sharma Textiles, and has the number to prove it.", "people": "The owner does the filing. This workflow only writes it down."},
+                  "case": "fin5_done", "title": "TAKE THE FORM", "desk": "Run the calendar desk", "like": "You hear from your boss that one job is done.",
+                  "what": ["The owner fills in a short form after each filing.", "The same form is used when the government moves a date."], "needs": "Form Trigger, path fin5-done.",
+                  "comes_in": ["A form about \"{in.Deadline}\""], "card": ["The form goes on as it came, with the number {out.Acknowledgement number}."],
+                  "hand": {"title": "HAND OVER TO THE CALENDAR DESK", "like": "You ask someone to tick it on the calendar.",
+                           "what": ["We start a note with the form and all the settings.", "The desk ticks the date or moves it.", "Its result comes back here at the end."], "card": ["The desk's result: {out.result.status}."]}})
     return subs + [m1, m2, m3]

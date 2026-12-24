@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "57a27251-0dd2-f5a0-c968-473c7247784d",
-      "name": "Note 1: RANK",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## RANK\n**What:** Must-haves met, by score, with the quotes; then those to check; then the count not a fit.\n**Needs:** Table ops_candidates, settings.hiring",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The boss asks for the list for one job.\n**The job here:** We put the people in order, with the proof for each.\n**If a person did this job, they would:**\n1. Take all the people for this job.\n2. Put the ones with the most points on top.\n3. Send the list to the boss.\n**What goes back:** The result goes back: who is on the list.\n**Our example:** Two people applied for the job as an accountant.\n**People stay in charge:** The boss reads the list and picks who we meet.",
+        "width": 560,
+        "height": 480,
+        "color": 5
+      }
+    },
+    {
+      "id": "d3dfe44f-fd3f-f3f8-3c91-5ef641dc0659",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 RANK THE CANDIDATES",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 RANK THE CANDIDATES\n**Like a person:** You lay the CVs on the table, the best one first.\n**What happens:**\n- People who miss a must-have are not on the list.\n- The others stand in order of their points.\n- Next to each point is the line from the CV that proves it.\n- If a must-have is not clear, the boss checks it by hand.\n**For the builder:** settings.hiring.shortlist_size. Table ops_candidates. CORE SUB 61 (message to the manager).",
         "width": 1160,
-        "height": 340,
+        "height": 480,
         "color": 1
+      }
+    },
+    {
+      "id": "bf26dc3c-9741-3a61-5f85-3b694ddbd95b",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The boss asks for the job: **Accountant**.\n**After this step:**\n- On the list: **1**. To check by hand: **0**. Not a fit: **1**.\n- Points of the first one: **5**.",
+        "width": 1160,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "2f7646fe-6921-eea5-2c62-b123982aaf75",
-      "name": "Candidates",
+      "name": "List candidates",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -78,12 +110,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const H = ctx.settings.hiring || {}; const rows = (ctx.store_result || {}).rows || [];\n  const ranked = rows.filter(r => r.status === 'ranked').sort((a, b) => Number(b.score) - Number(a.score) || String(a.created_at).localeCompare(String(b.created_at)));\n  const top = ranked.slice(0, Number(H.shortlist_size || 6)); const check = rows.filter(r => r.status === 'to_check'); const nofit = rows.filter(r => r.status === 'not_a_fit');\n  const ev = (r) => { let e = []; try { e = JSON.parse(r.evidence || '[]'); } catch (x) { e = []; } return e.map(p => `   ${p.label}: \"${p.quote}\"`).join('\\n'); };\n  ctx.alert = { kind: 'info', title: `${ctx.role}: ${top.length} to look at, ${check.length} to check, ${nofit.length} not a fit`,\n    text: top.map((r, i) => `${i + 1}. ${r.record_key} - ${r.reason}\\n${ev(r)}`).join('\\n') + (check.length ? '\\n\\nTo check by hand:\\n' + check.map(r => `- ${r.record_key}: ${r.reason}`).join('\\n') : '') + '\\n\\nUse the Decision form to name the shortlist.' };\n  ctx.result = { status: 'listed', role: ctx.role, shortlist: top.map(r => r.record_key), scores: top.map(r => Number(r.score)), to_check: check.map(r => r.record_key), not_a_fit: nofit.length };\n  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "b5265921-04e6-7a72-0a76-f77fe9bf148d",
-      "name": "Rank",
+      "name": "Rank the candidates",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -104,8 +136,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -121,8 +153,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        208
+        1800,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -144,25 +176,25 @@
       "main": [
         [
           {
-            "node": "Candidates",
+            "node": "List candidates",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Candidates": {
+    "List candidates": {
       "main": [
         [
           {
-            "node": "Rank",
+            "node": "Rank the candidates",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rank": {
+    "Rank the candidates": {
       "main": [
         [
           {

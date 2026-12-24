@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "68542426-1d9b-86b4-dc43-c70199636c99",
-      "name": "Note 1: SAVE AND READ",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## SAVE AND READ\n**What:** Saves the files (CORE SUB 66), reads each one back and takes the PDF text.\n**Needs:** settings.intake, CORE SUB 66",
-        "width": 1160,
-        "height": 340,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone uploads bills, or bills come in by email.\n**The job here:** We save the files, and enter each bill in our list.\n**If a person did this job, they would:**\n1. Save each file in a folder.\n2. Get the words out of each file.\n3. Enter the bills, one after another.\n**What goes back:** The result goes back: one line for each bill, and how it went.\n**Our example:** Deccan Cotton Mills sends a bill for Rs 63,158.\n**People stay in charge:** A person says yes to big bills, and looks at each bill that has a problem.",
+        "width": 560,
+        "height": 460,
+        "color": 5
       }
     },
     {
       "id": "c9e22c81-bba3-6684-8301-9fae10c6625c",
-      "name": "Note 2: ENTER AND FINISH",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 SAVE THE FILES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1420,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ENTER AND FINISH\n**What:** One bill at a time through FIN2 SUB 11; one result line per bill and a run-log row.\n**Needs:** FIN2 SUB 11, Table core_run_log",
+        "content": "## STEP 1 OF 2 \u00b7 SAVE THE FILES\n**Like a person:** You put the bills in a folder and open the first one.\n**What happens:**\n- Each file goes in a folder for this month.\n- Then we open it and take out the words.\n- A photo gives no words, and a person looks at that bill.\n**For the builder:** CORE SUB 66 (save), settings.intake.files_root. Get the words: PDF only; onError continues.",
+        "width": 1160,
+        "height": 460,
+        "color": 4
+      }
+    },
+    {
+      "id": "67d25103-9c12-c095-90f2-c3b7188ffa80",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SAVE EACH BILL",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 SAVE EACH BILL\n**Like a person:** You write the bills in the book, one by one.\n**What happens:**\n- Each bill is read, checked and saved on its own.\n- One bad bill does not stop the others.\n- At the end we count the bills and write one line in the log book.\n**For the builder:** FIN2 SUB 11 once per bill, CORE SUB 62.",
         "width": 980,
-        "height": 340,
+        "height": 460,
         "color": 3
+      }
+    },
+    {
+      "id": "c12423ae-9454-c495-4268-bca5ba62842d",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- An upload with **1** file: **bill_011.pdf**.\n**After this step:**\n- The bill starts with these words: \"**TAX INVOICE**\", \"**Deccan Cotton Mills**\"",
+        "width": 1160,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "ee023ab0-3422-51a2-2034-e7d9336a21f8",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2180,
+        680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Bills entered: **1**.\n- The first is from **Deccan Cotton Mills**, Rs **63158**: **approved**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 980,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "// Test mode: raw.files = [{ name, text }]. Live: the files are binary on this item.\nreturn $input.all().map((item) => { const ctx = item.json; const raw = ctx.raw || {};\n  ctx.intake_request = { action: 'save', folder: `FIN-2/${String(ctx.now || new Date().toISOString()).slice(0, 7)}`,\n    files: (raw.files || []).map(f => ({ name: f.name, size: f.size, mime: f.mime, text: f.text || '' })) };\n  return { json: ctx, binary: item.binary }; });\n"
       },
       "id": "f4d063e9-da9c-dc57-c14e-a07f2469ba82",
-      "name": "Read upload",
+      "name": "List the files",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        320
       ]
     },
     {
@@ -81,8 +129,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        320
       ],
       "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "// Files written to disk are read back to get their text; test files carry their text in the request.\nconst ctx = $input.first().json; const files = (ctx.intake || {}).files || [];\nif (!files.length) return [{ json: { _none: true, path: '', name: '' } }];\nreturn files.map((f) => ({ json: { path: f.path, name: f.name, mime: f.mime || '', size: f.size || 0, text: f.text || '' } }));\n"
       },
       "id": "47347352-1390-bd60-0a90-2ec36c416871",
-      "name": "One item per file",
+      "name": "Take each file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        320
       ]
     },
     {
@@ -111,12 +159,12 @@
         }
       },
       "id": "028e2afa-9842-f21d-4aed-01fd3f5ac449",
-      "name": "Read file back",
+      "name": "Open the file",
       "type": "n8n-nodes-base.readWriteFile",
       "typeVersion": 1.1,
       "position": [
-        860,
-        208
+        1620,
+        320
       ],
       "notes": "Reads each saved file back so its text can be taken. A test file (test://) gives an error item, which is fine.",
       "notesInFlow": false,
@@ -129,12 +177,12 @@
         "options": {}
       },
       "id": "e8ecd8eb-fdb2-9122-9e56-2a8c30a001e9",
-      "name": "Take the text",
+      "name": "Get the words",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        1040,
-        208
+        1800,
+        320
       ],
       "notes": "PDF text. A photo or a scan gives no text: that bill goes to a person.",
       "notesInFlow": false,
@@ -144,15 +192,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Every node on the way keeps one item per file in the same order, so item i is file i. A test file keeps its own text.\nconst ctx = $('Save the files').first().json; let base = []; try { base = $('One item per file').all().map(x => x.json); } catch (e) { base = []; }\nconst outs = $input.all().map(x => x.json);\nconst files = base.map((b, i) => [b, outs[i] || {}]).filter(([b]) => !b._none).map(([b, o]) =>\n  String(b.path || '').startsWith('test://') ? b : Object.assign({}, b, { text: typeof o.text === 'string' ? o.text : '' }));\n// Always one item, so the next step runs; a run with no file returns 'no files'.\nif (!files.length) return [{ json: Object.assign({}, ctx, { bill_file: null }) }];\nreturn files.map((f, i) => ({ json: Object.assign({}, ctx, { bill_file: { name: f.name, path: f.path, text: f.text, index: i } }) }));\n"
+        "jsCode": "// Every node on the way keeps one item per file in the same order, so item i is file i. A test file keeps its own text.\nconst ctx = $('Save the files').first().json; let base = []; try { base = $('Take each file').all().map(x => x.json); } catch (e) { base = []; }\nconst outs = $input.all().map(x => x.json);\nconst files = base.map((b, i) => [b, outs[i] || {}]).filter(([b]) => !b._none).map(([b, o]) =>\n  String(b.path || '').startsWith('test://') ? b : Object.assign({}, b, { text: typeof o.text === 'string' ? o.text : '' }));\n// Always one item, so the next step runs; a run with no file returns 'no files'.\nif (!files.length) return [{ json: Object.assign({}, ctx, { bill_file: null }) }];\nreturn files.map((f, i) => ({ json: Object.assign({}, ctx, { bill_file: { name: f.name, path: f.path, text: f.text, index: i } }) }));\n"
       },
       "id": "5db9697d-ade4-9588-d5b8-19020db12984",
-      "name": "One bill each",
+      "name": "Take each bill",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1500,
-        208
+        2260,
+        320
       ]
     },
     {
@@ -169,12 +217,12 @@
         }
       },
       "id": "dd1f60c1-8f85-5301-aa44-4639be657c60",
-      "name": "Enter each bill",
+      "name": "Check one bill",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        208
+        2440,
+        320
       ],
       "notes": "Calls FIN2 SUB 11 Enter One Bill. The installer fills in its id.",
       "notesInFlow": false
@@ -190,8 +238,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1860,
-        208
+        2620,
+        320
       ]
     },
     {
@@ -212,8 +260,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2040,
-        208
+        2800,
+        320
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -229,8 +277,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2220,
-        208
+        2980,
+        320
       ],
       "notes": "Ending. ctx.result.bills.",
       "notesInFlow": false
@@ -241,14 +289,14 @@
       "main": [
         [
           {
-            "node": "Read upload",
+            "node": "List the files",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read upload": {
+    "List the files": {
       "main": [
         [
           {
@@ -263,58 +311,58 @@
       "main": [
         [
           {
-            "node": "One item per file",
+            "node": "Take each file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One item per file": {
+    "Take each file": {
       "main": [
         [
           {
-            "node": "Read file back",
+            "node": "Open the file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read file back": {
+    "Open the file": {
       "main": [
         [
           {
-            "node": "Take the text",
+            "node": "Get the words",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Take the text": {
+    "Get the words": {
       "main": [
         [
           {
-            "node": "One bill each",
+            "node": "Take each bill",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One bill each": {
+    "Take each bill": {
       "main": [
         [
           {
-            "node": "Enter each bill",
+            "node": "Check one bill",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Enter each bill": {
+    "Check one bill": {
       "main": [
         [
           {

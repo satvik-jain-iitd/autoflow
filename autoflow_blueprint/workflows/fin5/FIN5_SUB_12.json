@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "b6d9ab48-93ea-ca23-524a-2e0c9f667786",
-      "name": "Note 1: DONE OR MOVED",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## DONE OR MOVED\n**What:** Done with an acknowledgement number, or moved to a new date by a notice.\n**Needs:** Table fin_deadlines",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The owner fills in a form about one date.\n**The job here:** We mark it as done, or we move it to a new day.\n**If a person did this job, they would:**\n1. Find the date in the list, and tick it or move it.\n**What goes back:** The result goes back: done, moved, or what is missing in the form.\n**Our example:** The owner paid the tax for Sharma Textiles, and has the number to prove it.\n**People stay in charge:** The owner does the filing. This workflow only writes it down.",
+        "width": 560,
+        "height": 480,
+        "color": 5
+      }
+    },
+    {
+      "id": "a60ac3a8-11d7-00dc-f9d6-a4c06ed58e50",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 TICK IT OR MOVE IT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 TICK IT OR MOVE IT\n**Like a person:** You tick the date on the wall calendar.\n**What happens:**\n- Done needs the number that the government gives as proof.\n- Then the reminders for this date stop.\n- Moved needs a new day, and the reminders start again.\n- If something is missing, nothing is saved.\n**For the builder:** Table fin_deadlines: status, ack_no, done_at, due_date, overridden. CORE SUB 62.",
         "width": 980,
-        "height": 340,
+        "height": 480,
         "color": 3
+      }
+    },
+    {
+      "id": "ed9efa74-5c98-000a-9c00-5551c2d8ff53",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about \"**E1|TDS deposit|Aug 2027**\", with the number **DEMO-0907-114**.\n**After this step:**\n- The result: **done**.\n- Changed in our list: **done**, with the number **DEMO-0907-114**.",
+        "width": 980,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -61,12 +93,12 @@
         }
       },
       "id": "d777b29c-5155-baa2-b4a9-96d8042b44aa",
-      "name": "Save",
+      "name": "Save the change",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -89,8 +121,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -106,8 +138,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -129,14 +161,14 @@
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the change",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the change": {
       "main": [
         [
           {

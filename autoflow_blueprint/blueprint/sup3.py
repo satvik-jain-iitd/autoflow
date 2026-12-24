@@ -79,8 +79,8 @@ def sub13(base):
            "A person approves it unless the owner switched reminders to send by themselves. Saves when it went out.",
            folder=FOLDER, tables=["sal_bookings"])
     start(w)
-    token(w, "Make answer token")
-    code(w, "Write reminder", FMT_TIME_JS + r"""
+    token(w, "Make private code")
+    code(w, "Collect the facts", FMT_TIME_JS + r"""
 // ctx._each = one due visit from SUP3 SUB 10. The answer token is made once per visit and kept for the second reminder.
 return $input.all().map((item) => { const ctx = item.json; const B = ctx._each || {}; const s = ctx.settings; const R = s.reminders || {};
   const tz = (s.business || {}).timezone; const tok = B.answer_token || ctx.token;
@@ -100,9 +100,9 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx._each |
   delete ctx.token;
   return { json: ctx }; });
 """)
-    run_sub(w, "Hold the reminder", "CORE_SUB_63")
+    run_sub(w, "Mark as asked", "CORE_SUB_63")
     run_sub(w, "Write the message", "CORE_SUB_54")
-    code(w, "Reminder to send", r"""
+    code(w, "Prepare the reminder", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.outbound = { channel: 'email', to: ctx.visit.email, subject: ctx.draft.subject, text: ctx.draft.text };
   ctx.ask_person = !((ctx.settings.reminders || {}).auto_send === true) || (ctx.draft.risk_flags || []).length > 0;
@@ -110,16 +110,16 @@ return $input.all().map((item) => { const ctx = item.json;
 """)
     if_(w, "Ask a person?", "={{ $json.ask_person === true }}",
         notes="True unless the owner set reminders.auto_send = true after approving the template once (rule 2 of the TUC sheet).")
-    run_sub(w, "Approve reminder", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
   else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
-    noop(w, "Sends by itself", notes="Lane node: the owner switched reminders to send without approval.")
+    noop(w, "Skip: no yes needed", notes="Lane node: the owner switched reminders to send without approval.")
     run_sub(w, "Send reminder", "CORE_SUB_56")
-    code(w, "Save reminder", r"""
+    code(w, "Note what happened", r"""
 // The time it went out, or why it did not. Any value stops the next run from sending this stage again.
 return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit; const st = (ctx.sent || {}).status || '';
   const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
@@ -129,22 +129,36 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit; 
     approval: (ctx.approval || {}).decision || (ctx.ask_person ? '' : 'auto'), text: ctx.test_mode ? ctx.draft.text : undefined };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save it", "CORE_SUB_63")
+    run_sub(w, "Save on the visit", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));",
          notes="Ending. Only ctx.result goes back.")
-    w.chain("Start", "Make answer token", "Write reminder", "Hold the reminder", "Write the message", "Reminder to send", "Ask a person?")
-    w.link("Ask a person?", "Approve reminder", 0)
-    w.link("Ask a person?", "Sends by itself", 1)
-    w.chain("Approve reminder", "Approved?", "Send reminder")
-    w.link("Sends by itself", "Send reminder")
-    w.chain("Send reminder", "Save reminder", "Save it", "Return")
-    w.step("WRITE", "Answer links (one token per visit), the prep note and the owner's template (CORE SUB 54). "
-           "Marked as asked first, so a slow approval is not asked twice.", "settings.reminders, settings.templates.sup3_*",
-           "logic", [["Start", "Make answer token", "Write reminder", "Hold the reminder", "Write the message", "Reminder to send", "Ask a person?"]])
-    w.step("APPROVE", "A person approves (CORE SUB 55) unless reminders send by themselves.", "settings.approval", "logic",
-           [["Approve reminder", "Approved?"], ["Sends by itself", None]], grid=True)
-    w.step("SEND AND SAVE", "CORE SUB 56 sends; the time it went out (or why not) is saved on the visit.",
-           "settings.send, Table sal_bookings", "write", [["Send reminder", "Save reminder", "Save it", "Return"]])
+    w.chain("Start", "Make private code", "Collect the facts", "Mark as asked", "Write the message", "Prepare the reminder", "Ask a person?")
+    w.link("Ask a person?", "Ask the approver", 0)
+    w.link("Ask a person?", "Skip: no yes needed", 1)
+    w.chain("Ask the approver", "Apply the answer", "Send reminder")
+    w.link("Skip: no yes needed", "Send reminder")
+    w.chain("Send reminder", "Note what happened", "Save on the visit", "Return")
+    w.here = {"from": "The reminder run hands over one visit at a time.", "job": "We write one short reminder, and the customer can answer it with a click.",
+              "person": ["Look up the visit and write a short reminder.", "Send it after a yes, and note the time."],
+              "back": "The result goes back: sent or not, and when.", "example": "Chitra Shah has a visit tomorrow at the dental clinic.",
+              "people": "A person approves each reminder, unless the owner switched that off."}
+    w.example = {"case": "sup3_run", "call": 0}
+    w.step("WRITE THE REMINDER",
+           ["We fill in the day, the time, the place and how to get ready.", "The note has three links: I will come, change the time, or cancel.",
+            "The links carry a private code that belongs to this visit.", "We mark the visit first, so the next run does not ask again."],
+           "settings.reminders (stages, prep_notes, default_prep), settings.templates.sup3_* (CORE SUB 54). Table sal_bookings: answer_token, reminder_*_sent_at.",
+           "logic", [["Start", "Make private code", "Collect the facts", "Mark as asked", "Write the message", "Prepare the reminder"]],
+           like="You look in the diary and write a short note to the customer.",
+           comes_in=["One visit: {in._each.name}, {in._each.service}, on {in._each.start|when}."],
+           card=["The subject line is \"{out.outbound.subject}\"", "How to get ready: \"{out.draft_request.fields.prep}\""])
+    N = None
+    w.step("GET A YES AND SEND IT",
+           ["A person reads the reminder first, unless the owner switched that off.", "After a yes, it goes to the customer by email.",
+            "We save the time on the visit, or the reason why it was not sent."],
+           "settings.reminders.auto_send, CORE SUB 55 (approval), CORE SUB 56 (send). Table sal_bookings.",
+           "write", [["Ask a person?", "Ask the approver", "Apply the answer", N, "Send reminder", "Note what happened", "Save on the visit", "Return"], [N, "Skip: no yes needed", N, N, N, N, N, N]], grid=True,
+           like="You show the note to your boss, post it, and tick it off.",
+           card=["It was for the visit on {out.result.start|when}.", "Did a person say yes? {out.result.approval}.", "Was it sent? {out.result.send_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -172,7 +186,7 @@ return $input.all().map((item) => { const ctx = item.json; const s = ctx.setting
   delete ctx.store_result; delete ctx.store_request;
   return { json: ctx }; });
 """)
-    run_sub(w, "Which are due?", "CORE_SUB_57")
+    run_sub(w, "Check what is due", "CORE_SUB_57")
     code(w, "Plan the run", r"""
 return $input.all().map((item) => { const ctx = item.json; const d = ctx.due || {};
   const keep = ['record_key', 'name', 'email', 'phone', 'service', 'start', 'end', 'answer_token', '_stage', '_sent_field'];
@@ -182,12 +196,12 @@ return $input.all().map((item) => { const ctx = item.json; const d = ctx.due || 
   return { json: ctx }; });
 """)
     if_(w, "Anyone due?", "={{ ($json.due_visits || []).length > 0 }}")
-    code(w, "One item per visit", r"""
+    code(w, "Take each visit", r"""
 const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };
 return ctx.due_visits.map((B) => ({ json: Object.assign({}, slim, { _each: B }) }));
 """)
     run_sub(w, "Send one reminder", "SUP3_SUB_13", each=True)
-    noop(w, "Nobody due", notes="Lane node: nothing due in this run.")
+    noop(w, "Skip: nobody due", notes="Lane node: nothing due in this run.")
     code(w, "Build result", r"""
 const ctx = Object.assign({}, $('Plan the run').first().json);
 let sent = []; try { sent = $('Send one reminder').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }
@@ -198,19 +212,32 @@ return [{ json: ctx }];
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
          notes="Ending. ctx.result: due, sent, waiting, quiet.")
-    w.chain("Start", "Ask for visits", "List booked visits", "Prepare reminders", "Which are due?", "Plan the run", "Anyone due?")
-    w.link("Anyone due?", "One item per visit", 0)
-    w.link("Anyone due?", "Nobody due", 1)
-    w.chain("One item per visit", "Send one reminder", "Build result")
-    w.link("Nobody due", "Build result")
+    w.chain("Start", "Ask for visits", "List booked visits", "Prepare reminders", "Check what is due", "Plan the run", "Anyone due?")
+    w.link("Anyone due?", "Take each visit", 0)
+    w.link("Anyone due?", "Skip: nobody due", 1)
+    w.chain("Take each visit", "Send one reminder", "Build result")
+    w.link("Skip: nobody due", "Build result")
     w.chain("Build result", "Write run log", "Return")
-    w.step("WHO NEEDS A REMINDER", "Booked visits in the next 25 hours. CORE SUB 57 (hours before): 24-hour reminder, "
-           "2-hour reminder, or wait; nothing in quiet hours; never for a cancelled visit.",
-           "Table sal_bookings, settings.reminders", "logic",
-           [["Start", "Ask for visits", "List booked visits", "Prepare reminders", "Which are due?", "Plan the run", "Anyone due?"]])
-    w.step("SEND", "SUP3 SUB 13 once per due reminder, one after another.", "SUP3 SUB 13", "write",
-           [["One item per visit", "Send one reminder"], [None, "Nobody due"]], grid=True)
-    w.step("FINISH", "Result and a run-log row.", "Table core_run_log", "logic", [["Build result", "Write run log", "Return"]])
+    w.here = {"from": "A clock asks us to look at the coming visits.", "job": "We find who has a visit soon, and send each of them a reminder.",
+              "person": ["Look in the diary for visits that are coming up.", "Send a reminder to each person who should get one now."],
+              "back": "The result goes back: how many reminders were written, and for whom.", "example": "Chitra Shah has a visit tomorrow at the dental clinic.",
+              "people": "A person approves each reminder, unless the owner switched that off."}
+    w.example = {"case": "sup3_run", "call": 0}
+    N = None
+    w.step("FIND WHO NEEDS A REMINDER",
+           ["We take the booked visits, and leave out the cancelled ones.", "Each visit gets two reminders: one early and one shortly before.",
+            "The settings say how many hours before.", "Late at night nothing goes out."],
+           "Table sal_bookings. settings.reminders: stages, quiet, same_day_for. CORE SUB 57 (hours before).",
+           "logic", [["Start", "Ask for visits", "List booked visits", "Prepare reminders", "Check what is due", "Plan the run"]],
+           like="You open the diary and look at the next day.",
+           comes_in=["The clock rang on {in.now|when}."],
+           card=["Reminders due now: {out.summary.due}.", "The first is for {out.due_visits.0.name}, who comes on {out.due_visits.0.start|when}."])
+    w.step("SEND EACH ONE",
+           ["Each visit gets its own reminder, one after another.", "If nobody is due, we only write the result.", "At the end we write one line in the log book."],
+           "SUP3 SUB 13 once per visit, CORE SUB 62.",
+           "write", [["Anyone due?", "Take each visit", "Send one reminder", N, "Build result", "Write run log", "Return"], [N, "Skip: nobody due", N, N, N, N, N]], grid=True,
+           like="You write to each person on your short list.",
+           card=["Reminders written: {out.result.sent|count}.", "Was the first one sent? {out.result.sent.0.send_status|say:dry_run=No, this is a test run, so nothing is really sent;sent=Yes;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -241,7 +268,7 @@ def sub11(base):
            "SAL2 SUB 10, cancel frees the slot and tells the team, anything unclear goes to a person.",
            folder=FOLDER, tables=["sal_bookings", "core_run_log"])
     start(w)
-    code(w, "Read answer", r"""
+    code(w, "Read the answer", r"""
 // raw = { t, a } from a link, or { from, text } from a reply in words (WhatsApp or email, forwarded to this webhook).
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};
   ctx.answer = { token: String(r.t || '').trim(), action: String(r.a || '').trim().toLowerCase(), from: String(r.from || r.email || r.phone || '').trim().toLowerCase(),
@@ -251,7 +278,7 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   return { json: ctx }; });
 """)
     run_sub(w, "Find the visit", "CORE_SUB_63")
-    code(w, "Find the meaning", READ_WORDS_JS + r"""
+    code(w, "Find out the meaning", READ_WORDS_JS + r"""
 // A link says what it means. Words go through the fixed rules. A reply is matched to the person's next booked visit.
 const digits = (x) => String(x || '').replace(/\D/g, '').slice(-10);
 return $input.all().map((item) => { const ctx = item.json; const A = ctx.answer; const rows = (ctx.store_result || {}).rows || [];
@@ -274,14 +301,15 @@ return $input.all().map((item) => { const ctx = item.json; const A = ctx.answer;
   delete ctx.store_result;
   return { json: ctx }; });
 """)
-    switch(w, "What do they want?", "={{ $json.next }}", ["confirm", "change", "cancel", "person", "stop"], fallback=False)
+    switch(w, "What do they want?", "={{ $json.next }}", ["confirm", "change", "cancel", "person", "stop"], fallback=False,
+           labels={"confirm": "I will come", "change": "Change the time", "cancel": "Please cancel", "person": "Not clear", "stop": "Skip: nothing to do"})
     # confirm
-    code(w, "Save confirmation", r"""
+    code(w, "Mark as coming", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: ctx.visit.record_key, confirmed_at: ctx.now, updated_at: ctx.now } };
   ctx.answer_status = 'confirmed'; return { json: ctx }; });
 """)
-    run_sub(w, "Save confirmed", "CORE_SUB_63")
+    run_sub(w, "Save the yes", "CORE_SUB_63")
     # change
     code(w, "Ask for new times", r"""
 // The visit stays booked until a new time is picked; SAL2 SUB 11 then cancels it (replaces_booking).
@@ -290,8 +318,8 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit;
   ctx.offer_raw = { name: B.name, email: B.email, phone: B.phone, service: B.service, lead_key: B.person_key, replaces_booking: B.record_key };
   return { json: ctx }; });
 """)
-    run_sub(w, "Count the change", "CORE_SUB_63")
-    code(w, "Offer request", r"""
+    run_sub(w, "Save the change", "CORE_SUB_63")
+    code(w, "Prepare the request", r"""
 return $input.all().map((item) => { const ctx = item.json;
   return { json: { system: ctx.system, channel: 'change', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at, raw: ctx.offer_raw } }; });
 """)
@@ -302,53 +330,69 @@ ctx.offer_result = o; ctx.answer_status = o.status === 'offered' ? 'change_offer
 return [{ json: ctx }];
 """)
     # cancel
-    code(w, "Cancel the visit", r"""
+    code(w, "Mark as cancelled", r"""
 return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit;
   ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: B.record_key, status: 'cancelled', outcome: 'cancelled', outcome_at: ctx.now, updated_at: ctx.now } };
   ctx.answer_status = 'cancelled';
   ctx.alert = { kind: 'info', title: 'Visit cancelled, slot free', text: `${B.name} (${B.service}) cancelled ${B.start}. The slot is free again.` };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save cancelled", "CORE_SUB_63")
+    run_sub(w, "Save the cancel", "CORE_SUB_63")
     run_sub(w, "Tell the team", "CORE_SUB_61")
     # person
-    code(w, "Hand to a person", r"""
+    code(w, "Write to the team", r"""
 return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit || {}; const A = ctx.answer;
   ctx.alert = { kind: 'info', title: 'Reply needs a person', text: `${B.name || A.from || 'Someone'}${B.start ? ' (visit ' + B.start + ')' : ' (no booked visit found)'}: "${A.text.slice(0, 300) || A.action}"` };
   ctx.alert_sent = true; return { json: ctx }; });
 """)
-    run_sub(w, "Tell a person", "CORE_SUB_61")
-    for prefix in ("Confirm: ", "Change: ", "Cancel: ", "Person: ", "Stop: "):
-        code(w, f"{prefix}Build result", ANSWER_RESULT_JS)
-        run_sub(w, f"{prefix}Write run log", "CORE_SUB_62")
-        code(w, f"{prefix}Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
+    run_sub(w, "Call the team", "CORE_SUB_61")
+    for end in (" (confirm)", " (change)", " (cancel)", " (person)", " (stop)"):
+        code(w, f"Build result{end}", ANSWER_RESULT_JS)
+        run_sub(w, f"Write run log{end}", "CORE_SUB_62")
+        code(w, f"Return{end}", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
              notes="Ending. ctx.result and ctx.page_html.")
-    w.chain("Start", "Read answer", "Find the visit", "Find the meaning", "What do they want?")
-    w.link("What do they want?", "Save confirmation", 0)
+    w.chain("Start", "Read the answer", "Find the visit", "Find out the meaning", "What do they want?")
+    w.link("What do they want?", "Mark as coming", 0)
     w.link("What do they want?", "Ask for new times", 1)
-    w.link("What do they want?", "Cancel the visit", 2)
-    w.link("What do they want?", "Hand to a person", 3)
-    noop(w, "Nothing to do", notes="Lane node: an unknown link, a cancelled or past visit. Carries the path along the empty row.")
-    w.link("What do they want?", "Nothing to do", 4)
-    w.link("Nothing to do", "Stop: Build result")
-    w.chain("Save confirmation", "Save confirmed", "Confirm: Build result", "Confirm: Write run log", "Confirm: Return")
-    w.chain("Ask for new times", "Count the change", "Offer request", "Offer new times", "Read the offer", "Change: Build result",
-            "Change: Write run log", "Change: Return")
-    w.chain("Cancel the visit", "Save cancelled", "Tell the team", "Cancel: Build result", "Cancel: Write run log", "Cancel: Return")
-    w.chain("Hand to a person", "Tell a person", "Person: Build result", "Person: Write run log", "Person: Return")
-    w.chain("Stop: Build result", "Stop: Write run log", "Stop: Return")
+    w.link("What do they want?", "Mark as cancelled", 2)
+    w.link("What do they want?", "Write to the team", 3)
+    noop(w, "Skip: nothing to do", notes="Lane node: an unknown link, a cancelled or past visit. Carries the path along the empty row.")
+    w.link("What do they want?", "Skip: nothing to do", 4)
+    w.link("Skip: nothing to do", "Build result (stop)")
+    w.chain("Mark as coming", "Save the yes", "Build result (confirm)", "Write run log (confirm)", "Return (confirm)")
+    w.chain("Ask for new times", "Save the change", "Prepare the request", "Offer new times", "Read the offer", "Build result (change)",
+            "Write run log (change)", "Return (change)")
+    w.chain("Mark as cancelled", "Save the cancel", "Tell the team", "Build result (cancel)", "Write run log (cancel)", "Return (cancel)")
+    w.chain("Write to the team", "Call the team", "Build result (person)", "Write run log (person)", "Return (person)")
+    w.chain("Build result (stop)", "Write run log (stop)", "Return (stop)")
     N = None
-    w.step("READ THE ANSWER", "Finds the visit by the link's token, or the person's next booked visit for a reply in words. "
-           "Fixed word rules: change, cancel, confirm; anything else goes to a person.", "Table sal_bookings (CORE SUB 63)",
-           "logic", [["Start", "Read answer", "Find the visit", "Find the meaning", "What do they want?"]])
-    w.step("ACT", "Confirm: saved. Change: new times offered (SAL2 SUB 10), the visit stays until a new one is booked. "
-           "Cancel: slot freed, team told. Unclear: a person is told. Each path ends in its own row.",
-           "settings.booking, settings.alert", "write",
-           [["Save confirmation", "Save confirmed", N, N, N, "Confirm: Build result", "Confirm: Write run log", "Confirm: Return"],
-            ["Ask for new times", "Count the change", "Offer request", "Offer new times", "Read the offer", "Change: Build result", "Change: Write run log", "Change: Return"],
-            ["Cancel the visit", "Save cancelled", "Tell the team", N, N, "Cancel: Build result", "Cancel: Write run log", "Cancel: Return"],
-            ["Hand to a person", "Tell a person", N, N, N, "Person: Build result", "Person: Write run log", "Person: Return"],
-            ["Nothing to do", N, N, N, N, "Stop: Build result", "Stop: Write run log", "Stop: Return"]], grid=True)
+    w.here = {"from": "A customer answers a reminder, with a click or in words.", "job": "We read the answer and do what the customer asks.",
+              "person": ["Find the visit, and see what the customer wants.", "Do it: note the yes, offer new times, or cancel."],
+              "back": "The result goes back, with a short page for the person who clicked.", "example": "Chitra Shah clicks the link to change the time.",
+              "people": "If we are not sure what the customer means, a person takes over."}
+    w.example = {"case": "sup3_change", "call": 0}
+    N = None
+    w.step("READ THE ANSWER",
+           ["A click tells us what they want, and which visit it is.", "For an answer in words, we look for the next visit of this person.",
+            "Fixed words tell us if they come, cancel or want a new time.", "If the words are not clear, we do not guess."],
+           "Table sal_bookings (CORE SUB 63), by answer_token, or by email or phone. Word rules are in the Code step.",
+           "logic", [["Start", "Read the answer", "Find the visit", "Find out the meaning"]],
+           like="You read the answer and open the diary at that visit.",
+           comes_in=["A click on a link that says: {in.raw.a}."],
+           card=["It is the visit of {out.visit.name}, on {out.visit.start|when}.", "They want to: {out.meaning}."])
+    w.step("CHANGE THE DIARY",
+           ["I will come: we note the yes on the visit.", "Change: we send new times, and the old visit stays until they pick one.",
+            "Cancel: the time is free again, and the team is told.", "Not clear: a person in the team gets the message.",
+            "Nothing to do: the link is wrong, or the visit is over or cancelled.", "Each answer has its own row, and only one row runs."],
+           "Table sal_bookings. SAL2 SUB 10 offers new times (replaces_booking). CORE SUB 61 (alert), CORE SUB 62.",
+           "write",
+           [["What do they want?", "Mark as coming", "Save the yes", N, N, N, "Build result (confirm)", "Write run log (confirm)", "Return (confirm)"],
+            [N, "Ask for new times", "Save the change", "Prepare the request", "Offer new times", "Read the offer", "Build result (change)", "Write run log (change)", "Return (change)"],
+            [N, "Mark as cancelled", "Save the cancel", "Tell the team", N, N, "Build result (cancel)", "Write run log (cancel)", "Return (cancel)"],
+            [N, "Write to the team", "Call the team", N, N, N, "Build result (person)", "Write run log (person)", "Return (person)"],
+            [N, "Skip: nothing to do", N, N, N, N, "Build result (stop)", "Write run log (stop)", "Return (stop)"]], grid=True,
+           like="You change the diary the way they asked.",
+           card=["The answer was: {out.result.meaning}. New times were sent for approval.", "The old visit is still {out.visit.status}, until a new time is picked.", "The page says: \"{out.result.page|sentence}\""])
     return w
 
 
@@ -360,7 +404,7 @@ def sub12(base):
            "Saves what happened at a visit (attended or no-show), so no-shows can be counted.", folder=FOLDER,
            tables=["sal_bookings", "core_run_log"])
     start(w)
-    code(w, "Read outcome", r"""
+    code(w, "Read the form", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};
   const key = String(r.booking || r.Booking || r.record_key || '').trim();
   const o = String(r.outcome || r.Outcome || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
@@ -370,7 +414,7 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
     : """ + NOOP_FIND + r""";
   return { json: ctx }; });
 """)
-    run_sub(w, "Save outcome", "CORE_SUB_63")
+    run_sub(w, "Save on the visit", "CORE_SUB_63")
     code(w, "Build result", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.result = { status: ctx.outcome ? 'saved' : 'not saved: booking and outcome (attended or no-show) are needed', record_key: ctx.record_id, outcome: ctx.outcome };
@@ -378,10 +422,16 @@ return $input.all().map((item) => { const ctx = item.json;
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read outcome", "Save outcome", "Build result", "Write run log", "Return")
-    w.step("SAVE THE OUTCOME", "Attended or no-show, saved on the visit.", "Table sal_bookings (CORE SUB 63)", "write",
-           [["Start", "Read outcome", "Save outcome"]])
-    w.step("FINISH", "Result and a run-log row.", "Table core_run_log", "logic", [["Build result", "Write run log", "Return"]])
+    w.chain("Start", "Read the form", "Save on the visit", "Build result", "Write run log", "Return")
+    w.here = {"from": "After a visit, the owner tells us if the customer came.", "job": "We write it on the visit, so missed visits can be counted.",
+              "person": ["Find the visit and write down if the customer came."], "back": "The result goes back: saved, or what was missing in the form.",
+              "example": "Chitra Shah came to the visit.", "people": "Only a person at the desk knows who came, so a person fills in the form."}
+    w.example = {"case": "sup3_outcome", "call": 0}
+    w.step("WRITE DOWN WHO CAME",
+           ["The form has the number of the visit, and came or did not come.", "We save the answer on the visit.", "If something is missing in the form, nothing is saved."],
+           "Table sal_bookings: outcome, outcome_at (CORE SUB 63). CORE SUB 62.", "write", [["Start", "Read the form", "Save on the visit", "Build result", "Write run log", "Return"]],
+           like="You put a tick or a cross next to the name in the diary.",
+           comes_in=["A form about visit {in.raw.Booking}: {in.raw.Outcome}."], card=["Saved on the visit: {rows_updated.0.changed.outcome|words}.", "The result: {out.result.status}."])
     return w
 
 
@@ -409,13 +459,44 @@ def build_sup3(base, sal2_booking):
     m1 = main("SUP3_MAIN_01", "SUP3 MAIN 01 Reminder Run", SYSTEM,
               "Every 15 minutes sends the 24-hour and 2-hour visit reminders that are due, with confirm, change and cancel "
               "links. Never in quiet hours, never for a cancelled visit.", FOLDER, s, "SUP3_SUB_10", [sched],
-              "sup3-main01-test", "Body: {now}. The result lists the reminders sent.")
+              "sup3-main01-test", "Body: {now}. The result lists the reminders sent.",
+              reader={
+                  "story": {"job": "We remind people of their visit, once early and once just before.",
+                            "person": ["Look at the clock every few minutes.", "Ask the reminder desk to look at the next visits.", "The desk writes to each person who comes soon."],
+                            "example": "Chitra Shah has a visit tomorrow at the dental clinic.", "people": "A person approves each reminder, unless the owner switched that off."},
+                  "case": "sup3_run", "title": "START EVERY FEW MINUTES", "desk": "Run the reminder desk",
+                  "like": "You look up at the clock on the wall.", "what": ["A clock starts this workflow again and again, day and night."],
+                  "needs": "Schedule Trigger, cron */15 * * * *. Quiet hours are checked inside (settings.reminders.quiet).", "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE REMINDER DESK", "like": "You ask someone to look at the coming visits.",
+                           "what": ["We start a note with the time and all the settings.", "The desk finds who needs a reminder and writes to them.", "Its result comes back here at the end."],
+                           "card": ["Reminders due: {out.result.due}. Reminders written: {out.result.sent|count}."]}})
     m2 = main("SUP3_MAIN_02", "SUP3 MAIN 02 Customer Answer", SYSTEM,
               "Runs when a customer answers a reminder, by link or in words: confirms, offers new times, cancels, or hands "
               "an unclear reply to a person.", FOLDER, s, "SUP3_SUB_11", [link, words], "sup3-main02-test",
               "Body: {t, a, now} for a link, or {from, text, now} for words.", link_reply="={{ $json.page_html }}",
-              wf_settings={"saveDataSuccessExecution": "none", "saveManualExecutions": False})
+              wf_settings={"saveDataSuccessExecution": "none", "saveManualExecutions": False},
+              reader={
+                  "story": {"job": "When a customer answers a reminder, we do what the customer asks.",
+                            "person": ["Take the click, or the answer in words.", "Ask the answer desk to change the diary.", "Show a short page to the person who clicked."],
+                            "example": "Chitra Shah clicks the link to change the time.", "people": "If we are not sure what the customer means, a person takes over."},
+                  "case": "sup3_change", "title": "TAKE THE ANSWER", "desk": "Run the answer desk",
+                  "like": "You pick up the phone, and the customer talks about the visit.", "what": ["The reminder has three links, and a click starts this workflow.", "An answer in words can come from another tool, such as a chat box."],
+                  "needs": "Webhook GET sup3-answer, open to everyone. Webhook POST sup3-reply, Header Auth. settings.intake.base_url so the links point here.",
+                  "comes_in": ["A click on the link: {in.query.a}."], "card": ["The click goes on as it came, with its private code."],
+                  "hand": {"title": "HAND OVER AND ANSWER THE PERSON", "like": "You change the diary and tell the customer.",
+                           "what": ["We start a note with the click and all the settings.", "The desk does what the customer asked.", "The person who clicked sees a short page.", "A run from the test link gets the result as data."],
+                           "card": ["The desk's result: {out.result.status|words}.", "The page says: \"{out.result.page|sentence}\""]}})
     m3 = main("SUP3_MAIN_03", "SUP3 MAIN 03 Visit Outcome", SYSTEM,
               "The owner marks a visit attended or no-show, so the no-show pattern can be seen.", FOLDER, s, "SUP3_SUB_12",
-              [form], "sup3-main03-test", "Body: {booking, outcome, now}.")
+              [form], "sup3-main03-test", "Body: {booking, outcome, now}.",
+              reader={
+                  "story": {"job": "After a visit, the owner tells us if the customer came.",
+                            "person": ["Take the short form from the front desk.", "Ask the diary desk to write it on the visit."],
+                            "example": "Chitra Shah came to the visit.", "people": "Only a person at the desk knows who came, so a person fills in the form."},
+                  "case": "sup3_outcome", "title": "TAKE THE FORM", "desk": "Run the diary desk",
+                  "like": "You hear from the front desk who came today.", "what": ["The front desk fills in a short form after each visit.", "It asks for the number of the visit, and if the customer came."],
+                  "needs": "Form Trigger, path sup3-outcome.", "comes_in": ["A form about visit {in.Booking}."], "card": ["The form goes on as it came: {out.Outcome}."],
+                  "hand": {"title": "HAND OVER TO THE DIARY DESK", "like": "You pass it to the person who keeps the diary.",
+                           "what": ["We start a note with the form and all the settings.", "The desk writes the answer on the visit.", "Its result comes back here at the end."],
+                           "card": ["The desk's result: {out.result.status}, {out.result.outcome|words}."]}})
     return subs + [m1, m2, m3]

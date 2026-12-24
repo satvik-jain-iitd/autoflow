@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "90cc82d2-b63a-71ba-5da2-0496bd4c149d",
-      "name": "Note 1: WHO TO REMIND",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## WHO TO REMIND\n**What:** Open deadlines: a reminder 10, 5, 2 and 0 days before (CORE SUB 57); overdue ones every day.\n**Needs:** Table fin_deadlines, settings.compliance.reminder_days_before",
-        "width": 980,
-        "height": 340,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to look at the list of dates.\n**The job here:** We warn the owner before a last day, and each day after it.\n**If a person did this job, they would:**\n1. Look at the dates that are not done yet.\n2. Write one message with what is close and what is late.\n**What goes back:** The result goes back: what we warned about.\n**Our example:** Sharma Textiles is late with one payment, and more dates are close.\n**People stay in charge:** The owner files and pays. This workflow only sends reminders.",
+        "width": 560,
+        "height": 480,
+        "color": 5
       }
     },
     {
       "id": "bffb2a15-05cb-850a-0ed1-f3ad104ae004",
-      "name": "Note 2: ALERT AND FINISH",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 FIND WHAT IS CLOSE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1240,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ALERT AND FINISH\n**What:** One alert listing them; each row marked; result and a run-log row.\n**Needs:** settings.alert, Table fin_deadlines",
+        "content": "## STEP 1 OF 2 \u00b7 FIND WHAT IS CLOSE\n**Like a person:** You look at the calendar on the wall.\n**What happens:**\n- We take each date that is not done.\n- The settings say how many days before we remind.\n- Once a date is over, we remind every day until it is done.\n- Weekends count too, since these dates do not move.\n**For the builder:** Table fin_deadlines (open). settings.compliance.reminder_days_before. CORE SUB 57 (calendar days).",
+        "width": 980,
+        "height": 480,
+        "color": 1
+      }
+    },
+    {
+      "id": "f300f186-fe2b-1ccc-3fae-2cd23fbca427",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 TELL THE OWNER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 TELL THE OWNER\n**Like a person:** You put one note on your boss's desk.\n**What happens:**\n- The owner gets one message a day, not one for each date.\n- Late ones stand at the top.\n- We mark each date, so the same reminder does not come twice.\n- At the end we write one line in the log book.\n**For the builder:** CORE SUB 61 (alert), CORE SUB 62. Table fin_deadlines: reminders_sent, last_reminder_at, last_alert_day.",
         "width": 1340,
-        "height": 340,
+        "height": 480,
         "color": 3
+      }
+    },
+    {
+      "id": "81d6a957-f845-223a-c3ed-df52b9c4fee6",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **10 Sep at 9:50 am**.\n**After this step:**\n- Already late: **1**. Close: **5**.\n- The late one is **TDS deposit**, due on **7 Sep 2027**.",
+        "width": 980,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "8362d0f0-bc8d-9217-c4c1-ec848fbf114d",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        700
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Dates in the message: **1** late and **5** close.\n- The first line: \"**OVERDUE since 2027-09-07: Sharma Textiles Pvt Ltd - TDS deposit (Aug 2027) - Riya**\"",
+        "width": 1340,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -59,8 +107,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -77,12 +125,12 @@
         }
       },
       "id": "0e705cf2-acad-460f-851e-29d7c38d0f0e",
-      "name": "Open deadlines",
+      "name": "List open ones",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// Reminders count down to the due date every day of the week (deadlines do not wait for working days).\nconst ctx = Object.assign({}, $input.first().json); const C = ctx.settings.compliance || {};\nconst rows = ((ctx.store_result || {}).rows || []).map(r => Object.assign({}, r, { reminders_sent: Number(r.reminders_sent || 0) }));\nctx.today_local = localOf(Date.parse(ctx.now), (ctx.settings.business || {}).timezone).ymd;\nctx.overdue = rows.filter(r => r.due_date < ctx.today_local && r.last_alert_day !== ctx.today_local);\nctx.due_request = { mode: 'calendar_days', items: rows.filter(r => r.due_date >= ctx.today_local), days: (C.reminder_days_before || [10, 5, 2, 0]).map(x => -x),\n  anchor_field: 'due_date', attempts_field: 'reminders_sent', last_field: 'last_reminder_at', inbound_field: '_none', catch_up: 'latest',\n  business: Object.assign({}, ctx.settings.business, { hours: { open: 0, close: 24, days: [0, 1, 2, 3, 4, 5, 6] }, holidays: [] }), now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "fc8b490d-c760-15d2-60ea-9224fa72068d",
-      "name": "Prepare",
+      "name": "Prepare the list",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -116,12 +164,12 @@
         }
       },
       "id": "61a9480b-ccd1-dae7-eb76-1daac8a15ae2",
-      "name": "Which reminders?",
+      "name": "Check what is due",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        860,
-        208
+        1620,
+        345
       ],
       "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
       "notesInFlow": false
@@ -133,12 +181,12 @@
         "jsCode": "// One alert per run listing every reminder and every overdue deadline; each row is marked so it is not repeated today.\nconst ctx = Object.assign({}, $input.first().json); const d = ctx.due || {};\nconst due = d.due || []; const over = ctx.overdue || [];\nconst days = (r) => Math.round((Date.parse(r.due_date) - Date.parse(ctx.today_local)) / 864e5);\nconst lines = over.map(r => `OVERDUE since ${r.due_date}: ${r.entity_name} - ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''}`)\n  .concat(due.map(r => `${days(r) === 0 ? 'DUE TODAY' : 'in ' + days(r) + ' days (' + r.due_date + ')'}: ${r.entity_name} - ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''}`));\nctx.alert = lines.length ? { kind: 'info', urgent: over.length > 0, title: `${over.length} overdue, ${due.length} coming up`, text: lines.join('\\n') } : { skip: true };\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst ups = writes ? due.map(r => ({ action: 'update', table: 'deadlines', data: { record_key: r.record_key, reminders_sent: String(r._attempt), last_reminder_at: ctx.now } }))\n  .concat(over.map(r => ({ action: 'update', table: 'deadlines', data: { record_key: r.record_key, last_alert_day: ctx.today_local } }))) : [];\nctx.sent_now = { reminders: due.map(r => ({ key: r.record_key, step: r._attempt, due: r.due_date })), overdue: over.map(r => ({ key: r.record_key, due: r.due_date })) };\nconst list = ups.length ? ups : [{ action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: '__none__' }] }];\ndelete ctx.due; delete ctx.due_request; delete ctx.overdue;\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "b7323901-d919-2633-c87f-97a96cf91b63",
-      "name": "Plan alerts",
+      "name": "Write the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1320,
-        208
+        2080,
+        345
       ]
     },
     {
@@ -155,12 +203,12 @@
         }
       },
       "id": "c1c39844-a695-7b1c-5f10-f357241ff1b1",
-      "name": "Save marks",
+      "name": "Save the marks",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1500,
-        208
+        2260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -169,15 +217,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return [{ json: $('Plan alerts').first().json }];\n"
+        "jsCode": "return [{ json: $('Write the message').first().json }];\n"
       },
       "id": "39200ee7-5ff9-0170-f939-25d99439a70c",
-      "name": "One alert",
+      "name": "Join the marks",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        208
+        2440,
+        345
       ],
       "notes": "Back to one item after the per-row saves.",
       "notesInFlow": false
@@ -200,8 +248,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1860,
-        208
+        2620,
+        345
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -217,8 +265,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2040,
-        208
+        2800,
+        345
       ]
     },
     {
@@ -239,8 +287,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2220,
-        208
+        2980,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -256,8 +304,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2400,
-        208
+        3160,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -279,69 +327,69 @@
       "main": [
         [
           {
-            "node": "Open deadlines",
+            "node": "List open ones",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Open deadlines": {
+    "List open ones": {
       "main": [
         [
           {
-            "node": "Prepare",
+            "node": "Prepare the list",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Prepare": {
+    "Prepare the list": {
       "main": [
         [
           {
-            "node": "Which reminders?",
+            "node": "Check what is due",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Which reminders?": {
+    "Check what is due": {
       "main": [
         [
           {
-            "node": "Plan alerts",
+            "node": "Write the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan alerts": {
+    "Write the message": {
       "main": [
         [
           {
-            "node": "Save marks",
+            "node": "Save the marks",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save marks": {
+    "Save the marks": {
       "main": [
         [
           {
-            "node": "One alert",
+            "node": "Join the marks",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "One alert": {
+    "Join the marks": {
       "main": [
         [
           {

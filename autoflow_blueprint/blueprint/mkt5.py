@@ -47,16 +47,16 @@ def sub10(base):
            "67), adds three observations that each name a number from the report (CORE SUB 50, checked; fixed ones otherwise), "
            "and sends it to the owner.", folder=FOLDER, tables=["mkt_metrics", "sal_leads", "core_run_log"])
     start(w)
-    code(w, "Which period?", TZ_JS + r"""
+    code(w, "Pick the month", TZ_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const tz = (ctx.settings.business || {}).timezone;
   const l = localOf(Date.parse(ctx.now), tz); const first = new Date(Date.UTC(l.y, l.m - 1, 1)).toISOString().slice(0, 10); const last = new Date(Date.UTC(l.y, l.m, 0)).toISOString().slice(0, 10);
   ctx.period = { from: String(r.from || first), to: String(r.to || last) };
   ctx.store_request = { action: 'list', table: 'metrics', limit: 100000 }; return { json: ctx }; });
 """)
-    run_sub(w, "Metrics", "CORE_SUB_63")
+    run_sub(w, "List the numbers", "CORE_SUB_63")
     code(w, "Ask for leads", "return $input.all().map((item) => { const ctx = item.json; ctx._metrics = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'leads', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Leads", "CORE_SUB_63")
-    code(w, "Compute", COMPUTE_JS + r"""
+    run_sub(w, "List the leads", "CORE_SUB_63")
+    code(w, "Add up the numbers", COMPUTE_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const leads = (ctx.store_result || {}).rows || []; const P = ctx.period; const Q = prevPeriod(P);
   const a = totals(ctx._metrics, leads, P), b = totals(ctx._metrics, leads, Q); ctx.numbers = { now: a, before: b, previous: Q };
   const M = (key, label, v, p, unit, better) => ({ key, label, value: v, previous: p, unit, better });
@@ -68,17 +68,17 @@ return $input.all().map((item) => { const ctx = item.json; const leads = (ctx.st
   delete ctx._metrics; delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });
 """)
     run_sub(w, "Build the report", "CORE_SUB_67")
-    code(w, "Ask for observations", r"""
+    code(w, "Prepare the question", r"""
 return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.reporting || {};
   ctx.want_model = !!R.use_model;
   if (ctx.want_model) ctx.llm_request = { json: true, max_tokens: 250, temperature: 0, system: 'You are a marketing analyst. You only use numbers that are in the report.',
     user: `Report:\n${ctx.report.text}\n\nWrite exactly 3 short observations for the owner. Each must quote one number exactly as it appears in the report. No advice beyond the numbers.\nReturn JSON {"observations": ["...", "...", "..."]}` };
   return { json: ctx }; });
 """)
-    if_(w, "Use the model?", "={{ $json.want_model }}")
-    run_sub(w, "Ask the model", "CORE_SUB_50")
-    noop(w, "Fixed observations only", notes="Lane node: settings.reporting.use_model is off.")
-    code(w, "Check the observations", r"""
+    if_(w, "Do we ask the AI?", "={{ $json.want_model }}")
+    run_sub(w, "Ask the AI", "CORE_SUB_50")
+    noop(w, "Skip: fixed lines only", notes="Lane node: settings.reporting.use_model is off.")
+    code(w, "Check each line", r"""
 // An observation counts only if it names a number that is in the report. Missing ones are filled with fixed observations.
 // Dates are not numbers from the table: they are taken out on both sides first.
 const numsOf = (t) => (String(t).replace(/\d{4}-\d{2}-\d{2}/g, ' ').match(/\d[\d,]*(?:\.\d+)?/g) || []).map(x => x.replace(/,/g, '')).filter(x => x.length >= 2);
@@ -115,18 +115,27 @@ return $input.all().map((item) => { const ctx = item.json;
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Which period?", "Metrics", "Ask for leads", "Leads", "Compute", "Build the report", "Ask for observations", "Use the model?")
-    w.link("Use the model?", "Ask the model", 0)
-    w.link("Use the model?", "Fixed observations only", 1)
-    w.link("Ask the model", "Check the observations")
-    w.link("Fixed observations only", "Check the observations")
-    w.chain("Check the observations", "Send to the owner", "Tell the owner", "Build result", "Write run log", "Return")
-    w.step("NUMBERS", "The period and the one before; metrics and leads; totals, rate, followers at period end, leads by source, posts.",
-           "Tables mkt_metrics, sal_leads", "input", [["Start", "Which period?", "Metrics", "Ask for leads", "Leads", "Compute", "Build the report"]])
-    w.step("OBSERVATIONS", "Three observations, each naming a number in the report (CORE SUB 50, checked), else fixed ones.",
-           "settings.reporting.use_model", "model", [["Ask for observations", "Use the model?", "Ask the model", "Check the observations"], [N, N, "Fixed observations only", N]], grid=True)
-    w.step("SEND", "The report to the owner by email and chat; result and a run-log row.", "settings.reporting.owner_email, settings.alert", "write",
-           [["Send to the owner", "Tell the owner", "Build result", "Write run log", "Return"]])
+    w.chain("Start", "Pick the month", "List the numbers", "Ask for leads", "List the leads", "Add up the numbers", "Build the report", "Prepare the question", "Do we ask the AI?")
+    w.link("Do we ask the AI?", "Ask the AI", 0)
+    w.link("Do we ask the AI?", "Skip: fixed lines only", 1)
+    w.link("Ask the AI", "Check each line")
+    w.link("Skip: fixed lines only", "Check each line")
+    w.chain("Check each line", "Send to the owner", "Tell the owner", "Build result", "Write run log", "Return")
+    w.here = {"from": "On the second day of the month, the clock asks for a report.", "job": "We show the owner how the posts did last month.",
+              "person": ["Add up the numbers of last month, and the month before.", "Say in three short lines what stands out.", "Send the report to the owner."],
+              "back": "The result goes back: the numbers, the best post, and the three lines.", "example": "The report for March, next to February.",
+              "people": "The owner reads the report and decides what to do next."}
+    w.example = {"case": "mkt5_report", "call": 0}
+    N = None
+    w.step("ADD UP THE NUMBERS", ["We add up who saw the posts, who liked them and who clicked.", "We count new leads, and where they came from.", "We put each number next to the one from the month before.", "Someone must put the numbers in our list first."],
+           "Tables mkt_metrics (nothing fills it yet: import it by hand), sal_leads. CORE SUB 67.", "logic", [["Start", "Pick the month", "List the numbers", "Ask for leads", "List the leads", "Add up the numbers", "Build the report"]],
+           like="You take a sheet and add up each column.", comes_in=["The run of the month, on {in.now|when}."], card=["Seen by {out.report.metrics.0.value} people, and {out.report.metrics.0.previous} the month before.", "New leads: {out.report.metrics.5.value}, and {out.report.metrics.5.previous} the month before."])
+    w.step("FIND WHAT STANDS OUT", ["The AI writes three short lines about the numbers.", "Each line must name a number that is in the report.", "We drop a line that says up when the number went down.", "If a line is missing, we fill in a fixed one."],
+           "settings.reporting.use_model. CORE SUB 50.", "model", [["Prepare the question", "Do we ask the AI?", "Ask the AI", "Check each line"], [N, N, "Skip: fixed lines only", N]], grid=True,
+           like="You look at the sheet and say what you notice.", card=["Lines kept: {out.observations|count}. Lines dropped: {out.obs_dropped}.", "The first one: \"{out.observations.0}\""])
+    w.step("SEND THE REPORT", ["The owner gets the report by email and as a message.", "It ends with a line that asks for three things to do next."],
+           "settings.reporting.owner_email, settings.alert. CORE SUB 56, CORE SUB 61, CORE SUB 62.", "write", [["Send to the owner", "Tell the owner", "Build result", "Write run log", "Return"]],
+           like="You put the sheet on the desk of your boss.", card=["Messages to the owner: {would_send|count}.", "The best post: {out.result.best}."])
     return w
 
 
@@ -138,5 +147,13 @@ def build_mkt5(base):
     m1 = main("MKT5_MAIN_01", "MKT5 MAIN 01 Monthly Report", SYSTEM,
               "On the 2nd of each month sends the owner one marketing report: the same numbers as always against the month "
               "before, best and worst post, leads by source, and three observations that each name a number from the report.",
-              FOLDER, s, "MKT5_SUB_10", [monthly], "mkt5-main01-test", "Body: {from, to, now}.")
+              FOLDER, s, "MKT5_SUB_10", [monthly], "mkt5-main01-test", "Body: {from, to, now}.",
+              reader={
+                  "story": {"job": "Once a month the owner gets one short report about the posts.", "person": ["Start on the second day of the month.", "Ask the report desk to add up the numbers."],
+                            "example": "The report for March, next to February.", "people": "The owner reads the report and decides what to do next."},
+                  "case": "mkt5_report", "title": "START EACH MONTH", "desk": "Run the report desk", "like": "You see on the calendar that the report is due.",
+                  "what": ["A clock starts this workflow on the second day of each month.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 35 10 2 * *.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE REPORT DESK", "like": "You ask someone to add up the numbers.",
+                           "what": ["We start a note with the time and all the settings.", "The desk makes the report and sends it to the owner.", "Its result comes back here at the end."], "card": ["The best post: {out.result.best}.", "The first line: \"{out.result.observations.0}\""]}})
     return [sub10(base), m1]

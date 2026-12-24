@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "504b5daf-03dd-a6b1-e623-6b3938d11201",
-      "name": "Note 1: WRITE AND SEND",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## WRITE AND SEND\n**What:** Only the missing items; approved unless switched off; sent.\n**Needs:** settings.templates.ops2_reminder",
-        "width": 1800,
-        "height": 520,
-        "color": 3
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run hands over one customer at a time.\n**The job here:** We remind one customer about the things we still need.\n**If a person did this job, they would:**\n1. Write a short note with only what is missing.\n2. Send it after a yes, and note the date.\n**What goes back:** The result goes back: which reminder it was, and if it went out.\n**Our example:** Arjun Nair has not sent the logo yet.\n**People stay in charge:** A person approves each email, unless the owner switched that off.",
+        "width": 560,
+        "height": 640,
+        "color": 5
       }
     },
     {
       "id": "d5758743-1b21-427b-d095-f0a19c8c7a83",
-      "name": "Note 2: SAVE",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 WRITE THE REMINDER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SAVE\n**What:** Reminder count and time.\n**Needs:** Table ops_onboarding",
-        "width": 620,
-        "height": 520,
+        "content": "## STEP 1 OF 2 \u00b7 WRITE THE REMINDER\n**Like a person:** You look in the file, and write down what is not there.\n**What happens:**\n- We name only the things that are still missing.\n- The link to the form is the same as before.\n**For the builder:** settings.templates.ops2_reminder (CORE SUB 54). Table ops_onboarding.",
+        "width": 800,
+        "height": 640,
+        "color": 1
+      }
+    },
+    {
+      "id": "6afe62dd-4a87-1a5d-8cc0-f82919115de8",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 GET A YES AND SEND IT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the note to your boss, and post it.\n**What happens:**\n- A person reads it first, unless the owner switched that off.\n- After a yes, it goes to the customer by email.\n- We count the reminders and note the date.\n**For the builder:** settings.onboarding.auto_send, CORE SUB 55, CORE SUB 56. Table ops_onboarding: reminder_count, last_reminder_at.",
+        "width": 1580,
+        "height": 640,
         "color": 3
+      }
+    },
+    {
+      "id": "7c7e9020-fc60-8848-c366-8fe4d7e191a9",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- One customer: **Arjun Nair**, with **2** things missing.\n**After this step:**\n- The subject line is \"**A few things we still need for your Website build**\"\n- The first thing missing: **Pages you want**.",
+        "width": 800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "a734dc5e-4a2f-00c9-6e11-a7ae8c470d96",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        860
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- This is reminder number **1**.\n- Was it sent? **Yes**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1580,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        320
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +103,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const B = ctx._each;\n  ctx.onboarding = B; ctx.record_id = B.record_key;\n  ctx.draft_request = { template_key: 'ops2_reminder', to_name: B.name, fields: { service: B.service, missing_items: B._missing.map(x => `- ${x.label}`).join('\\n'), intake_link: B.intake_link || '' } };\n  return { json: ctx }; });\n"
       },
       "id": "7f4ec42d-b45f-bd81-3d19-7d582a64a8d5",
-      "name": "Write reminder",
+      "name": "List what is missing",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1080,
+        320
       ]
     },
     {
@@ -81,8 +129,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        580,
-        208
+        1260,
+        320
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -94,12 +142,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.onboarding.email, subject: ctx.draft.subject, text: ctx.draft.text };\n  ctx.ask_person = !(((ctx.settings.onboarding || {}).auto_send) === true) || (ctx.draft.risk_flags || []).length > 0;\n  return { json: ctx }; });\n"
       },
       "id": "977a9d93-b077-75f5-31b3-6ee74eaba1a1",
-      "name": "Message to send",
+      "name": "Prepare the message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        208
+        1440,
+        320
       ]
     },
     {
@@ -133,8 +181,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1020,
-        208
+        1900,
+        320
       ]
     },
     {
@@ -151,12 +199,12 @@
         }
       },
       "id": "f5f9c08c-fbb1-5169-c7d9-79893f5940a9",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1240,
-        208
+        2120,
+        320
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -168,23 +216,23 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
       },
       "id": "e76cdbcb-b6f6-f06c-2786-b437bccf1d08",
-      "name": "Approved?",
+      "name": "Apply the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1460,
-        208
+        2340,
+        320
       ]
     },
     {
       "parameters": {},
       "id": "c19e5c60-a3a9-be89-ee46-d90a4fdf5bb3",
-      "name": "Sends by itself",
+      "name": "Skip: no yes needed",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1240,
-        392
+        2120,
+        504
       ],
       "notes": "Lane node: the owner switched these messages to send without approval.",
       "notesInFlow": false
@@ -192,12 +240,12 @@
     {
       "parameters": {},
       "id": "f3c24b8e-1df4-0c04-7771-121496b97d75",
-      "name": "Skip approval",
+      "name": "Skip: go to send",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1460,
-        392
+        2340,
+        504
       ],
       "notes": "Lane node: carries the no-approval path along the empty row.",
       "notesInFlow": false
@@ -216,12 +264,12 @@
         }
       },
       "id": "d0fc9f9e-baf4-be84-7c20-6059440c69ae",
-      "name": "Send",
+      "name": "Send the message",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        208
+        2560,
+        320
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -233,12 +281,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const B = ctx.onboarding; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = ok ? { action: 'update', table: 'onboarding', data: { record_key: B.record_key, reminder_count: String(B._attempt), last_reminder_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { onboarding_key: B.record_key, reminder: B._attempt, missing: B._missing.map(x => x.key), send_status: st, outcome: ok ? 'sent' : 'waiting',\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
       },
       "id": "8d423a43-778e-2c35-40ca-6d84a1b53d0c",
-      "name": "Save reminder",
+      "name": "Note the reminder",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2140,
-        208
+        2780,
+        320
       ]
     },
     {
@@ -255,12 +303,12 @@
         }
       },
       "id": "77b30a42-717b-fdbc-e15b-3d8ec4f89150",
-      "name": "Save it",
+      "name": "Save the reminder",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2320,
-        208
+        3000,
+        320
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -276,15 +324,15 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2500,
-        208
+        3220,
+        320
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
     }
   ],
   "connections": {
-    "Write reminder": {
+    "List what is missing": {
       "main": [
         [
           {
@@ -299,14 +347,14 @@
       "main": [
         [
           {
-            "node": "Message to send",
+            "node": "Prepare the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Message to send": {
+    "Prepare the message": {
       "main": [
         [
           {
@@ -321,58 +369,58 @@
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Sends by itself",
+            "node": "Skip: no yes needed",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approved?",
+            "node": "Apply the answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approved?": {
+    "Apply the answer": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Sends by itself": {
+    "Skip: no yes needed": {
       "main": [
         [
           {
-            "node": "Skip approval",
+            "node": "Skip: go to send",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip approval": {
+    "Skip: go to send": {
       "main": [
         [
           {
-            "node": "Send",
+            "node": "Send the message",
             "type": "main",
             "index": 0
           }
@@ -383,36 +431,36 @@
       "main": [
         [
           {
-            "node": "Write reminder",
+            "node": "List what is missing",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Send": {
+    "Send the message": {
       "main": [
         [
           {
-            "node": "Save reminder",
+            "node": "Note the reminder",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save reminder": {
+    "Note the reminder": {
       "main": [
         [
           {
-            "node": "Save it",
+            "node": "Save the reminder",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save it": {
+    "Save the reminder": {
       "main": [
         [
           {

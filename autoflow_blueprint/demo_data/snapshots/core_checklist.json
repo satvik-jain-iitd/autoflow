@@ -1,0 +1,221 @@
+{
+ "case": "core_checklist",
+ "about": "The papers system asks which papers a client has sent for June and which are still missing.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": "demo_data/fin3",
+  "row": "client C-DEMO-001, period 2027-06 (scenarios.json), in the shape FIN3 SUB 11 hands over"
+ },
+ "clock": "2027-07-04T14:00:00+05:30",
+ "stand_ins": [
+  "The list of papers and the three files that passed FIN-3's own check are from the demo plan of client C-DEMO-001."
+ ],
+ "input": {
+  "system": "FIN-3",
+  "checklist_request": {
+   "items": [
+    {
+     "key": "bank_statement",
+     "label": "Bank statement"
+    },
+    {
+     "key": "sales_invoices",
+     "label": "Sales invoices"
+    },
+    {
+     "key": "purchase_invoices",
+     "label": "Purchase invoices"
+    },
+    {
+     "key": "gstr_2b",
+     "label": "GSTR-2B"
+    }
+   ],
+   "received": [
+    {
+     "name": "June bank statement.pdf",
+     "item_key": "bank_statement"
+    },
+    {
+     "name": "June purchase invoices.pdf",
+     "item_key": "purchase_invoices"
+    },
+    {
+     "name": "June GSTR-2B.pdf",
+     "item_key": "gstr_2b"
+    }
+   ]
+  }
+ },
+ "output": {
+  "system": "FIN-3",
+  "checklist_request": {
+   "items": [
+    {
+     "key": "bank_statement",
+     "label": "Bank statement"
+    },
+    {
+     "key": "sales_invoices",
+     "label": "Sales invoices"
+    },
+    {
+     "key": "purchase_invoices",
+     "label": "Purchase invoices"
+    },
+    {
+     "key": "gstr_2b",
+     "label": "GSTR-2B"
+    }
+   ],
+   "received": [
+    {
+     "name": "June bank statement.pdf",
+     "item_key": "bank_statement"
+    },
+    {
+     "name": "June purchase invoices.pdf",
+     "item_key": "purchase_invoices"
+    },
+    {
+     "name": "June GSTR-2B.pdf",
+     "item_key": "gstr_2b"
+    }
+   ]
+  },
+  "checklist": {
+   "items": [
+    {
+     "key": "bank_statement",
+     "label": "Bank statement",
+     "status": "received"
+    },
+    {
+     "key": "sales_invoices",
+     "label": "Sales invoices",
+     "status": "missing"
+    },
+    {
+     "key": "purchase_invoices",
+     "label": "Purchase invoices",
+     "status": "received"
+    },
+    {
+     "key": "gstr_2b",
+     "label": "GSTR-2B",
+     "status": "received"
+    }
+   ],
+   "missing": [
+    "Sales invoices"
+   ],
+   "received": [
+    {
+     "name": "June bank statement.pdf",
+     "item_key": "bank_statement"
+    },
+    {
+     "name": "June purchase invoices.pdf",
+     "item_key": "purchase_invoices"
+    },
+    {
+     "name": "June GSTR-2B.pdf",
+     "item_key": "gstr_2b"
+    }
+   ],
+   "unmatched": [],
+   "complete": false
+  }
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "CORE_SUB_60",
+   "name": "CORE SUB 60 Checklist Status",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Compare with checklist",
+   "steps": [
+    {
+     "step": 1,
+     "title": "TICK OFF THE LIST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Compare with checklist"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "checklist.items",
+       "how": "new",
+       "value": [
+        {
+         "key": "bank_statement",
+         "label": "Bank statement",
+         "status": "received"
+        },
+        {
+         "key": "sales_invoices",
+         "label": "Sales invoices",
+         "status": "missing"
+        },
+        {
+         "key": "purchase_invoices",
+         "label": "Purchase invoices",
+         "status": "received"
+        },
+        {
+         "key": "gstr_2b",
+         "label": "GSTR-2B",
+         "status": "received"
+        }
+       ]
+      },
+      {
+       "field": "checklist.missing",
+       "how": "new",
+       "value": [
+        "Sales invoices"
+       ]
+      },
+      {
+       "field": "checklist.received",
+       "how": "new",
+       "value": [
+        {
+         "name": "June bank statement.pdf",
+         "item_key": "bank_statement"
+        },
+        {
+         "name": "June purchase invoices.pdf",
+         "item_key": "purchase_invoices"
+        },
+        {
+         "name": "June GSTR-2B.pdf",
+         "item_key": "gstr_2b"
+        }
+       ]
+      },
+      {
+       "field": "checklist.unmatched",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "checklist.complete",
+       "how": "new",
+       "value": false
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {},
+ "would_send": []
+}

@@ -103,16 +103,16 @@ def sub10(base):
            "acknowledges, and alerts the owner at once when it is urgent.",
            folder=FOLDER, tables=["sal_leads", "sup_tickets", "core_run_log", "core_decision_log"])
     start(w)
-    code(w, "Prepare", r"""
+    code(w, "Prepare the message", r"""
 // In test mode the message arrives at the replay's clock, so joining and reply-by times use the same clock.
 return $input.all().map((item) => { const ctx = item.json; ctx.started_at = ctx.started_at || Date.now();
   if (ctx.test_mode && ctx.raw && !ctx.raw.submittedAt) ctx.raw.submittedAt = ctx.now;
   ctx.match_request = { people_table: 'leads', messages_table: 'tickets', follow_up_days: (ctx.settings.triage || {}).join_days || 7 };
   return { json: ctx }; });
 """)
-    run_sub(w, "Read the message", "CORE_SUB_51")
+    run_sub(w, "Tidy the message", "CORE_SUB_51")
     run_sub(w, "Find the customer", "CORE_SUB_52")
-    code(w, "Label by rules", LABEL_RULES_JS + r"""
+    code(w, "Look for clear words", LABEL_RULES_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const m = ctx.message || {};
   const email = String((m.sender || {}).email || '').toLowerCase();
   const isKey = (T.key_customers || []).some(k => k.startsWith('@') ? email.endsWith(k.toLowerCase()) : email === k.toLowerCase()) || (ctx.person || {}).status === 'key_customer';
@@ -135,11 +135,11 @@ return $input.all().map((item) => { const ctx = item.json; const T = ctx.setting
   return { json: ctx }; });
 """)
     if_(w, "Clear by rules?", "={{ !!$json.triage.topic }}")
-    noop(w, "Skip the model", notes="Lane node: the rules found one clear topic.")
+    noop(w, "Skip: topic is clear", notes="Lane node: the rules found one clear topic.")
     # 19 Dec 2026 (Satvik): the mix. A decision model answers first (settings.decision.route box or api); the text model only
     # when it is off, failed or not sure. Check the label stays as it is.
-    if_(w, "Use a decision model?", "={{ ['box', 'api'].includes(((($json.settings || {}).decision) || {}).route) }}")
-    code(w, "Build decision questions", r"""
+    if_(w, "Use the small AI?", "={{ ['box', 'api'].includes(((($json.settings || {}).decision) || {}).route) }}")
+    code(w, "Write the questions", r"""
 // The same topics and words as the text prompt in Label by rules, as typed questions ('other' first, as there).
 const TOPICS = {
   other: 'NOT about one of their own orders, bookings, bills or cases: a general question (opening hours, location, staff, what we offer, where we deliver), a thank-you, a greeting, or a notice or problem from someone else.',
@@ -160,8 +160,8 @@ return $input.all().map((item) => { const ctx = item.json; const T = ctx.setting
       urgent: { type: 'noul', instructions: 'Safety, injury, an outage, a legal threat, or something that must be fixed today.' } } };
   return { json: ctx }; });
 """)
-    run_sub(w, "Ask the decision model", "CORE_SUB_71")
-    code(w, "Decision to answer", r"""
+    run_sub(w, "Ask the small AI", "CORE_SUB_71")
+    code(w, "Read its answer", r"""
 // Sure = the call worked, the topic is one of those asked, and its confidence reaches settings.decision.threshold (0.5).
 // Then the answer goes to Check the label in the text model's JSON; otherwise the text model is asked.
 return $input.all().map((item) => { const ctx = item.json; const d = Object.assign({ threshold: 0.5 }, ctx.settings.decision || {});
@@ -181,9 +181,9 @@ return $input.all().map((item) => { const ctx = item.json; const d = Object.assi
   return { json: ctx }; });
 """)
     if_(w, "Sure enough?", "={{ $json.decision_sure === true }}")
-    noop(w, "Skip: no decision model", notes="Lane node: settings.decision.route is off, so the text model is asked as before.")
-    run_sub(w, "Ask the model", "CORE_SUB_50")
-    code(w, "Check the label", r"""
+    noop(w, "Skip: no small AI", notes="Lane node: settings.decision.route is off, so the text model is asked as before.")
+    run_sub(w, "Ask the AI", "CORE_SUB_50")
+    code(w, "Check the topic", r"""
 // The model's topic must be one of the allowed ones; a bad answer gives 'other' and a person sorts it. Urgency only goes up.
 return $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const tr = ctx.triage;
   if (!tr.topic) {
@@ -198,11 +198,11 @@ return $input.all().map((item) => { const ctx = item.json; const T = ctx.setting
   ctx.store_request = { action: 'list', table: 'tickets', where: [{ field: 'person_key', value: (ctx.person || {}).record_key || '__none__' }], limit: 1000 };
   return { json: ctx }; });
 """)
-    run_sub(w, "Their tickets", "CORE_SUB_63")
+    run_sub(w, "List their tickets", "CORE_SUB_63")
     code(w, "Ask for open tickets", "return $input.all().map((item) => { const ctx = item.json; ctx.their_tickets = (ctx.store_result || {}).rows || []; "
          "ctx.store_request = { action: 'list', table: 'tickets', where: [{ field: 'status', value: 'open' }], limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "All open tickets", "CORE_SUB_63")
-    code(w, "Route", FMT_TIME_JS + r"""
+    run_sub(w, "List open tickets", "CORE_SUB_63")
+    code(w, "Choose the owner", FMT_TIME_JS + r"""
 // Join: an open ticket of this person on the same topic, inside join_days. Else a new ticket: the key-customer owner,
 // or the least loaded person for the topic (open tickets counted now; a tie keeps the order in the routing table).
 return $input.all().flatMap((item) => { const ctx = item.json; const T = ctx.settings.triage || {}; const tr = ctx.triage; const now = Date.parse(ctx.now);
@@ -232,13 +232,13 @@ return $input.all().flatMap((item) => { const ctx = item.json; const T = ctx.set
 });
 """)
     run_sub(w, "Save the ticket", "CORE_SUB_63", each=True)
-    code(w, "Acknowledge", r"""
-const ctx = Object.assign({}, $('Route').first().json); const T = ctx.settings.triage || {};
+    code(w, "Start the thank-you", r"""
+const ctx = Object.assign({}, $('Choose the owner').first().json); const T = ctx.settings.triage || {};
 ctx.ack_started = Date.now(); delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
-    run_sub(w, "Write the acknowledgement", "CORE_SUB_54")
-    code(w, "Acknowledgement to send", r"""
+    run_sub(w, "Write the thank-you", "CORE_SUB_54")
+    code(w, "Prepare the thank-you", r"""
 return $input.all().map((item) => { const ctx = item.json; const m = ctx.message;
   const to = (m.sender || {}).email || (m.sender || {}).phone || '';
   ctx.outbound = { channel: (m.sender || {}).email ? 'email' : m.channel, to, subject: ctx.draft.subject, text: ctx.draft.text };
@@ -246,17 +246,17 @@ return $input.all().map((item) => { const ctx = item.json; const m = ctx.message
   return { json: ctx }; });
 """)
     if_(w, "Ask a person?", "={{ $json.ask_person === true }}")
-    run_sub(w, "Approve", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
   else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
-    noop(w, "Sends by itself", notes="Lane node: the owner switched the acknowledgement to send without approval.")
-    noop(w, "Skip approval", notes="Lane node: carries the no-approval path along the empty row.")
-    run_sub(w, "Send", "CORE_SUB_56")
-    code(w, "Urgent alert", r"""
+    noop(w, "Skip: no yes needed", notes="Lane node: the owner switched the acknowledgement to send without approval.")
+    noop(w, "Skip: go to send", notes="Lane node: carries the no-approval path along the empty row.")
+    run_sub(w, "Send the thank-you", "CORE_SUB_56")
+    code(w, "Write the alert", r"""
 return $input.all().map((item) => { const ctx = item.json; const tr = ctx.triage; const m = ctx.message;
   const st = (ctx.sent || {}).status || ''; ctx.ack_status = st; ctx.ack_seconds = Math.round((Date.now() - ctx.started_at) / 100) / 10;
   ctx.alert = tr.urgency === 'high' ? { kind: 'info', urgent: true, title: `Urgent ticket for ${ctx.ticket.owner}`,
@@ -264,9 +264,9 @@ return $input.all().map((item) => { const ctx = item.json; const tr = ctx.triage
   ctx.store_request = { action: 'update', table: 'tickets', data: { record_key: ctx.record_id, ack_status: st, ack_at: ['sent', 'dry_run'].includes(st) ? ctx.now : '', updated_at: ctx.now } };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save the acknowledgement", "CORE_SUB_63")
+    run_sub(w, "Save on the ticket", "CORE_SUB_63")
     run_sub(w, "Tell the owner", "CORE_SUB_61")
-    code(w, "Hand over?", r"""
+    code(w, "Check who takes it", r"""
 // A status question goes on to SUP-1 and a return or refund to SUP-4, when this client has them (settings.triage.handoff).
 // A ticket joined to an open one is not handed over again. In test mode raw.handoff can switch it on.
 return $input.all().map((item) => { const ctx = item.json; const T = ctx.settings.triage || {};
@@ -277,10 +277,11 @@ return $input.all().map((item) => { const ctx = item.json; const T = ctx.setting
   delete ctx.store_request; delete ctx.store_result;
   return { json: ctx }; });
 """)
-    switch(w, "Which system?", "={{ $json.handoff_to || 'none' }}", ["none", "SUP-1", "SUP-4"], fallback=False)
-    noop(w, "No hand-over", notes="Lane node: no other system takes this topic, or the ticket joined an open one.")
-    run_sub(w, "Status answer (SUP-1)", "SUP1_SUB_10")
-    run_sub(w, "Return check (SUP-4)", "SUP4_SUB_10")
+    switch(w, "Pass it on?", "={{ $json.handoff_to || 'none' }}", ["none", "SUP-1", "SUP-4"], fallback=False,
+           labels={"none": "Stays with owner", "SUP-1": "A status question", "SUP-4": "A return or refund"})
+    noop(w, "Skip: stays with owner", notes="Lane node: no other system takes this topic, or the ticket joined an open one.")
+    run_sub(w, "Answer the question", "SUP1_SUB_10")
+    run_sub(w, "Check the return", "SUP4_SUB_10")
     code(w, "Build result", r"""
 const ctx = Object.assign({}, $input.first().json); const tr = ctx.triage;
 // After a hand-over the other system's result is kept under 'handoff'; this ticket's own key and acknowledgement come back.
@@ -295,53 +296,93 @@ return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Prepare", "Read the message", "Find the customer", "Label by rules", "Clear by rules?")
-    w.link("Clear by rules?", "Skip the model", 0)
-    w.link("Clear by rules?", "Use a decision model?", 1)
-    w.link("Use a decision model?", "Build decision questions", 0)
-    w.link("Use a decision model?", "Skip: no decision model", 1)
-    w.chain("Build decision questions", "Ask the decision model", "Decision to answer", "Sure enough?")
-    w.link("Sure enough?", "Check the label", 0)
-    w.link("Sure enough?", "Ask the model", 1)
-    w.link("Skip: no decision model", "Ask the model")
-    w.link("Skip the model", "Check the label")
-    w.link("Ask the model", "Check the label")
-    w.chain("Check the label", "Their tickets", "Ask for open tickets", "All open tickets", "Route", "Save the ticket", "Acknowledge",
-            "Write the acknowledgement", "Acknowledgement to send", "Ask a person?")
-    w.link("Ask a person?", "Approve", 0)
-    w.link("Ask a person?", "Sends by itself", 1)
-    w.chain("Approve", "Approved?", "Send")
-    w.chain("Sends by itself", "Skip approval", "Send")
-    w.chain("Send", "Urgent alert", "Save the acknowledgement", "Tell the owner", "Hand over?", "Which system?")
-    w.link("Which system?", "No hand-over", 0)
-    w.link("Which system?", "Status answer (SUP-1)", 1)
-    w.link("Which system?", "Return check (SUP-4)", 2)
-    for n in ("No hand-over", "Status answer (SUP-1)", "Return check (SUP-4)"):
+    w.chain("Start", "Prepare the message", "Tidy the message", "Find the customer", "Look for clear words", "Clear by rules?")
+    w.link("Clear by rules?", "Skip: topic is clear", 0)
+    w.link("Clear by rules?", "Use the small AI?", 1)
+    w.link("Use the small AI?", "Write the questions", 0)
+    w.link("Use the small AI?", "Skip: no small AI", 1)
+    w.chain("Write the questions", "Ask the small AI", "Read its answer", "Sure enough?")
+    w.link("Sure enough?", "Check the topic", 0)
+    w.link("Sure enough?", "Ask the AI", 1)
+    w.link("Skip: no small AI", "Ask the AI")
+    w.link("Skip: topic is clear", "Check the topic")
+    w.link("Ask the AI", "Check the topic")
+    w.chain("Check the topic", "List their tickets", "Ask for open tickets", "List open tickets", "Choose the owner", "Save the ticket", "Start the thank-you",
+            "Write the thank-you", "Prepare the thank-you", "Ask a person?")
+    w.link("Ask a person?", "Ask the approver", 0)
+    w.link("Ask a person?", "Skip: no yes needed", 1)
+    w.chain("Ask the approver", "Apply the answer", "Send the thank-you")
+    w.chain("Skip: no yes needed", "Skip: go to send", "Send the thank-you")
+    w.chain("Send the thank-you", "Write the alert", "Save on the ticket", "Tell the owner", "Check who takes it", "Pass it on?")
+    w.link("Pass it on?", "Skip: stays with owner", 0)
+    w.link("Pass it on?", "Answer the question", 1)
+    w.link("Pass it on?", "Check the return", 2)
+    for n in ("Skip: stays with owner", "Answer the question", "Check the return"):
         w.link(n, "Build result")
     w.chain("Build result", "Write run log", "Return")
     N = None
-    w.step("READ AND FIND", "CORE SUB 51 reads any channel; CORE SUB 52 finds the customer and saves the message as a ticket row.",
-           "Tables sal_leads, sup_tickets", "input", [["Start", "Prepare", "Read the message", "Find the customer"]])
-    w.step("LABEL", "Fixed rules decide a clear topic and any urgent words. When they cannot, a decision model answers first "
-           "(CORE SUB 71) and the text model (CORE SUB 50) only when it is off, failed or not sure; the answer is checked against "
-           "the label set.", "settings.triage, settings.decision, settings.ai", "model",
-           [["Label by rules", "Clear by rules?", "Skip the model", N, N, N, N, N, "Check the label"],
-            [N, N, "Use a decision model?", "Build decision questions", "Ask the decision model", "Decision to answer", "Sure enough?", N, N],
-            [N, N, N, "Skip: no decision model", N, N, N, "Ask the model", N]], grid=True)
-    w.step("ROUTE", "Joins an open ticket on the same topic, or opens a new one: key-customer owner, else the least loaded "
-           "person for the topic; reply-by time from the urgency.", "settings.triage.routing, Table sup_tickets", "write",
-           [["Their tickets", "Ask for open tickets", "All open tickets", "Route", "Save the ticket"]])
-    w.step("ACKNOWLEDGE", "The fixed acknowledgement with the ticket number, the owner and the reply-by time. A person approves "
-           "unless auto_send_ack is on.", "settings.templates.sup2_ack, settings.approval", "write",
-           [["Acknowledge", "Write the acknowledgement", "Acknowledgement to send", "Ask a person?", "Approve", "Approved?", "Send"],
-            [N, N, N, N, "Sends by itself", "Skip approval", N]], grid=True)
-    w.step("ALERT", "An urgent ticket alerts its owner now.", "settings.alert", "write",
-           [["Urgent alert", "Save the acknowledgement", "Tell the owner"]])
-    w.step("HAND OVER", "A status question goes to SUP-1, a return or refund to SUP-4, when settings.triage.handoff says so.",
-           "settings.triage.handoff, SUP1 SUB 10, SUP4 SUB 10", "logic",
-           [["Hand over?", "Which system?", "No hand-over"], [None, None, "Status answer (SUP-1)"], [None, None, "Return check (SUP-4)"]], grid=True)
-    w.step("FINISH", "Result (with the hand-over's result) and a run-log row.", "Table core_run_log", "write",
-           [["Build result", "Write run log", "Return"]])
+    N = None
+    w.here = {"from": "A customer writes to our support desk.",
+              "job": "We sort each message, give it to one person, and tell the customer we have it.",
+              "person": ["Read the message and find the customer in our list.", "Work out what it is about, and how urgent it is.", "Give it to one person, with a time to answer by.",
+                         "Tell the customer that we have the message.", "Warn the owner if it is urgent, and pass it on."],
+              "back": "The result goes back: the topic, the owner and the time to answer by.",
+              "example": "Arjun writes that a charger from the shop caught fire.",
+              "people": "A person approves the thank-you, unless the owner switched that off."}
+    w.example = {"case": "sup2_urgent", "call": 0}
+    w.step("READ THE MESSAGE",
+           ["We tidy the message, so each one looks the same.", "Then we look for the customer in our list, and save the message as a ticket."],
+           "CORE SUB 51 (read any channel), CORE SUB 52 (find the person). Tables sal_leads, sup_tickets.",
+           "input", [["Start", "Prepare the message", "Tidy the message", "Find the customer"]],
+           like="You open the letter and write the name on a card.",
+           comes_in=["A message from {in.raw.Name}: \"{in.raw.Message}\""],
+           card=["The customer is {out.message.sender.name}, {out.message.sender.email}.", "The message is saved as ticket {out.record_id}."])
+    w.step("WORK OUT WHAT IT IS ABOUT",
+           ["First we look for clear words, such as refund, invoice or fire.",
+            "If the words show one topic, we use it, and no AI is asked.",
+            "If not, a small AI may choose first, when it is switched on.",
+            "If it is off or not sure, the main AI picks one of our topics.",
+            "Words about danger, or a threat to go to court, always make it urgent."],
+           "settings.triage (topics, topic_words, urgent_words, threat_words, key_customers), settings.decision (CORE SUB 71), settings.ai (CORE SUB 50).",
+           "model",
+           [["Look for clear words", "Clear by rules?", "Skip: topic is clear", N, N, N, N, N, "Check the topic"],
+            [N, N, "Use the small AI?", "Write the questions", "Ask the small AI", "Read its answer", "Sure enough?", N, N],
+            [N, N, N, "Skip: no small AI", N, N, N, "Ask the AI", N]], grid=True,
+           like="You read it once and put it on the right pile.",
+           card=["The topic is {out.triage.topic|words}, and {out.triage.decided_by|say:rules=clear words showed it, so no AI was asked;model=the AI chose it;fallback=nobody was sure}.",
+                 "Is it urgent? {out.triage.urgency|say:high=Yes, because of the words in it;normal=No}."])
+    w.step("GIVE IT TO ONE PERSON",
+           ["If this customer has an open ticket on this topic, the message joins it.",
+            "If not, we choose who knows this topic and has the least work.",
+            "A key customer always goes to the same person.",
+            "We set a time to answer by, and it is sooner for an urgent message."],
+           "settings.triage: routing, key_customer_owner, reply_by_hours, join_days. Table sup_tickets (CORE SUB 63).",
+           "write", [["List their tickets", "Ask for open tickets", "List open tickets", "Choose the owner", "Save the ticket"]],
+           like="You put the card on the desk of the right person.",
+           card=["{out.ticket.owner} gets the ticket.", "The customer must hear back by {out.ticket.reply_by|when}.", "Did it join an older ticket? {out.ticket.joined|yesno}."])
+    w.step("TELL THE CUSTOMER WE HAVE IT",
+           ["We fill in a fixed thank-you note, with the ticket number and the time.",
+            "A person approves it first, unless the owner switched that off.",
+            "Then it goes out by email, or on the channel the customer used."],
+           "settings.templates.sup2_ack (CORE SUB 54), settings.triage.auto_send_ack, CORE SUB 55 (approval), CORE SUB 56 (send).",
+           "write",
+           [["Start the thank-you", "Write the thank-you", "Prepare the thank-you", "Ask a person?", "Ask the approver", "Apply the answer", "Send the thank-you"],
+            [N, N, N, N, "Skip: no yes needed", "Skip: go to send", N]], grid=True,
+           like="You call back and say when someone will answer.",
+           card=["The note says: \"{out.draft.text|line:3}\"", "Did a person say yes? {out.approval.decision}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
+    w.step("ALERT THE OWNER, PASS IT ON",
+           ["If it is urgent, the owner gets an alert, after the thank-you step is done.",
+            "A question about an order can go straight to the look-up desk.",
+            "A return can go straight to the returns desk.",
+            "Both are off until the owner switches them on.",
+            "At the end we write one line in the log book."],
+           "settings.alert (CORE SUB 61), settings.triage.handoff (SUP1 SUB 10, SUP4 SUB 10), CORE SUB 62.",
+           "write",
+           [["Write the alert", "Save on the ticket", "Tell the owner", "Check who takes it", "Pass it on?", "Skip: stays with owner", N, "Build result", "Write run log", "Return"],
+            [N, N, N, N, N, "Answer the question", N, N, N, N], [N, N, N, N, N, "Check the return", N, N, N, N]], grid=True,
+           like="You run to the owner if it is urgent, and hand over the card.",
+           card=["The alert went to the team by {out.alerted.channel}.", "Did another desk take it? {out.handoff_to|say:=No, it stays with the owner;SUP-1=Yes, the look-up desk;SUP-4=Yes, the returns desk}.",
+                 "The result: {out.result.topic|words}, owner {out.result.owner}."])
     return w
 
 
@@ -355,8 +396,8 @@ def sub11(base):
     start(w)
     code(w, "Ask for open tickets", "return $input.all().map((item) => { const ctx = item.json; "
          "ctx.store_request = { action: 'list', table: 'tickets', where: [{ field: 'status', value: 'open' }], limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Open tickets", "CORE_SUB_63")
-    code(w, "Who is late?", r"""
+    run_sub(w, "List open tickets", "CORE_SUB_63")
+    code(w, "Check who is late", r"""
 // warn: reply-by inside warn_minutes_before and no warning yet. missed: reply-by passed and no 'missed' alert yet.
 const ctx = Object.assign({}, $input.first().json); const T = ctx.settings.triage || {}; const now = Date.parse(ctx.now);
 const rows = ((ctx.store_result || {}).rows || []).filter(r => r.record_key === r.ticket_key && !r.first_reply_at && r.reply_by);
@@ -375,19 +416,32 @@ delete ctx.store_result;
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
     run_sub(w, "Save alert marks", "CORE_SUB_63", each=True)
-    code(w, "One alert", "return [{ json: $input.first().json }];", notes="Back to one item after the per-row saves.")
+    code(w, "Take one alert", "return [{ json: $input.first().json }];", notes="Back to one item after the per-row saves.")
     run_sub(w, "Tell the team", "CORE_SUB_61")
     code(w, "Build result", "const ctx = Object.assign({}, $input.first().json); ctx.result = Object.assign({ status: 'done' }, ctx.late); "
          "ctx.path = 'clock:' + ctx.late.missed.length; ctx.record_id = ctx.now; delete ctx.store_request; return [{ json: ctx }];")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Ask for open tickets", "Open tickets", "Who is late?", "Save alert marks", "One alert", "Tell the team",
+    w.chain("Start", "Ask for open tickets", "List open tickets", "Check who is late", "Save alert marks", "Take one alert", "Tell the team",
             "Build result", "Write run log", "Return")
-    w.step("WHO IS LATE", "Open tickets with no reply: due soon (warn) or past their reply-by time (missed). Each once.",
-           "Table sup_tickets, settings.triage.warn_minutes_before", "logic",
-           [["Start", "Ask for open tickets", "Open tickets", "Who is late?", "Save alert marks"]])
-    w.step("ALERT AND FINISH", "One alert listing them; result and a run-log row.", "settings.alert, Table core_run_log", "write",
-           [["One alert", "Tell the team", "Build result", "Write run log", "Return"]])
+    w.here = {"from": "A clock asks us to look at the open tickets.", "job": "We warn the team before an answer is late, and again when it is late.",
+              "person": ["Go through the open tickets and look at the time to answer by.", "Tell the team which ones are late or nearly late."],
+              "back": "The result goes back: which tickets are nearly late, and which are late.", "example": "The ticket about the charger that caught fire has no answer yet.",
+              "people": "This workflow only warns the team. People still write the answers."}
+    w.example = {"case": "sup2_clock", "call": 0}
+    w.step("CHECK WHO IS LATE",
+           ["We take the open tickets that have no answer yet.", "A ticket close to its time gets one warning.", "A ticket past its time gets one alert.",
+            "We mark the ticket, so nobody is warned twice about the same thing."],
+           "Table sup_tickets (reply_by, first_reply_at, alerted_at). settings.triage.warn_minutes_before.",
+           "logic", [["Start", "Ask for open tickets", "List open tickets", "Check who is late", "Save alert marks"]],
+           like="You go down the pile and look at the clock.",
+           comes_in=["The clock rang at {in.now|when}."],
+           card=["Nearly late: {out.late.warn|count}. Late: {out.late.missed|count}.", "The late one is with {out.late.missed.0.owner}, and was due at {out.late.missed.0.reply_by|when}."])
+    w.step("TELL THE TEAM",
+           ["One message lists all the late tickets and their owners.", "If no ticket is late, no message goes out.", "At the end we write one line in the log book."],
+           "settings.alert (CORE SUB 61), CORE SUB 62.", "write", [["Take one alert", "Tell the team", "Build result", "Write run log", "Return"]],
+           like="You call out the names of the people who must answer now.",
+           card=["The message to the team starts: \"{would_send.0.text|plain|line:1}\"", "It went by {out.alerted.channel}."])
     return w
 
 
@@ -405,12 +459,20 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   ctx.result = { status: key ? (close ? 'replied and closed' : 'replied') : 'no ticket key', ticket_key: key };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save", "CORE_SUB_63")
+    run_sub(w, "Save on the ticket", "CORE_SUB_63")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the ticket", "Save", "Write run log", "Return")
-    w.step("SAVE THE REPLY TIME", "First reply time (and closed, if ticked) on the ticket.", "Table sup_tickets", "write",
-           [["Start", "Read the ticket", "Save", "Write run log", "Return"]])
+    w.chain("Start", "Read the ticket", "Save on the ticket", "Write run log", "Return")
+    w.here = {"from": "The owner of a ticket says that the customer got an answer.", "job": "We write down the time of the answer, so the clock stops.",
+              "person": ["Find the ticket and write the time of the answer on it."], "back": "The result goes back: answered, or answered and closed.",
+              "example": "The owner answers the ticket about the charger.", "people": "Only the owner knows if the answer was given, so a person fills in the form."}
+    w.example = {"case": "sup2_replied", "call": 0}
+    w.step("WRITE DOWN THE ANSWER",
+           ["We save the time of the first answer on the ticket.", "If the owner ticked close it, the ticket is closed too.", "From now on the clock leaves this ticket alone."],
+           "Table sup_tickets: first_reply_at, status (CORE SUB 63). CORE SUB 62.", "write", [["Start", "Read the ticket", "Save on the ticket", "Write run log", "Return"]],
+           like="You write the time on the card and put it on the done pile.",
+           comes_in=["A form about ticket {in.raw.Ticket}. Close it? {in.raw.Close it}."],
+           card=["The ticket is now {rows_updated.0.changed.status}.", "The first answer was at {rows_updated.0.changed.first_reply_at|when}."])
     return w
 
 
@@ -438,11 +500,45 @@ def build_sup2(base):
     m1 = main("SUP2_MAIN_01", "SUP2 MAIN 01 Support Intake", SYSTEM,
               "Every support message gets a topic, an urgency, one owner and a reply-by time; the customer is acknowledged and "
               "an urgent one alerts its owner at once.", FOLDER, s, "SUP2_SUB_10", [form, hook], "sup2-main01-test",
-              "Body: {channel: 'form', Name, Email, Message, now}.")
+              "Body: {channel: 'form', Name, Email, Message, now}.",
+              reader={
+                  "story": {"job": "Each support message gets a topic, one owner and a time to answer by.",
+                            "person": ["Take the message from the form or from another tool.", "Pass it to the sorting desk.", "The desk gives it to one person and thanks the customer."],
+                            "example": "Arjun writes that a charger from the shop caught fire.",
+                            "people": "A person approves the thank-you, unless the owner switched that off."},
+                  "case": "sup2_urgent", "title": "TAKE THE MESSAGE", "desk": "Run the sorting desk",
+                  "like": "You open the letter box and take out one letter.",
+                  "what": ["The customer fills in the support form.", "Another tool, such as a chat box, can also pass a message to us."],
+                  "needs": "Form Trigger, path sup2-support. Webhook POST sup2-in, Header Auth 'AutoFlow Intake Key'.",
+                  "comes_in": ["The form from {in.Name}: \"{in.Message}\""],
+                  "card": ["The form goes on as it came, from {out.Email}."],
+                  "hand": {"title": "HAND OVER TO THE SORTING DESK", "like": "You pass the letter to the person who sorts the post.",
+                           "what": ["We start a note with the message and all the settings.", "The desk finds the topic, the owner and the time to answer by.", "Its result comes back here at the end."],
+                           "card": ["The topic: {out.result.topic|words}. The owner: {out.result.owner}.", "Urgent? {out.result.urgency|say:high=Yes;normal=No}. Answer by {out.result.reply_by|when}."]}})
     m2 = main("SUP2_MAIN_02", "SUP2 MAIN 02 Reply Clock", SYSTEM,
               "Every 15 minutes warns before a reply-by time is missed and alerts when it is.", FOLDER, s, "SUP2_SUB_11",
-              [clock], "sup2-main02-test", "Body: {now}.")
+              [clock], "sup2-main02-test", "Body: {now}.",
+              reader={
+                  "story": {"job": "We watch the open tickets, and warn the team before an answer is late.",
+                            "person": ["Look at the clock every few minutes.", "Ask the clock desk to check the open tickets.", "The desk tells the team which ones are late."],
+                            "example": "The ticket about the charger that caught fire has no answer yet.", "people": "This workflow only warns the team. People still write the answers."},
+                  "case": "sup2_clock", "title": "START EVERY FEW MINUTES", "desk": "Run the clock desk",
+                  "like": "You look up at the clock on the wall.", "what": ["A clock starts this workflow again and again, day and night."],
+                  "needs": "Schedule Trigger, cron */15 * * * *.", "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE CLOCK DESK", "like": "You ask someone to go through the open tickets.",
+                           "what": ["We start a note with the time and all the settings.", "The desk checks each open ticket and warns the team.", "Its result comes back here at the end."],
+                           "card": ["Late now: {out.result.missed|count}. Nearly late: {out.result.warn|count}."]}})
     m3 = main("SUP2_MAIN_03", "SUP2 MAIN 03 Replied", SYSTEM,
               "The owner marks a ticket answered, so the reply clock stops.", FOLDER, s, "SUP2_SUB_12", [replied],
-              "sup2-main03-test", "Body: {ticket_key, close, now}.")
+              "sup2-main03-test", "Body: {ticket_key, close, now}.",
+              reader={
+                  "story": {"job": "The owner tells us that a ticket is answered, and the clock stops.",
+                            "person": ["Take the short form from the owner of the ticket.", "Ask the desk to write the time on the ticket."],
+                            "example": "The owner answers the ticket about the charger.", "people": "Only the owner knows if the answer was given, so a person fills in the form."},
+                  "case": "sup2_replied", "title": "TAKE THE FORM", "desk": "Run the ticket desk",
+                  "like": "You hear from a colleague that the customer has an answer.", "what": ["The owner of the ticket fills in a short form.", "It asks for the ticket number, and if the ticket can be closed."],
+                  "needs": "Form Trigger, path sup2-replied.", "comes_in": ["A form about ticket {in.Ticket}."], "card": ["The form goes on as it came. Close it? {out.Close it}."],
+                  "hand": {"title": "HAND OVER TO THE TICKET DESK", "like": "You pass it to the person who keeps the cards.",
+                           "what": ["We start a note with the form and all the settings.", "The desk writes the time on the ticket.", "Its result comes back here at the end."],
+                           "card": ["The ticket is now marked {out.result.status}."]}})
     return subs + [m1, m2, m3]

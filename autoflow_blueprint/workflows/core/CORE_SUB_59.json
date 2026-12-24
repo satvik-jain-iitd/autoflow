@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "e6c3ca8a-4693-a859-8581-daed408b7a1d",
-      "name": "Note 1: GET THE TEXT",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## GET THE TEXT\n**What:** Takes text from a PDF, or uses document_request.text.\n**Needs:** A PDF in binary 'data', or text",
-        "width": 700,
-        "height": 520,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow hands over a paper, as a file or as plain text.\n**The job here:** We ask the AI to copy out the facts we name, then we check them.\n**What goes back:** The note goes back with the facts and a mark if a person must look.\n**Our example:** A supplier's bill, from which we need the number, date and total.",
+        "width": 560,
+        "height": 780,
+        "color": 5
       }
     },
     {
       "id": "8682634b-24f2-5aa2-89d4-75b030f569ca",
-      "name": "Note 2: ASK THE MODEL",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 GET THE TEXT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        960,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ASK THE MODEL\n**What:** Asks for exactly the fields listed in document_request.fields.\n**Needs:** CORE SUB 50",
-        "width": 440,
-        "height": 520,
-        "color": 6
+        "content": "## STEP 1 OF 3 \u00b7 GET THE TEXT\n**Like a person:** You take the paper out of its envelope so it can be read.\n**What happens:**\n- If a file came with the request, we take the written text out of the file.\n- If plain text came instead, we use that text exactly as it is.\n**For the builder:** A PDF in binary 'data' (document_request.binary_field), or document_request.text. Extract from File node (PDF).",
+        "width": 700,
+        "height": 780,
+        "color": 4
       }
     },
     {
       "id": "5d64a045-3bfd-cac8-2ce8-5a1d913c515e",
-      "name": "Note 3: CHECK FIELDS",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 ASK THE AI TO COPY FACTS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1600,
+        1720,
         60
       ],
       "parameters": {
-        "content": "## CHECK FIELDS\n**What:** Flags missing required fields, totals that do not add up and low confidence.\n**Needs:** Nothing",
-        "width": 260,
-        "height": 520,
+        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI TO COPY FACTS\n**Like a person:** You ask a helper to copy the named facts, and never to guess.\n**What happens:**\n- We list the facts that we need, and explain what each one means.\n- The AI must copy every fact from the paper, in the form that we ask for.\n- A fact that is missing from the paper must stay empty, never guessed.\n**For the builder:** CORE SUB 50 (settings.ai). ctx.document_request {kind, fields: [{name, description, required}], text}. The text is cut at 12,000 characters.",
+        "width": 480,
+        "height": 780,
+        "color": 6
+      }
+    },
+    {
+      "id": "038807f3-9a68-8f6c-5c99-aac8aee4648c",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 CHECK THE FACTS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 CHECK THE FACTS\n**Like a person:** You check that nothing is missing and the sums add up.\n**What happens:**\n- We list every needed fact that is still empty.\n- We check that the separate lines add up to the total amount.\n- A paper with any problem is marked, so that a person will look at it.\n- A paper that the AI was not sure about is marked the same way.\n**For the builder:** Sets ctx.document {fields, line_items, confidence, missing, problems, needs_review}. needs_review when a problem is found or confidence is under 0.7.",
+        "width": 480,
+        "height": 780,
         "color": 1
+      }
+    },
+    {
+      "id": "a7e4dc31-3142-4c07-5634-b12d835dfe59",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1000
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A paper of the kind \"**supplier bill (tax invoice)**\".\n- Facts wanted from it: **3**.\n**After this step:**\n- Plain text came, so no file had to be opened.\n- The text starts: \"**Patil and Associates**\"",
+        "width": 700,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "150a3f95-54a9-0525-d95e-df19dbc6974a",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1720,
+        1000
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The AI copied: bill number **PA/27-28/267**, date **1 Mar 2027**, total Rs **5605**.\n- How sure the AI says it is: **0.9** out of 1.\n- The AI's answer here is a stand-in from the demo data's answer sheet. No AI was called.",
+        "width": 480,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "95dadd7a-a61c-5160-b8a2-4279994054cb",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2400,
+        1000
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Facts missing: **nothing**. Problems: **nothing**.\n- Must a person look at it? **no**.",
+        "width": 480,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        471
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -95,8 +159,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        360,
-        208
+        1120,
+        471
       ]
     },
     {
@@ -106,12 +170,12 @@
         "options": {}
       },
       "id": "1c060ac7-b15d-41ab-8408-d878a03e31ac",
-      "name": "Extract text from PDF",
+      "name": "Take text from PDF",
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        580,
-        392
+        1340,
+        655
       ],
       "onError": "continueRegularOutput"
     },
@@ -122,12 +186,12 @@
         "jsCode": "// ctx.document_request = { kind: 'bill', fields: [{ name, description, required }], text }\nconst starts = $('Start').all();\nreturn $input.all().map((item, i) => {\n  const ctx = Object.assign({}, (starts[i] || starts[0]).json); const r = ctx.document_request || {};\n  const text = String(item.json.text || r.text || '').slice(0, 12000);\n  ctx.document_text = text;\n  ctx.llm_request = { json: true, max_tokens: 900, temperature: 0,\n    system: 'You copy facts from business documents exactly. If a field is not in the document, return null for it. Never guess.',\n    user: `Document kind: ${r.kind || 'document'}\\nFields:\\n${(r.fields || []).map(f => `- ${f.name}: ${f.description || ''}`).join('\\n')}\\n` +\n      `Return JSON {\"fields\": {<name>: <value or null>}, \"line_items\": [{\"description\",\"quantity\",\"unit_price\",\"amount\"}], \"confidence\": 0-1}.\\n\\nDocument text:\\n'''${text}'''` };\n  return { json: ctx };\n});\n"
       },
       "id": "2be05a7e-fc21-0a84-e704-33126e42dde1",
-      "name": "Build extraction prompt",
+      "name": "Write the AI question",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1040,
-        229
+        1800,
+        471
       ]
     },
     {
@@ -144,12 +208,12 @@
         }
       },
       "id": "05d77443-362c-c586-0bcc-69af1f6f54e7",
-      "name": "Ask the model",
+      "name": "Ask the AI",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1220,
-        229
+        1980,
+        471
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -161,12 +225,12 @@
         "jsCode": "return $input.all().map((item) => {\n  const ctx = item.json; const r = ctx.document_request || {}; const d = (ctx.llm || {}).data || {}; const f = d.fields || {};\n  const missing = (r.fields || []).filter(x => x.required && (f[x.name] == null || f[x.name] === '')).map(x => x.name);\n  const items = Array.isArray(d.line_items) ? d.line_items : [];\n  const sum = items.reduce((a, x) => a + Number(x.amount || 0), 0);\n  const total = Number(f.total || f.total_amount || 0);\n  const problems = [];\n  if (!ctx.llm || !ctx.llm.ok) problems.push('model failed');\n  if (missing.length) problems.push('missing: ' + missing.join(', '));\n  if (items.length && total && Math.abs(sum - total) > Math.max(1, total * 0.02) && Math.abs(sum - Number(f.subtotal || 0)) > 1) problems.push('line items do not add up to the total');\n  ctx.document = { fields: f, line_items: items, confidence: Number(d.confidence ?? 0), missing, problems, needs_review: problems.length > 0 || Number(d.confidence ?? 0) < 0.7 };\n  delete ctx.llm_request; delete ctx.document_text;\n  return { json: ctx };\n});\n"
       },
       "id": "0db3a07f-8e08-b3ab-a655-36b4902cefca",
-      "name": "Check fields",
+      "name": "Check the facts",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        250
+        2480,
+        471
       ]
     }
   ],
@@ -186,47 +250,47 @@
       "main": [
         [
           {
-            "node": "Extract text from PDF",
+            "node": "Take text from PDF",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build extraction prompt",
+            "node": "Write the AI question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Extract text from PDF": {
+    "Take text from PDF": {
       "main": [
         [
           {
-            "node": "Build extraction prompt",
+            "node": "Write the AI question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build extraction prompt": {
+    "Write the AI question": {
       "main": [
         [
           {
-            "node": "Ask the model",
+            "node": "Ask the AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask the model": {
+    "Ask the AI": {
       "main": [
         [
           {
-            "node": "Check fields",
+            "node": "Check the facts",
             "type": "main",
             "index": 0
           }

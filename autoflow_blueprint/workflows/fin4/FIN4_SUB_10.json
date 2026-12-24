@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "61d81808-4874-d5ad-342f-2253b041425f",
-      "name": "Note 1: READ",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## READ\n**What:** CSV or Excel from the form (columns found by name), or lines from the test or a gateway event. Money in only.\n**Needs:** An uploaded statement",
-        "width": 1140,
-        "height": 700,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone gives us a bank statement, or the pay link tells us about a payment.\n**The job here:** We find out which invoice each payment belongs to.\n**If a person did this job, they would:**\n1. Read the statement, and keep only the money that came in.\n2. Match each payment to an invoice.\n3. Mark the sure ones as paid, and list the rest for a person.\n**What goes back:** The result goes back: how many payments matched, and how many need a person.\n**Our example:** Wadia Plastics pays Rs 6,490 and names the invoice.\n**People stay in charge:** A person decides on each payment we are not sure about. No money moves in this workflow.",
+        "width": 560,
+        "height": 880,
+        "color": 5
       }
     },
     {
       "id": "52926542-36ab-761b-59c9-7f8f30b300f4",
-      "name": "Note 2: MATCH",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 READ THE STATEMENT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1400,
+        820,
         60
       ],
       "parameters": {
-        "content": "## MATCH\n**What:** Drops lines imported before; open invoices; CORE SUB 70 with the TDS rates, the gateway fee and the tolerance.\n**Needs:** settings.matching, Tables fin_payments, fin_invoices",
-        "width": 980,
-        "height": 700,
-        "color": 1
+        "content": "## STEP 1 OF 3 \u00b7 READ THE STATEMENT\n**Like a person:** You take the bank statement and a pen.\n**What happens:**\n- Each bank has its own columns, so we find them by name.\n- We keep the money that came in, and drop the money that went out.\n- A payment from the pay link comes with no file.\n**For the builder:** Binary file from the form (csv, xls, xlsx), or raw lines, or a Razorpay event.",
+        "width": 1140,
+        "height": 880,
+        "color": 4
       }
     },
     {
       "id": "146d9230-31d8-620a-7e56-6722740ba8d4",
-      "name": "Note 3: SAVE AND LIST",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 MATCH EACH PAYMENT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2580,
+        2160,
         60
       ],
       "parameters": {
-        "content": "## SAVE AND LIST\n**What:** Every line saved with its status and reason; sure matches update the invoice; one list for a person.\n**Needs:** Tables fin_payments, fin_invoices, settings.alert",
+        "content": "## STEP 2 OF 3 \u00b7 MATCH EACH PAYMENT\n**Like a person:** You look for the invoice behind each payment.\n**What happens:**\n- Payments we have seen before are left out.\n- We look for the invoice number, the amount and the name of the customer.\n- Some customers keep back a part for tax, and we allow for that.\n- Pay links keep a small fee, and we allow for that too.\n- We never force a match.\n**For the builder:** settings.matching: tolerance, tds_rates, fee_rate, name_min. CORE SUB 70. Tables fin_payments, fin_invoices.",
+        "width": 980,
+        "height": 880,
+        "color": 1
+      }
+    },
+    {
+      "id": "55307c9f-d556-23a5-a952-a5a1c12c611a",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 SAVE IT, LIST THE REST",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3340,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 SAVE IT, LIST THE REST\n**Like a person:** You tick the paid invoices, and put the rest on a list.\n**What happens:**\n- We save each payment, with the reason for the match.\n- Each sure invoice is marked as paid, or as paid in part.\n- The team gets one list of the payments that need a person.\n- In a test run nothing is saved.\n**For the builder:** Tables fin_payments, fin_invoices. settings.dry_run. CORE SUB 61 (alert), CORE SUB 62.",
         "width": 1340,
-        "height": 700,
+        "height": 880,
         "color": 3
+      }
+    },
+    {
+      "id": "983e16d7-6282-5d1f-3f09-390cb2f70d6b",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The file **march-statement.csv**.\n**After this step:**\n- Payments found: **4**.\n- The first is Rs **6490**, with the words \"**RTGS WADIA PLASTICS BILL NO MC/27-28/2814**\"",
+        "width": 1140,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "ed4e335a-9e11-73a1-747c-40555cfd9b23",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Sure: **2**. Maybe: **1**. Not matched: **1**.\n- Why the first one is sure: \"**invoice number in the narration; amount equals the balance of MC/27-28/2814**\"",
+        "width": 980,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "cf29029d-0c39-7b8a-1876-67724c2251cf",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3340,
+        1100
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Invoices changed: **2**.\n- Payments that need a person: **1** to confirm, **1** not matched.",
+        "width": 1340,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +135,12 @@
         "jsCode": "// The upload form gives the file as binary; the test webhook and the gateway event give lines in raw.\nreturn $input.all().map((item) => { const ctx = item.json; const b = item.binary || {}; const k = Object.keys(b)[0];\n  ctx.file_kind = k ? (/\\.xlsx?$/i.test(b[k].fileName || '') ? 'xlsx' : 'csv') : 'none';\n  return { json: ctx, binary: k ? { data: b[k] } : undefined }; });\n"
       },
       "id": "147247d6-b00d-3910-84bf-2e06fc2562a6",
-      "name": "Is there a file?",
+      "name": "Look for a file",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        370
       ]
     },
     {
@@ -105,7 +169,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "csv"
+              "outputKey": "A CSV file"
             },
             {
               "conditions": {
@@ -129,7 +193,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "xlsx"
+              "outputKey": "An Excel file"
             },
             {
               "conditions": {
@@ -153,7 +217,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "none"
+              "outputKey": "No file"
             }
           ]
         },
@@ -164,8 +228,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        580,
-        208
+        1340,
+        370
       ]
     },
     {
@@ -181,8 +245,8 @@
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        800,
-        208
+        1560,
+        370
       ],
       "notes": "One item per statement row, with the bank's own column names.",
       "notesInFlow": false
@@ -200,8 +264,8 @@
       "type": "n8n-nodes-base.extractFromFile",
       "typeVersion": 1,
       "position": [
-        800,
-        392
+        1560,
+        554
       ],
       "notes": "One item per statement row, with the bank's own column names.",
       "notesInFlow": false
@@ -209,12 +273,12 @@
     {
       "parameters": {},
       "id": "6ead88b6-d998-b335-e009-d7f108d222b4",
-      "name": "Lines in the request",
+      "name": "Skip: no file",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        800,
-        576
+        1560,
+        738
       ],
       "notes": "Lane node: test lines, or one gateway event.",
       "notesInFlow": false
@@ -223,15 +287,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Bank statements differ by bank: the columns are found by their names. Only money in (credits) is kept.\nconst pick = (keys, res) => keys.find(k => res.some(re => re.test(k)));\nconst amt = (x) => { const s = String(x ?? '').replace(/,/g, '').trim(); if (!s || s === '-') return 0; const n = Number(s.replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };\nconst MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };\nconst day = (s) => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{2,4})/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }\n  m = s.match(/^(\\d{1,2})[\\s\\-]([A-Za-z]{3})[a-z]*[\\s\\-,]+(\\d{2,4})/); if (m && MON[m[2].toLowerCase()]) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${String(MON[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`; }\n  return s.slice(0, 10); };\nconst hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };\nconst cleanLines = (rows, source) => {\n  if (!rows.length) return [];\n  const keys = Object.keys(rows[0]);\n  const kDate = pick(keys, [/^(txn|transaction|tran)\\.? ?date/i, /^date$/i, /date/i]);\n  const kNarr = pick(keys, [/narration|description|particulars|remarks|details/i]);\n  const kRef = pick(keys, [/utr|ref|chq|cheque/i]);\n  const kCr = pick(keys, [/deposit|credit|cr\\.? ?amount|amount ?\\(?cr|^cr$/i]);\n  const kDr = pick(keys, [/withdrawal|debit|dr\\.? ?amount|amount ?\\(?dr|^dr$/i]);\n  const kAmt = pick(keys, [/^amount|amount \\(inr\\)|txn amount/i]); const kType = pick(keys, [/^(cr\\/dr|dr\\/cr|type)$/i]);\n  return rows.map(r => { let credit = kCr ? amt(r[kCr]) : 0;\n    if (!kCr && kAmt) { const t = String(r[kType] || '').toLowerCase(); credit = (!kType || /^c/.test(t)) ? amt(r[kAmt]) : 0; if (kDr && amt(r[kDr]) > 0) credit = 0; }\n    const narration = String(r[kNarr] || '').trim(); const ref = String(r[kRef] || '').trim(); const date = day(r[kDate]);\n    return { record_key: 'PAY-' + hash(`${date}|${credit}|${narration}|${ref}`), date, amount: credit, narration, ref, payer: String(r.payer || ''), source: r.source || source || 'bank' }; })\n    .filter(l => l.amount > 0);\n};\n\nconst ctx = Object.assign({}, $('Is there a file?').first().json); const raw = ctx.raw || {};\nlet rows;\nif (ctx.file_kind === 'none') {\n  // ALT gateway event: one captured payment becomes one line (source gateway, net of fee arrives later in the settlement).\n  const e = ((raw.payload || {}).payment || {}).entity;\n  rows = e ? [{ date: new Date((e.created_at || 0) * 1000).toISOString().slice(0, 10), narration: `RAZORPAY ${e.id} ${e.description || ''} ${(e.notes || {}).invoice_no || ''}`, amount: (e.amount || 0) / 100, ref: e.id, payer: e.email || '', source: 'gateway' }]\n    : (raw.lines || []);\n} else rows = $input.all().map(x => x.json);\nctx.lines = cleanLines(rows, ctx.file_kind === 'none' ? (raw.source || 'bank') : 'bank');\nctx.store_request = { action: 'list', table: 'payments', limit: 100000 };\nreturn [{ json: ctx }];\n"
+        "jsCode": "// Bank statements differ by bank: the columns are found by their names. Only money in (credits) is kept.\nconst pick = (keys, res) => keys.find(k => res.some(re => re.test(k)));\nconst amt = (x) => { const s = String(x ?? '').replace(/,/g, '').trim(); if (!s || s === '-') return 0; const n = Number(s.replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? Math.round(n * 100) / 100 : 0; };\nconst MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };\nconst day = (s) => { s = String(s || '').trim(); let m = s.match(/^(\\d{4})-(\\d{2})-(\\d{2})/); if (m) return `${m[1]}-${m[2]}-${m[3]}`;\n  m = s.match(/^(\\d{1,2})[\\/\\-.](\\d{1,2})[\\/\\-.](\\d{2,4})/); if (m) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; }\n  m = s.match(/^(\\d{1,2})[\\s\\-]([A-Za-z]{3})[a-z]*[\\s\\-,]+(\\d{2,4})/); if (m && MON[m[2].toLowerCase()]) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${String(MON[m[2].toLowerCase()]).padStart(2, '0')}-${m[1].padStart(2, '0')}`; }\n  return s.slice(0, 10); };\nconst hash = (s) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); };\nconst cleanLines = (rows, source) => {\n  if (!rows.length) return [];\n  const keys = Object.keys(rows[0]);\n  const kDate = pick(keys, [/^(txn|transaction|tran)\\.? ?date/i, /^date$/i, /date/i]);\n  const kNarr = pick(keys, [/narration|description|particulars|remarks|details/i]);\n  const kRef = pick(keys, [/utr|ref|chq|cheque/i]);\n  const kCr = pick(keys, [/deposit|credit|cr\\.? ?amount|amount ?\\(?cr|^cr$/i]);\n  const kDr = pick(keys, [/withdrawal|debit|dr\\.? ?amount|amount ?\\(?dr|^dr$/i]);\n  const kAmt = pick(keys, [/^amount|amount \\(inr\\)|txn amount/i]); const kType = pick(keys, [/^(cr\\/dr|dr\\/cr|type)$/i]);\n  return rows.map(r => { let credit = kCr ? amt(r[kCr]) : 0;\n    if (!kCr && kAmt) { const t = String(r[kType] || '').toLowerCase(); credit = (!kType || /^c/.test(t)) ? amt(r[kAmt]) : 0; if (kDr && amt(r[kDr]) > 0) credit = 0; }\n    const narration = String(r[kNarr] || '').trim(); const ref = String(r[kRef] || '').trim(); const date = day(r[kDate]);\n    return { record_key: 'PAY-' + hash(`${date}|${credit}|${narration}|${ref}`), date, amount: credit, narration, ref, payer: String(r.payer || ''), source: r.source || source || 'bank' }; })\n    .filter(l => l.amount > 0);\n};\n\nconst ctx = Object.assign({}, $('Look for a file').first().json); const raw = ctx.raw || {};\nlet rows;\nif (ctx.file_kind === 'none') {\n  // ALT gateway event: one captured payment becomes one line (source gateway, net of fee arrives later in the settlement).\n  const e = ((raw.payload || {}).payment || {}).entity;\n  rows = e ? [{ date: new Date((e.created_at || 0) * 1000).toISOString().slice(0, 10), narration: `RAZORPAY ${e.id} ${e.description || ''} ${(e.notes || {}).invoice_no || ''}`, amount: (e.amount || 0) / 100, ref: e.id, payer: e.email || '', source: 'gateway' }]\n    : (raw.lines || []);\n} else rows = $input.all().map(x => x.json);\nctx.lines = cleanLines(rows, ctx.file_kind === 'none' ? (raw.source || 'bank') : 'bank');\nctx.store_request = { action: 'list', table: 'payments', limit: 100000 };\nreturn [{ json: ctx }];\n"
       },
       "id": "3d51d735-545e-dfb7-1cc7-ee6e01d6bfba",
       "name": "Clean the lines",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1020,
-        208
+        1780,
+        370
       ]
     },
     {
@@ -248,12 +312,12 @@
         }
       },
       "id": "1c9d425d-6f9e-e2e6-e663-53ebd99d687b",
-      "name": "Imported before",
+      "name": "Find old lines",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1480,
-        208
+        2240,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -269,8 +333,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1660,
-        208
+        2420,
+        370
       ]
     },
     {
@@ -287,12 +351,12 @@
         }
       },
       "id": "76d72e36-e15c-7194-8e09-ee0f6eae6dc2",
-      "name": "Open invoices",
+      "name": "List invoices",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1840,
-        208
+        2600,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -304,12 +368,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const inv = (ctx.store_result || {}).rows || [];\n  ctx._invoices = inv; ctx.match_request = { mode: 'payments', left: ctx.lines, right: inv, rules: ctx.settings.matching || {} };\n  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "e750a89b-3ecd-e015-4a74-3596e19c0163",
-      "name": "Ask for matches",
+      "name": "Prepare to match",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        208
+        2780,
+        370
       ]
     },
     {
@@ -326,12 +390,12 @@
         }
       },
       "id": "84b42bf6-ef1d-ba71-ef06-ba090429af94",
-      "name": "Match",
+      "name": "Match to invoices",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        208
+        2960,
+        370
       ],
       "notes": "Calls CORE SUB 70 Match Records. The installer fills in its id.",
       "notesInFlow": false
@@ -343,12 +407,12 @@
         "jsCode": "// Every line is saved with its status and reason. A sure match adds cash, TDS and fee to the invoice's paid amount;\n// balance 0 (within the tolerance) is paid, otherwise part paid. FIN-1 stops chasing a paid invoice.\nconst ctx = Object.assign({}, $input.first().json); const tol = Number((ctx.settings.matching || {}).tolerance ?? 1);\nconst num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.\\-]/g, '')); return isFinite(n) ? n : 0; }; const r2 = (x) => Math.round(x * 100) / 100;\nconst byLine = Object.fromEntries(ctx.lines.map(l => [l.record_key, l])); const inv = Object.fromEntries((ctx._invoices || []).map(I => [I.record_key, I]));\nconst ups = {}; const writes = [];\nfor (const m of ctx.matches) { const l = byLine[m.left_key];\n  const tds = r2((m.parts || []).reduce((a, p) => a + Number(p.tds || 0), 0)); const fee = r2((m.parts || []).reduce((a, p) => a + Number(p.fee || 0), 0));\n  writes.push({ action: 'insert', table: 'payments', data: { record_key: l.record_key, date: l.date, amount: String(l.amount), payer: l.payer || '', narration: l.narration.slice(0, 500),\n    ref: l.ref, source: l.source, match_status: m.status, invoice_keys: m.right_keys.join(','), score: String(m.score), reason: m.reason.slice(0, 500),\n    tds: String(tds), fee: String(fee), person_status: m.status === 'sure' ? '' : 'to check', imported_at: ctx.now } });\n  if (m.status !== 'sure') continue;\n  for (const p of m.parts) { const I = inv[p.key]; const u = ups[p.key] || (ups[p.key] = { paid: num(I.paid_amount), tds: num(I.tds_deducted), fee: num(I.fee), refs: I.payment_refs ? String(I.payment_refs).split(',') : [] });\n    u.paid = r2(u.paid + Number(p.cash || 0) + Number(p.tds || 0) + Number(p.fee || 0)); u.tds = r2(u.tds + Number(p.tds || 0)); u.fee = r2(u.fee + Number(p.fee || 0)); u.refs.push(l.record_key); } }\nfor (const [k, u] of Object.entries(ups)) { const I = inv[k]; const left = r2(num(I.amount) - u.paid);\n  writes.push({ action: 'update', table: 'invoices', data: { record_key: k, paid_amount: String(u.paid), tds_deducted: String(u.tds), fee: String(u.fee),\n    status: left <= tol ? 'paid' : 'part_paid', paid_at: ctx.now, payment_refs: u.refs.join(','), updated_at: ctx.now } }); }\nctx.plan = { lines: ctx.lines.length, invoices_updated: Object.keys(ups).length };\nconst doWrite = !ctx.settings.dry_run || ctx.test_mode === true;\ndelete ctx._invoices;\nconst list = doWrite && writes.length ? writes : [{ action: 'find', table: 'payments', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "071f1548-bbc2-bbe8-1e63-fa893550294c",
-      "name": "Plan the writes",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2660,
-        208
+        3420,
+        370
       ]
     },
     {
@@ -365,12 +429,12 @@
         }
       },
       "id": "aa5701cb-004d-800f-4aaf-e5ddc16af87f",
-      "name": "Save",
+      "name": "Save the lines",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2840,
-        208
+        3600,
+        370
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -379,15 +443,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// One message: every maybe with its candidates and reason, then every leftover. Nothing is left out.\nconst ctx = Object.assign({}, $('Plan the writes').first().json); const byLine = Object.fromEntries(ctx.lines.map(l => [l.record_key, l]));\nconst maybe = ctx.matches.filter(m => m.status === 'maybe'); const left = ctx.matches.filter(m => m.status === 'unmatched');\nconst line = (m) => { const l = byLine[m.left_key]; return `${l.date} Rs ${l.amount} \"${l.narration.slice(0, 60)}\" [${l.record_key}]`; };\nconst text = (maybe.length ? 'To confirm:\\n' + maybe.map(m => `- ${line(m)} -> ${m.right_keys.join(', ')}: ${m.reason}`).join('\\n') : '') +\n  (left.length ? '\\n\\nNot matched:\\n' + left.map(m => `- ${line(m)}: ${m.reason}`).join('\\n') : '');\nctx.person_list = { maybe: maybe.map(m => m.left_key), unmatched: left.map(m => m.left_key) };\nctx.alert = maybe.length + left.length ? { kind: 'info', title: `Bank lines to check: ${maybe.length} to confirm, ${left.length} not matched`, text: text.trim() + '\\n\\nUse the Person Decides form for each.' } : { skip: true };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+        "jsCode": "// One message: every maybe with its candidates and reason, then every leftover. Nothing is left out.\nconst ctx = Object.assign({}, $('List what to save').first().json); const byLine = Object.fromEntries(ctx.lines.map(l => [l.record_key, l]));\nconst maybe = ctx.matches.filter(m => m.status === 'maybe'); const left = ctx.matches.filter(m => m.status === 'unmatched');\nconst line = (m) => { const l = byLine[m.left_key]; return `${l.date} Rs ${l.amount} \"${l.narration.slice(0, 60)}\" [${l.record_key}]`; };\nconst text = (maybe.length ? 'To confirm:\\n' + maybe.map(m => `- ${line(m)} -> ${m.right_keys.join(', ')}: ${m.reason}`).join('\\n') : '') +\n  (left.length ? '\\n\\nNot matched:\\n' + left.map(m => `- ${line(m)}: ${m.reason}`).join('\\n') : '');\nctx.person_list = { maybe: maybe.map(m => m.left_key), unmatched: left.map(m => m.left_key) };\nctx.alert = maybe.length + left.length ? { kind: 'info', title: `Bank lines to check: ${maybe.length} to confirm, ${left.length} not matched`, text: text.trim() + '\\n\\nUse the Person Decides form for each.' } : { skip: true };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "d9f07cbc-7161-862a-416c-edcc4703d456",
-      "name": "List for a person",
+      "name": "List the open ones",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3020,
-        208
+        3780,
+        370
       ]
     },
     {
@@ -404,12 +468,12 @@
         }
       },
       "id": "a98ae3c8-f5f5-5379-3eda-5350869985eb",
-      "name": "Tell a person",
+      "name": "Tell the team",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3200,
-        208
+        3960,
+        370
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -425,8 +489,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3380,
-        208
+        4140,
+        370
       ]
     },
     {
@@ -447,8 +511,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3560,
-        208
+        4320,
+        370
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -464,8 +528,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3740,
-        208
+        4500,
+        370
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -476,14 +540,14 @@
       "main": [
         [
           {
-            "node": "Is there a file?",
+            "node": "Look for a file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Is there a file?": {
+    "Look for a file": {
       "main": [
         [
           {
@@ -512,7 +576,7 @@
         ],
         [
           {
-            "node": "Lines in the request",
+            "node": "Skip: no file",
             "type": "main",
             "index": 0
           }
@@ -541,7 +605,7 @@
         ]
       ]
     },
-    "Lines in the request": {
+    "Skip: no file": {
       "main": [
         [
           {
@@ -556,14 +620,14 @@
       "main": [
         [
           {
-            "node": "Imported before",
+            "node": "Find old lines",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Imported before": {
+    "Find old lines": {
       "main": [
         [
           {
@@ -578,80 +642,80 @@
       "main": [
         [
           {
-            "node": "Open invoices",
+            "node": "List invoices",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Open invoices": {
+    "List invoices": {
       "main": [
         [
           {
-            "node": "Ask for matches",
+            "node": "Prepare to match",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for matches": {
+    "Prepare to match": {
       "main": [
         [
           {
-            "node": "Match",
+            "node": "Match to invoices",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Match": {
+    "Match to invoices": {
       "main": [
         [
           {
-            "node": "Plan the writes",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Plan the writes": {
+    "List what to save": {
       "main": [
         [
           {
-            "node": "Save",
+            "node": "Save the lines",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save": {
+    "Save the lines": {
       "main": [
         [
           {
-            "node": "List for a person",
+            "node": "List the open ones",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List for a person": {
+    "List the open ones": {
       "main": [
         [
           {
-            "node": "Tell a person",
+            "node": "Tell the team",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Tell a person": {
+    "Tell the team": {
       "main": [
         [
           {

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "380932ef-fd32-d479-865a-36b632b10591",
-      "name": "Note 1: MAKE LINK",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## MAKE LINK\n**What:** The record's own link, or a UPI pay link from settings.payments. Never moves money.\n**Needs:** ctx.payment_request, settings.payments",
-        "width": 920,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow has a bill or a quote that someone must pay.\n**The job here:** We give it a link, so the person can pay with one tap.\n**What goes back:** The note goes back with the link, or with the reason why there is none.\n**Our example:** A late bill of a customer of the demo shop.",
+        "width": 560,
+        "height": 680,
+        "color": 5
       }
     },
     {
       "id": "a1f21f30-fc29-36e4-821f-be24741a97b6",
-      "name": "Note 2: ALT: RAZORPAY",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 MAKE THE PAY LINK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1180,
+        820,
         60
       ],
       "parameters": {
-        "content": "## ALT: RAZORPAY\n**What:** Creates a Razorpay payment link and reads its short URL.\n**Needs:** Basic Auth 'AutoFlow Razorpay'",
-        "width": 440,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 1 OF 1 \u00b7 MAKE THE PAY LINK\n**Like a person:** You write on the bill how the person can pay.\n**What happens:**\n- If the bill has a link already, we use that one.\n- If not, we make a UPI link with the name, the amount and the bill number.\n- If the business uses Razorpay, the top row asks Razorpay for a link.\n- With no amount there is no link, and we say why.\n- We only make a link here, and no money moves.\n**For the builder:** ctx.payment_request, settings.payments (provider, upi_id, payee_name). ALT Razorpay: Basic Auth 'AutoFlow Razorpay'. Sets ctx.payment.",
+        "width": 1140,
+        "height": 680,
+        "color": 1
+      }
+    },
+    {
+      "id": "90f1af98-19d8-6807-4ad8-e21b5717c0f4",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A bill with the number **BSD/27-28/113**, over Rs **11800**.\n**After this step:**\n- Did we get a link? **yes**. The amount in it: Rs **11800**.\n- The link starts with \"**https://pay.example.com/i/113**\"",
+        "width": 1140,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        370
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -55,12 +71,12 @@
         "jsCode": "// ctx.payment_request = { amount, currency, ref, description, customer: { name, email, phone }, existing_link }\n// settings.payments = { provider: 'upi' | 'razorpay', upi_id, payee_name }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const p = Object.assign({ provider: 'upi', upi_id: '', payee_name: (s.business || {}).name || '' }, s.payments || {});\n  const r = ctx.payment_request || {}; const amount = Number(String(r.amount ?? '').replace(/[^0-9.]/g, ''));\n  const out = { provider: p.provider, link: '', ok: false, reason: '', amount };\n  if (r.existing_link) { out.link = String(r.existing_link); out.ok = true; out.provider = 'record'; }\n  else if (!(amount > 0)) out.reason = 'no amount';\n  else if (p.provider === 'razorpay') { out.route = 'razorpay';\n    ctx._rzp = { amount: Math.round(amount * 100), currency: r.currency || 'INR', reference_id: String(r.ref || '').slice(0, 40), description: String(r.description || r.ref || '').slice(0, 2048),\n      customer: { name: (r.customer || {}).name || '', email: (r.customer || {}).email || '', contact: (r.customer || {}).phone || '' }, notify: { sms: false, email: false }, reminder_enable: false }; }\n  else if (!p.upi_id) out.reason = 'settings.payments.upi_id is empty';\n  else { out.link = `upi://pay?pa=${encodeURIComponent(p.upi_id)}&pn=${encodeURIComponent(p.payee_name)}&am=${amount.toFixed(2)}&cu=${r.currency || 'INR'}&tn=${encodeURIComponent(String(r.ref || '').slice(0, 50))}`; out.ok = true; }\n  out.route = out.route || 'main';\n  ctx.payment = out;\n  return { json: ctx };\n});\n"
       },
       "id": "3d52e165-807f-8155-a59e-96375e5f2584",
-      "name": "Make link",
+      "name": "Make the pay link",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        370
       ]
     },
     {
@@ -90,12 +106,12 @@
         "options": {}
       },
       "id": "39598322-e160-9dbd-523c-df6362933f17",
-      "name": "Razorpay?",
+      "name": "Do we use Razorpay?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        580,
-        208
+        1340,
+        370
       ]
     },
     {
@@ -112,12 +128,12 @@
         "jsonBody": "={{ JSON.stringify($json._rzp) }}"
       },
       "id": "0fb35976-0753-f3e2-9920-9c51a47e5704",
-      "name": "ALT: Razorpay link",
+      "name": "ALT: Ask Razorpay",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1260,
-        229
+        1560,
+        370
       ],
       "notes": "ALT. Razorpay Payment Links API. Credential: Basic Auth 'AutoFlow Razorpay' (key id and secret). No n8n node exists for Razorpay.",
       "notesInFlow": false,
@@ -130,15 +146,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const starts = $('Make link').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const j = item.json || {};\n  ctx.payment = Object.assign({}, ctx.payment, { link: j.short_url || '', ok: !!j.short_url, reason: j.short_url ? '' : ((j.error || {}).description || 'Razorpay gave no link'), id: j.id || '' });\n  delete ctx._rzp; return { json: ctx }; });\n"
+        "jsCode": "const starts = $('Make the pay link').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const j = item.json || {};\n  ctx.payment = Object.assign({}, ctx.payment, { link: j.short_url || '', ok: !!j.short_url, reason: j.short_url ? '' : ((j.error || {}).description || 'Razorpay gave no link'), id: j.id || '' });\n  delete ctx._rzp; return { json: ctx }; });\n"
       },
       "id": "81700a13-4c48-19cf-bdca-c071d925c535",
-      "name": "Read Razorpay answer",
+      "name": "Read the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
-        229
+        1780,
+        370
       ]
     },
     {
@@ -148,12 +164,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; delete ctx._rzp; return { json: ctx }; });\n"
       },
       "id": "68816b46-60c5-4756-ab9c-c71fbe06823f",
-      "name": "Return link",
+      "name": "Return (link)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        392
+        1560,
+        554
       ],
       "notes": "Ending for the MAIN path.",
       "notesInFlow": false
@@ -164,47 +180,47 @@
       "main": [
         [
           {
-            "node": "Make link",
+            "node": "Make the pay link",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Make link": {
+    "Make the pay link": {
       "main": [
         [
           {
-            "node": "Razorpay?",
+            "node": "Do we use Razorpay?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Razorpay?": {
+    "Do we use Razorpay?": {
       "main": [
         [
           {
-            "node": "ALT: Razorpay link",
+            "node": "ALT: Ask Razorpay",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Return link",
+            "node": "Return (link)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ALT: Razorpay link": {
+    "ALT: Ask Razorpay": {
       "main": [
         [
           {
-            "node": "Read Razorpay answer",
+            "node": "Read the answer",
             "type": "main",
             "index": 0
           }

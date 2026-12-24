@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Every support message gets a topic, an urgency, one owner and a reply-by time; the customer is acknowledged and an urgent one alerts its owner at once.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup2-main01-test. Body: {channel: 'form', Name, Email, Message, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 740,
+        "content": "## START HERE\n**The job:** Each support message gets a topic, one owner and a time to answer by.\n**If a person did this job, they would:**\n1. Take the message from the form or from another tool.\n2. Pass it to the sorting desk.\n3. The desk gives it to one person and thanks the customer.\n**Our example:** Arjun writes that a charger from the shop caught fire.\n**People stay in charge:** A person approves the thank-you, unless the owner switched that off.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Every support message gets a topic, an urgency, one owner and a reply-by time; the customer is acknowledged and an urgent one alerts its owner at once.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup2-main01-test. Body: {channel: 'form', Name, Email, Message, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 920,
         "color": 5
       }
     },
     {
       "id": "6a02b44d-f711-9155-b6fe-f3d075d2ee0b",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE MESSAGE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The support form; A message forwarded by another tool (WhatsApp router, chat widget) as {name, email, phone, message}. The test webhook replays a dataset row.\n**Needs:** Nothing; Header Auth 'AutoFlow Intake Key'",
-        "width": 620,
-        "height": 740,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE MESSAGE\n**Like a person:** You open the letter box and take out one letter.\n**What happens:**\n- The customer fills in the support form.\n- Another tool, such as a chat box, can also pass a message to us.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sup2-support. Webhook POST sup2-in, Header Auth 'AutoFlow Intake Key'. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 920,
         "color": 4
       }
     },
     {
       "id": "656f1f1a-87cc-ea8a-4823-5c749641f663",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE SORTING DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1440,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 740,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE SORTING DESK\n**Like a person:** You pass the letter to the person who sorts the post.\n**What happens:**\n- We start a note with the message and all the settings.\n- The desk finds the topic, the owner and the time to answer by.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 920,
         "color": 1
       }
     },
     {
       "id": "7956a9fc-5ab8-cc34-faf9-33822c37d61e",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2260,
-        60
+        820,
+        1140
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SUP2 SUB 10 Triage. The test webhook gets the result back.\n**Needs:** SUP2 SUB 10 Triage id (install.py fills it)",
-        "width": 440,
-        "height": 740,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The form from **Arjun**: \"**The charger you sold me caught fire last night. This is dangerous.**\"\n**After this step:**\n- The form goes on as it came, from **cust065@example.com**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "be2297ed-fdec-9ac3-9103-cf3880e7ccb3",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        1140
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The topic: **complaint**. The owner: **Meera**.\n- Urgent? **Yes**. Answer by **1 Mar at 12:05 pm**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -101,8 +117,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        417
       ],
       "notes": "Public form. Path: sup2-support",
       "notesInFlow": false,
@@ -121,8 +137,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        601
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup2-in",
       "notesInFlow": false,
@@ -138,12 +154,12 @@
         "authentication": "headerAuth"
       },
       "id": "4d485005-2c1e-27f3-ef2b-45a5d988d73d",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        1060,
-        597
+        900,
+        785
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup2-main01-test",
       "notesInFlow": false,
@@ -162,8 +178,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1520,
-        208
+        1120,
+        417
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -195,38 +211,38 @@
         "options": {}
       },
       "id": "7f32fedd-5029-8057-78f8-8df724e81e88",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1700,
-        208
+        1340,
+        417
       ]
     },
     {
       "parameters": {},
       "id": "98c2e90f-d254-cfd6-b679-a07a856b9b0c",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1880,
-        392
+        1560,
+        601
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Support form\", \"channel\": \"form\"}, {\"node\": \"Forwarded message\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Support form\", \"channel\": \"form\"}, {\"node\": \"Forwarded message\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "9887909f-82fe-b572-5da7-c1eed828aea5",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2340,
-        229
+        2020,
+        417
       ]
     },
     {
@@ -243,12 +259,12 @@
         }
       },
       "id": "1f19ab90-1cbe-72ba-3d37-4f0babb1e597",
-      "name": "Run SUP2 SUB 10 Triage",
+      "name": "Run the sorting desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2520,
-        229
+        2200,
+        417
       ],
       "notes": "Calls SUP2 SUB 10 Triage. The installer fills in its id.",
       "notesInFlow": false
@@ -277,7 +293,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -292,36 +308,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SUP2 SUB 10 Triage",
+            "node": "Run the sorting desk",
             "type": "main",
             "index": 0
           }

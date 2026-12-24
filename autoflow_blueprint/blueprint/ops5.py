@@ -104,20 +104,20 @@ def sub10(base):
            "about the rest and keeps only points with a quote that is really in the CV, saves the candidate with a delete "
            "date, and sends the 'we received it' message after approval.", folder=FOLDER, tables=["ops_candidates", "core_run_log"])
     start(w)
-    code(w, "Is there a CV file?", r"""
+    code(w, "Look for a file", r"""
 // The form gives the CV as a file; only its text is used and kept (the file itself is not stored).
 return $input.all().map((item) => { const ctx = item.json; const b = item.binary || {}; const k = Object.keys(b)[0]; ctx.has_cv_file = !!k;
   return { json: ctx, binary: k ? { data: b[k] } : undefined }; });
 """)
-    if_(w, "CV file?", "={{ $json.has_cv_file }}")
-    w.add("Take the CV text", "n8n-nodes-base.extractFromFile", 1, {"operation": "pdf", "binaryPropertyName": "data", "options": {}},
+    if_(w, "Is there a file?", "={{ $json.has_cv_file }}")
+    w.add("Get the words", "n8n-nodes-base.extractFromFile", 1, {"operation": "pdf", "binaryPropertyName": "data", "options": {}},
           notes="PDF text. A scan gives no text: the application is refused as 'no readable CV text' and a person looks.", onError="continueRegularOutput")
-    code(w, "CV text in", r"""
-const base = $('Is there a CV file?').first().json; const t = $input.first().json || {};
+    code(w, "Keep the words", r"""
+const base = $('Look for a file').first().json; const t = $input.first().json || {};
 const ctx = Object.assign({}, base); ctx.raw = Object.assign({}, ctx.raw || {}, { cv_text: typeof t.text === 'string' ? t.text : '' }); return [{ json: ctx }];
 """)
-    noop(w, "CV text in the request", notes="Lane node: test mode or another tool sends cv_text.")
-    code(w, "Read the application", SCREEN_JS + r"""
+    noop(w, "Skip: no file", notes="Lane node: test mode or another tool sends cv_text.")
+    code(w, "Check the must-haves", SCREEN_JS + r"""
 // raw = { name, email, phone, role, consent, cv_text } (test) or the form's fields with the CV text from MAIN.
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const H = ctx.settings.hiring || {};
   const a = { name: String(r.name || r.Name || ''), email: String(r.email || r.Email || '').toLowerCase().trim(), phone: String(r.phone || r.Phone || ''),
@@ -134,11 +134,11 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
         `For each point the CV clearly shows, copy the one sentence from the CV that proves it. Leave out points the CV does not show.\nReturn JSON {"points": [{"key": "...", "quote": "exact sentence"}]}` }; }
   ctx.record_id = 'CAND-' + (a.email || 'x'); return { json: ctx }; });
 """)
-    if_(w, "Application usable?", "={{ !$json.stop }}")
-    if_(w, "Ask the model?", "={{ $json.need_model }}")
-    noop(w, "Words found all", notes="Lane node: the rubric's words found every nice-to-have, or none are left to ask about.")
-    run_sub(w, "Ask the model", "CORE_SUB_50")
-    code(w, "Score with evidence", SCREEN_JS + r"""
+    if_(w, "Can we use it?", "={{ !$json.stop }}")
+    if_(w, "Is anything still open?", "={{ $json.need_model }}")
+    noop(w, "Skip: no AI needed", notes="Lane node: the rubric's words found every nice-to-have, or none are left to ask about.")
+    run_sub(w, "Ask the AI", "CORE_SUB_50")
+    code(w, "Score the points", SCREEN_JS + r"""
 // A model point counts only with a quote that is really in the (redacted) CV. Must-haves: fail = knocked out; unknown = a person checks.
 return $input.all().map((item) => { const ctx = item.json; const H = ctx.settings.hiring || {}; const s = ctx.scr;
   const got = ((((ctx.llm || {}).data) || {}).points) || []; let dropped = 0;
@@ -160,53 +160,65 @@ return $input.all().map((item) => { const ctx = item.json; const H = ctx.setting
   delete ctx.llm; delete ctx.llm_request; return { json: ctx }; });
 """)
     run_sub(w, "Write the message", "CORE_SUB_54")
-    code(w, "Message to approve", r"""
+    code(w, "Prepare the message", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; ctx.draft.risk_flags = ['message to a candidate'];
   ctx.outbound = { channel: 'email', to: ctx.app.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });
 """)
-    run_sub(w, "Approve", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved'; } else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
-    run_sub(w, "Send", "CORE_SUB_56")
-    code(w, "Save the candidate", r"""
+    run_sub(w, "Send the message", "CORE_SUB_56")
+    code(w, "List what to save", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'insert', table: 'candidates', data: Object.assign({}, ctx.cand, { ack_status: (ctx.sent || {}).status || '' }) };
   ctx.result = { status: ctx.cand.status, candidate: ctx.cand.record_key, role: ctx.cand.role, score: Number(ctx.cand.score), must: JSON.parse(ctx.cand.fields), evidence: JSON.parse(ctx.cand.evidence),
     reason: ctx.cand.reason, removed_lines: ctx.scr.removed.length, model_dropped: Number(ctx.cand.model_dropped) };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save", "CORE_SUB_63")
+    run_sub(w, "Save the candidate", "CORE_SUB_63")
     code(w, "Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'screen:' + ctx.result.status; delete ctx.scr; delete ctx.cand; delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    code(w, "Not usable", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });")
-    code(w, "Not usable: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending: no consent, unknown role or no CV text. Nothing saved.")
-    w.chain("Start", "Is there a CV file?", "CV file?")
-    w.link("CV file?", "Take the CV text", 0)
-    w.link("CV file?", "CV text in the request", 1)
-    w.chain("Take the CV text", "CV text in", "Read the application")
-    w.link("CV text in the request", "Read the application")
-    w.chain("Read the application", "Application usable?")
-    w.link("Application usable?", "Ask the model?", 0)
-    w.link("Application usable?", "Not usable", 1)
-    w.chain("Not usable", "Not usable: Return")
-    w.link("Ask the model?", "Ask the model", 0)
-    w.link("Ask the model?", "Words found all", 1)
-    w.link("Ask the model", "Score with evidence")
-    w.link("Words found all", "Score with evidence")
-    w.chain("Score with evidence", "Write the message", "Message to approve", "Approve", "Approved?", "Send", "Save the candidate", "Save", "Build result", "Write run log", "Return")
-    w.step("CV TEXT", "The CV's text from the PDF (the file is not kept), or cv_text in the request.", "An uploaded PDF", "input",
-           [["Start", "Is there a CV file?", "CV file?", "Take the CV text", "CV text in"], [N, N, N, "CV text in the request", N]], grid=True)
-    w.step("READ", "Identity lines out; must-haves by rules; nice-to-haves by the rubric's words. No consent or no CV: stop (bottom row).",
-           "settings.hiring.roles", "input",
-           [["Read the application", "Application usable?", N, N], [N, N, "Not usable", "Not usable: Return"]], grid=True)
-    w.step("EVIDENCE", "The model (CORE SUB 50) only for points the words missed; a point counts only with a quote found in the CV.",
-           "CORE SUB 50", "model", [["Ask the model?", "Ask the model", "Score with evidence"], [N, "Words found all", N]], grid=True)
-    w.step("ACKNOWLEDGE AND SAVE", "'We received it' after approval (CORE SUB 54, 55, 56); the candidate saved with a delete date.",
-           "settings.templates.ops5_received, Table ops_candidates", "write",
-           [["Write the message", "Message to approve", "Approve", "Approved?", "Send", "Save the candidate", "Save", "Build result", "Write run log", "Return"]])
+    code(w, "Note the reason", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });")
+    code(w, "Return (stop)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending: no consent, unknown role or no CV text. Nothing saved.")
+    w.chain("Start", "Look for a file", "Is there a file?")
+    w.link("Is there a file?", "Get the words", 0)
+    w.link("Is there a file?", "Skip: no file", 1)
+    w.chain("Get the words", "Keep the words", "Check the must-haves")
+    w.link("Skip: no file", "Check the must-haves")
+    w.chain("Check the must-haves", "Can we use it?")
+    w.link("Can we use it?", "Is anything still open?", 0)
+    w.link("Can we use it?", "Note the reason", 1)
+    w.chain("Note the reason", "Return (stop)")
+    w.link("Is anything still open?", "Ask the AI", 0)
+    w.link("Is anything still open?", "Skip: no AI needed", 1)
+    w.link("Ask the AI", "Score the points")
+    w.link("Skip: no AI needed", "Score the points")
+    w.chain("Score the points", "Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the candidate", "Build result", "Write run log", "Return")
+    w.here = {"from": "Someone applies for a job, and we get the CV.", "job": "We read one CV, and note what it shows, with proof.",
+              "person": ["Read the CV, and check the things that we must have.", "Give points for the things that are nice to have.", "Thank the person, and save the result."],
+              "back": "The result goes back: the points, the proof and the reason.", "example": "Aditi Jadhav applies for a job as an accountant.",
+              "people": "A person approves the message, and a person picks who we meet. This workflow never picks anyone."}
+    w.example = {"case": "ops5_apply", "call": 0}
+    N = None
+    w.step("CHECK THE MUST-HAVES",
+           ["We take the words out of the CV, and do not keep the file.", "Name, age, gender and college are taken out, so they do not count.", "Then we check the things that we must have, such as the city.", "If the CV does not say, a person checks it.", "With no consent or no words, the bottom row ends the run."],
+           "settings.hiring.roles.must (location, notice_max_days, years_min, certificate). PDF words only; onError continues.", "input",
+           [["Start", "Look for a file", "Is there a file?", "Get the words", "Keep the words", N, "Check the must-haves", "Can we use it?", N, N], [N, N, N, "Skip: no file", N, N, N, N, "Note the reason", "Return (stop)"]], grid=True,
+           like="You read the CV with a list next to you.", comes_in=["A CV for the job: {in.raw.Role}."],
+           card=["The first must-have: {out.scr.must.0.label}. Is it there? {out.scr.must.0.status|say:pass=Yes;fail=No;unknown=The CV does not say}.", "Lines taken out, such as age: {out.scr.removed|count}."])
+    w.step("SCORE THE REST",
+           ["We look for the nice things to have, and each has its points.", "Fixed words find most of them.", "For the rest, the AI looks for a line in the CV that proves it.", "If the line is not really in the CV, it does not count."],
+           "settings.hiring.roles.nice (weight, words). CORE SUB 50 (JSON answer with quotes, checked against the CV).", "model",
+           [["Is anything still open?", "Ask the AI", "Score the points"], [N, "Skip: no AI needed", N]], grid=True,
+           like="You put a small mark next to each good point.", card=["Points: {out.cand.score}. Lines of proof that did not count: {out.cand.model_dropped}.", "Why: \"{out.cand.reason}\""])
+    w.step("THANK THEM AND SAVE IT",
+           ["Each person gets a short thank-you note.", "A person reads the note first.", "We save the points, the proof and the day to delete it all."],
+           "settings.templates.ops5_received (CORE SUB 54), CORE SUB 55, CORE SUB 56, CORE SUB 62. Table ops_candidates: delete_after.", "write",
+           [["Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the candidate", "Build result", "Write run log", "Return"]],
+           like="You write a short thank-you card, and file the CV.", card=["Saved, with {out.result.score} points. We must delete it after {rows_added.0.row.delete_after|day}."])
     return w
 
 
@@ -220,8 +232,8 @@ def sub11(base):
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.role = String(r.role || r.Role || '').trim();
   ctx.store_request = { action: 'list', table: 'candidates', where: [{ field: 'role', value: ctx.role || '__none__' }], limit: 10000 }; return { json: ctx }; });
 """)
-    run_sub(w, "Candidates", "CORE_SUB_63")
-    code(w, "Rank", r"""
+    run_sub(w, "List candidates", "CORE_SUB_63")
+    code(w, "Rank the candidates", r"""
 return $input.all().map((item) => { const ctx = item.json; const H = ctx.settings.hiring || {}; const rows = (ctx.store_result || {}).rows || [];
   const ranked = rows.filter(r => r.status === 'ranked').sort((a, b) => Number(b.score) - Number(a.score) || String(a.created_at).localeCompare(String(b.created_at)));
   const top = ranked.slice(0, Number(H.shortlist_size || 6)); const check = rows.filter(r => r.status === 'to_check'); const nofit = rows.filter(r => r.status === 'not_a_fit');
@@ -233,9 +245,13 @@ return $input.all().map((item) => { const ctx = item.json; const H = ctx.setting
 """)
     run_sub(w, "Tell the manager", "CORE_SUB_61")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { alert: undefined }) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Ask for candidates", "Candidates", "Rank", "Tell the manager", "Return")
-    w.step("RANK", "Must-haves met, by score, with the quotes; then those to check; then the count not a fit.", "Table ops_candidates, settings.hiring",
-           "logic", [["Start", "Ask for candidates", "Candidates", "Rank", "Tell the manager", "Return"]])
+    w.chain("Start", "Ask for candidates", "List candidates", "Rank the candidates", "Tell the manager", "Return")
+    w.here = {"from": "The boss asks for the list for one job.", "job": "We put the people in order, with the proof for each.", "person": ["Take all the people for this job.", "Put the ones with the most points on top.", "Send the list to the boss."],
+              "back": "The result goes back: who is on the list.", "example": "Two people applied for the job as an accountant.", "people": "The boss reads the list and picks who we meet."}
+    w.example = {"case": "ops5_list", "call": 0}
+    w.step("RANK THE CANDIDATES", ["People who miss a must-have are not on the list.", "The others stand in order of their points.", "Next to each point is the line from the CV that proves it.", "If a must-have is not clear, the boss checks it by hand."],
+           "settings.hiring.shortlist_size. Table ops_candidates. CORE SUB 61 (message to the manager).", "logic", [["Start", "Ask for candidates", "List candidates", "Rank the candidates", "Tell the manager", "Return"]],
+           like="You lay the CVs on the table, the best one first.", comes_in=["The boss asks for the job: {in.raw.Role}."], card=["On the list: {out.result.shortlist|count}. To check by hand: {out.result.to_check|count}. Not a fit: {out.result.not_a_fit}.", "Points of the first one: {out.result.scores.0}."])
     return w
 
 
@@ -249,8 +265,8 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   ctx.picked = (Array.isArray(r.shortlist) ? r.shortlist : String(r.shortlist || r.Shortlist || '').split(',')).map(x => String(x).trim()).filter(Boolean);
   ctx.store_request = { action: 'list', table: 'candidates', where: [{ field: 'role', value: ctx.role || '__none__' }], limit: 10000 }; return { json: ctx }; });
 """)
-    run_sub(w, "Candidates", "CORE_SUB_63")
-    code(w, "One message each", r"""
+    run_sub(w, "List candidates", "CORE_SUB_63")
+    code(w, "Take each candidate", r"""
 const ctx = $input.first().json; const rows = ((ctx.store_result || {}).rows || []).filter(r => !r.decision);
 if (!rows.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];
 return rows.map(r => { const inv = ctx.picked.includes(r.record_key);
@@ -258,33 +274,37 @@ return rows.map(r => { const inv = ctx.picked.includes(r.record_key);
     draft_request: { template_key: inv ? 'ops5_invite' : 'ops5_regret', to_name: r.name, fields: { role: ctx.role } } }) }; });
 """)
     run_sub(w, "Write the message", "CORE_SUB_54")
-    code(w, "Message to approve", r"""
+    code(w, "Prepare the message", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; ctx.draft.risk_flags = ['message to a candidate: ' + ctx._cand.decision];
   ctx.outbound = { channel: 'email', to: ctx._cand.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });
 """)
-    run_sub(w, "Approve", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved'; } else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
-    run_sub(w, "Send", "CORE_SUB_56")
-    code(w, "Save the decision", r"""
+    run_sub(w, "Send the message", "CORE_SUB_56")
+    code(w, "List what to save", r"""
 return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || '';
   ctx.store_request = { action: 'update', table: 'candidates', data: { record_key: ctx._cand.key, decision: ctx._cand.decision, decided_at: ctx.now, message_status: st } };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save", "CORE_SUB_63", each=True)
+    run_sub(w, "Save the decision", "CORE_SUB_63", each=True)
     code(w, "Return", r"""
 const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, $('Ask for candidates').first().json);
 ctx.result = { status: 'decided', role: ctx.role, invited: outs.filter(o => (o._cand || {}).decision === 'invited').map(o => o._cand.key), regrets: outs.filter(o => (o._cand || {}).decision === 'regret').length,
   messages: outs.map(o => (o.sent || {}).status).filter(Boolean).length };
 return [{ json: ctx }];
 """, notes="Ending. ctx.result.")
-    w.chain("Start", "Ask for candidates", "Candidates", "One message each", "Write the message", "Message to approve", "Approve", "Approved?", "Send", "Save the decision", "Save", "Return")
-    w.step("DECIDE AND TELL", "Invitations for the shortlist, regrets for everyone else; each message approved by a person.",
-           "Table ops_candidates, settings.templates.ops5_*", "write",
-           [["Start", "Ask for candidates", "Candidates", "One message each", "Write the message", "Message to approve", "Approve", "Approved?", "Send", "Save the decision", "Save", "Return"]])
+    w.chain("Start", "Ask for candidates", "List candidates", "Take each candidate", "Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the decision", "Return")
+    w.here = {"from": "The boss names the people we want to meet.", "job": "We write to a person who applied: a yes or a kind no.", "person": ["Invite the people the boss picked.", "Write a kind no to all the others."],
+              "back": "The result goes back: who is invited, and how many got a no.", "example": "The boss wants to meet Aditi Jadhav.", "people": "The boss picks the people, and a person approves each message."}
+    w.example = {"case": "ops5_decide", "call": 0}
+    w.step("ANSWER EACH PERSON", ["People on the list of the boss get an invite, all others a kind no.", "A person reads each message before it goes out.", "We save the answer, so nobody hears from us twice.", "Known problem: if many people wait, only the first one gets a message."],
+           "settings.templates.ops5_invite, ops5_regret (CORE SUB 54). CORE SUB 55, CORE SUB 56. Table ops_candidates: decision.", "write",
+           [["Start", "Ask for candidates", "List candidates", "Take each candidate", "Write the message", "Prepare the message", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the decision", "Return"]],
+           like="You call each person who sent you a CV.", comes_in=["The boss picked for the job {in.raw.Role}: {in.raw.Shortlist}."], card=["Invited: {out.result.invited|count}. A kind no: {out.result.regrets}."])
     return w
 
 
@@ -295,34 +315,39 @@ def sub13(base):
            folder=FOLDER, tables=["ops_candidates"])
     start(w)
     code(w, "Ask for candidates", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'candidates', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "Candidates", "CORE_SUB_63")
-    code(w, "Past the date", r"""
+    run_sub(w, "List candidates", "CORE_SUB_63")
+    code(w, "Find who is due", r"""
 return $input.all().map((item) => { const ctx = item.json; const today = String(ctx.now).slice(0, 10);
   ctx.due = ((ctx.store_result || {}).rows || []).filter(r => r.delete_after && r.delete_after < today && r.status !== 'erased').map(r => r.record_key);
   ctx.draft = { needs_approval: true, text: `${ctx.due.length} candidates are past their delete date. Approve to erase their personal data (name, contact, CV, evidence):\n` + ctx.due.join('\n'), risk_flags: ['erase personal data'] };
   ctx.outbound = { channel: 'none', to: '' }; delete ctx.store_result; return { json: ctx }; });
 """)
     if_(w, "Anyone due?", "={{ $json.due.length > 0 }}")
-    noop(w, "Nobody due", notes="Lane node: nobody is past the delete date.")
-    run_sub(w, "Person approves", "CORE_SUB_55")
-    code(w, "Plan", r"""
+    noop(w, "Skip: nobody due", notes="Lane node: nobody is past the delete date.")
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "List what to clean", r"""
 const ctx = Object.assign({}, $input.first().json); const yes = (ctx.approval || {}).decision === 'approved';
 const list = yes && ctx.due.length ? ctx.due.map(k => ({ action: 'update', table: 'candidates', data: { record_key: k, name: '', email: '', phone: '', cv_text: '', evidence: '', fields: '', status: 'erased', erased_at: ctx.now } }))
   : [{ action: 'find', table: 'candidates', where: [{ field: 'record_key', value: '__none__' }] }];
 ctx.result = { status: yes ? 'erased' : 'not approved', count: yes ? ctx.due.length : 0 };
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Save", "CORE_SUB_63", each=True)
-    code(w, "Return", "return [{ json: Object.assign({}, $('Plan').first().json, { store_request: undefined, draft: undefined }) }];", notes="Ending. ctx.result.")
-    code(w, "Nobody: Return", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'nobody due', count: 0 }; return { json: ctx }; });", notes="Ending when nobody is due.")
-    w.chain("Start", "Ask for candidates", "Candidates", "Past the date", "Anyone due?")
-    w.link("Anyone due?", "Person approves", 0)
-    w.link("Anyone due?", "Nobody due", 1)
-    w.chain("Person approves", "Plan", "Save", "Return")
-    w.chain("Nobody due", "Nobody: Return")
-    w.step("ERASE AFTER A YES", "Past the delete date: a person approves; then personal data is blanked.", "Table ops_candidates, settings.hiring.retention_days",
-           "write", [["Start", "Ask for candidates", "Candidates", "Past the date", "Anyone due?", "Person approves", "Plan", "Save", "Return"],
-                     [N, N, N, N, N, "Nobody due", "Nobody: Return", N, N]], grid=True)
+    run_sub(w, "Clean the rows", "CORE_SUB_63", each=True)
+    code(w, "Return", "return [{ json: Object.assign({}, $('List what to clean').first().json, { store_request: undefined, draft: undefined }) }];", notes="Ending. ctx.result.")
+    code(w, "Return (nobody)", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'nobody due', count: 0 }; return { json: ctx }; });", notes="Ending when nobody is due.")
+    w.chain("Start", "Ask for candidates", "List candidates", "Find who is due", "Anyone due?")
+    w.link("Anyone due?", "Ask the approver", 0)
+    w.link("Anyone due?", "Skip: nobody due", 1)
+    w.chain("Ask the approver", "List what to clean", "Clean the rows", "Return")
+    w.chain("Skip: nobody due", "Return (nobody)")
+    w.here = {"from": "The night run asks us to look for old CVs.", "job": "We clean out the data of people who applied long ago.", "person": ["Find the people whose time is over.", "Ask for a yes, and then clean out their data."],
+              "back": "The result goes back: how many were cleaned.", "example": "Half a year has passed since two people applied.", "people": "A person must say yes before any data is cleaned out."}
+    w.example = {"case": "ops5_clean", "call": 0}
+    N = None
+    w.step("CLEAN OUT OLD DATA", ["Each person has a day after which we may not keep the data.", "We ask first, since this cannot be undone.", "After a yes, the name, the contact and the CV are gone.", "The job, the points and the dates stay in the row."],
+           "settings.hiring.retention_days. Table ops_candidates: delete_after, erased_at. CORE SUB 55 (approval).", "write",
+           [["Start", "Ask for candidates", "List candidates", "Find who is due", "Anyone due?", "Ask the approver", "List what to clean", "Clean the rows", "Return"], [N, N, N, N, N, "Skip: nobody due", "Return (nobody)", N, N]], grid=True,
+           like="You take the old CVs out of the drawer and shred them.", comes_in=["The night run, on {in.now|when}."], card=["The result: {out.result.status}. People cleaned out: {out.result.count}."])
     return w
 
 
@@ -345,11 +370,39 @@ def build_ops5(base):
     m1 = main("OPS5_MAIN_01", "OPS5 MAIN 01 Application", SYSTEM,
               "Reads each application without the identity lines, checks the must-haves, scores the nice-to-haves with quotes from "
               "the CV, saves the candidate and sends an approved 'we received it'.", FOLDER, s, "OPS5_SUB_10", [apply], "ops5-main01-test",
-              "Body: {name, email, phone, role, consent, cv_text, now}.")
+              "Body: {name, email, phone, role, consent, cv_text, now}.",
+              reader={
+                  "story": {"job": "When someone applies for a job, we read the CV in a fair way.", "person": ["Take the CV from the form.", "Ask the reading desk to check it and thank the person."],
+                            "example": "Aditi Jadhav applies for a job as an accountant.", "people": "A person approves the message, and a person picks who we meet. This workflow never picks anyone."},
+                  "case": "ops5_apply", "title": "TAKE THE CV", "desk": "Run the reading desk", "like": "You take a CV from the post.",
+                  "what": ["The person fills in a form and adds the CV.", "They must agree that we use their data for this job."], "needs": "Form Trigger, path ops5-apply (PDF).", "comes_in": ["A form for the job: {in.Role}."], "card": ["The form goes on as it came, with the file {out.CV.0.filename}."],
+                  "hand": {"title": "HAND OVER TO THE READING DESK", "like": "You pass the CV to the person who reads them.",
+                           "what": ["We start a note with the CV and all the settings.", "The desk checks the CV and gives points.", "Its result comes back here at the end."], "card": ["Points: {out.result.score}. Why: \"{out.result.reason}\""]}})
     m2 = main("OPS5_MAIN_02", "OPS5 MAIN 02 Shortlist", SYSTEM, "Sends the hiring manager a role's ranked list with the evidence.", FOLDER, s,
-              "OPS5_SUB_11", [shortlist], "ops5-main02-test", "Body: {role, now}.")
+              "OPS5_SUB_11", [shortlist], "ops5-main02-test", "Body: {role, now}.",
+              reader={
+                  "story": {"job": "The boss asks for the list of people for one job, and gets it.", "person": ["Take the name of the job from the boss.", "Ask the list desk to put the people in order."],
+                            "example": "Two people applied for the job as an accountant.", "people": "The boss reads the list and picks who we meet."},
+                  "case": "ops5_list", "title": "TAKE THE QUESTION", "desk": "Run the list desk", "like": "You hear from your boss: who applied for this job?",
+                  "what": ["The boss types the name of the job in a form."], "needs": "Form Trigger, path ops5-shortlist.", "comes_in": ["A form that says: {in.Role}."], "card": ["The form goes on as it came: {out.Role}."],
+                  "hand": {"title": "HAND OVER TO THE LIST DESK", "like": "You ask someone to lay out the CVs.",
+                           "what": ["We start a note with the job and all the settings.", "The desk makes the list and sends it to the boss.", "Its result comes back here at the end."], "card": ["On the list: {out.result.shortlist|count}. Not a fit: {out.result.not_a_fit}."]}})
     m3 = main("OPS5_MAIN_03", "OPS5 MAIN 03 Decision", SYSTEM, "Invitations for the shortlist and regrets for everyone else, each approved.",
-              FOLDER, s, "OPS5_SUB_12", [decide], "ops5-main03-test", "Body: {role, shortlist: [keys], now}.")
+              FOLDER, s, "OPS5_SUB_12", [decide], "ops5-main03-test", "Body: {role, shortlist: [keys], now}.",
+              reader={
+                  "story": {"job": "The boss names the people we want to meet, and all others get a kind no.", "person": ["Take the names from the boss.", "Ask the letter desk to write to each person."],
+                            "example": "The boss wants to meet Aditi Jadhav.", "people": "The boss picks the people, and a person approves each message."},
+                  "case": "ops5_decide", "title": "TAKE THE NAMES", "desk": "Run the letter desk", "like": "You hear from your boss who should come.",
+                  "what": ["The boss types the job and the people in a form.", "Everyone who is not in the form should get a kind no."], "needs": "Form Trigger, path ops5-decide.", "comes_in": ["A form for the job {in.Role}."], "card": ["The form goes on as it came: {out.Shortlist}."],
+                  "hand": {"title": "HAND OVER TO THE LETTER DESK", "like": "You ask someone to write the letters.",
+                           "what": ["We start a note with the names and all the settings.", "The desk writes to a person after a yes.", "Known problem: if many people wait, only the first one gets a message.", "Its result comes back here at the end."], "card": ["Invited: {out.result.invited|count}. A kind no: {out.result.regrets}."]}})
     m4 = main("OPS5_MAIN_04", "OPS5 MAIN 04 Retention", SYSTEM, "Nightly: asks a person to approve erasing candidates past their delete date.",
-              FOLDER, s, "OPS5_SUB_13", [nightly], "ops5-main04-test", "Body: {now}.")
+              FOLDER, s, "OPS5_SUB_13", [nightly], "ops5-main04-test", "Body: {now}.",
+              reader={
+                  "story": {"job": "Each night we look for old CVs that we may no longer keep.", "person": ["Start each night, at the same time.", "Ask the cleaning desk to look for old data."],
+                            "example": "Half a year has passed since two people applied.", "people": "A person must say yes before any data is cleaned out."},
+                  "case": "ops5_clean", "title": "START EACH NIGHT", "desk": "Run the cleaning desk", "like": "You do this job when the office is quiet.",
+                  "what": ["A clock starts this workflow each night.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 25 2 * * *.", "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE CLEANING DESK", "like": "You ask someone to look in the old drawer.",
+                           "what": ["We start a note with the time and all the settings.", "The desk finds old data and asks for a yes.", "Its result comes back here at the end."], "card": ["The result: {out.result.status}. People cleaned out: {out.result.count}."]}})
     return subs + [m1, m2, m3, m4]

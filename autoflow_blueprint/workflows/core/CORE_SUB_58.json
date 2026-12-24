@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "b8aed409-3f6c-8596-bd19-2e75c04ecb78",
-      "name": "Note 1: READ REQUEST",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## READ REQUEST\n**What:** find_slots, check or book. Picks the calendar from settings.calendar.type.\n**Needs:** ctx.booking_request, settings.calendar, settings.business.hours",
-        "width": 620,
-        "height": 700,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A booking workflow asks for free times, or asks to book one.\n**The job here:** We look at the calendar and find free times inside the working hours.\n**What goes back:** The note goes back with the free times, a yes or no, or the finished booking.\n**Our example:** A clinic asks for three free times for a half-hour visit.",
+        "width": 560,
+        "height": 980,
+        "color": 5
       }
     },
     {
       "id": "0fa14152-f14e-f7df-afb4-845acfffdd14",
-      "name": "Note 2: CALENDAR",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 READ THE REQUEST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## CALENDAR\n**What:** MAIN: the bookings table. ALT: Google Calendar.\n**Needs:** ALT: Google Calendar credential",
-        "width": 700,
-        "height": 700,
-        "color": 3
+        "content": "## STEP 1 OF 3 \u00b7 READ THE REQUEST\n**Like a person:** You read what is asked: find free times, check one time, or book a visit.\n**What happens:**\n- There are three possible jobs: find free times, check one time, or book it.\n- We work out which days to look at, starting from the present moment.\n- The settings tell us which calendar holds the bookings of the business.\n**For the builder:** ctx.booking_request {action: find_slots | check | book, duration_min, buffer_min, max_per_day, days_ahead, min_notice_hours, max_slots, slot, now}. settings.calendar.type (table | google), settings.business.hours and timezone.",
+        "width": 620,
+        "height": 980,
+        "color": 1
       }
     },
     {
       "id": "b71f0bd9-3b43-a7df-64dd-30b3af9ccc44",
-      "name": "Note 3: SLOTS OR BOOKING",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 LOOK AT THE CALENDAR",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1780,
+        1640,
         60
       ],
       "parameters": {
-        "content": "## SLOTS OR BOOKING\n**What:** Free slots in working hours (business time zone), a check of one slot, or the booking made.\n**Needs:** Nothing",
-        "width": 260,
-        "height": 700,
+        "content": "## STEP 2 OF 3 \u00b7 LOOK AT THE CALENDAR\n**Like a person:** You open the diary and see which times are taken.\n**What happens:**\n- The top row reads our own bookings list, the way used in the demo.\n- The other rows read or write a Google Calendar.\n- To book, a new row is written to the list.\n**For the builder:** MAIN: table bookings through CORE SUB 63. ALT: Google Calendar credential (the nodes stay off until it is added).",
+        "width": 700,
+        "height": 980,
+        "color": 3
+      }
+    },
+    {
+      "id": "947075cc-d986-cf4f-ffa9-41bf045143c7",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 FIND FREE TIMES OR BOOK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2540,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 FIND FREE TIMES OR BOOK\n**Like a person:** You offer the first free times that fit the working day.\n**What happens:**\n- We walk through each working day in steps the length of one visit.\n- A time is skipped when it is too soon or already taken.\n- A gap is kept around each booking, and a full day is closed.\n- All times follow the clock of the business, not of the server.\n**For the builder:** Sets ctx.slots [{start, end}], or ctx.slot_check {free, reason}, or ctx.booking {status}. settings.business.hours {open, close, days} and timezone.",
+        "width": 480,
+        "height": 980,
         "color": 1
+      }
+    },
+    {
+      "id": "4c9d1156-e346-9092-29eb-de2c32f78213",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1200
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A request to **find free times**.\n- The visit takes **30** minutes, and **3** times are wanted.\n**After this step:**\n- We will look from **1 Mar at 9:30 am** to **7 Mar at 9:30 am**.\n- Calendar used: **our own list**.",
+        "width": 620,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "ea6391df-ebcb-79b6-3ff0-757f89de2248",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1200
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Bookings already in the list: **1**.\n- One time is taken: **1 Mar at 12:30 pm**, for **Rohan Gill**.",
+        "width": 700,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "d45f0f92-132f-43e5-af82-19394a9539cb",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2540,
+        1200
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Free times found: **3**.\n- The first is **1 Mar at 1:30 pm**.\n- Then **1 Mar at 2:00 pm** and **1 Mar at 2:30 pm**.",
+        "width": 480,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        471
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -75,8 +139,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        471
       ]
     },
     {
@@ -105,7 +169,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "table"
+              "outputKey": "Our own list"
             },
             {
               "conditions": {
@@ -129,7 +193,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "google"
+              "outputKey": "Google Calendar"
             }
           ]
         },
@@ -140,8 +204,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        500,
-        208
+        1260,
+        471
       ]
     },
     {
@@ -158,12 +222,12 @@
         }
       },
       "id": "586d263f-b376-7ad7-157d-76738645fa5b",
-      "name": "MAIN: Read or write bookings table",
+      "name": "MAIN: Use the bookings list",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        960,
-        208
+        1720,
+        471
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -194,7 +258,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "find_slots"
+              "outputKey": "Find free times"
             },
             {
               "conditions": {
@@ -218,7 +282,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "book"
+              "outputKey": "Book a time"
             }
           ]
         },
@@ -229,8 +293,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        960,
-        392
+        1720,
+        655
       ]
     },
     {
@@ -249,12 +313,12 @@
         }
       },
       "id": "cceda608-13bb-0dc3-75c5-27eda639fc27",
-      "name": "ALT: Google busy times",
+      "name": "ALT: Read Google busy times",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        1400,
-        392
+        2160,
+        655
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Calendar.",
       "notesInFlow": false,
@@ -279,12 +343,12 @@
         }
       },
       "id": "2a98e359-28f4-85d7-6413-b7635dfc4309",
-      "name": "ALT: Google book",
+      "name": "ALT: Book in Google",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        1400,
-        576
+        2160,
+        839
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Calendar.",
       "notesInFlow": false,
@@ -298,12 +362,12 @@
         "jsCode": "// Works out free slots inside working hours from busy times (table rows or calendar events), in the business's time zone.\nconst ctx0 = $('Read request').first().json; const s = ctx0.settings || {}; const biz = s.business || {};\nconst h = biz.hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const tz = biz.timezone || 'UTC';\nconst r = ctx0.booking_request; const ctx = Object.assign({}, ctx0);\nif (r.action === 'book') { ctx.booking = { status: 'booked', start: ctx0._cal.start, end: ctx0._cal.end, at: new Date().toISOString() }; delete ctx._cal; delete ctx.store_request; return [{ json: ctx }]; }\nconst nowMs = r.now ? Date.parse(r.now) : Date.now();\n// Minutes the zone is ahead of UTC at a given moment (Intl knows the rules, summer time included).\nconst offsetMin = (ms) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localParts = (ms) => { const d = new Date(ms + offsetMin(ms) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60 }; };\nconst atLocal = (y, m, d, hr) => { const guess = Date.UTC(y, m, d, Math.floor(hr), Math.round((hr % 1) * 60)); return guess - offsetMin(guess) * 60000; };\nconst busy = [];\nfor (const it of $input.all()) { const j = it.json || {}; const rows = (j.store_result && j.store_result.rows) || (j.start ? [j] : []);\n  for (const b of rows) { const st = b.start && (b.start.dateTime || b.start); const en = b.end && (b.end.dateTime || b.end); if (st && en) busy.push([Date.parse(st), Date.parse(en)]); } }\n// buffer_min keeps a gap around every booking; max_per_day closes a day that already has that many bookings.\nconst pad = Number(r.buffer_min || 0) * 60e3;\nconst dayKey = (ms) => { const p = localParts(ms); return p.y + '-' + p.m + '-' + p.d; };\nconst perDay = {}; for (const [a] of busy) perDay[dayKey(a)] = (perDay[dayKey(a)] || 0) + 1;\nconst dayFull = (ms) => !!r.max_per_day && (perDay[dayKey(ms)] || 0) >= r.max_per_day;\nconst clash = (st, en) => busy.filter(([a, b]) => st < b + pad && en > a - pad).length;\nconst inHours = (st, en) => { const a = localParts(st), b = localParts(en - 1);\n  return h.days.includes(a.wd) && a.y === b.y && a.m === b.m && a.d === b.d && a.hr >= h.open && localParts(en).hr <= h.close + 1e-9 && (localParts(en).hr > a.hr || localParts(en).hr === 0 && h.close >= 24); };\nif (r.action === 'check') {\n  const st = Date.parse(ctx0._cal.start), en = Date.parse(ctx0._cal.end);\n  const clashes = clash(st, en);\n  const reason = !(st && en && en > st) ? 'bad slot' : !inHours(st, en) ? 'outside working hours' : st < nowMs ? 'in the past' : clashes ? 'taken' : dayFull(st) ? 'day is full' : '';\n  ctx.slot_check = { free: !reason, clashes, reason, start: ctx0._cal.start, end: ctx0._cal.end };\n  delete ctx._cal; delete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];\n}\nconst slots = []; const step = r.duration_min * 60e3; const earliest = nowMs + (r.min_notice_hours ?? 2) * 3600e3; const max = r.max_slots || 6;\nfor (let d = 0; d < r.days_ahead && slots.length < max; d++) {\n  const day = localParts(nowMs + d * 864e5);\n  if (!h.days.includes(day.wd)) continue;\n  for (let hr = h.open; hr + r.duration_min / 60 <= h.close + 1e-9; hr += r.duration_min / 60) {\n    const st = atLocal(day.y, day.m, day.d, hr); const en = st + step;\n    if (st < earliest || dayFull(st)) continue;\n    if (clash(st, en)) continue;\n    slots.push({ start: new Date(st).toISOString(), end: new Date(en).toISOString() }); if (slots.length >= max) break;\n  }\n}\nctx.slots = slots; delete ctx._cal; delete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "87b34e10-e621-38da-43cf-470df0c038e3",
-      "name": "Free slots or booking",
+      "name": "Find times or book",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1860,
-        250
+        2620,
+        471
       ]
     }
   ],
@@ -334,7 +398,7 @@
       "main": [
         [
           {
-            "node": "MAIN: Read or write bookings table",
+            "node": "MAIN: Use the bookings list",
             "type": "main",
             "index": 0
           }
@@ -352,47 +416,47 @@
       "main": [
         [
           {
-            "node": "ALT: Google busy times",
+            "node": "ALT: Read Google busy times",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Google book",
+            "node": "ALT: Book in Google",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "MAIN: Read or write bookings table": {
+    "MAIN: Use the bookings list": {
       "main": [
         [
           {
-            "node": "Free slots or booking",
+            "node": "Find times or book",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ALT: Google busy times": {
+    "ALT: Read Google busy times": {
       "main": [
         [
           {
-            "node": "Free slots or booking",
+            "node": "Find times or book",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ALT: Google book": {
+    "ALT: Book in Google": {
       "main": [
         [
           {
-            "node": "Free slots or booking",
+            "node": "Find times or book",
             "type": "main",
             "index": 0
           }

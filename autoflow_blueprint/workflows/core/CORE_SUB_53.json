@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "2382593e-ef21-eb29-15ac-a8412578ba88",
-      "name": "Note 1: RULE CHECKS",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,106 @@
         60
       ],
       "parameters": {
-        "content": "## RULE CHECKS\n**What:** Spam, auto-reply, known customer and follow-up are decided by fixed rules.\n**Needs:** ctx.message, ctx.person, settings.classify",
-        "width": 620,
-        "height": 740,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The enquiry desk hands over one saved message and what we know of the sender.\n**The job here:** We give the message its labels: its kind, how urgent, which service, what is missing.\n**What goes back:** The note goes back with the labels, ready for the next choice.\n**Our example:** Arjun's message, which the fixed rules leave for the AI to read.",
+        "width": 560,
+        "height": 1060,
+        "color": 5
       }
     },
     {
       "id": "71f7be3e-2271-25d2-a927-94d2bf55a9fe",
-      "name": "Note 2: DECISION MODEL, THEN THE TEXT MODEL",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 CHECK THE FIXED RULES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## DECISION MODEL, THEN THE TEXT MODEL\n**What:** A decision model answers first (CORE SUB 71). The text model (CORE SUB 50) only when the decision model is off, failed, not sure, or a detail must be copied from the message.\n**Needs:** settings.decision, settings.services, settings.field_labels, CORE SUB 71, CORE SUB 50",
-        "width": 1580,
-        "height": 740,
-        "color": 6
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE FIXED RULES\n**Like a person:** You first check for the easy cases that need no thinking.\n**What happens:**\n- Fixed rules catch spam, auto-replies and empty messages.\n- They also catch a job seeker or a seller who is not a customer.\n- A person we already serve is marked as a known customer.\n- A person who wrote again soon is marked as urgent.\n- Every other message goes on to the AI.\n**For the builder:** ctx.message, ctx.person, settings.classify (extra_spam_patterns, not_sales_patterns, extra_not_sales_patterns), settings.services. Sets ctx.classification.decided.",
+        "width": 620,
+        "height": 1060,
+        "color": 1
       }
     },
     {
       "id": "7777a16f-bc1c-1c68-6341-b9fd2b3ecc6b",
-      "name": "Note 3: CHECK AND RETURN",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 ASK THE AI FOR LABELS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2660,
+        1640,
         60
       ],
       "parameters": {
-        "content": "## CHECK AND RETURN\n**What:** Keeps only allowed labels. Falls back to 'unknown' if the model failed.\n**Needs:** Nothing",
+        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI FOR LABELS\n**Like a person:** You ask a helper to read the message and fill in a short form.\n**What happens:**\n- We tell the AI the services, the details we need and the message.\n- The AI gives the kind of message, the service and how urgent it is.\n- For each detail, it must copy the exact words the sender used.\n- A small, fast AI can answer first, when that setting is on.\n- The bottom row only carries messages that the rules already decided.\n**For the builder:** settings.decision (route off | box | api, threshold), CORE SUB 71 (decision model), CORE SUB 50 (text model), settings.services, settings.field_labels, settings.classify.intents.",
+        "width": 1580,
+        "height": 1060,
+        "color": 6
+      }
+    },
+    {
+      "id": "b7526096-e0c2-005b-f4ca-e1ef2c76925a",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 CHECK THE LABELS",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3420,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 CHECK THE LABELS\n**Like a person:** You check the helper's form before you trust it.\n**What happens:**\n- We keep only labels from our own list.\n- A detail counts only if its words are really in the message.\n- Dates and times are found by fixed rules, not by the AI.\n- A price or advice question is marked, so a person must approve the reply.\n- An urgent message is asked nothing more, and the team calls first.\n- If the AI failed, the kind is unknown and a safe reply is used.\n**For the builder:** settings.classify (intents, extra_price_patterns, extra_advice_patterns, extra_urgent_patterns), settings.services[].required_fields, settings.field_types, settings.field_cues. Sets ctx.classification {intent, urgency, service, missing_fields, given_details, risk, source, reason}.",
         "width": 480,
-        "height": 740,
+        "height": 1060,
         "color": 1
+      }
+    },
+    {
+      "id": "6d2e0d50-a682-507b-ee08-536af293d052",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1280
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A saved message from **Arjun Reddy**.\n- Is the sender new? **yes**. A customer? **no**.\n**After this step:**\n- Did a fixed rule decide? **no**.\n- No fixed rule fits, so the AI will read the message.",
+        "width": 620,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "fca6351e-1354-e4c3-6783-50038f35fb4e",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1280
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The AI's answer: kind **new enquiry**, service **Full home interiors**, urgent **no**.\n- Words it copied for the details: **It is a duplex, The site is in Pune and around Rs 15 lakh**.\n- The AI's labels here are a stand-in from the demo data's answer sheet. No AI was called.",
+        "width": 1580,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "8f76cdd0-0aac-0b9e-c7b1-b9539d8b1db9",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3420,
+        1280
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Kind: **new enquiry**. Urgent: **no**. Service: **Full home interiors**.\n- Details given: **It is a duplex, The site is in Pune and around Rs 15 lakh**.\n- Still missing: **timeline**.\n- Who decided? The AI, and then our checks.",
+        "width": 480,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -58,8 +122,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        563
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +135,12 @@
         "jsCode": "// Finds a service by its own words in a text. Half of the service's words must be there, and one service must clearly win.\n// settings.services[].keywords adds client words for a service (for example \"invisalign\").\nconst AF_STOP = new Set(['and', 'or', 'the', 'for', 'with', 'our', 'new', 'service', 'services']);\nconst afStem1 = (w) => w.replace(/(ing|ed|es|s)$/, ''); const afStem = (w) => afStem1(afStem1(w));\nconst wordsOf = (x) => [...new Set(String(x || '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !AF_STOP.has(w)).map(afStem))];\nconst serviceByWords = (svcs, text) => {\n  const said = new Set(wordsOf(text));\n  const scored = (svcs || []).map(x => { const own = wordsOf(x.name); const all = [...new Set(own.concat(wordsOf((x.keywords || []).join(' '))))];\n    const hits = all.filter(w => said.has(w)).length; return { name: x.name, hits, score: own.length ? Math.min(1, hits / own.length) : 0 }; })\n    .filter(x => x.hits > 0).sort((a, b) => b.score - a.score || b.hits - a.hits);\n  return scored.length && scored[0].score >= 0.5 && (scored.length === 1 || scored[0].score > scored[1].score) ? scored[0].name : '';\n};\n\n// Clear cases never reach the model. settings.classify can add patterns.\nconst SPAM = [/crypto|bitcoin|forex|casino|lottery|passive income/i, /page one of google|seo (audit|services)|rank(ing)? (higher|on google)/i,\n  /pre-?approved .*loan|loan (is )?approved/i, /click here to claim/i, /attached invoice and confirm payment/i];\n// \"Not a sales message\" by rule: only a job seeker or a vendor pitch, said in so many words. A single word such as \"job\" or\n// \"opening\" is not enough (\"I have a job offer\" is a visa enquiry). The rule also stands down when the message names one of\n// our services or a service was picked on the form: then the model decides.\n// settings.classify.not_sales_patterns replaces this list; extra_not_sales_patterns adds to it.\nconst NOT_SALES = [/\\b(resume|curriculum vitae|cv)\\b/i,\n  /\\b(looking for|seeking|searching for|apply(ing)? for|applied for) (a |an |any )?(job|employment|internship|position|vacancy)\\b|\\b(job|career) (opening|vacanc|application|opportunit)|\\b(any|current) (job )?(openings?|vacanc(y|ies))\\b|\\bare you hiring\\b/i,\n  /\\bsponsor (it|us|this|our|my|the|a|an)\\b|\\bsponsorship (request|proposal|opportunit|package)|\\b(looking for|seeking) (a )?sponsors?\\b/i,\n  /(website|app) development (services|at low)/i];\nreturn $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message || {}; const p = ctx.person || {}; const cfg = (ctx.settings || {}).classify || {};\n  const extra = (cfg.extra_spam_patterns || []).map(s => new RegExp(s, 'i'));\n  const notSales = (cfg.not_sales_patterns ? cfg.not_sales_patterns.map(s => new RegExp(s, 'i')) : NOT_SALES).concat((cfg.extra_not_sales_patterns || []).map(s => new RegExp(s, 'i')));\n  const t = `${m.subject || ''} ${m.text || ''}`;\n  const named = m.service_selected || serviceByWords((ctx.settings || {}).services, t);\n  let c = null;\n  if (m.is_auto_reply) c = { intent: 'auto_reply', reason: 'auto-reply headers' };\n  else if (!m.text) c = { intent: 'empty', reason: 'empty message' };\n  else if (SPAM.concat(extra).some(r => r.test(t))) c = { intent: 'spam', reason: 'spam pattern' };\n  else if (notSales.some(r => r.test(t)) && !p.is_customer && !named) c = { intent: 'other', reason: 'not a sales message' };\n  else if (p.is_customer) c = { intent: 'existing_customer', reason: 'sender is a customer' };\n  else if (p.is_follow_up) c = { intent: 'follow_up', urgency: 'high', service: p.service_interest || '', reason: 'same person wrote again' };\n  ctx.classification = c ? Object.assign({ urgency: 'normal', service: '', missing_fields: [], language: 'en', confidence: 1, source: 'rules', decided: true }, c)\n                         : { decided: false };\n  return { json: ctx };\n});\n"
       },
       "id": "1cc40b6f-e960-b463-6321-8b3a06d221b1",
-      "name": "Rule checks",
+      "name": "Check the fixed rules",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        563
       ]
     },
     {
@@ -110,8 +174,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        500,
-        208
+        1260,
+        563
       ]
     },
     {
@@ -121,12 +185,12 @@
         "jsCode": "return $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message;\n  const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];\n  const services = (s.services || []).map(x => `- ${x.name}`).join('\\n');\n  const labels = s.field_labels || {};\n  const keys = [...new Set((s.services || []).flatMap(x => x.required_fields || []))];\n  const details = keys.map(k => `- ${k}: ${labels[k] || k}`).join('\\n');\n  // The model is asked what the message GIVES, with the exact words. The check step works out what is missing.\n  ctx.llm_request = { json: true, max_tokens: 400, temperature: 0,\n    system: `You sort incoming messages for ${(s.business || {}).name || 'a small business'} (${(s.business || {}).industry || 'business'}).`,\n    user: `Services:\\n${services}\\n\\nDetails we may need, with their keys:\\n${details || '- none'}\\n\\n` +\n      `Message (channel ${m.channel}${m.service_selected ? ', service picked on form: ' + m.service_selected : ''}):\\n'''${m.subject ? m.subject + '\\n' : ''}${m.text}'''\\n\\n` +\n      `Return JSON with keys: intent (one of ${intents.join(', ')}), urgency (normal or high; high only if they ask to be seen or helped today or within days, or are in pain), ` +\n      `service (exact service name from the list, or \"\" if not clear), ` +\n      `details (an object with every detail key above; for each key copy the exact words from the message that give that detail, for example \"next Tuesday\" for a date or \"after 6 pm\" for a time; use null when the message does not give it; do not guess), ` +\n      `language (two letters), confidence (0 to 1), reason (under 15 words). ` +\n      // 17 Dec 2026: every label is explained, with the tie-breaks the exam showed were missing.\n      `Labels: new_enquiry = wants us to do one of our services (book, file, apply, start, take over the work), even if it is urgent, worried or in pain. ` +\n      `pricing_question = asks price, fee, cost, rates, a quote, a price list or a discount. ` +\n      `advice_question = asks for medical, legal, tax or safety advice: what they should do, or whether something is safe, allowed or required; asking us to do the work is not advice. ` +\n      `existing_customer = says we already work for them: their own file, order, appointment or work with us. ` +\n      `spam = sales pitches, promotions or offers sent to us, scams. ` +\n      `other = not a customer: a job seeker, a supplier, a survey, the press, a wrong number, a thank-you.` };\n  return { json: ctx };\n});\n"
       },
       "id": "7e141ea8-2dcf-5e74-27a7-021ce7597190",
-      "name": "Build prompt",
+      "name": "Write the AI question",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2060,
-        392
+        2820,
+        747
       ]
     },
     {
@@ -143,12 +207,12 @@
         }
       },
       "id": "efb9d0e8-8978-2b08-8637-63c40458db7b",
-      "name": "Ask the model",
+      "name": "Ask the AI",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2280,
-        392
+        3040,
+        747
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -164,8 +228,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2740,
-        229
+        3500,
+        563
       ]
     },
     {
@@ -179,8 +243,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2960,
-        597
+        3720,
+        931
       ]
     },
     {
@@ -210,12 +274,12 @@
         "options": {}
       },
       "id": "1ef0bf04-dfdf-1297-f6ea-f4089a7649e1",
-      "name": "Use a decision model?",
+      "name": "Use the small AI?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        960,
-        208
+        1720,
+        563
       ]
     },
     {
@@ -229,8 +293,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1180,
-        208
+        1940,
+        563
       ]
     },
     {
@@ -247,12 +311,12 @@
         }
       },
       "id": "fe5919ce-d4bb-c363-ebd2-29aff6161ada",
-      "name": "Ask the decision model",
+      "name": "Ask the small AI",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1400,
-        208
+        2160,
+        563
       ],
       "notes": "Calls CORE SUB 71 Decision Call. The installer fills in its id.",
       "notesInFlow": false
@@ -264,12 +328,12 @@
         "jsCode": "// Finds a service by its own words in a text. Half of the service's words must be there, and one service must clearly win.\n// settings.services[].keywords adds client words for a service (for example \"invisalign\").\nconst AF_STOP = new Set(['and', 'or', 'the', 'for', 'with', 'our', 'new', 'service', 'services']);\nconst afStem1 = (w) => w.replace(/(ing|ed|es|s)$/, ''); const afStem = (w) => afStem1(afStem1(w));\nconst wordsOf = (x) => [...new Set(String(x || '').toLowerCase().split(/[^a-z]+/).filter(w => w.length > 2 && !AF_STOP.has(w)).map(afStem))];\nconst serviceByWords = (svcs, text) => {\n  const said = new Set(wordsOf(text));\n  const scored = (svcs || []).map(x => { const own = wordsOf(x.name); const all = [...new Set(own.concat(wordsOf((x.keywords || []).join(' '))))];\n    const hits = all.filter(w => said.has(w)).length; return { name: x.name, hits, score: own.length ? Math.min(1, hits / own.length) : 0 }; })\n    .filter(x => x.hits > 0).sort((a, b) => b.score - a.score || b.hits - a.hits);\n  return scored.length && scored[0].score >= 0.5 && (scored.length === 1 || scored[0].score > scored[1].score) ? scored[0].name : '';\n};\n\n// The decision model's answers in the same JSON the text model returns, so the unchanged Check answer treats both alike.\n// Sure = the call worked, the label is allowed, its confidence reaches settings.decision.threshold (0.5), and no detail is\n// needed that only a model that copies words can give. Not sure: the text model is asked, as before the mix.\n// Details that fixed detectors or cue words decide (dates, times, time frames, years, settings.field_cues) need no model.\nconst AUTO_TYPE = [/\\b(timeline|deadline|time ?frame|by when|how soon)\\b/i, /\\byear\\b/i, /\\bdate\\b/i, /\\btime\\b/i];\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const m = ctx.message || {};\n  const d = Object.assign({ threshold: 0.5 }, s.decision || {}); const dec = ctx.decision || {}; const a = dec.answers || {};\n  const intents = (s.classify || {}).intents || ['new_enquiry', 'pricing_question', 'advice_question', 'existing_customer', 'spam', 'other'];\n  const svcs = s.services || [];\n  const intent = (a.intent || {}).choice; const conf = Number((a.intent || {}).confidence ?? 0);\n  const sv = String((a.service || {}).choice || 'none');\n  const service = /^s\\d+$/.test(sv) && svcs[Number(sv.slice(1))] ? svcs[Number(sv.slice(1))].name : '';\n  const details = {}; for (const k of Object.keys(a)) if (k.startsWith('d_')) details[k.slice(2)] = (a[k] || {}).value ?? null;\n  // Which detail needs copied words: the fields of the service Check answer will use, that no detector or cue decides.\n  const text = `${m.subject || ''} ${m.text || ''}`;\n  const svcName = service || ((svcs.find(x => x.name.toLowerCase() === String(m.service_selected || '').toLowerCase()) || {}).name) || serviceByWords(svcs, text);\n  const labels = s.field_labels || {}; const types = Object.assign({}, s.field_types || {}); const cues = s.field_cues || {};\n  const fixed = (k) => (types[k] && types[k] !== 'none') || (cues[k] || []).length > 0 || (!types[k] && AUTO_TYPE.some(rx => rx.test(`${String(k).replace(/_/g, ' ')} ${labels[k] || ''}`)));\n  const fields = svcName ? ((svcs.find(x => x.name === svcName) || {}).required_fields || []) : [];\n  const needWords = ['new_enquiry', 'pricing_question', 'advice_question'].includes(intent) && !dec.copies_words && fields.some(k => !fixed(k));\n  let why = '';\n  if (!dec.ok) why = 'decision call failed: ' + (dec.error || 'no answer');\n  else if (!intents.includes(intent)) why = 'label not allowed: ' + intent;\n  else if (conf < Number(d.threshold)) why = `not sure (${conf.toFixed(2)} below ${d.threshold})`;\n  else if (needWords) why = 'a detail must be copied from the message';\n  ctx.decision_sure = !why;\n  ctx.decision_note = why || 'decided by the decision model';\n  if (ctx.decision_sure) {\n    ctx.llm = { ok: true, text: '', error: null, provider: 'decision:' + d.route, model_used: dec.model_used, usage: dec.usage || {}, cost: (dec.usage || {}).cost ?? null, ms: dec.ms,\n      data: { intent, urgency: Number((a.urgent || {}).noul || 0) >= 0.5 ? 'high' : 'normal', service, details,\n        language: (a.language || {}).choice || 'en', confidence: conf, reason: 'decision model' } };\n  }\n  return { json: ctx };\n});\n"
       },
       "id": "44a7d54b-3581-f690-44d3-6c1d77471a52",
-      "name": "Decision to answer",
+      "name": "Read its answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1620,
-        208
+        2380,
+        563
       ]
     },
     {
@@ -303,19 +367,19 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1840,
-        208
+        2600,
+        563
       ]
     },
     {
       "parameters": {},
       "id": "e09db2a0-ce01-765b-331b-e7b21d8c3fca",
-      "name": "Skip: no decision model",
+      "name": "Skip: no small AI",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1180,
-        392
+        1940,
+        747
       ],
       "notes": "Lane node: settings.decision.route is off, so the text model is asked as before.",
       "notesInFlow": false
@@ -327,8 +391,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        960,
-        576
+        1720,
+        931
       ],
       "notes": "Lane node: carries rule-decided messages past the model.",
       "notesInFlow": false
@@ -339,14 +403,14 @@
       "main": [
         [
           {
-            "node": "Rule checks",
+            "node": "Check the fixed rules",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rule checks": {
+    "Check the fixed rules": {
       "main": [
         [
           {
@@ -368,7 +432,7 @@
         ],
         [
           {
-            "node": "Use a decision model?",
+            "node": "Use the small AI?",
             "type": "main",
             "index": 0
           }
@@ -386,7 +450,7 @@
         ]
       ]
     },
-    "Use a decision model?": {
+    "Use the small AI?": {
       "main": [
         [
           {
@@ -397,7 +461,7 @@
         ],
         [
           {
-            "node": "Skip: no decision model",
+            "node": "Skip: no small AI",
             "type": "main",
             "index": 0
           }
@@ -408,25 +472,25 @@
       "main": [
         [
           {
-            "node": "Ask the decision model",
+            "node": "Ask the small AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask the decision model": {
+    "Ask the small AI": {
       "main": [
         [
           {
-            "node": "Decision to answer",
+            "node": "Read its answer",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Decision to answer": {
+    "Read its answer": {
       "main": [
         [
           {
@@ -448,36 +512,36 @@
         ],
         [
           {
-            "node": "Build prompt",
+            "node": "Write the AI question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Skip: no decision model": {
+    "Skip: no small AI": {
       "main": [
         [
           {
-            "node": "Build prompt",
+            "node": "Write the AI question",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build prompt": {
+    "Write the AI question": {
       "main": [
         [
           {
-            "node": "Ask the model",
+            "node": "Ask the AI",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask the model": {
+    "Ask the AI": {
       "main": [
         [
           {

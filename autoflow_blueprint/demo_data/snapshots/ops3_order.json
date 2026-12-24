@@ -1,0 +1,3239 @@
+{
+ "case": "ops3_order",
+ "about": "A paid order for three curtains comes in. The shelf runs low, so more must be bought.",
+ "made_by": "blueprint/reader/snapshot.js: the built step code, run outside n8n. No model and no network.",
+ "source": {
+  "dataset": "demo_data/ops3",
+  "row": "order KH1007 (scenarios.json)"
+ },
+ "clock": "2027-03-01T12:20:00+05:30",
+ "stand_ins": [
+  "The web address and the two chat names stand in the Config values, and the safe test switch is off, so the demo lists are really changed.",
+  "The stock of curtains was set to 16 by hand, so that the shelf runs low. The rest is the built demo store.",
+  "CORE_SUB_55/Wait for decision: The owner's answer on the approval form is a stand-in: Approve, with no edit."
+ ],
+ "input": {
+  "headers": {
+   "content-type": "application/json"
+  },
+  "params": {},
+  "query": {},
+  "body": {
+   "order_no": "KH1007",
+   "name": "Customer 7",
+   "email": "khc7@example.com",
+   "phone": "7097907047",
+   "address": "22/4, MG Road, Camp, Pune 411001",
+   "pin": "",
+   "payment": "prepaid",
+   "payment_status": "paid",
+   "items": [
+    {
+     "sku": "CUR-B",
+     "qty": 3,
+     "price": 2199
+    }
+   ],
+   "total": 6597
+  }
+ },
+ "output": {
+  "system": "OPS-3",
+  "channel": "webhook",
+  "raw": {
+   "order_no": "KH1007",
+   "name": "Customer 7",
+   "email": "khc7@example.com",
+   "phone": "7097907047",
+   "address": "22/4, MG Road, Camp, Pune 411001",
+   "pin": "",
+   "payment": "prepaid",
+   "payment_status": "paid",
+   "items": [
+    {
+     "sku": "CUR-B",
+     "qty": 3,
+     "price": 2199
+    }
+   ],
+   "total": 6597
+  },
+  "settings": {
+   "system": "OPS-3",
+   "stop_switch_on": false,
+   "test_run_on": false,
+   "test_mode_on": false,
+   "business": "Kaveri Home Store",
+   "alert_by": "telegram"
+  },
+  "test_mode": false,
+  "now": "2027-03-01T06:50:00.000Z",
+  "started_at": 1803883800250,
+  "order": {
+   "order_no": "KH1007",
+   "name": "Customer 7",
+   "email": "khc7@example.com",
+   "phone": "7097907047",
+   "address": "22/4, MG Road, Camp, Pune 411001",
+   "pin": "",
+   "payment": "prepaid",
+   "payment_status": "paid",
+   "channel": "webhook",
+   "items": [
+    {
+     "sku": "CUR-B",
+     "qty": 3,
+     "price": 2199,
+     "name": ""
+    }
+   ],
+   "total": 6597
+  },
+  "record_id": "KH1007",
+  "check": {
+   "ok": true,
+   "checks": [
+    "payment",
+    "stock"
+   ],
+   "hold": []
+  },
+  "reorder": [
+   {
+    "sku": "CUR-B",
+    "name": "Blackout curtain pair",
+    "supplier": "Supplier CUR",
+    "supplier_email": "orders.cur@example.com",
+    "qty": 27,
+    "unit_cost": 1100,
+    "total": 29700,
+    "reason": "Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))",
+    "po_no": "PO-2703-0001"
+   }
+  ],
+  "document": {
+   "ok": true,
+   "missing_fields": [],
+   "kind": "html",
+   "file_name": "PO-2703-0001.html",
+   "path": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html",
+   "chars": 1113
+  },
+  "alerted": {
+   "channel": "telegram",
+   "skipped": true,
+   "reason": "not needed",
+   "at": "2027-03-01T06:50:02.000Z"
+  },
+  "result": {
+   "status": "placed",
+   "order": "KH1007",
+   "checks": [
+    "payment",
+    "stock"
+   ],
+   "hold": [],
+   "stock_after": [
+    {
+     "sku": "BED-D",
+     "on_hand": 40,
+     "reserved": 0
+    },
+    {
+     "sku": "BED-K",
+     "on_hand": 25,
+     "reserved": 0
+    },
+    {
+     "sku": "CUR-B",
+     "on_hand": 16,
+     "reserved": 3
+    },
+    {
+     "sku": "LMP-C",
+     "on_hand": 15,
+     "reserved": 0
+    }
+   ],
+   "purchase_orders": [
+    {
+     "po_no": "PO-2703-0001",
+     "sku": "CUR-B",
+     "qty": 27
+    }
+   ],
+   "po_decision": "approved"
+  },
+  "path": "order:placed"
+ },
+ "runs": [
+  {
+   "run": 0,
+   "workflow": "OPS3_MAIN_01",
+   "name": "OPS3 MAIN 01 New Order",
+   "call": 0,
+   "called_by": null,
+   "ended_at": "Run the order desk",
+   "steps": [
+    {
+     "step": 1,
+     "title": "TAKE THE ORDER",
+     "ran": true,
+     "steps_that_ran": [
+      "New order",
+      "Config",
+      "Stop switch on?"
+     ],
+     "steps_skipped": [
+      "Order form",
+      "Stop: switch is on",
+      "Test link"
+     ],
+     "changed": [
+      {
+       "field": "settings.system",
+       "how": "new",
+       "value": "OPS-3"
+      },
+      {
+       "field": "settings.stop_switch_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_run_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.test_mode_on",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "settings.business",
+       "how": "new",
+       "value": "Kaveri Home Store"
+      },
+      {
+       "field": "settings.alert_by",
+       "how": "new",
+       "value": "telegram"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "HAND OVER TO THE ORDER DESK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start the note",
+      "Run the order desk"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "headers",
+       "how": "gone"
+      },
+      {
+       "field": "params",
+       "how": "gone"
+      },
+      {
+       "field": "query",
+       "how": "gone"
+      },
+      {
+       "field": "body",
+       "how": "gone"
+      },
+      {
+       "field": "system",
+       "how": "new",
+       "value": "OPS-3"
+      },
+      {
+       "field": "channel",
+       "how": "new",
+       "value": "webhook"
+      },
+      {
+       "field": "raw.order_no",
+       "how": "new",
+       "value": "KH1007"
+      },
+      {
+       "field": "raw.name",
+       "how": "new",
+       "value": "Customer 7"
+      },
+      {
+       "field": "raw.email",
+       "how": "new",
+       "value": "khc7@example.com"
+      },
+      {
+       "field": "raw.phone",
+       "how": "new",
+       "value": "7097907047"
+      },
+      {
+       "field": "raw.address",
+       "how": "new",
+       "value": "22/4, MG Road, Camp, Pune 411001"
+      },
+      {
+       "field": "raw.pin",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "raw.payment",
+       "how": "new",
+       "value": "prepaid"
+      },
+      {
+       "field": "raw.payment_status",
+       "how": "new",
+       "value": "paid"
+      },
+      {
+       "field": "raw.items",
+       "how": "new",
+       "value": [
+        {
+         "sku": "CUR-B",
+         "qty": 3,
+         "price": 2199
+        }
+       ]
+      },
+      {
+       "field": "raw.total",
+       "how": "new",
+       "value": 6597
+      },
+      {
+       "field": "test_mode",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "now",
+       "how": "new",
+       "value": "2027-03-01T06:50:00.000Z"
+      },
+      {
+       "field": "started_at",
+       "how": "new",
+       "value": 1803883800250
+      },
+      {
+       "field": "order.order_no",
+       "how": "new",
+       "value": "KH1007"
+      },
+      {
+       "field": "order.name",
+       "how": "new",
+       "value": "Customer 7"
+      },
+      {
+       "field": "order.email",
+       "how": "new",
+       "value": "khc7@example.com"
+      },
+      {
+       "field": "order.phone",
+       "how": "new",
+       "value": "7097907047"
+      },
+      {
+       "field": "order.address",
+       "how": "new",
+       "value": "22/4, MG Road, Camp, Pune 411001"
+      },
+      {
+       "field": "order.pin",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "order.payment",
+       "how": "new",
+       "value": "prepaid"
+      },
+      {
+       "field": "order.payment_status",
+       "how": "new",
+       "value": "paid"
+      },
+      {
+       "field": "order.channel",
+       "how": "new",
+       "value": "webhook"
+      },
+      {
+       "field": "order.items",
+       "how": "new",
+       "value": [
+        {
+         "sku": "CUR-B",
+         "qty": 3,
+         "price": 2199,
+         "name": ""
+        }
+       ]
+      },
+      {
+       "field": "order.total",
+       "how": "new",
+       "value": 6597
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "KH1007"
+      },
+      {
+       "field": "check.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "check.checks",
+       "how": "new",
+       "value": [
+        "payment",
+        "stock"
+       ]
+      },
+      {
+       "field": "check.hold",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "reorder",
+       "how": "new",
+       "value": [
+        {
+         "sku": "CUR-B",
+         "name": "Blackout curtain pair",
+         "supplier": "Supplier CUR",
+         "supplier_email": "orders.cur@example.com",
+         "qty": 27,
+         "unit_cost": 1100,
+         "total": 29700,
+         "reason": "Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))",
+         "po_no": "PO-2703-0001"
+        }
+       ]
+      },
+      {
+       "field": "document.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "document.missing_fields",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "document.kind",
+       "how": "new",
+       "value": "html"
+      },
+      {
+       "field": "document.file_name",
+       "how": "new",
+       "value": "PO-2703-0001.html"
+      },
+      {
+       "field": "document.path",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html"
+      },
+      {
+       "field": "document.chars",
+       "how": "new",
+       "value": 1113
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T06:50:02.000Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "placed"
+      },
+      {
+       "field": "result.order",
+       "how": "new",
+       "value": "KH1007"
+      },
+      {
+       "field": "result.checks",
+       "how": "new",
+       "value": [
+        "payment",
+        "stock"
+       ]
+      },
+      {
+       "field": "result.hold",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "result.stock_after",
+       "how": "new",
+       "value": [
+        {
+         "sku": "BED-D",
+         "on_hand": 40,
+         "reserved": 0
+        },
+        {
+         "sku": "BED-K",
+         "on_hand": 25,
+         "reserved": 0
+        },
+        {
+         "sku": "CUR-B",
+         "on_hand": 16,
+         "reserved": 3
+        },
+        {
+         "sku": "LMP-C",
+         "on_hand": 15,
+         "reserved": 0
+        }
+       ]
+      },
+      {
+       "field": "result.purchase_orders",
+       "how": "new",
+       "value": [
+        {
+         "po_no": "PO-2703-0001",
+         "sku": "CUR-B",
+         "qty": 27
+        }
+       ]
+      },
+      {
+       "field": "result.po_decision",
+       "how": "new",
+       "value": "approved"
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "order:placed"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_orders",
+       "record_key": "KH1007"
+      },
+      {
+       "table": "ops_tasks",
+       "record_key": "PACK-KH1007"
+      },
+      {
+       "table": "ops_purchase_orders",
+       "record_key": "PO-2703-0001"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0oxu9vu9la"
+      }
+     ],
+     "rows_updated": [
+      {
+       "table": "ops_stock",
+       "record_key": "CUR-B",
+       "changed": [
+        "reserved",
+        "updated_at"
+       ]
+      }
+     ],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      }
+     ],
+     "stand_ins": [
+      "The owner's answer on the approval form is a stand-in: Approve, with no edit."
+     ]
+    }
+   ]
+  },
+  {
+   "run": 1,
+   "workflow": "OPS3_SUB_10",
+   "name": "OPS3 SUB 10 Check Order",
+   "call": 0,
+   "called_by": "OPS3_MAIN_01 > Run the order desk",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "CHECK THE ORDER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read the order",
+      "List old orders",
+      "Ask for stock",
+      "Look at the stock",
+      "Ask what we bought",
+      "List what we bought",
+      "Check the order",
+      "Is stock running low?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "order.order_no",
+       "how": "new",
+       "value": "KH1007"
+      },
+      {
+       "field": "order.name",
+       "how": "new",
+       "value": "Customer 7"
+      },
+      {
+       "field": "order.email",
+       "how": "new",
+       "value": "khc7@example.com"
+      },
+      {
+       "field": "order.phone",
+       "how": "new",
+       "value": "7097907047"
+      },
+      {
+       "field": "order.address",
+       "how": "new",
+       "value": "22/4, MG Road, Camp, Pune 411001"
+      },
+      {
+       "field": "order.pin",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "order.payment",
+       "how": "new",
+       "value": "prepaid"
+      },
+      {
+       "field": "order.payment_status",
+       "how": "new",
+       "value": "paid"
+      },
+      {
+       "field": "order.channel",
+       "how": "new",
+       "value": "webhook"
+      },
+      {
+       "field": "order.items",
+       "how": "new",
+       "value": [
+        {
+         "sku": "CUR-B",
+         "qty": 3,
+         "price": 2199,
+         "name": ""
+        }
+       ]
+      },
+      {
+       "field": "order.total",
+       "how": "new",
+       "value": 6597
+      },
+      {
+       "field": "record_id",
+       "how": "new",
+       "value": "KH1007"
+      },
+      {
+       "field": "check.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "check.checks",
+       "how": "new",
+       "value": [
+        "payment",
+        "stock"
+       ]
+      },
+      {
+       "field": "check.hold",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "reorder",
+       "how": "new",
+       "value": [
+        {
+         "sku": "CUR-B",
+         "name": "Blackout curtain pair",
+         "supplier": "Supplier CUR",
+         "supplier_email": "orders.cur@example.com",
+         "qty": 27,
+         "unit_cost": 1100,
+         "total": 29700,
+         "reason": "Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))",
+         "po_no": "PO-2703-0001"
+        }
+       ]
+      },
+      {
+       "field": "_writes",
+       "how": "new",
+       "value": "[{\"action\":\"insert\",\"table\":\"orders\",\"data\":{\"record_key\":\"KH1007\",\"customer_email\":\"khc7@example.com\",\"customer_name\":\"Customer 7\",\"customer_phone\":\"7097907047\",\"address\":\"22/4, MG Road, Camp, Pune 411001\",\"pin\":\"\",\"payment\":\"prepaid\",\"payment_status\":\"paid\",\"cod_risk\":\"\",\"status\":\"placed\",\"hold_re ...(cut)"
+      },
+      {
+       "field": "_stock_after",
+       "how": "new",
+       "value": [
+        {
+         "sku": "BED-D",
+         "on_hand": 40,
+         "reserved": 0
+        },
+        {
+         "sku": "BED-K",
+         "on_hand": 25,
+         "reserved": 0
+        },
+        {
+         "sku": "CUR-B",
+         "on_hand": 16,
+         "reserved": 3
+        },
+        {
+         "sku": "LMP-C",
+         "on_hand": 15,
+         "reserved": 0
+        }
+       ]
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "ORDER MORE IF IT RUNS LOW",
+     "ran": true,
+     "steps_that_ran": [
+      "Collect the facts",
+      "Draft the paper",
+      "Prepare the question",
+      "Ask the owner"
+     ],
+     "steps_skipped": [
+      "Skip: enough stock"
+     ],
+     "changed": [
+      {
+       "field": "document_request.template_key",
+       "how": "new",
+       "value": "ops3_po"
+      },
+      {
+       "field": "document_request.file_name",
+       "how": "new",
+       "value": "PO-2703-0001"
+      },
+      {
+       "field": "document_request.folder",
+       "how": "new",
+       "value": "OPS-3"
+      },
+      {
+       "field": "document_request.fields.po_no",
+       "how": "new",
+       "value": "PO-2703-0001"
+      },
+      {
+       "field": "document_request.fields.date",
+       "how": "new",
+       "value": "2027-03-01"
+      },
+      {
+       "field": "document_request.fields.supplier",
+       "how": "new",
+       "value": "Supplier CUR"
+      },
+      {
+       "field": "document_request.fields.total",
+       "how": "new",
+       "value": "29700.00"
+      },
+      {
+       "field": "document_request.fields.reason",
+       "how": "new",
+       "value": "Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))"
+      },
+      {
+       "field": "document_request.lines",
+       "how": "new",
+       "value": [
+        {
+         "sku": "CUR-B",
+         "name": "Blackout curtain pair",
+         "qty": "27",
+         "rate": "1100.00",
+         "amount": "29700.00"
+        }
+       ]
+      },
+      {
+       "field": "document_request.columns",
+       "how": "new",
+       "value": [
+        [
+         "SKU",
+         "sku"
+        ],
+        [
+         "Item",
+         "name"
+        ],
+        [
+         "Qty",
+         "qty"
+        ],
+        [
+         "Rate",
+         "rate"
+        ],
+        [
+         "Amount",
+         "amount"
+        ]
+       ]
+      },
+      {
+       "field": "document.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "document.missing_fields",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "document.kind",
+       "how": "new",
+       "value": "html"
+      },
+      {
+       "field": "document.file_name",
+       "how": "new",
+       "value": "PO-2703-0001.html"
+      },
+      {
+       "field": "document.path",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html"
+      },
+      {
+       "field": "document.chars",
+       "how": "new",
+       "value": 1113
+      },
+      {
+       "field": "draft.text",
+       "how": "new",
+       "value": "PO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))"
+      },
+      {
+       "field": "draft.needs_approval",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "draft.risk_flags",
+       "how": "new",
+       "value": [
+        "purchase order",
+        "Decides: Satvik"
+       ]
+      },
+      {
+       "field": "outbound.channel",
+       "how": "new",
+       "value": "none"
+      },
+      {
+       "field": "outbound.to",
+       "how": "new",
+       "value": "Satvik"
+      },
+      {
+       "field": "approval.decision",
+       "how": "new",
+       "value": "approved"
+      },
+      {
+       "field": "approval.final_text",
+       "how": "new",
+       "value": "PO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))"
+      },
+      {
+       "field": "approval.edited",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "approval.note",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "approval.by",
+       "how": "new",
+       "value": "approver"
+      },
+      {
+       "field": "approval.at",
+       "how": "new",
+       "value": "2027-03-01T06:50:00.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      }
+     ],
+     "stand_ins": [
+      "The owner's answer on the approval form is a stand-in: Approve, with no edit."
+     ]
+    },
+    {
+     "step": 3,
+     "title": "SAVE IT, TELL THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "List what to save",
+      "Save the changes",
+      "Write to the team",
+      "Tell the team",
+      "Build result",
+      "Write run log",
+      "Return"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_writes",
+       "how": "gone"
+      },
+      {
+       "field": "_stock_after",
+       "how": "gone"
+      },
+      {
+       "field": "document_request",
+       "how": "gone"
+      },
+      {
+       "field": "draft",
+       "how": "gone"
+      },
+      {
+       "field": "outbound",
+       "how": "gone"
+      },
+      {
+       "field": "approval",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T06:50:02.000Z"
+      },
+      {
+       "field": "result.status",
+       "how": "new",
+       "value": "placed"
+      },
+      {
+       "field": "result.order",
+       "how": "new",
+       "value": "KH1007"
+      },
+      {
+       "field": "result.checks",
+       "how": "new",
+       "value": [
+        "payment",
+        "stock"
+       ]
+      },
+      {
+       "field": "result.hold",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "result.stock_after",
+       "how": "new",
+       "value": [
+        {
+         "sku": "BED-D",
+         "on_hand": 40,
+         "reserved": 0
+        },
+        {
+         "sku": "BED-K",
+         "on_hand": 25,
+         "reserved": 0
+        },
+        {
+         "sku": "CUR-B",
+         "on_hand": 16,
+         "reserved": 3
+        },
+        {
+         "sku": "LMP-C",
+         "on_hand": 15,
+         "reserved": 0
+        }
+       ]
+      },
+      {
+       "field": "result.purchase_orders",
+       "how": "new",
+       "value": [
+        {
+         "po_no": "PO-2703-0001",
+         "sku": "CUR-B",
+         "qty": 27
+        }
+       ]
+      },
+      {
+       "field": "result.po_decision",
+       "how": "new",
+       "value": "approved"
+      },
+      {
+       "field": "path",
+       "how": "new",
+       "value": "order:placed"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_orders",
+       "record_key": "KH1007"
+      },
+      {
+       "table": "ops_tasks",
+       "record_key": "PACK-KH1007"
+      },
+      {
+       "table": "ops_purchase_orders",
+       "record_key": "PO-2703-0001"
+      },
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0oxu9vu9la"
+      }
+     ],
+     "rows_updated": [
+      {
+       "table": "ops_stock",
+       "record_key": "CUR-B",
+       "changed": [
+        "reserved",
+        "updated_at"
+       ]
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 2,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 0,
+   "called_by": "OPS3_SUB_10 > List old orders",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "orders"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_orders"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "orders"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 1,
+   "called_by": "OPS3_SUB_10 > Look at the stock",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "stock"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_stock"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.rows",
+       "how": "changed",
+       "value": "[{\"id\":1,\"record_key\":\"BED-D\",\"name\":\"Cotton bedsheet double\",\"on_hand\":\"40\",\"reserved\":\"0\",\"daily_sales\":\"2.0\",\"lead_days\":\"7\",\"safety_days\":\"3\",\"cover_days\":\"30\",\"min_order\":\"5\",\"supplier\":\"Supplier BED\",\"supplier_email\":\"orders.bed@example.com\",\"unit_cost\":\"700\",\"updated_at\":\"\"},{\"id\":2,\"record_k ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "changed",
+       "value": 4
+      },
+      {
+       "field": "store_result.table",
+       "how": "changed",
+       "value": "stock"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 4,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 2,
+   "called_by": "OPS3_SUB_10 > List what we bought",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "pos"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_purchase_orders"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.rows",
+       "how": "changed",
+       "value": []
+      },
+      {
+       "field": "store_result.count",
+       "how": "changed",
+       "value": 0
+      },
+      {
+       "field": "store_result.table",
+       "how": "changed",
+       "value": "pos"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "workflow": "CORE_SUB_64",
+   "name": "CORE SUB 64 Make Document",
+   "call": 0,
+   "called_by": "OPS3_SUB_10 > Draft the paper",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "FILL IN THE PAPER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Fill in the paper",
+      "Which kind of file?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "document.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "document.missing_fields",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "document.kind",
+       "how": "new",
+       "value": "html"
+      },
+      {
+       "field": "document.file_name",
+       "how": "new",
+       "value": "PO-2703-0001.html"
+      },
+      {
+       "field": "document.path",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html"
+      },
+      {
+       "field": "document.chars",
+       "how": "new",
+       "value": 1113
+      },
+      {
+       "field": "_doc_route",
+       "how": "new",
+       "value": "html"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SAVE THE FILE",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: keep the page",
+      "Save the file",
+      "Return"
+     ],
+     "steps_skipped": [
+      "Make a PDF",
+      "Skip: do not save"
+     ],
+     "changed": [
+      {
+       "field": "_doc_route",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "workflow": "CORE_SUB_55",
+   "name": "CORE SUB 55 Approve",
+   "call": 0,
+   "called_by": "OPS3_SUB_10 > Ask the owner",
+   "ended_at": "Return decision",
+   "steps": [
+    {
+     "step": 1,
+     "title": "ASK THE APPROVER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Test mode?",
+      "Build approval card",
+      "Send card to approver",
+      "Wait for decision",
+      "Read decision",
+      "Timed out?",
+      "Return decision"
+     ],
+     "steps_skipped": [
+      "Answer for a test",
+      "Return (test)"
+     ],
+     "changed": [
+      {
+       "field": "approval.decision",
+       "how": "new",
+       "value": "approved"
+      },
+      {
+       "field": "approval.final_text",
+       "how": "new",
+       "value": "PO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))"
+      },
+      {
+       "field": "approval.edited",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "approval.note",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "approval.by",
+       "how": "new",
+       "value": "approver"
+      },
+      {
+       "field": "approval.at",
+       "how": "new",
+       "value": "2027-03-01T06:50:00.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      }
+     ],
+     "stand_ins": [
+      "The owner's answer on the approval form is a stand-in: Approve, with no edit."
+     ]
+    },
+    {
+     "step": 2,
+     "title": "REMIND ONCE",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "Build reminder",
+      "Read final decision",
+      "Return final",
+      "Send reminder",
+      "Wait again"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 7,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "CORE_SUB_55 > Send card to approver",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-owner-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "\"<b>OPS-3</b> Approval needed\\nTo: Satvik (none)\\nWhy: purchase order, Decides: Satvik\\n\\nPO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))\\n\\nOpen the link to approve, edit or reject:\\nht ...(cut)"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "\"OPS-3 Approval needed\\nTo: Satvik (none)\\nWhy: purchase order, Decides: Satvik\\n\\nPO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))\\n\\nOpen the link to approve, edit or reject:\\nhttps://n ...(cut)"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "OPS-3: Approval needed"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T06:50:00.500Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 8,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 3,
+   "called_by": "OPS3_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "orders"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_orders"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "KH1007"
+      },
+      {
+       "field": "_store.data.customer_email",
+       "how": "new",
+       "value": "khc7@example.com"
+      },
+      {
+       "field": "_store.data.customer_name",
+       "how": "new",
+       "value": "Customer 7"
+      },
+      {
+       "field": "_store.data.customer_phone",
+       "how": "new",
+       "value": "7097907047"
+      },
+      {
+       "field": "_store.data.address",
+       "how": "new",
+       "value": "22/4, MG Road, Camp, Pune 411001"
+      },
+      {
+       "field": "_store.data.pin",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.payment",
+       "how": "new",
+       "value": "prepaid"
+      },
+      {
+       "field": "_store.data.payment_status",
+       "how": "new",
+       "value": "paid"
+      },
+      {
+       "field": "_store.data.cod_risk",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "placed"
+      },
+      {
+       "field": "_store.data.hold_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.checks",
+       "how": "new",
+       "value": "payment,stock"
+      },
+      {
+       "field": "_store.data.channel",
+       "how": "new",
+       "value": "webhook"
+      },
+      {
+       "field": "_store.data.placed_at",
+       "how": "new",
+       "value": "2027-03-01T06:50:00.000Z"
+      },
+      {
+       "field": "_store.data.items",
+       "how": "new",
+       "value": "[{\"sku\":\"CUR-B\",\"qty\":3,\"price\":2199,\"name\":\"\"}]"
+      },
+      {
+       "field": "_store.data.total",
+       "how": "new",
+       "value": "6597"
+      },
+      {
+       "field": "_store.data.updated_at",
+       "how": "new",
+       "value": "2027-03-01T06:50:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":5,\"record_key\":\"KH1007\",\"customer_email\":\"khc7@example.com\",\"customer_name\":\"Customer 7\",\"status\":\"placed\",\"placed_at\":\"2027-03-01T06:50:00.000Z\",\"items\":\"[{\\\"sku\\\":\\\"CUR-B\\\",\\\"qty\\\":3,\\\"price\\\":2199,\\\"name\\\":\\\"\\\"}]\",\"total\":\"6597\",\"updated_at\":\"2027-03-01T06:50:00.000Z\",\"customer_phone\":\"709 ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "orders"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_orders",
+       "record_key": "KH1007"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 9,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 4,
+   "called_by": "OPS3_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "stock"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_stock"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "CUR-B"
+      },
+      {
+       "field": "_store.data.reserved",
+       "how": "new",
+       "value": "3"
+      },
+      {
+       "field": "_store.data.updated_at",
+       "how": "new",
+       "value": "2027-03-01T06:50:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Update row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add the row",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":3,\"record_key\":\"CUR-B\",\"name\":\"Blackout curtain pair\",\"on_hand\":\"16\",\"reserved\":\"3\",\"daily_sales\":\"1.0\",\"lead_days\":\"10\",\"safety_days\":\"4\",\"cover_days\":\"30\",\"min_order\":\"5\",\"supplier\":\"Supplier CUR\",\"supplier_email\":\"orders.cur@example.com\",\"unit_cost\":\"1100\",\"updated_at\":\"2027-03-01T06:50:00 ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "stock"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [
+      {
+       "table": "ops_stock",
+       "record_key": "CUR-B",
+       "changed": [
+        "reserved",
+        "updated_at"
+       ]
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 10,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 5,
+   "called_by": "OPS3_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "tasks"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_tasks"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "PACK-KH1007"
+      },
+      {
+       "field": "_store.data.project_key",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.title",
+       "how": "new",
+       "value": "Pack order KH1007: 3 x CUR-B"
+      },
+      {
+       "field": "_store.data.role",
+       "how": "new",
+       "value": "warehouse"
+      },
+      {
+       "field": "_store.data.owner",
+       "how": "new",
+       "value": "Ravi"
+      },
+      {
+       "field": "_store.data.due_date",
+       "how": "new",
+       "value": "2027-03-02T06:50:00.000Z"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "open"
+      },
+      {
+       "field": "_store.data.order",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": [
+        {
+         "id": 6,
+         "record_key": "PACK-KH1007",
+         "project_key": "",
+         "title": "Pack order KH1007: 3 x CUR-B",
+         "role": "warehouse",
+         "owner": "Ravi",
+         "due_date": "2027-03-02T06:50:00.000Z",
+         "status": "open",
+         "order": "",
+         "createdAt": "2027-03-01T06:50:01.500Z",
+         "updatedAt": "2027-03-01T06:50:01.500Z"
+        }
+       ]
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "tasks"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_tasks",
+       "record_key": "PACK-KH1007"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 11,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 6,
+   "called_by": "OPS3_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "pos"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_purchase_orders"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "PO-2703-0001"
+      },
+      {
+       "field": "_store.data.po_no",
+       "how": "new",
+       "value": "PO-2703-0001"
+      },
+      {
+       "field": "_store.data.supplier",
+       "how": "new",
+       "value": "Supplier CUR"
+      },
+      {
+       "field": "_store.data.supplier_email",
+       "how": "new",
+       "value": "orders.cur@example.com"
+      },
+      {
+       "field": "_store.data.sku",
+       "how": "new",
+       "value": "CUR-B"
+      },
+      {
+       "field": "_store.data.qty",
+       "how": "new",
+       "value": "27"
+      },
+      {
+       "field": "_store.data.unit_cost",
+       "how": "new",
+       "value": "1100"
+      },
+      {
+       "field": "_store.data.total",
+       "how": "new",
+       "value": "29700"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "approved"
+      },
+      {
+       "field": "_store.data.reason",
+       "how": "new",
+       "value": "Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))"
+      },
+      {
+       "field": "_store.data.pdf_ref",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html"
+      },
+      {
+       "field": "_store.data.approved_by",
+       "how": "new",
+       "value": "approver"
+      },
+      {
+       "field": "_store.data.created_at",
+       "how": "new",
+       "value": "2027-03-01T06:50:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":7,\"record_key\":\"PO-2703-0001\",\"po_no\":\"PO-2703-0001\",\"supplier\":\"Supplier CUR\",\"supplier_email\":\"orders.cur@example.com\",\"sku\":\"CUR-B\",\"qty\":\"27\",\"unit_cost\":\"1100\",\"total\":\"29700\",\"status\":\"approved\",\"reason\":\"Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety  ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "pos"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_purchase_orders",
+       "record_key": "PO-2703-0001"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 12,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 1,
+   "called_by": "OPS3_SUB_10 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>OPS-3</b> \n"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "OPS-3 \n"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "OPS-3: info"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: no alert",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "MAIN: Post to Telegram",
+      "Which alert channel?"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T06:50:02.000Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 13,
+   "workflow": "CORE_SUB_62",
+   "name": "CORE SUB 62 Write Run Log",
+   "call": 0,
+   "called_by": "OPS3_SUB_10 > Write run log",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE IN THE LOG BOOK",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Build log row",
+      "Save run log",
+      "Decision to log?",
+      "Skip: no decision",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "Build decision row",
+      "Save decision"
+     ],
+     "changed": [],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0oxu9vu9la"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 14,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 7,
+   "called_by": "CORE_SUB_62 > Save run log",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "run_log"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:core_run_log"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "R-n0oxu9vu9la"
+      },
+      {
+       "field": "_store.data.system",
+       "how": "new",
+       "value": "OPS-3"
+      },
+      {
+       "field": "_store.data.record_id",
+       "how": "new",
+       "value": "KH1007"
+      },
+      {
+       "field": "_store.data.path",
+       "how": "new",
+       "value": "order:placed"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "placed"
+      },
+      {
+       "field": "_store.data.settings_version",
+       "how": "new",
+       "value": "1"
+      },
+      {
+       "field": "_store.data.model_used",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.ms",
+       "how": "new",
+       "value": 2250
+      },
+      {
+       "field": "_store.data.used_fallback",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.dry_run",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_store.data.error",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.data.at",
+       "how": "new",
+       "value": "2027-03-01T06:50:02.750Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":8,\"record_key\":\"R-n0oxu9vu9la\",\"system\":\"OPS-3\",\"record_id\":\"KH1007\",\"path\":\"order:placed\",\"status\":\"placed\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2250,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-01T06:50:02.750Z\",\"createdAt\":\"2027-03-01T06:50:03.000Z\",\"updatedAt\":\"20 ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "insert"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "run_log"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "core_run_log",
+       "record_key": "R-n0oxu9vu9la"
+      }
+     ],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  }
+ ],
+ "tables_after": {
+  "ops_stock": [
+   {
+    "id": 1,
+    "record_key": "BED-D",
+    "name": "Cotton bedsheet double",
+    "on_hand": "40",
+    "reserved": "0",
+    "daily_sales": "2.0",
+    "lead_days": "7",
+    "safety_days": "3",
+    "cover_days": "30",
+    "min_order": "5",
+    "supplier": "Supplier BED",
+    "supplier_email": "orders.bed@example.com",
+    "unit_cost": "700",
+    "updated_at": ""
+   },
+   {
+    "id": 2,
+    "record_key": "BED-K",
+    "name": "Cotton bedsheet king",
+    "on_hand": "25",
+    "reserved": "0",
+    "daily_sales": "1.5",
+    "lead_days": "7",
+    "safety_days": "3",
+    "cover_days": "30",
+    "min_order": "5",
+    "supplier": "Supplier BED",
+    "supplier_email": "orders.bed@example.com",
+    "unit_cost": "900",
+    "updated_at": ""
+   },
+   {
+    "id": 3,
+    "record_key": "CUR-B",
+    "name": "Blackout curtain pair",
+    "on_hand": "16",
+    "reserved": "3",
+    "daily_sales": "1.0",
+    "lead_days": "10",
+    "safety_days": "4",
+    "cover_days": "30",
+    "min_order": "5",
+    "supplier": "Supplier CUR",
+    "supplier_email": "orders.cur@example.com",
+    "unit_cost": "1100",
+    "updated_at": "2027-03-01T06:50:00.000Z",
+    "updatedAt": "2027-03-01T06:50:01.250Z"
+   },
+   {
+    "id": 4,
+    "record_key": "LMP-C",
+    "name": "Ceramic table lamp",
+    "on_hand": "15",
+    "reserved": "0",
+    "daily_sales": "0.8",
+    "lead_days": "10",
+    "safety_days": "4",
+    "cover_days": "30",
+    "min_order": "5",
+    "supplier": "Supplier LMP",
+    "supplier_email": "orders.lmp@example.com",
+    "unit_cost": "900",
+    "updated_at": ""
+   }
+  ],
+  "ops_orders": [
+   {
+    "id": 5,
+    "record_key": "KH1007",
+    "customer_email": "khc7@example.com",
+    "customer_name": "Customer 7",
+    "status": "placed",
+    "placed_at": "2027-03-01T06:50:00.000Z",
+    "items": "[{\"sku\":\"CUR-B\",\"qty\":3,\"price\":2199,\"name\":\"\"}]",
+    "total": "6597",
+    "updated_at": "2027-03-01T06:50:00.000Z",
+    "customer_phone": "7097907047",
+    "address": "22/4, MG Road, Camp, Pune 411001",
+    "pin": "",
+    "payment": "prepaid",
+    "payment_status": "paid",
+    "cod_risk": "",
+    "hold_reason": "",
+    "checks": "payment,stock",
+    "channel": "webhook",
+    "createdAt": "2027-03-01T06:50:01.000Z",
+    "updatedAt": "2027-03-01T06:50:01.000Z"
+   }
+  ],
+  "ops_purchase_orders": [
+   {
+    "id": 7,
+    "record_key": "PO-2703-0001",
+    "po_no": "PO-2703-0001",
+    "supplier": "Supplier CUR",
+    "supplier_email": "orders.cur@example.com",
+    "sku": "CUR-B",
+    "qty": "27",
+    "unit_cost": "1100",
+    "total": "29700",
+    "status": "approved",
+    "reason": "Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))",
+    "pdf_ref": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html",
+    "approved_by": "approver",
+    "created_at": "2027-03-01T06:50:00.000Z",
+    "createdAt": "2027-03-01T06:50:01.750Z",
+    "updatedAt": "2027-03-01T06:50:01.750Z"
+   }
+  ],
+  "ops_tasks": [
+   {
+    "id": 6,
+    "record_key": "PACK-KH1007",
+    "project_key": "",
+    "title": "Pack order KH1007: 3 x CUR-B",
+    "role": "warehouse",
+    "owner": "Ravi",
+    "due_date": "2027-03-02T06:50:00.000Z",
+    "status": "open",
+    "order": "",
+    "createdAt": "2027-03-01T06:50:01.500Z",
+    "updatedAt": "2027-03-01T06:50:01.500Z"
+   }
+  ],
+  "core_run_log": [
+   {
+    "id": 8,
+    "record_key": "R-n0oxu9vu9la",
+    "system": "OPS-3",
+    "record_id": "KH1007",
+    "path": "order:placed",
+    "status": "placed",
+    "settings_version": "1",
+    "model_used": "",
+    "ms": 2250,
+    "used_fallback": false,
+    "dry_run": false,
+    "error": "",
+    "at": "2027-03-01T06:50:02.750Z",
+    "createdAt": "2027-03-01T06:50:03.000Z",
+    "updatedAt": "2027-03-01T06:50:03.000Z"
+   }
+  ]
+ },
+ "would_send": [
+  {
+   "by": "telegram",
+   "to": "demo-owner-chat",
+   "subject": "",
+   "text": "<b>OPS-3</b> Approval needed\nTo: Satvik (none)\nWhy: purchase order, Decides: Satvik\n\nPO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
+  }
+ ]
+}

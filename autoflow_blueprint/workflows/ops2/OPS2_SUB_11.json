@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "a277fe6a-cdf4-9134-b6e4-96a7be904ad5",
-      "name": "Note 1: READ THE INTAKE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## READ THE INTAKE\n**What:** The token finds the onboarding; answers and files are matched to the service's intake items and the files saved (CORE SUB 66). An unknown link ends in the bottom row.\n**Needs:** Table ops_onboarding, settings.onboarding",
-        "width": 1800,
-        "height": 540,
-        "color": 4
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A customer fills in the form with their answers and files.\n**The job here:** We put it in their file, and see if the work can start.\n**If a person did this job, they would:**\n1. Find the file of this customer.\n2. Put the answers and the pictures in it.\n3. See what is still missing.\n**What goes back:** The result goes back: what came, and what is still missing.\n**Our example:** Arjun Nair sends the last answers and the logo.\n**People stay in charge:** The owner ticks the contract and the first payment.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "53ece38e-554b-e209-9956-729ac4078b5c",
-      "name": "Note 2: STATUS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 PUT IT IN THEIR FILE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## STATUS\n**What:** What is still missing (customer and owner parts). The first time the customer's part is complete the project opens (OPS2 SUB 15).\n**Needs:** Table ops_onboarding, OPS2 SUB 15",
-        "width": 920,
-        "height": 540,
-        "color": 3
+        "content": "## STEP 1 OF 2 \u00b7 PUT IT IN THEIR FILE\n**Like a person:** You open the envelope and sort the papers into the file.\n**What happens:**\n- The private link tells us which customer this is.\n- New answers are added to what came before.\n- The files go in a folder for this customer.\n- If the link is wrong, the bottom row ends the run.\n**For the builder:** Table ops_onboarding, by token. settings.onboarding.services (intake). CORE SUB 66 (save).",
+        "width": 1800,
+        "height": 660,
+        "color": 4
       }
     },
     {
       "id": "bd5f7626-8784-4ead-5f9c-62c893a0701d",
-      "name": "Note 3: READY AND FINISH",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SEE IF WE CAN START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3180,
+        2820,
         60
       ],
       "parameters": {
-        "content": "## READY AND FINISH\n**What:** When every input and every owner check is in: ready, and the owner is told. Result and a run-log row.\n**Needs:** settings.alert, Table core_run_log",
-        "width": 980,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 SEE IF WE CAN START\n**Like a person:** You go down the start list and look for empty boxes.\n**What happens:**\n- We look at what the customer still has to send.\n- When their part is done, we open the project with all its tasks.\n- We also look at the owner's part: contract and first payment.\n- The owner hears from us when both parts are done.\n**For the builder:** settings.onboarding.services (intake), owner_checks. Table ops_onboarding. OPS2 SUB 15, CORE SUB 61, CORE SUB 62.",
+        "width": 2240,
+        "height": 660,
         "color": 3
+      }
+    },
+    {
+      "id": "81e61e39-3495-b8f6-6d18-9b55945b6014",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form that says: pages wanted, \"**Home, Shop, About, Contact**\"\n**After this step:**\n- The file belongs to **Arjun Nair**.\n- Things that came with this form: **2**.",
+        "width": 1800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "a2943b36-0a5b-fd79-0b4b-4faaf69ef9e8",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Still missing from the customer: **0**. From the owner: **2**.\n- Where we are: the project is open, but the owner's part is missing.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2240,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +103,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.intake_token = String(r.token || r.t || '').trim();\n  ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'token', value: ctx.intake_token || '__none__' }] };\n  return { json: ctx, binary: item.binary }; });\n"
       },
       "id": "e7963b27-0ee4-e770-dbc5-87e5fef0bfeb",
-      "name": "Read intake",
+      "name": "Read the form",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1120,
+        345
       ]
     },
     {
@@ -93,12 +125,12 @@
         }
       },
       "id": "ae19df64-d59a-2ac3-f9e0-f07cb7c8023d",
-      "name": "Find the onboarding",
+      "name": "Find their file",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        580,
-        208
+        1340,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -107,15 +139,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Form answers come under each field's label; files come as binary keys named after the field. Test mode: raw.fields and raw.files.\nconst up = $('Read intake').first(); const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');\nreturn $input.all().map((item) => { const ctx = item.json; const B = ((ctx.store_result || {}).rows || [])[0] || null; const r = ctx.raw || {};\n  ctx.onboarding = B; ctx.stop = !B ? 'invalid link' : '';\n  if (B) {\n    const svc = ((ctx.settings.onboarding || {}).services || {})[B.service] || { intake: [] };\n    let got = {}; try { got = JSON.parse(B.received || '{}') || {}; } catch (e) { got = {}; }\n    const fields = Object.assign({}, r.fields || {}); const saved = [];\n    for (const f of svc.intake.filter(x => x.kind === 'text')) { const v = fields[f.key] ?? r[f.label]; if (v != null && String(v).trim()) { got[f.key] = String(v).trim().slice(0, 2000); saved.push(f.key); } }\n    const keys = Object.keys(up.binary || {});\n    for (const f of svc.intake.filter(x => x.kind === 'file')) {\n      const fromTest = (r.files || []).filter(x => x.item === f.key).map(x => x.name);\n      const fromForm = keys.filter(k => norm(k).startsWith(norm(f.label))).map(k => (up.binary[k] || {}).fileName || k);\n      const names = fromTest.concat(fromForm); if (names.length) { got[f.key] = 'file: ' + names.join(', '); saved.push(f.key); } }\n    B.received = JSON.stringify(got); ctx.saved_items = saved;\n    ctx.intake_request = { action: 'save', folder: `OPS-2/${B.customer_key}`, files: (r.files || []).map(x => ({ name: x.name, size: x.size || 0, mime: x.mime || '' })) };\n  }\n  delete ctx.store_result;\n  return { json: ctx, binary: up.binary }; });\n"
+        "jsCode": "// Form answers come under each field's label; files come as binary keys named after the field. Test mode: raw.fields and raw.files.\nconst up = $('Read the form').first(); const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');\nreturn $input.all().map((item) => { const ctx = item.json; const B = ((ctx.store_result || {}).rows || [])[0] || null; const r = ctx.raw || {};\n  ctx.onboarding = B; ctx.stop = !B ? 'invalid link' : '';\n  if (B) {\n    const svc = ((ctx.settings.onboarding || {}).services || {})[B.service] || { intake: [] };\n    let got = {}; try { got = JSON.parse(B.received || '{}') || {}; } catch (e) { got = {}; }\n    const fields = Object.assign({}, r.fields || {}); const saved = [];\n    for (const f of svc.intake.filter(x => x.kind === 'text')) { const v = fields[f.key] ?? r[f.label]; if (v != null && String(v).trim()) { got[f.key] = String(v).trim().slice(0, 2000); saved.push(f.key); } }\n    const keys = Object.keys(up.binary || {});\n    for (const f of svc.intake.filter(x => x.kind === 'file')) {\n      const fromTest = (r.files || []).filter(x => x.item === f.key).map(x => x.name);\n      const fromForm = keys.filter(k => norm(k).startsWith(norm(f.label))).map(k => (up.binary[k] || {}).fileName || k);\n      const names = fromTest.concat(fromForm); if (names.length) { got[f.key] = 'file: ' + names.join(', '); saved.push(f.key); } }\n    B.received = JSON.stringify(got); ctx.saved_items = saved;\n    ctx.intake_request = { action: 'save', folder: `OPS-2/${B.customer_key}`, files: (r.files || []).map(x => ({ name: x.name, size: x.size || 0, mime: x.mime || '' })) };\n  }\n  delete ctx.store_result;\n  return { json: ctx, binary: up.binary }; });\n"
       },
       "id": "a8c82da3-59db-5e28-35f4-936f372ac1bf",
       "name": "Match the answers",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        208
+        1560,
+        345
       ]
     },
     {
@@ -145,12 +177,12 @@
         "options": {}
       },
       "id": "988febe4-f49d-e952-2e4c-51f3eff65cfa",
-      "name": "Link valid?",
+      "name": "Is the link good?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1020,
-        208
+        1780,
+        345
       ]
     },
     {
@@ -171,8 +203,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1240,
-        208
+        2000,
+        345
       ],
       "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
       "notesInFlow": false
@@ -184,12 +216,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: ctx.stop }; ctx.path = 'intake:' + ctx.stop; return { json: ctx }; });\n"
       },
       "id": "cd9dde83-90c1-1f2c-7697-a787fdb82e48",
-      "name": "Stop: Build result",
+      "name": "Build result (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1240,
-        392
+        2000,
+        529
       ]
     },
     {
@@ -206,12 +238,12 @@
         }
       },
       "id": "a2999c80-fc3c-e25e-fc69-4b1157087c4a",
-      "name": "Stop: Write run log",
+      "name": "Write run log (stop)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1460,
-        392
+        2220,
+        529
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -223,12 +255,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
       },
       "id": "c48a673c-d10c-2dee-a63b-6a8ebd4a1476",
-      "name": "Stop: Return",
+      "name": "Return (stop)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1680,
-        392
+        2440,
+        529
       ],
       "notes": "Ending for an unknown link.",
       "notesInFlow": false
@@ -240,12 +272,12 @@
         "jsCode": "// Works out what is still missing and the status. Customer part: every required intake item. Owner part: every owner check.\n// ready = both parts complete. project_open = customer part complete, owner part not yet.\nconst statusOf = (row, cfg) => {\n  const svc = ((cfg || {}).services || {})[row.service] || { intake: [] };\n  let got = {}; try { got = JSON.parse(row.received || '{}') || {}; } catch (e) { got = {}; }\n  const ticks = String(row.owner_checks || '').split(',').map(x => x.trim()).filter(Boolean);\n  const missing = svc.intake.filter(x => x.required && !(got[x.key] && String(got[x.key]).trim())).map(x => ({ key: x.key, label: x.label }));\n  const owner_missing = ((cfg || {}).owner_checks || []).filter(c => !ticks.includes(c.key)).map(c => ({ key: c.key, label: c.label }));\n  const customer_done = missing.length === 0;\n  return { missing, owner_missing, customer_done, ready: customer_done && owner_missing.length === 0 };\n};\n\n// After a change: what is missing now, the new status, and whether the project must open now (the first time the\n// customer's part is complete).\nreturn $input.all().map((item) => { const ctx = item.json; const O = ctx.settings.onboarding || {}; const B = ctx.onboarding;\n  const st = statusOf(B, O);\n  const status = st.ready ? 'ready' : st.customer_done ? 'project_open' : 'waiting_intake';\n  ctx.open_project = st.customer_done && !B.project_key;\n  ctx.became_ready = st.ready && B.status !== 'ready';\n  ctx.state = Object.assign({ status }, st);\n  ctx.store_request = { action: 'update', table: 'onboarding', data: { record_key: B.record_key, received: B.received, owner_checks: B.owner_checks,\n    missing: st.missing.map(x => x.key).concat(st.owner_missing.map(x => x.key)).join(','), status, ready_at: st.ready ? (B.ready_at || ctx.now) : '',\n    project_key: B.project_key || (st.customer_done ? 'PR-' + B.customer_key : ''), updated_at: ctx.now } };\n  return { json: ctx }; });\n"
       },
       "id": "c398be7d-abce-006f-a76b-5b655b2b222a",
-      "name": "Work out the status",
+      "name": "Check what is missing",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2140,
-        229
+        2900,
+        345
       ]
     },
     {
@@ -266,8 +298,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2360,
-        229
+        3120,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -299,12 +331,12 @@
         "options": {}
       },
       "id": "881c19cd-e85b-d271-e48f-94647a932587",
-      "name": "Open the project now?",
+      "name": "Is their part done?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2580,
-        229
+        3340,
+        345
       ]
     },
     {
@@ -325,8 +357,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2800,
-        229
+        3560,
+        345
       ],
       "notes": "Calls OPS2 SUB 15 Open Project. The installer fills in its id.",
       "notesInFlow": false
@@ -334,12 +366,12 @@
     {
       "parameters": {},
       "id": "72b4f7d5-a6a1-991e-0ab1-4fbbabe544ad",
-      "name": "No project yet",
+      "name": "Skip: no new project",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2800,
-        413
+        3560,
+        529
       ],
       "notes": "Lane node: the customer's part is not complete, or the project is already open.",
       "notesInFlow": false
@@ -351,12 +383,12 @@
         "jsCode": "const ctx = Object.assign({}, $('Save the status').first().json); let p = null; try { p = $('Open the project').first().json; } catch (e) { p = null; }\nctx.project_opened = p ? { project: p.project.record_key, tasks: p.tasks.length, kickoff: p.kickoff.status } : null;\nctx.alert = ctx.became_ready ? { kind: 'info', title: 'Ready to start', text: `${ctx.onboarding.name} (${ctx.onboarding.service}): every input and every owner check is in. Work can start.` } : { skip: true };\nreturn [{ json: ctx }];\n"
       },
       "id": "8d493542-3ab1-3839-79c5-c90897d23310",
-      "name": "Ready note",
+      "name": "Write to the owner",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3260,
-        208
+        4000,
+        345
       ]
     },
     {
@@ -377,8 +409,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3440,
-        208
+        4220,
+        345
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -394,8 +426,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3620,
-        208
+        4440,
+        345
       ]
     },
     {
@@ -416,8 +448,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3800,
-        208
+        4660,
+        345
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -433,8 +465,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3980,
-        208
+        4880,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -445,25 +477,25 @@
       "main": [
         [
           {
-            "node": "Read intake",
+            "node": "Read the form",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Read intake": {
+    "Read the form": {
       "main": [
         [
           {
-            "node": "Find the onboarding",
+            "node": "Find their file",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Find the onboarding": {
+    "Find their file": {
       "main": [
         [
           {
@@ -478,14 +510,14 @@
       "main": [
         [
           {
-            "node": "Link valid?",
+            "node": "Is the link good?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Link valid?": {
+    "Is the link good?": {
       "main": [
         [
           {
@@ -496,29 +528,29 @@
         ],
         [
           {
-            "node": "Stop: Build result",
+            "node": "Build result (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Build result": {
+    "Build result (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Write run log",
+            "node": "Write run log (stop)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Stop: Write run log": {
+    "Write run log (stop)": {
       "main": [
         [
           {
-            "node": "Stop: Return",
+            "node": "Return (stop)",
             "type": "main",
             "index": 0
           }
@@ -529,14 +561,14 @@
       "main": [
         [
           {
-            "node": "Work out the status",
+            "node": "Check what is missing",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Work out the status": {
+    "Check what is missing": {
       "main": [
         [
           {
@@ -551,14 +583,14 @@
       "main": [
         [
           {
-            "node": "Open the project now?",
+            "node": "Is their part done?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Open the project now?": {
+    "Is their part done?": {
       "main": [
         [
           {
@@ -569,7 +601,7 @@
         ],
         [
           {
-            "node": "No project yet",
+            "node": "Skip: no new project",
             "type": "main",
             "index": 0
           }
@@ -580,25 +612,25 @@
       "main": [
         [
           {
-            "node": "Ready note",
+            "node": "Write to the owner",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "No project yet": {
+    "Skip: no new project": {
       "main": [
         [
           {
-            "node": "Ready note",
+            "node": "Write to the owner",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ready note": {
+    "Write to the owner": {
       "main": [
         [
           {

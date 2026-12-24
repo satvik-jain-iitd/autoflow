@@ -11,74 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Shows the quote page behind the link in the message.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal4-main03-test. Body: {query: {t}, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** When a customer clicks the link in the email, we display the quotation.\n**If a person did this job, they would:**\n1. See which private link the person clicked in the email.\n2. Read the house rules, and stop if the owner said stop.\n3. Find the saved quotation and display it as a clean page.\n**Our example:** Kiran Rao opens the quote for six posts.\n**People stay in charge:** Only a person with the private link can see the quote.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Shows the quote page behind the link in the message.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal4-main03-test. Body: {query: {t}, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
         "color": 5
       }
     },
     {
       "id": "27985648-fc9e-5a86-f067-2bb6bb53c296",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE CLICK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The customer opens the quote link. The test webhook replays a dataset row.\n**Needs:** Nothing",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE CLICK\n**Like a person:** You hear that the customer wants to see the quote again.\n**What happens:**\n- The quote email has a link to look at the quote.\n- The link carries a private code that belongs to one quote.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Webhook GET sal4-quote, open to everyone. settings.intake.base_url so the links point here. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
         "color": 4
       }
     },
     {
       "id": "f013c5cc-7d40-5468-ed8d-c3ea36baf14f",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SHOW THE QUOTE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 SHOW THE QUOTE\n**Like a person:** You find the copy and show it to the customer.\n**What happens:**\n- We start a note that carries the click and all the settings.\n- The page desk finds the saved quotation and prepares the page.\n- The customer who clicked sees the quotation in the browser.\n- A run from the test door gets the result as data instead.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id). The person who clicked gets a page; the test webhook gets the JSON result.",
+        "width": 920,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "3ed031a2-028c-fcf8-f905-b4f557501078",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        920
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SAL4 SUB 12 Show Quote.\n**Needs:** SAL4 SUB 12 Show Quote id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A click on a link, with the private code **4032789a7931 ...**.\n**After this step:**\n- The click goes on as it came, with its private code.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
       }
     },
     {
       "id": "1aed5cc4-2244-e80f-cabf-81c94d01e24e",
-      "name": "Note 5: REPLY",
+      "name": "Note 5: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2720,
-        60
+        1940,
+        920
       ],
       "parameters": {
-        "content": "## REPLY\n**What:** A person who clicked the link sees a short page. The test webhook gets the result.\n**Needs:** Nothing",
-        "width": 480,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **shown**.\n- The page shows the same quotation as the email.",
+        "width": 920,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -93,8 +93,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "Path: sal4-quote",
       "notesInFlow": false,
@@ -109,12 +109,12 @@
         "authentication": "headerAuth"
       },
       "id": "f196353c-950b-6318-7ea0-15671b5d4e7e",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        575
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal4-main03-test",
       "notesInFlow": false,
@@ -133,8 +133,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -166,38 +166,38 @@
         "options": {}
       },
       "id": "08d5af3f-952c-7b7d-ef38-20b11c1ba26e",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "5fa93f96-6091-3757-7241-433225b1de5e",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Quote link\", \"channel\": \"link\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Quote link\", \"channel\": \"link\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "4d5faa0e-d62d-de45-c585-621373f517a2",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        208
+        2020,
+        391
       ]
     },
     {
@@ -214,12 +214,12 @@
         }
       },
       "id": "2bedec81-2a73-8bca-feae-4cb0ab6ded9a",
-      "name": "Run SAL4 SUB 12 Show Quote",
+      "name": "Run the page desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        208
+        2240,
+        391
       ],
       "notes": "Calls SAL4 SUB 12 Show Quote. The installer fills in its id.",
       "notesInFlow": false
@@ -255,8 +255,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2800,
-        229
+        2460,
+        391
       ],
       "notes": "True when a person clicked the link: they get a page. The test webhook gets the JSON result.",
       "notesInFlow": false
@@ -277,12 +277,12 @@
         }
       },
       "id": "235aadc5-5e93-469e-8e3d-32045e04d658",
-      "name": "Show page",
+      "name": "Show the page",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        3020,
-        229
+        2680,
+        391
       ],
       "notes": "Sends the page the person sees after clicking the link.",
       "notesInFlow": false
@@ -297,8 +297,8 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        3020,
-        413
+        2680,
+        575
       ],
       "notes": "Ending for the test webhook: answers with the result as JSON.",
       "notesInFlow": false
@@ -316,7 +316,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -331,43 +331,43 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SAL4 SUB 12 Show Quote",
+            "node": "Run the page desk",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run SAL4 SUB 12 Show Quote": {
+    "Run the page desk": {
       "main": [
         [
           {
@@ -382,7 +382,7 @@
       "main": [
         [
           {
-            "node": "Show page",
+            "node": "Show the page",
             "type": "main",
             "index": 0
           }

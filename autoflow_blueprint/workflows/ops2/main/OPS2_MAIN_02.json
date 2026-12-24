@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Runs when a customer fills the intake form: saves answers and files, works out what is missing, opens the project with its tasks when the customer's part is complete.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops2-main02-test. Body: {token, fields: {key: value}, files: [{item, name}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 920,
+        "content": "## START HERE\n**The job:** When a customer fills in our form, we save it and see if we can start.\n**If a person did this job, they would:**\n1. Take the answers and files from the customer.\n2. Ask the file desk to put them in the right file.\n**Our example:** Arjun Nair sends the last answers and the logo.\n**People stay in charge:** The owner ticks the contract and the first payment.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Runs when a customer fills the intake form: saves answers and files, works out what is missing, opens the project with its tasks when the customer's part is complete.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops2-main02-test. Body: {token, fields: {key: value}, files: [{item, name}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 1080,
         "color": 5
       }
     },
     {
       "id": "cb38b590-1fd5-9ad3-cbf3-a109bfa3d3dc",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE FORM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The customer fills the Website build intake form; The customer fills the Paid ads intake form; The customer fills the Social media management intake form. The test webhook replays a dataset row.\n**Needs:** settings.intake; settings.intake; settings.intake",
-        "width": 800,
-        "height": 920,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE FORM\n**Like a person:** You take an envelope from the customer.\n**What happens:**\n- Each service has its own form.\n- The customer can come back with the same link and add the rest.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** One Form Trigger per service, with the hidden field token. settings.intake. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 1080,
         "color": 4
       }
     },
     {
       "id": "95a5f17f-7d2e-6d8f-f498-5e331dbc2a6e",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE FILE DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1620,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 920,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE FILE DESK\n**Like a person:** You pass the envelope to the person with the files.\n**What happens:**\n- We start a note with the form and all the settings.\n- The desk saves it, and opens the project when all is in.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 1080,
         "color": 1
       }
     },
     {
       "id": "9ae6c7da-3bb0-77a5-d62a-21b67692ba0c",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2440,
-        60
+        820,
+        1300
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs OPS2 SUB 11 Receive Intake. The test webhook gets the result back.\n**Needs:** OPS2 SUB 11 Receive Intake id (install.py fills it)",
-        "width": 440,
-        "height": 920,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form that says: pages wanted, \"**Home, Shop, About, Contact**\"\n**After this step:**\n- The form goes on as it came, with the file **logo.png**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "width": 920,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "39b87f30-952b-4c62-8cf1-f5ba36097a0c",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        1300
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Things saved: **2**. Still missing from the customer: **0**.\n- The project has **6** tasks.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -113,12 +129,12 @@
         }
       },
       "id": "cbd86672-9824-ca79-1c49-ceb9e060b018",
-      "name": "Intake form: Website build",
+      "name": "Form: Website build",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        391
       ],
       "notes": "Public form. Path: ops2-intake-website",
       "notesInFlow": false,
@@ -165,12 +181,12 @@
         }
       },
       "id": "e7a1ed32-c00b-ff29-26c8-98f90beecb84",
-      "name": "Intake form: Paid ads",
+      "name": "Form: Paid ads",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        880,
-        413
+        900,
+        575
       ],
       "notes": "Public form. Path: ops2-intake-ads",
       "notesInFlow": false,
@@ -219,12 +235,12 @@
         }
       },
       "id": "2d63bafc-ac4e-8418-214a-34d772b613f0",
-      "name": "Intake form: Social media management",
+      "name": "Form: Social media",
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        1060,
-        597
+        900,
+        759
       ],
       "notes": "Public form. Path: ops2-intake-social",
       "notesInFlow": false,
@@ -240,12 +256,12 @@
         "authentication": "headerAuth"
       },
       "id": "9d6399ea-0fc0-5fff-5b94-fd3a8afd01df",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        1240,
-        781
+        900,
+        943
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops2-main02-test",
       "notesInFlow": false,
@@ -264,8 +280,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1700,
-        208
+        1120,
+        391
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -297,38 +313,38 @@
         "options": {}
       },
       "id": "96b6844b-d6c3-15b0-5d5e-69bb5511fac9",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1880,
-        208
+        1340,
+        391
       ]
     },
     {
       "parameters": {},
       "id": "63dc3f13-0310-4f1d-4ae6-cf3d760a7420",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2060,
-        392
+        1560,
+        575
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Intake form: Website build\", \"channel\": \"form\"}, {\"node\": \"Intake form: Paid ads\", \"channel\": \"form\"}, {\"node\": \"Intake form: Social media management\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Form: Website build\", \"channel\": \"form\"}, {\"node\": \"Form: Paid ads\", \"channel\": \"form\"}, {\"node\": \"Form: Social media\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "318e5a5a-2bf6-c7cd-a660-551e50bebd21",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2520,
-        229
+        2020,
+        391
       ]
     },
     {
@@ -345,19 +361,19 @@
         }
       },
       "id": "5a5dda4f-b28a-c6cf-50f9-aaecd5b3bc29",
-      "name": "Run OPS2 SUB 11 Receive Intake",
+      "name": "Run the file desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2700,
-        229
+        2200,
+        391
       ],
       "notes": "Calls OPS2 SUB 11 Receive Intake. The installer fills in its id.",
       "notesInFlow": false
     }
   ],
   "connections": {
-    "Intake form: Website build": {
+    "Form: Website build": {
       "main": [
         [
           {
@@ -368,7 +384,7 @@
         ]
       ]
     },
-    "Intake form: Paid ads": {
+    "Form: Paid ads": {
       "main": [
         [
           {
@@ -379,7 +395,7 @@
         ]
       ]
     },
-    "Intake form: Social media management": {
+    "Form: Social media": {
       "main": [
         [
           {
@@ -390,7 +406,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -405,36 +421,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run OPS2 SUB 11 Receive Intake",
+            "node": "Run the file desk",
             "type": "main",
             "index": 0
           }

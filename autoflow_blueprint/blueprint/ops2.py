@@ -110,34 +110,29 @@ const statusOf = (row, cfg) => {
 
 def _send_block(w, prefix, from_node, to_expr):
     run_sub(w, f"{prefix}Write the message", "CORE_SUB_54")
-    code(w, f"{prefix}Message to send", r"""
+    code(w, f"{prefix}Prepare the message", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.outbound = { channel: 'email', to: """ + to_expr + r""", subject: ctx.draft.subject, text: ctx.draft.text };
   ctx.ask_person = !(((ctx.settings.onboarding || {}).auto_send) === true) || (ctx.draft.risk_flags || []).length > 0;
   return { json: ctx }; });
 """)
     if_(w, f"{prefix}Ask a person?", "={{ $json.ask_person === true }}")
-    run_sub(w, f"{prefix}Approve", "CORE_SUB_55")
-    code(w, f"{prefix}Approved?", r"""
+    run_sub(w, f"{prefix}Ask the approver", "CORE_SUB_55")
+    code(w, f"{prefix}Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
   else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
-    noop(w, f"{prefix}Sends by itself", notes="Lane node: the owner switched these messages to send without approval.")
-    noop(w, f"{prefix}Skip approval", notes="Lane node: carries the no-approval path along the empty row.")
-    run_sub(w, f"{prefix}Send", "CORE_SUB_56")
-    w.chain(from_node, f"{prefix}Write the message", f"{prefix}Message to send", f"{prefix}Ask a person?")
-    w.link(f"{prefix}Ask a person?", f"{prefix}Approve", 0)
-    w.link(f"{prefix}Ask a person?", f"{prefix}Sends by itself", 1)
-    w.chain(f"{prefix}Approve", f"{prefix}Approved?", f"{prefix}Send")
-    w.chain(f"{prefix}Sends by itself", f"{prefix}Skip approval", f"{prefix}Send")
-    return f"{prefix}Send"
-
-
-def _send_rows(first):
-    return [[first, "Write the message", "Message to send", "Ask a person?", "Approve", "Approved?", "Send"],
-            [None, None, None, None, "Sends by itself", "Skip approval", None]]
+    noop(w, f"{prefix}Skip: no yes needed", notes="Lane node: the owner switched these messages to send without approval.")
+    noop(w, f"{prefix}Skip: go to send", notes="Lane node: carries the no-approval path along the empty row.")
+    run_sub(w, f"{prefix}Send the message", "CORE_SUB_56")
+    w.chain(from_node, f"{prefix}Write the message", f"{prefix}Prepare the message", f"{prefix}Ask a person?")
+    w.link(f"{prefix}Ask a person?", f"{prefix}Ask the approver", 0)
+    w.link(f"{prefix}Ask a person?", f"{prefix}Skip: no yes needed", 1)
+    w.chain(f"{prefix}Ask the approver", f"{prefix}Apply the answer", f"{prefix}Send the message")
+    w.chain(f"{prefix}Skip: no yes needed", f"{prefix}Skip: go to send", f"{prefix}Send the message")
+    return f"{prefix}Send the message"
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -149,8 +144,8 @@ def sub10(base):
            "welcome pack (what happens next, who is who, the one form) after approval.",
            folder=FOLDER, tables=["ops_onboarding", "core_run_log"])
     start(w)
-    token(w, "Make intake token")
-    code(w, "Read customer", r"""
+    token(w, "Make private code")
+    code(w, "Read the customer", r"""
 // raw = { name, email, service, owner, customer_key, source } from the owner form or another system (a won deal, a payment).
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const O = ctx.settings.onboarding || {};
   const c = { name: String(r.name || r.Name || '').trim(), email: String(r.email || r.Email || '').trim().toLowerCase(),
@@ -163,10 +158,10 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: ctx.record_id }] };
   return { json: ctx }; });
 """)
-    run_sub(w, "Already onboarding?", "CORE_SUB_63")
-    if_(w, "New and valid?", "={{ !$json.bad && !(($json.store_result || {}).rows || []).length }}")
-    run_sub(w, "Make intake link", "CORE_SUB_66")
-    code(w, "Save onboarding", r"""
+    run_sub(w, "Look for them", "CORE_SUB_63")
+    if_(w, "Can we start?", "={{ !$json.bad && !(($json.store_result || {}).rows || []).length }}")
+    run_sub(w, "Make the form link", "CORE_SUB_66")
+    code(w, "Open their file", r"""
 return $input.all().map((item) => { const ctx = item.json; const c = ctx.customer;
   ctx.onboarding = { record_key: ctx.record_id, customer_key: c.customer_key, name: c.name, email: c.email, service: c.service, owner: c.owner,
     status: 'welcome_sent', missing: '', received: '{}', owner_checks: '', token: ctx.token, intake_link: ctx.intake.link, welcome_sent_at: '',
@@ -174,8 +169,8 @@ return $input.all().map((item) => { const ctx = item.json; const c = ctx.custome
   ctx.store_request = { action: 'insert', table: 'onboarding', data: ctx.onboarding };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save the row", "CORE_SUB_63")
-    code(w, "Write welcome", r"""
+    run_sub(w, "Save their file", "CORE_SUB_63")
+    code(w, "Collect the facts", r"""
 return $input.all().map((item) => { const ctx = item.json; const O = ctx.settings.onboarding || {}; const c = ctx.customer; const svc = O.services[c.service];
   const roles = Array.from(new Set(svc.tasks.map(t => t.role)));
   ctx.draft_request = { template_key: 'ops2_welcome', to_name: c.name, fields: { service: c.service,
@@ -183,8 +178,8 @@ return $input.all().map((item) => { const ctx = item.json; const O = ctx.setting
     team_lines: roles.map(r => `- ${r}: ${(O.team || {})[r] || 'to be named'}`).join('\n'), intake_link: ctx.intake.link } };
   return { json: ctx }; });
 """)
-    last = _send_block(w, "", "Write welcome", "ctx.customer.email")
-    code(w, "Save welcome time", r"""
+    last = _send_block(w, "", "Collect the facts", "ctx.customer.email")
+    code(w, "Note the time", r"""
 return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || '';
   const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
   ctx.store_request = { action: 'update', table: 'onboarding', data: { record_key: ctx.record_id, welcome_sent_at: ok ? ctx.now : '', status: ok ? 'waiting_intake' : 'not_sent', updated_at: ctx.now } };
@@ -192,36 +187,42 @@ return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent 
     send_status: st, text: ctx.test_mode ? ctx.draft.text : undefined };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save it", "CORE_SUB_63")
-    code(w, "Not started", r"""
+    run_sub(w, "Save the time", "CORE_SUB_63")
+    code(w, "Write to the owner", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.result = { status: ctx.bad ? 'not started: ' + ctx.bad : 'already onboarding', onboarding_key: ctx.record_id };
   ctx.alert = ctx.bad ? { kind: 'info', title: 'Onboarding not started', text: `${ctx.customer.name || ctx.customer.email || 'A customer'}: ${ctx.bad}.` } : { skip: true };
   return { json: ctx }; });
 """)
     run_sub(w, "Tell the owner", "CORE_SUB_61")
-    for prefix in ("", "Stop: "):
-        code(w, f"{prefix}Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'start:' + ctx.result.status; "
+    for end in ("", " (stop)"):
+        code(w, f"Build result{end}", "return $input.all().map((item) => { const ctx = item.json; ctx.path = 'start:' + ctx.result.status; "
              "delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });")
-        run_sub(w, f"{prefix}Write run log", "CORE_SUB_62")
-        code(w, f"{prefix}Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Make intake token", "Read customer", "Already onboarding?", "New and valid?")
-    w.link("New and valid?", "Make intake link", 0)
-    w.link("New and valid?", "Not started", 1)
-    w.chain("Not started", "Tell the owner", "Stop: Build result", "Stop: Write run log", "Stop: Return")
-    w.chain("Make intake link", "Save onboarding", "Save the row", "Write welcome")
-    w.chain(last, "Save welcome time", "Save it", "Build result", "Write run log", "Return")
+        run_sub(w, f"Write run log{end}", "CORE_SUB_62")
+        code(w, f"Return{end}", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
+    w.chain("Start", "Make private code", "Read the customer", "Look for them", "Can we start?")
+    w.link("Can we start?", "Make the form link", 0)
+    w.link("Can we start?", "Write to the owner", 1)
+    w.chain("Write to the owner", "Tell the owner", "Build result (stop)", "Write run log (stop)", "Return (stop)")
+    w.chain("Make the form link", "Open their file", "Save their file", "Collect the facts")
+    w.chain(last, "Note the time", "Save the time", "Build result", "Write run log", "Return")
     N = None
-    w.step("CHECK", "A known service, an email, and no onboarding yet for this customer. Otherwise the owner is told (bottom row).",
-           "settings.onboarding, Table ops_onboarding", "logic",
-           [["Start", "Make intake token", "Read customer", "Already onboarding?", "New and valid?", N, N, N, N, N],
-            [N, N, N, N, N, "Not started", "Tell the owner", "Stop: Build result", "Stop: Write run log", "Stop: Return"]], grid=True)
-    w.step("SAVE", "The intake link (CORE SUB 66) and the onboarding row.", "settings.intake, Table ops_onboarding", "write",
-           [["Make intake link", "Save onboarding", "Save the row"]])
-    w.step("WELCOME", "The welcome pack: what happens next, who is who, the one form. Approved unless switched off; sent.",
-           "settings.templates.ops2_welcome, settings.onboarding.team", "write", _send_rows("Write welcome"), grid=True)
-    w.step("FINISH", "Welcome time saved, result and a run-log row.", "Tables ops_onboarding, core_run_log", "write",
-           [["Save welcome time", "Save it", "Build result", "Write run log", "Return"]])
+    w.here = {"from": "A new customer says yes, and we start.", "job": "We welcome a new customer, and ask for all we need in one form.",
+              "person": ["Look if we know this customer already.", "Open a file for them.", "Send a warm letter with the next steps and one form."], "back": "The result goes back: the welcome went out, or why not.",
+              "example": "Arjun Nair wants a new website.", "people": "A person approves the letter, unless the owner switched that off."}
+    w.example = {"case": "ops2_start", "call": 0}
+    N = None
+    w.step("CHECK THE CUSTOMER", ["We need an email, and a service that we offer.", "If we have a file for this customer, we do not start again.", "If something is missing, the bottom row tells the owner."],
+           "settings.onboarding.services. Table ops_onboarding (CORE SUB 63).", "logic",
+           [["Start", "Make private code", "Read the customer", "Look for them", "Can we start?", N, N, N, N, N], [N, N, N, N, N, "Write to the owner", "Tell the owner", "Build result (stop)", "Write run log (stop)", "Return (stop)"]], grid=True,
+           like="You look in the drawer for a file with this name.", comes_in=["A new customer: {in.raw.Name}, for {in.raw.Service}."], card=["The customer is {out.customer.name}. The service: {out.customer.service}.", "Problems: {out.bad|say:=none;*=yes}."])
+    w.step("OPEN A FILE FOR THEM", ["The file keeps all we get from this customer.", "Their form has a private link, made only for them."], "CORE SUB 66 (link), settings.intake.base_url. Table ops_onboarding.", "write",
+           [["Make the form link", "Open their file", "Save their file"]], like="You take a new file and write the name on it.", card=["Saved in our list: {rows_added.0.row.name}, {rows_added.0.row.service}."])
+    w.step("SEND THE WELCOME LETTER", ["The letter says what happens next, and who does what.", "It has one form for all we need, and they can fill it in slowly.", "A person reads the letter first, unless the owner switched that off.", "We note the time, since later reminders count from it."],
+           "settings.templates.ops2_welcome (CORE SUB 54), settings.onboarding: team, auto_send. CORE SUB 55, CORE SUB 56, CORE SUB 62.", "write",
+           [["Collect the facts", "Write the message", "Prepare the message", "Ask a person?", "Ask the approver", "Apply the answer", "Send the message", "Note the time", "Save the time", "Build result", "Write run log", "Return"],
+            [N, N, N, N, "Skip: no yes needed", "Skip: go to send", N, N, N, N, N, N]], grid=True,
+           like="You write a warm letter to the new customer.", card=["What happens first: \"{would_send.1.text|line:4}\"", "Was it sent? {out.result.send_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, demo addresses are blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -245,14 +246,14 @@ ctx.tasks = svc.tasks.map((t, i) => ({ record_key: `${key}-T${String(i + 1).padS
 const list = [{ action: 'insert', table: 'projects', data: ctx.project }].concat(ctx.tasks.map(t => ({ action: 'insert', table: 'tasks', data: t })));
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
-    run_sub(w, "Save project and tasks", "CORE_SUB_63", each=True)
-    code(w, "Kickoff request", r"""
+    run_sub(w, "Save the project", "CORE_SUB_63", each=True)
+    code(w, "Prepare the call", r"""
 const ctx = $('Plan the project').first().json; const B = ctx.onboarding;
 return [{ json: { system: ctx.system, channel: 'kickoff', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at,
   raw: { name: B.name, email: B.email, service: 'Kickoff call', lead_key: B.customer_key } } }];
 """)
-    run_sub(w, "Offer kickoff times", "SAL2_SUB_10")
-    code(w, "Owner note", r"""
+    run_sub(w, "Offer times to call", "SAL2_SUB_10")
+    code(w, "Write to the owner", r"""
 const ctx = Object.assign({}, $('Plan the project').first().json); const o = $input.first().json.result || {};
 ctx.kickoff = { status: o.status || '', offer_key: o.offer_key || '' };
 ctx.alert = { kind: 'info', title: 'Project opened', text: `${ctx.project.name}: ${ctx.tasks.length} tasks created (${ctx.tasks.map(t => t.title + ' - ' + (t.owner || 'no owner')).join('; ')}). Kickoff times: ${ctx.kickoff.status}.` };
@@ -264,14 +265,18 @@ return [{ json: ctx }];
 return $input.all().map((item) => { const ctx = item.json;
   return { json: { project: ctx.project, tasks: ctx.tasks, kickoff: ctx.kickoff } }; });
 """, notes="Ending. The project, its tasks and the kickoff offer.")
-    w.chain("Start", "Plan the project", "Save project and tasks", "Kickoff request", "Offer kickoff times", "Owner note",
+    w.chain("Start", "Plan the project", "Save the project", "Prepare the call", "Offer times to call", "Write to the owner",
             "Tell the owner", "Return")
-    w.step("PROJECT AND TASKS", "The service's task template: each task with its owner (from the team list) and a due date.",
-           "settings.onboarding.services[].tasks, Tables ops_projects, ops_tasks", "write",
-           [["Start", "Plan the project", "Save project and tasks"]])
-    w.step("KICKOFF AND OWNER", "Kickoff times offered through SAL2 SUB 10 (approval, then send); the owner is told.",
-           "settings.booking, settings.alert", "write",
-           [["Kickoff request", "Offer kickoff times", "Owner note", "Tell the owner", "Return"]])
+    w.here = {"from": "A customer has sent all that we asked for.", "job": "We open the project, share out the tasks, and set up the first call.",
+              "person": ["Write down each task, with a name and a day.", "Offer the customer times for the first call, and tell the owner."], "back": "The project and its tasks go back.",
+              "example": "Arjun Nair has sent everything for the new website.", "people": "A person approves the email with the times."}
+    w.example = {"case": "ops2_form_rest", "call": 0}
+    w.step("OPEN THE PROJECT", ["Each service has a list of tasks that is always the same.", "Each task gets a person from the team, and a day to finish.", "We save the project and all its tasks."],
+           "settings.onboarding: services.tasks (role, days), team. Tables ops_projects, ops_tasks.", "write", [["Start", "Plan the project", "Save the project"]],
+           like="You write the tasks on cards, and put a name on each.", comes_in=["The file of {in.onboarding.name}, for {in.onboarding.service}."], card=["Tasks: {out.tasks|count}. The first is \"{out.tasks.0.title}\", for {out.tasks.0.owner}, by {out.tasks.0.due_date|day}."])
+    w.step("SET UP THE FIRST CALL", ["The customer gets an email with a few free times.", "One click books the call.", "The owner hears that the project is open."],
+           "SAL2 SUB 10 (offer times), settings.booking, templates sal2_*. CORE SUB 61.", "write", [["Prepare the call", "Offer times to call", "Write to the owner", "Tell the owner", "Return"]],
+           like="You ask the customer when they have time to talk.", card=["The offer for the call is {out.kickoff.status}.", "The project is called \"{out.project.name}\", and {out.project.owner} looks after it."])
     return w
 
 
@@ -296,12 +301,12 @@ return $input.all().map((item) => { const ctx = item.json; const O = ctx.setting
 
 def _ready_tail(w, from_node):
     """Shared end: save -> open the project if due -> tell the owner when ready -> result."""
-    code(w, "Work out the status", READY_JS)
+    code(w, "Check what is missing", READY_JS)
     run_sub(w, "Save the status", "CORE_SUB_63")
-    if_(w, "Open the project now?", "={{ $json.open_project === true }}")
+    if_(w, "Is their part done?", "={{ $json.open_project === true }}")
     run_sub(w, "Open the project", "OPS2_SUB_15")
-    noop(w, "No project yet", notes="Lane node: the customer's part is not complete, or the project is already open.")
-    code(w, "Ready note", r"""
+    noop(w, "Skip: no new project", notes="Lane node: the customer's part is not complete, or the project is already open.")
+    code(w, "Write to the owner", r"""
 const ctx = Object.assign({}, $('Save the status').first().json); let p = null; try { p = $('Open the project').first().json; } catch (e) { p = null; }
 ctx.project_opened = p ? { project: p.project.record_key, tasks: p.tasks.length, kickoff: p.kickoff.status } : null;
 ctx.alert = ctx.became_ready ? { kind: 'info', title: 'Ready to start', text: `${ctx.onboarding.name} (${ctx.onboarding.service}): every input and every owner check is in. Work can start.` } : { skip: true };
@@ -317,20 +322,25 @@ return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain(from_node, "Work out the status", "Save the status", "Open the project now?")
-    w.link("Open the project now?", "Open the project", 0)
-    w.link("Open the project now?", "No project yet", 1)
-    w.link("Open the project", "Ready note")
-    w.link("No project yet", "Ready note")
-    w.chain("Ready note", "Tell the owner", "Build result", "Write run log", "Return")
+    w.chain(from_node, "Check what is missing", "Save the status", "Is their part done?")
+    w.link("Is their part done?", "Open the project", 0)
+    w.link("Is their part done?", "Skip: no new project", 1)
+    w.link("Open the project", "Write to the owner")
+    w.link("Skip: no new project", "Write to the owner")
+    w.chain("Write to the owner", "Tell the owner", "Build result", "Write run log", "Return")
 
 
 def _ready_steps(w):
-    w.step("STATUS", "What is still missing (customer and owner parts). The first time the customer's part is complete the "
-           "project opens (OPS2 SUB 15).", "Table ops_onboarding, OPS2 SUB 15", "write",
-           [["Work out the status", "Save the status", "Open the project now?", "Open the project"], [None, None, None, "No project yet"]], grid=True)
-    w.step("READY AND FINISH", "When every input and every owner check is in: ready, and the owner is told. Result and a run-log row.",
-           "settings.alert, Table core_run_log", "write", [["Ready note", "Tell the owner", "Build result", "Write run log", "Return"]])
+    N = None
+    w.step("SEE IF WE CAN START",
+           ["We look at what the customer still has to send.", "When their part is done, we open the project with all its tasks.", "We also look at the owner's part: contract and first payment.",
+            "The owner hears from us when both parts are done."],
+           "settings.onboarding.services (intake), owner_checks. Table ops_onboarding. OPS2 SUB 15, CORE SUB 61, CORE SUB 62.", "write",
+           [["Check what is missing", "Save the status", "Is their part done?", "Open the project", N, "Write to the owner", "Tell the owner", "Build result", "Write run log", "Return"],
+            [N, N, N, "Skip: no new project", N, N, N, N, N, N]], grid=True,
+           like="You go down the start list and look for empty boxes.",
+           card=["Still missing from the customer: {out.result.missing|count}. From the owner: {out.result.owner_missing|count}.",
+                 "Where we are: {out.result.status|say:waiting_intake=we wait for the customer;project_open=the project is open, but the owner's part is missing;ready=all is in, and the work can start}."])
 
 
 def sub11(base):
@@ -339,16 +349,16 @@ def sub11(base):
            "what is still missing, opens the project when the customer's part is complete, and says when work can start.",
            folder=FOLDER, tables=["ops_onboarding", "core_run_log"])
     start(w)
-    code(w, "Read intake", r"""
+    code(w, "Read the form", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};
   ctx.intake_token = String(r.token || r.t || '').trim();
   ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'token', value: ctx.intake_token || '__none__' }] };
   return { json: ctx, binary: item.binary }; });
 """)
-    run_sub(w, "Find the onboarding", "CORE_SUB_63")
+    run_sub(w, "Find their file", "CORE_SUB_63")
     code(w, "Match the answers", r"""
 // Form answers come under each field's label; files come as binary keys named after the field. Test mode: raw.fields and raw.files.
-const up = $('Read intake').first(); const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const up = $('Read the form').first(); const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 return $input.all().map((item) => { const ctx = item.json; const B = ((ctx.store_result || {}).rows || [])[0] || null; const r = ctx.raw || {};
   ctx.onboarding = B; ctx.stop = !B ? 'invalid link' : '';
   if (B) {
@@ -367,21 +377,26 @@ return $input.all().map((item) => { const ctx = item.json; const B = ((ctx.store
   delete ctx.store_result;
   return { json: ctx, binary: up.binary }; });
 """)
-    if_(w, "Link valid?", "={{ !$json.stop }}")
+    if_(w, "Is the link good?", "={{ !$json.stop }}")
     run_sub(w, "Save the files", "CORE_SUB_66")
-    code(w, "Stop: Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: ctx.stop }; ctx.path = 'intake:' + ctx.stop; return { json: ctx }; });")
-    run_sub(w, "Stop: Write run log", "CORE_SUB_62")
-    code(w, "Stop: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending for an unknown link.")
-    w.chain("Start", "Read intake", "Find the onboarding", "Match the answers", "Link valid?")
-    w.link("Link valid?", "Save the files", 0)
-    w.link("Link valid?", "Stop: Build result", 1)
-    w.chain("Stop: Build result", "Stop: Write run log", "Stop: Return")
+    code(w, "Build result (stop)", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: ctx.stop }; ctx.path = 'intake:' + ctx.stop; return { json: ctx }; });")
+    run_sub(w, "Write run log (stop)", "CORE_SUB_62")
+    code(w, "Return (stop)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending for an unknown link.")
+    w.chain("Start", "Read the form", "Find their file", "Match the answers", "Is the link good?")
+    w.link("Is the link good?", "Save the files", 0)
+    w.link("Is the link good?", "Build result (stop)", 1)
+    w.chain("Build result (stop)", "Write run log (stop)", "Return (stop)")
     _ready_tail(w, "Save the files")
     N = None
-    w.step("READ THE INTAKE", "The token finds the onboarding; answers and files are matched to the service's intake items and "
-           "the files saved (CORE SUB 66). An unknown link ends in the bottom row.", "Table ops_onboarding, settings.onboarding",
-           "input", [["Start", "Read intake", "Find the onboarding", "Match the answers", "Link valid?", "Save the files", N, N],
-                     [N, N, N, N, N, "Stop: Build result", "Stop: Write run log", "Stop: Return"]], grid=True)
+    w.here = {"from": "A customer fills in the form with their answers and files.", "job": "We put it in their file, and see if the work can start.",
+              "person": ["Find the file of this customer.", "Put the answers and the pictures in it.", "See what is still missing."], "back": "The result goes back: what came, and what is still missing.",
+              "example": "Arjun Nair sends the last answers and the logo.", "people": "The owner ticks the contract and the first payment."}
+    w.example = {"case": "ops2_form_rest", "call": 0}
+    N = None
+    w.step("PUT IT IN THEIR FILE", ["The private link tells us which customer this is.", "New answers are added to what came before.", "The files go in a folder for this customer.", "If the link is wrong, the bottom row ends the run."],
+           "Table ops_onboarding, by token. settings.onboarding.services (intake). CORE SUB 66 (save).", "input",
+           [["Start", "Read the form", "Find their file", "Match the answers", "Is the link good?", "Save the files", N, N], [N, N, N, N, N, "Build result (stop)", "Write run log (stop)", "Return (stop)"]], grid=True,
+           like="You open the envelope and sort the papers into the file.", comes_in=["A form that says: pages wanted, \"{in.raw.Pages you want}\""], card=["The file belongs to {out.onboarding.name}.", "Things that came with this form: {out.saved_items|count}."])
     _ready_steps(w)
     return w
 
@@ -399,28 +414,32 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   ctx.store_request = { action: 'find', table: 'onboarding', where: [{ field: 'record_key', value: ctx.record_id }] };
   return { json: ctx }; });
 """)
-    run_sub(w, "Find the onboarding", "CORE_SUB_63")
+    run_sub(w, "Find their file", "CORE_SUB_63")
     code(w, "Add the tick", r"""
 return $input.all().map((item) => { const ctx = item.json; const B = ((ctx.store_result || {}).rows || [])[0] || null;
   ctx.onboarding = B; ctx.stop = !B ? 'no onboarding for ' + ctx.record_id : !ctx.tick ? 'unknown check' : '';
   if (B && ctx.tick) { const t = new Set(String(B.owner_checks || '').split(',').map(x => x.trim()).filter(Boolean)); t.add(ctx.tick); B.owner_checks = Array.from(t).join(','); }
   delete ctx.store_result; return { json: ctx }; });
 """)
-    if_(w, "Valid?", "={{ !$json.stop }}")
-    noop(w, "Tick added", notes="Lane node: on to the shared status step.")
-    code(w, "Stop: Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: ctx.stop }; ctx.path = 'check:' + ctx.stop; return { json: ctx }; });")
-    run_sub(w, "Stop: Write run log", "CORE_SUB_62")
-    code(w, "Stop: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending for a bad tick.")
-    w.chain("Start", "Read the tick", "Find the onboarding", "Add the tick", "Valid?")
-    w.link("Valid?", "Tick added", 0)
-    w.link("Valid?", "Stop: Build result", 1)
-    w.chain("Stop: Build result", "Stop: Write run log", "Stop: Return")
-    _ready_tail(w, "Tick added")
+    if_(w, "Is the form right?", "={{ !$json.stop }}")
+    noop(w, "Skip: go on", notes="Lane node: on to the shared status step.")
+    code(w, "Build result (stop)", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: ctx.stop }; ctx.path = 'check:' + ctx.stop; return { json: ctx }; });")
+    run_sub(w, "Write run log (stop)", "CORE_SUB_62")
+    code(w, "Return (stop)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending for a bad tick.")
+    w.chain("Start", "Read the tick", "Find their file", "Add the tick", "Is the form right?")
+    w.link("Is the form right?", "Skip: go on", 0)
+    w.link("Is the form right?", "Build result (stop)", 1)
+    w.chain("Build result (stop)", "Write run log (stop)", "Return (stop)")
+    _ready_tail(w, "Skip: go on")
     N = None
-    w.step("READ THE TICK", "Contract signed or advance paid, for one onboarding. A bad one ends in the bottom row.",
-           "settings.onboarding.owner_checks, Table ops_onboarding", "input",
-           [["Start", "Read the tick", "Find the onboarding", "Add the tick", "Valid?", "Tick added", N, N],
-            [N, N, N, N, N, "Stop: Build result", "Stop: Write run log", "Stop: Return"]], grid=True)
+    w.here = {"from": "The owner ticks one point on the start list.", "job": "We save the tick, and see if the work can start.", "person": ["Find the file of this customer.", "Put the tick in it.", "See what is still missing."],
+              "back": "The result goes back: what is still missing, or that we can start.", "example": "The first payment of Arjun Nair is in.", "people": "Only the owner can say that a contract is signed or a payment is in."}
+    w.example = {"case": "ops2_tick_paid", "call": 0}
+    N = None
+    w.step("PUT THE TICK IN THEIR FILE", ["The owner names the customer and what is done.", "It is the signed contract, or the first payment.", "If we do not know the customer, the bottom row ends the run."],
+           "settings.onboarding.owner_checks. Table ops_onboarding: owner_checks.", "input",
+           [["Start", "Read the tick", "Find their file", "Add the tick", "Is the form right?", "Skip: go on", N, N], [N, N, N, N, N, "Build result (stop)", "Write run log (stop)", "Return (stop)"]], grid=True,
+           like="You tick a box on the first page of the file.", comes_in=["The owner says: \"{in.raw.Check}\""], card=["The file belongs to {out.onboarding.name}.", "Ticks in it now: {out.onboarding.owner_checks|words}."])
     _ready_steps(w)
     return w
 
@@ -433,14 +452,14 @@ def sub14(base):
            "Reminds one customer about the intake items still missing, listing only those, with the same form link.",
            folder=FOLDER, tables=["ops_onboarding"])
     start(w)
-    code(w, "Write reminder", r"""
+    code(w, "List what is missing", r"""
 return $input.all().map((item) => { const ctx = item.json; const B = ctx._each;
   ctx.onboarding = B; ctx.record_id = B.record_key;
   ctx.draft_request = { template_key: 'ops2_reminder', to_name: B.name, fields: { service: B.service, missing_items: B._missing.map(x => `- ${x.label}`).join('\n'), intake_link: B.intake_link || '' } };
   return { json: ctx }; });
 """)
-    last = _send_block(w, "", "Write reminder", "ctx.onboarding.email")
-    code(w, "Save reminder", r"""
+    last = _send_block(w, "", "List what is missing", "ctx.onboarding.email")
+    code(w, "Note the reminder", r"""
 return $input.all().map((item) => { const ctx = item.json; const B = ctx.onboarding; const st = (ctx.sent || {}).status || '';
   const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
   ctx.store_request = ok ? { action: 'update', table: 'onboarding', data: { record_key: B.record_key, reminder_count: String(B._attempt), last_reminder_at: ctx.now, updated_at: ctx.now } }
@@ -449,14 +468,21 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.onboard
     text: ctx.test_mode ? ctx.draft.text : undefined };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save it", "CORE_SUB_63")
+    run_sub(w, "Save the reminder", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Write reminder")
-    w.chain(last, "Save reminder", "Save it", "Return")
-    w.step("WRITE AND SEND", "Only the missing items; approved unless switched off; sent.", "settings.templates.ops2_reminder", "write",
-           [["Start", "Write reminder", "Write the message", "Message to send", "Ask a person?", "Approve", "Approved?", "Send"],
-            [None, None, None, None, None, "Sends by itself", "Skip approval", None]], grid=True)
-    w.step("SAVE", "Reminder count and time.", "Table ops_onboarding", "write", [["Save reminder", "Save it", "Return"]])
+    w.chain("Start", "List what is missing")
+    w.chain(last, "Note the reminder", "Save the reminder", "Return")
+    w.here = {"from": "The morning run hands over one customer at a time.", "job": "We remind one customer about the things we still need.", "person": ["Write a short note with only what is missing.", "Send it after a yes, and note the date."],
+              "back": "The result goes back: which reminder it was, and if it went out.", "example": "Arjun Nair has not sent the logo yet.", "people": "A person approves each email, unless the owner switched that off."}
+    w.example = {"case": "ops2_remind", "call": 0}
+    N = None
+    w.step("WRITE THE REMINDER", ["We name only the things that are still missing.", "The link to the form is the same as before."], "settings.templates.ops2_reminder (CORE SUB 54). Table ops_onboarding.", "logic",
+           [["Start", "List what is missing", "Write the message", "Prepare the message"]], like="You look in the file, and write down what is not there.",
+           comes_in=["One customer: {in._each.name}, with {in._each._missing|count} things missing."], card=["The subject line is \"{out.draft.subject}\"", "The first thing missing: {out.onboarding._missing.0.label}."])
+    w.step("GET A YES AND SEND IT", ["A person reads it first, unless the owner switched that off.", "After a yes, it goes to the customer by email.", "We count the reminders and note the date."],
+           "settings.onboarding.auto_send, CORE SUB 55, CORE SUB 56. Table ops_onboarding: reminder_count, last_reminder_at.", "write",
+           [["Ask a person?", "Ask the approver", "Apply the answer", "Send the message", "Note the reminder", "Save the reminder", "Return"], [N, "Skip: no yes needed", "Skip: go to send", N, N, N, N]], grid=True,
+           like="You show the note to your boss, and post it.", card=["This is reminder number {out.result.reminder}.", "Was it sent? {out.result.send_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, demo addresses are blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -473,15 +499,15 @@ return $input.all().map((item) => { const ctx = item.json; const biz = (ctx.sett
   return { json: ctx }; });
 """)
     if_(w, "Working time?", "={{ !$json.not_now }}")
-    code(w, "Not now: Build result", r"""
+    code(w, "Build result (not now)", r"""
 return $input.all().map((item) => { const ctx = Object.assign({}, item.json);
   ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'remind:not now'; ctx.record_id = ctx.today_local;
   delete ctx.store_request; return { json: ctx }; });
 """)
-    run_sub(w, "Not now: Write run log", "CORE_SUB_62")
-    code(w, "Not now: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending outside working time.")
-    run_sub(w, "List waiting customers", "CORE_SUB_63")
-    code(w, "Prepare", STATUS_JS + r"""
+    run_sub(w, "Write run log (not now)", "CORE_SUB_62")
+    code(w, "Return (not now)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending outside working time.")
+    run_sub(w, "List open files", "CORE_SUB_63")
+    code(w, "Find what is missing", STATUS_JS + r"""
 const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.onboarding || {};
 const items = ((ctx.store_result || {}).rows || []).filter(B => B.welcome_sent_at).map(B => Object.assign({}, B, { reminder_count: Number(B.reminder_count || 0),
   _missing: statusOf(B, O).missing })).filter(B => B._missing.length);
@@ -490,7 +516,7 @@ ctx.due_request = { mode: 'calendar_days', items, days: O.reminder_days || [2, 4
 delete ctx.store_result; delete ctx.store_request;
 return [{ json: ctx }];
 """)
-    run_sub(w, "Who is due?", "CORE_SUB_57")
+    run_sub(w, "Check who is due", "CORE_SUB_57")
     code(w, "Plan the run", r"""
 const ctx = $input.first().json; const d = ctx.due || {};
 const keep = ['record_key', 'name', 'email', 'service', 'intake_link', '_missing', '_attempt'];
@@ -500,12 +526,12 @@ delete ctx.due; delete ctx.due_request;
 return [{ json: ctx }];
 """)
     if_(w, "Anyone due?", "={{ ($json.due_list || []).length > 0 }}")
-    code(w, "One item per customer", r"""
+    code(w, "Take each customer", r"""
 const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };
 return ctx.due_list.map((B) => ({ json: Object.assign({}, slim, { _each: B }) }));
 """)
     run_sub(w, "Remind one customer", "OPS2_SUB_14", each=True)
-    noop(w, "Nobody due", notes="Lane node: no reminder due today.")
+    noop(w, "Skip: nobody due", notes="Lane node: no reminder due today.")
     code(w, "Build result", r"""
 const ctx = Object.assign({}, $('Plan the run').first().json);
 let sent = []; try { sent = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }
@@ -517,26 +543,28 @@ return [{ json: ctx }];
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
     w.chain("Start", "Check the day", "Working time?")
-    w.link("Working time?", "List waiting customers", 0)
-    w.link("Working time?", "Not now: Build result", 1)
-    w.chain("Not now: Build result", "Not now: Write run log", "Not now: Return")
-    w.chain("List waiting customers", "Prepare", "Who is due?", "Plan the run", "Anyone due?")
-    w.link("Anyone due?", "One item per customer", 0)
-    w.link("Anyone due?", "Nobody due", 1)
-    w.chain("One item per customer", "Remind one customer", "Build result")
-    w.link("Nobody due", "Build result")
+    w.link("Working time?", "List open files", 0)
+    w.link("Working time?", "Build result (not now)", 1)
+    w.chain("Build result (not now)", "Write run log (not now)", "Return (not now)")
+    w.chain("List open files", "Find what is missing", "Check who is due", "Plan the run", "Anyone due?")
+    w.link("Anyone due?", "Take each customer", 0)
+    w.link("Anyone due?", "Skip: nobody due", 1)
+    w.chain("Take each customer", "Remind one customer", "Build result")
+    w.link("Skip: nobody due", "Build result")
     w.chain("Build result", "Tell the owner", "Write run log", "Return")
     N = None
-    w.step("CHECK THE DAY", "Only on a working day, in business hours. Otherwise the bottom row ends the run.", "settings.business",
-           "logic", [["Start", "Check the day", "Working time?", N, N, N], [N, N, N, "Not now: Build result", "Not now: Write run log", "Not now: Return"]],
-           grid=True)
-    w.step("WHO IS DUE", "Customers still missing intake items. CORE SUB 57: a reminder on the set days after the welcome.",
-           "Table ops_onboarding, settings.onboarding.reminder_days", "logic",
-           [["List waiting customers", "Prepare", "Who is due?", "Plan the run", "Anyone due?"]])
-    w.step("REMIND", "OPS2 SUB 14 once per due customer.", "OPS2 SUB 14", "write",
-           [["One item per customer", "Remind one customer"], [N, "Nobody due"]], grid=True)
-    w.step("FINISH", "The owner hears about customers who got every reminder and are still not complete. Result and a run-log row.",
-           "settings.alert, Table core_run_log", "logic", [["Build result", "Tell the owner", "Write run log", "Return"]])
+    w.here = {"from": "The morning run asks us to look at the open files.", "job": "We find who still has to send us something, and remind each of them.", "person": ["Check that the office is open.", "Find the files with something missing.", "Remind each customer who is due."],
+              "back": "The result goes back: who was reminded.", "example": "Arjun Nair has not sent the logo yet.", "people": "A person approves each email. After the last reminder the owner takes over."}
+    w.example = {"case": "ops2_remind", "call": 0}
+    N = None
+    w.step("CHECK THE DAY", ["We write to customers only in working hours.", "At other times the run ends in the bottom row, and nobody hears from us."], "settings.business: hours, timezone, holidays.", "logic",
+           [["Start", "Check the day", "Working time?", N, N, N], [N, N, N, "Build result (not now)", "Write run log (not now)", "Return (not now)"]], grid=True,
+           like="You look at the calendar before you write to anyone.", comes_in=["The morning run, on {in.now|when}."], card=["Is it working time? {out.not_now|say:=Yes, the office is open;*=No, the office is closed}. The date is {out.today_local|day}."])
+    w.step("FIND WHO TO REMIND", ["We take the customers who still have to send something.", "The settings say how many days we wait before each reminder."], "Table ops_onboarding (waiting_intake). settings.onboarding.reminder_days. CORE SUB 57 (calendar days).", "logic",
+           [["List open files", "Find what is missing", "Check who is due", "Plan the run"]], like="You go through the files, and look for empty places.", card=["Customers to remind today: {out.summary.due}. The first is {out.due_list.0.name}."])
+    w.step("REMIND EACH ONE", ["Each customer gets a reminder, one after another.", "After the last reminder, the owner hears about it and calls them.", "At the end we write one line in the log book."], "OPS2 SUB 14 once per customer. CORE SUB 61, CORE SUB 62.", "write",
+           [["Anyone due?", "Take each customer", "Remind one customer", N, "Build result", "Tell the owner", "Write run log", "Return"], [N, "Skip: nobody due", N, N, N, N, N, N]], grid=True,
+           like="You write to each customer on your list.", card=["Reminders written: {out.result.sent|count}. Customers with no reminders left: {out.result.all_used|count}."])
     return w
 
 
@@ -549,7 +577,7 @@ def _intake_form(service, path):
         else:
             fields.append({"fieldLabel": f["label"], "fieldType": "textarea", "requiredField": False})
     fields.append({"fieldType": "hiddenField", "fieldName": "token"})
-    return {"make": lambda w: form_trigger(w, f"Intake form: {service}", path, f"{service}: what we need from you",
+    return {"make": lambda w: form_trigger(w, f"Form: {service.replace(' management', '')}", path, f"{service}: what we need from you",
                                            "Fill in what you have now; you can come back with the same link for the rest.", fields),
             "channel": "form", "what": f"The customer fills the {service} intake form", "needs": "settings.intake"}
 
@@ -569,7 +597,7 @@ def build_ops2(base):
                                                    "fieldOptions": {"values": [{"option": k} for k in SERVICES]}},
                                                   {"fieldLabel": "Owner"}]),
                   "channel": "form", "what": "The owner starts an onboarding", "needs": "Nothing"}
-    commit = {"make": lambda w: webhook(w, "Commitment from a system", "ops2-commitment", respond="onReceived", auth=True),
+    commit = {"make": lambda w: webhook(w, "Another system", "ops2-commitment", respond="onReceived", auth=True),
               "channel": "commitment", "what": "Another system reports a commitment (a quote accepted, a deal won, a first payment)",
               "needs": "Header Auth 'AutoFlow Intake Key'"}
     ticks = {"make": lambda w: form_trigger(w, "Owner form: ready check", "ops2-check", "Ready-to-start check",
@@ -585,15 +613,48 @@ def build_ops2(base):
     m1 = main("OPS2_MAIN_01", "OPS2 MAIN 01 New Customer", SYSTEM,
               "When a customer signs (owner form, or a commitment from another system) sends the welcome pack and one intake "
               "form after approval.", FOLDER, s, "OPS2_SUB_10", [owner_form, commit], "ops2-main01-test",
-              "Body: {name, email, service, owner, now}.")
+              "Body: {name, email, service, owner, now}.",
+              reader={
+                  "story": {"job": "When a customer says yes, we welcome them and ask for all we need.", "person": ["Take the name and the service from the owner.", "Ask the welcome desk to write to the customer."],
+                            "example": "Arjun Nair wants a new website.", "people": "A person approves the letter, unless the owner switched that off."},
+                  "case": "ops2_start", "title": "TAKE THE NEW CUSTOMER", "desk": "Run the welcome desk", "like": "You hear from your boss that a new customer said yes.",
+                  "what": ["The owner fills in a short form.", "Or another tool tells us, when a quote is accepted or a deal is won."], "needs": "Form Trigger, path ops2-new. Webhook POST ops2-commitment, Header Auth 'AutoFlow Intake Key'.",
+                  "comes_in": ["A form about {in.Name}, for {in.Service}."], "card": ["The form goes on as it came, for {out.Email}."],
+                  "hand": {"title": "HAND OVER TO THE WELCOME DESK", "like": "You ask someone to write a warm letter.",
+                           "what": ["We start a note with the customer and all the settings.", "The desk opens a file and sends the letter.", "Its result comes back here at the end."], "card": ["The desk's result: {out.result.status|words}."]}})
     m2 = main("OPS2_MAIN_02", "OPS2 MAIN 02 Intake", SYSTEM,
               "Runs when a customer fills the intake form: saves answers and files, works out what is missing, opens the project "
               "with its tasks when the customer's part is complete.", FOLDER, s, "OPS2_SUB_11", forms, "ops2-main02-test",
-              "Body: {token, fields: {key: value}, files: [{item, name}], now}.")
+              "Body: {token, fields: {key: value}, files: [{item, name}], now}.",
+              reader={
+                  "story": {"job": "When a customer fills in our form, we save it and see if we can start.", "person": ["Take the answers and files from the customer.", "Ask the file desk to put them in the right file."],
+                            "example": "Arjun Nair sends the last answers and the logo.", "people": "The owner ticks the contract and the first payment."},
+                  "case": "ops2_form_rest", "title": "TAKE THE FORM", "desk": "Run the file desk", "like": "You take an envelope from the customer.",
+                  "what": ["Each service has its own form.", "The customer can come back with the same link and add the rest."], "needs": "One Form Trigger per service, with the hidden field token. settings.intake.",
+                  "comes_in": ["A form that says: pages wanted, \"{in.Pages you want}\""], "card": ["The form goes on as it came, with the file {out.Logo.0.filename}."],
+                  "hand": {"title": "HAND OVER TO THE FILE DESK", "like": "You pass the envelope to the person with the files.",
+                           "what": ["We start a note with the form and all the settings.", "The desk saves it, and opens the project when all is in.", "Its result comes back here at the end."],
+                           "card": ["Things saved: {out.result.saved|count}. Still missing from the customer: {out.result.missing|count}.", "The project has {out.result.project.tasks} tasks."]}})
     m3 = main("OPS2_MAIN_03", "OPS2 MAIN 03 Owner Check", SYSTEM,
               "The owner ticks contract signed or advance paid; when every input and check is in, the customer is ready to start.",
-              FOLDER, s, "OPS2_SUB_12", [ticks], "ops2-main03-test", "Body: {customer_key, check, now}.")
+              FOLDER, s, "OPS2_SUB_12", [ticks], "ops2-main03-test", "Body: {customer_key, check, now}.",
+              reader={
+                  "story": {"job": "The owner tells us that the contract is signed, or that the first payment is in.", "person": ["Take the short form from the owner.", "Ask the file desk to put the tick in the file."],
+                            "example": "The first payment of Arjun Nair is in.", "people": "Only the owner can say that a contract is signed or a payment is in."},
+                  "case": "ops2_tick_paid", "title": "TAKE THE TICK", "desk": "Run the file desk", "like": "You hear from your boss that the money is in.",
+                  "what": ["The owner picks the customer and one point in a form."], "needs": "Form Trigger, path ops2-check.", "comes_in": ["A form about customer {in.Customer}."], "card": ["The form goes on as it came: \"{out.Check}\""],
+                  "hand": {"title": "HAND OVER TO THE FILE DESK", "like": "You ask someone to tick the box in the file.",
+                           "what": ["We start a note with the tick and all the settings.", "The desk saves it, and sees if the work can start.", "Its result comes back here at the end."],
+                           "card": ["Still missing from the owner: {out.result.owner_missing|count}.", "Where we are: {out.result.status|say:waiting_intake=we wait for the customer;project_open=the project is open, but the owner's part is missing;ready=all is in, and the work can start}."]}})
     m4 = main("OPS2_MAIN_04", "OPS2 MAIN 04 Reminder Run", SYSTEM,
               "Each working morning reminds customers about the intake items still missing (only those).",
-              FOLDER, s, "OPS2_SUB_13", [daily], "ops2-main04-test", "Body: {now}.")
+              FOLDER, s, "OPS2_SUB_13", [daily], "ops2-main04-test", "Body: {now}.",
+              reader={
+                  "story": {"job": "Each working morning we remind new customers about things we still need.", "person": ["Start each working morning, at the same time.", "Ask the reminder desk to look at the open files."],
+                            "example": "Arjun Nair has not sent the logo yet.", "people": "A person approves each email. After the last reminder the owner takes over."},
+                  "case": "ops2_remind", "title": "START EACH MORNING", "desk": "Run the reminder desk", "like": "You begin this job at the same time each working morning.",
+                  "what": ["A clock starts this workflow each morning from Monday to Friday.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 15 11 * * 1-5.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE REMINDER DESK", "like": "You ask someone to go through the files.",
+                           "what": ["We start a note with the time and all the settings.", "The desk finds who is due and writes to them.", "Its result comes back here at the end."], "card": ["Customers to remind: {out.result.due}. Reminders written: {out.result.sent|count}."]}})
     return subs + [m1, m2, m3, m4]

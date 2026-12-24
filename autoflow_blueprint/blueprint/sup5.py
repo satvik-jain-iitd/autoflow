@@ -56,27 +56,27 @@ NOOP = lambda t: "{ action: 'find', table: '" + t + "', where: [{ field: 'record
 
 def _approve_send(w, from_node, to_expr, auto_flag_js):
     run_sub(w, "Write the message", "CORE_SUB_54")
-    code(w, "Message to send", r"""
+    code(w, "Prepare the message", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.outbound = { channel: 'email', to: """ + to_expr + r""", subject: ctx.draft.subject, text: ctx.draft.text };
   ctx.ask_person = !(""" + auto_flag_js + r""") || (ctx.draft.risk_flags || []).length > 0; return { json: ctx }; });
 """)
     if_(w, "Ask a person?", "={{ $json.ask_person === true }}")
-    run_sub(w, "Approve", "CORE_SUB_55")
-    code(w, "Approved?", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    code(w, "Apply the answer", r"""
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
   if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
   else ctx.outbound.text = a.final_text || ctx.outbound.text;
   return { json: ctx }; });
 """)
-    noop(w, "Sends by itself", notes="Lane node: the owner switched this message to send without approval.")
-    noop(w, "Skip approval", notes="Lane node: carries the no-approval path along the empty row.")
-    run_sub(w, "Send", "CORE_SUB_56")
-    w.chain(from_node, "Write the message", "Message to send", "Ask a person?")
-    w.link("Ask a person?", "Approve", 0)
-    w.link("Ask a person?", "Sends by itself", 1)
-    w.chain("Approve", "Approved?", "Send")
-    w.chain("Sends by itself", "Skip approval", "Send")
+    noop(w, "Skip: no yes needed", notes="Lane node: the owner switched this message to send without approval.")
+    noop(w, "Skip: go to send", notes="Lane node: carries the no-approval path along the empty row.")
+    run_sub(w, "Send the message", "CORE_SUB_56")
+    w.chain(from_node, "Write the message", "Prepare the message", "Ask a person?")
+    w.link("Ask a person?", "Ask the approver", 0)
+    w.link("Ask a person?", "Skip: no yes needed", 1)
+    w.chain("Ask the approver", "Apply the answer", "Send the message")
+    w.chain("Skip: no yes needed", "Skip: go to send", "Send the message")
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -85,8 +85,8 @@ def sub11(base):
            "Asks one customer how it went: the rating link (one per customer) and the same public review link everyone gets.",
            folder=FOLDER, tables=["sup_feedback"])
     start(w)
-    token(w, "Make rating token")
-    code(w, "Write the ask", r"""
+    token(w, "Make private code")
+    code(w, "Collect the facts", r"""
 return $input.all().map((item) => { const ctx = item.json; const X = ctx._each; const F = ctx.settings.feedback || {};
   const base = String((ctx.settings.intake || {}).base_url || '').replace(/\/$/, '');
   ctx.ask = X; ctx.record_id = X.feedback_key;
@@ -94,8 +94,8 @@ return $input.all().map((item) => { const ctx = item.json; const X = ctx._each; 
     rating_link: `${base}/form/${F.form_path || 'sup5-rating'}?token=${ctx.token}`, review_link: F.review_link || '' } };
   return { json: ctx }; });
 """)
-    _approve_send(w, "Write the ask", "ctx.ask.email", "((ctx.settings.feedback || {}).auto_send === true)")
-    code(w, "Save the ask", r"""
+    _approve_send(w, "Collect the facts", "ctx.ask.email", "((ctx.settings.feedback || {}).auto_send === true)")
+    code(w, "List what to save", r"""
 // A row per ask, saved whatever happened, so the gap rule sees it. asked_at only when it went out.
 return $input.all().map((item) => { const ctx = item.json; const X = ctx.ask; const st = (ctx.sent || {}).status || '';
   const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
@@ -105,15 +105,27 @@ return $input.all().map((item) => { const ctx = item.json; const X = ctx.ask; co
     token: ctx.test_mode ? ctx.token : undefined, send_status: st };
   return { json: ctx }; });
 """)
-    run_sub(w, "Save it", "CORE_SUB_63")
+    run_sub(w, "Save the question", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Make rating token", "Write the ask")
-    w.chain("Send", "Save the ask", "Save it", "Return")
-    w.step("ASK", "The rating link (its own token) and the same review link for everyone; approved unless switched off; sent.",
-           "settings.feedback, settings.templates.sup5_ask", "write",
-           [["Start", "Make rating token", "Write the ask", "Write the message", "Message to send", "Ask a person?", "Approve", "Approved?", "Send"],
-            [None, None, None, None, None, None, "Sends by itself", "Skip approval", None]], grid=True)
-    w.step("SAVE", "One feedback row per ask.", "Table sup_feedback", "write", [["Save the ask", "Save it", "Return"]])
+    w.chain("Start", "Make private code", "Collect the facts")
+    w.chain("Send the message", "List what to save", "Save the question", "Return")
+    w.here = {"from": "The morning run hands over one customer at a time.", "job": "We ask one customer how it went, with one short question.",
+              "person": ["Write one short question to the customer.", "Send it after a yes, and note the date."], "back": "The result goes back: asked or not.",
+              "example": "A customer of the dental clinic came to a visit yesterday.", "people": "A person approves each message, unless the owner switched that off."}
+    w.example = {"case": "sup5_ask", "call": 0}
+    N = None
+    w.step("WRITE THE QUESTION",
+           ["The message asks for a score from 1 to 5.", "It has a private link, made for this customer only.", "It also has the link to our public reviews, and everyone gets the same one."],
+           "settings.feedback (form_path, review_link), settings.templates.sup5_ask (CORE SUB 54), settings.intake.base_url.",
+           "logic", [["Start", "Make private code", "Collect the facts", "Write the message", "Prepare the message"]],
+           like="You write a short thank-you card with one question.",
+           comes_in=["One customer: {in._each.name}, {in._each.email}."], card=["The subject line is \"{out.outbound.subject}\"", "The message starts: \"{out.draft.text|line:2|sentence}\""])
+    w.step("GET A YES AND SEND IT",
+           ["A person reads it first, unless the owner switched that off.", "After a yes, it goes to the customer by email.", "We save a row, so we do not ask about the same visit twice."],
+           "settings.feedback.auto_send, CORE SUB 55, CORE SUB 56. Table sup_feedback.",
+           "write", [["Ask a person?", "Ask the approver", "Apply the answer", "Send the message", "List what to save", "Save the question", "Return"], [N, "Skip: no yes needed", "Skip: go to send", N, N, N, N]], grid=True,
+           like="You show the card to your boss, post it, and write down the date.",
+           card=["Was it sent? {out.result.send_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}.", "Saved in our list: {rows_added.0.row.record_key}."])
     return w
 
 
@@ -160,27 +172,27 @@ return $input.all().map((item) => { const ctx = item.json; const biz = (ctx.sett
   ctx.store_request = { action: 'list', table: 'bookings', limit: 100000 }; return { json: ctx }; });
 """)
     if_(w, "Working time?", "={{ !$json.not_now }}")
-    code(w, "Not now: Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'not now', reason: ctx.not_now }; "
+    code(w, "Build result (not now)", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'not now', reason: ctx.not_now }; "
          "ctx.path = 'ask:not now'; ctx.record_id = ctx.today_local; delete ctx.store_request; return { json: ctx }; });")
-    run_sub(w, "Not now: Write run log", "CORE_SUB_62")
-    code(w, "Not now: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending outside working time.")
+    run_sub(w, "Write run log (not now)", "CORE_SUB_62")
+    code(w, "Return (not now)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending outside working time.")
     run_sub(w, "List bookings", "CORE_SUB_63")
     code(w, "Ask for orders", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'orders', where: [{ field: 'status', value: 'delivered' }], limit: 100000 }; return { json: ctx }; });")
     run_sub(w, "List orders", "CORE_SUB_63")
     code(w, "Ask for projects", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'projects', where: [{ field: 'status', value: 'closed' }], limit: 100000 }; return { json: ctx }; });")
     run_sub(w, "List projects", "CORE_SUB_63")
-    code(w, "Ask for feedback rows", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'feedback', limit: 100000 }; return { json: ctx }; });")
-    run_sub(w, "List feedback", "CORE_SUB_63")
-    code(w, "Who to ask", PREP_JS)
-    if_(w, "Anyone?", "={{ ($json.to_ask || []).length > 0 }}")
-    code(w, "One item per customer", r"""
+    code(w, "Ask for old answers", "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'list', table: 'feedback', limit: 100000 }; return { json: ctx }; });")
+    run_sub(w, "List old answers", "CORE_SUB_63")
+    code(w, "Choose who to ask", PREP_JS)
+    if_(w, "Anyone to ask?", "={{ ($json.to_ask || []).length > 0 }}")
+    code(w, "Take each customer", r"""
 const ctx = $input.first().json; const slim = { system: ctx.system, channel: ctx.channel, settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at };
 return ctx.to_ask.map((X) => ({ json: Object.assign({}, slim, { _each: X }) }));
 """)
     run_sub(w, "Ask one customer", "SUP5_SUB_11", each=True)
-    noop(w, "Nobody to ask", notes="Lane node: nobody due today.")
+    noop(w, "Skip: nobody to ask", notes="Lane node: nobody due today.")
     code(w, "Build result", r"""
-const ctx = Object.assign({}, $('Who to ask').first().json);
+const ctx = Object.assign({}, $('Choose who to ask').first().json);
 let asked = []; try { asked = $('Ask one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { asked = []; }
 ctx.result = Object.assign({ status: 'done' }, ctx.summary, { asked }); ctx.path = 'ask:' + asked.length; ctx.record_id = ctx.today_local; delete ctx.to_ask;
 return [{ json: ctx }];
@@ -189,22 +201,34 @@ return [{ json: ctx }];
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
     w.chain("Start", "Check the day", "Working time?")
     w.link("Working time?", "List bookings", 0)
-    w.link("Working time?", "Not now: Build result", 1)
-    w.chain("Not now: Build result", "Not now: Write run log", "Not now: Return")
-    w.chain("List bookings", "Ask for orders", "List orders", "Ask for projects", "List projects", "Ask for feedback rows", "List feedback", "Who to ask", "Anyone?")
-    w.link("Anyone?", "One item per customer", 0)
-    w.link("Anyone?", "Nobody to ask", 1)
-    w.chain("One item per customer", "Ask one customer", "Build result")
-    w.link("Nobody to ask", "Build result")
+    w.link("Working time?", "Build result (not now)", 1)
+    w.chain("Build result (not now)", "Write run log (not now)", "Return (not now)")
+    w.chain("List bookings", "Ask for orders", "List orders", "Ask for projects", "List projects", "Ask for old answers", "List old answers", "Choose who to ask", "Anyone to ask?")
+    w.link("Anyone to ask?", "Take each customer", 0)
+    w.link("Anyone to ask?", "Skip: nobody to ask", 1)
+    w.chain("Take each customer", "Ask one customer", "Build result")
+    w.link("Skip: nobody to ask", "Build result")
     w.chain("Build result", "Write run log", "Return")
     N = None
-    w.step("CHECK THE DAY", "Only in business hours. Otherwise the bottom row ends the run.", "settings.business", "logic",
-           [["Start", "Check the day", "Working time?", N, N, N], [N, N, N, "Not now: Build result", "Not now: Write run log", "Not now: Return"]], grid=True)
-    w.step("WHO TO ASK", "Completed visits, orders and projects, a day old; one ask per customer; nobody asked inside the gap.",
-           "Tables sal_bookings, ops_orders, ops_projects, sup_feedback; settings.feedback", "logic",
-           [["List bookings", "Ask for orders", "List orders", "Ask for projects", "List projects", "Ask for feedback rows", "List feedback", "Who to ask", "Anyone?"]])
-    w.step("ASK", "SUP5 SUB 11 once per customer.", "SUP5 SUB 11", "write", [["One item per customer", "Ask one customer"], [N, "Nobody to ask"]], grid=True)
-    w.step("FINISH", "Result and a run-log row.", "Table core_run_log", "logic", [["Build result", "Write run log", "Return"]])
+    w.here = {"from": "The morning run asks us to look for new customers to ask.", "job": "We find customers whose visit or order is done, and ask each one how it went.",
+              "person": ["Check that the office is open.", "Look for visits, orders and projects that are done.", "Send one short question to each customer."],
+              "back": "The result goes back: who was asked, and who was left out.", "example": "A customer of the dental clinic came to a visit yesterday.",
+              "people": "A person approves each message, unless the owner switched that off."}
+    w.example = {"case": "sup5_ask", "call": 0}
+    N = None
+    w.step("CHECK THE DAY", ["We write to customers only in working hours.", "At other times the bottom row ends the run, and nobody is asked."], "settings.business (hours, timezone, holidays).",
+           "logic", [["Start", "Check the day", "Working time?", N, N, N], [N, N, N, "Build result (not now)", "Write run log (not now)", "Return (not now)"]], grid=True,
+           like="You look at the calendar and the clock before you write to anyone.", comes_in=["The morning run, on {in.now|when}."],
+           card=["Is it working time? {out.not_now|say:=Yes, the office is open;*=No, the office is closed}. The date is {out.today_local|day}."])
+    w.step("CHOOSE WHO TO ASK",
+           ["We look for visits, orders and projects that are done.", "We wait a little first, so the customer has time to see how it went.", "Nobody is asked again too soon, or twice about the same thing."],
+           "Tables sal_bookings, ops_orders, ops_projects, sup_feedback. settings.feedback: delay_days, min_days_between_asks, max_per_run.",
+           "logic", [["List bookings", "Ask for orders", "List orders", "Ask for projects", "List projects", "Ask for old answers", "List old answers", "Choose who to ask"]],
+           like="You go through yesterday's diary and pick the names.", card=["Things that are done: {out.summary.items}. Customers to ask today: {out.summary.to_ask}.", "The first is {out.to_ask.0.name}, about a {out.to_ask.0.kind}."])
+    w.step("ASK EACH ONE", ["Each customer gets one message, one after another.", "If there is nobody to ask, we only write the result.", "At the end we write one line in the log book."],
+           "SUP5 SUB 11 once per customer, CORE SUB 62.", "write",
+           [["Anyone to ask?", "Take each customer", "Ask one customer", N, "Build result", "Write run log", "Return"], [N, "Skip: nobody to ask", N, N, N, N, N]], grid=True,
+           like="You write a card to each name on your list.", card=["Messages written: {out.result.asked|count}.", "Was the first one sent? {out.result.asked.0.send_status|say:dry_run=No, this is a test run, so nothing is really sent;sent=Yes;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -220,8 +244,8 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   ctx.store_request = { action: 'find', table: 'feedback', where: [{ field: 'token', value: ctx.rating.token || '__none__' }] };
   return { json: ctx }; });
 """)
-    run_sub(w, "Find the ask", "CORE_SUB_63")
-    code(w, "Theme and score", r"""
+    run_sub(w, "Find the question", "CORE_SUB_63")
+    code(w, "Look at the score", r"""
 // Theme: the first theme whose words are in the comment. Low score: open a ticket (SUP-2's table) and tell the owner.
 return $input.all().map((item) => { const ctx = item.json; const F = ctx.settings.feedback || {}; const T = ctx.settings.triage || {}; const R = ctx.rating;
   const row = ((ctx.store_result || {}).rows || [])[0] || null;
@@ -243,30 +267,36 @@ return $input.all().map((item) => { const ctx = item.json; const F = ctx.setting
   delete ctx.store_result;
   return { json: ctx }; });
 """)
-    if_(w, "Valid?", "={{ !$json.stop }}")
-    code(w, "Rows to save", "const ctx = $input.first().json; return ctx._ups.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));")
-    run_sub(w, "Save", "CORE_SUB_63", each=True)
-    code(w, "One item", "return [{ json: $('Theme and score').first().json }];", notes="Back to one item after the saves.")
+    if_(w, "Is the answer good?", "={{ !$json.stop }}")
+    code(w, "List what to save", "const ctx = $input.first().json; return ctx._ups.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));")
+    run_sub(w, "Save the score", "CORE_SUB_63", each=True)
+    code(w, "Take one note", "return [{ json: $('Look at the score').first().json }];", notes="Back to one item after the saves.")
     run_sub(w, "Tell the owner", "CORE_SUB_61")
-    for prefix in ("", "Stop: "):
-        code(w, f"{prefix}Build result", "return $input.all().map((item) => { const ctx = item.json; ctx.result = ctx.stop ? { status: ctx.stop } : "
+    for end in ("", " (stop)"):
+        code(w, f"Build result{end}", "return $input.all().map((item) => { const ctx = item.json; ctx.result = ctx.stop ? { status: ctx.stop } : "
              "{ status: 'saved', score: ctx.rating.score, theme: ctx.theme, low: ctx.low, ticket: ctx.ticket ? ctx.ticket.ticket_key : '' }; "
              "ctx.path = 'rating:' + ctx.result.status; delete ctx._ups; delete ctx.store_request; return { json: ctx }; });")
-        run_sub(w, f"{prefix}Write run log", "CORE_SUB_62")
-        code(w, f"{prefix}Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the rating", "Find the ask", "Theme and score", "Valid?")
-    w.link("Valid?", "Rows to save", 0)
-    w.link("Valid?", "Stop: Build result", 1)
-    w.chain("Stop: Build result", "Stop: Write run log", "Stop: Return")
-    w.chain("Rows to save", "Save", "One item", "Tell the owner", "Build result", "Write run log", "Return")
+        run_sub(w, f"Write run log{end}", "CORE_SUB_62")
+        code(w, f"Return{end}", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
+    w.chain("Start", "Read the rating", "Find the question", "Look at the score", "Is the answer good?")
+    w.link("Is the answer good?", "List what to save", 0)
+    w.link("Is the answer good?", "Build result (stop)", 1)
+    w.chain("Build result (stop)", "Write run log (stop)", "Return (stop)")
+    w.chain("List what to save", "Save the score", "Take one note", "Tell the owner", "Build result", "Write run log", "Return")
     N = None
-    w.step("READ", "The token finds the ask; a theme from the comment's words; low score -> a ticket. A bad link, no score or a "
-           "second rating ends in the bottom row.", "Table sup_feedback, settings.feedback.themes", "logic",
-           [["Start", "Read the rating", "Find the ask", "Theme and score", "Valid?", N, N, N],
-            [N, N, N, N, N, "Stop: Build result", "Stop: Write run log", "Stop: Return"]], grid=True)
-    w.step("SAVE AND TELL", "The rating on the ask; a ticket in sup_tickets (SUP-2 watches its reply-by time); the owner is told.",
-           "Tables sup_feedback, sup_tickets, settings.alert", "write",
-           [["Rows to save", "Save", "One item", "Tell the owner", "Build result", "Write run log", "Return"]])
+    w.here = {"from": "A customer answers our question with a score.", "job": "We save the score, and an unhappy customer goes to the owner.",
+              "person": ["Read the score and what the customer wrote.", "Save it, and tell the owner if the score is low."], "back": "The result goes back: the score, and the ticket if there is one.",
+              "example": "A customer of the dental clinic gives a low score.", "people": "A person calls each unhappy customer. This workflow does not answer them."}
+    w.example = {"case": "sup5_rating", "call": 0}
+    N = None
+    w.step("READ THE SCORE", ["The private link tells us which customer this is.", "The words show what it is about, such as staff or waiting time.", "A wrong link, no score or a second answer ends in the bottom row."],
+           "Table sup_feedback, by token. settings.feedback: themes, low_score_line.", "logic",
+           [["Start", "Read the rating", "Find the question", "Look at the score", "Is the answer good?", N, N, N], [N, N, N, N, N, "Build result (stop)", "Write run log (stop)", "Return (stop)"]], grid=True,
+           like="You open the card and read what the customer wrote.", comes_in=["A form with the score {in.raw.How did we do? (1 to 5)}: \"{in.raw.Anything to add?}\""],
+           card=["It is from {out.fb.name}, about {out.theme}.", "Is it a low score? {out.low|yesno}."])
+    w.step("SAVE IT, TELL THE OWNER", ["We save the score and the words.", "A low score opens a support ticket, with a time to answer by.", "The owner gets a message and should call the customer.", "A good score is only saved."],
+           "Tables sup_feedback, sup_tickets. CORE SUB 61 (alert), CORE SUB 62.", "write", [["List what to save", "Save the score", "Take one note", "Tell the owner", "Build result", "Write run log", "Return"]],
+           like="You write the score in the book, and call the owner if it is bad.", card=["Saved: a score of {out.result.score}.", "The ticket is with {out.ticket.owner}, to be answered by {out.ticket.reply_by|when}."])
     return w
 
 
@@ -277,7 +307,7 @@ def sub13(base):
            "(ALT: Google Business Profile). Nothing is posted without approval.", folder=FOLDER, tables=["sup_reviews"],
            credentials=["ALT Google Business Profile: OAuth2 'AutoFlow Google Business'"])
     start(w)
-    code(w, "Write the reply", r"""
+    code(w, "Read the review", r"""
 // 4 or 5 stars: thanks. 3 or less: an apology and an offline next step. The model is not used: a public reply is a fact the
 // business stands behind.
 return $input.all().map((item) => { const ctx = item.json; const R = ctx._each || ctx.raw || {}; const b = ctx.settings.business || {};
@@ -288,60 +318,64 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx._each |
     fields: { reviewer: ctx.review.reviewer, contact: (ctx.settings.feedback || {}).contact || (ctx.settings.send || {}).reply_to || b.name } };
   return { json: ctx }; });
 """)
-    run_sub(w, "Write the message", "CORE_SUB_54")
-    code(w, "Always a person", "return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; "
+    run_sub(w, "Write the reply", "CORE_SUB_54")
+    code(w, "Mark for a yes", "return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; "
          "ctx.outbound = { channel: 'review', to: ctx.review.review_id, text: ctx.draft.text }; return { json: ctx }; });",
          notes="Every public reply is approved by a person. There is no switch for this.")
-    run_sub(w, "Approve", "CORE_SUB_55")
-    if_(w, "Approved?", "={{ ($json.approval || {}).decision === 'approved' }}")
-    code(w, "Reply to post", r"""
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
+    if_(w, "Did they say yes?", "={{ ($json.approval || {}).decision === 'approved' }}")
+    code(w, "Prepare the post", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.post = { review_id: ctx.review.review_id, comment: (ctx.approval || {}).final_text || ctx.draft.text,
   live: !ctx.settings.dry_run && !ctx.test_mode && !!(ctx.settings.feedback || {}).gbp_location }; return { json: ctx }; });
 """)
     if_(w, "Post for real?", "={{ $json.post.live === true }}",
         notes="False in a dry run or a test, or when no Google location is set: the approved reply is only saved.")
-    http(w, "ALT: Post to Google", "PUT",
+    http(w, "Post on Google", "PUT",
          "={{ 'https://mybusiness.googleapis.com/v4/' + $json.settings.feedback.gbp_location + '/reviews/' + $json.post.review_id + '/reply' }}",
          body="={{ JSON.stringify({ comment: $json.post.comment }) }}", auth="oAuth2Api",
          notes="ALT. Google Business Profile API: reply to a review. Credential: OAuth2 'AutoFlow Google Business'.")
-    noop(w, "Saved only", notes="Lane node: a dry run, a test, or no Google location.")
-    code(w, "Save the reply", r"""
-const ctx = Object.assign({}, $('Reply to post').first().json); let posted = false; try { const g = $('ALT: Post to Google').first(); posted = !!g && !(g.json || {}).error; } catch (e) { posted = false; }
+    noop(w, "Skip: save only", notes="Lane node: a dry run, a test, or no Google location.")
+    code(w, "List what to save", r"""
+const ctx = Object.assign({}, $('Prepare the post').first().json); let posted = false; try { const g = $('Post on Google').first(); posted = !!g && !(g.json || {}).error; } catch (e) { posted = false; }
 ctx.store_request = { action: 'insert', table: 'reviews', data: { record_key: ctx.review.review_id + '-' + Date.parse(ctx.now).toString(36), review_id: ctx.review.review_id, rating: String(ctx.review.rating),
   text: ctx.review.text, reply_draft: ctx.post.comment, reply_status: posted ? 'posted' : 'approved_not_posted', approved_by: (ctx.approval || {}).by || '', posted_at: posted ? ctx.now : '' } };
 ctx.result = { review_id: ctx.review.review_id, approval: (ctx.approval || {}).decision, reply_status: posted ? 'posted' : 'approved_not_posted', text: ctx.test_mode ? ctx.post.comment : undefined };
 return [{ json: ctx }];
 """)
-    run_sub(w, "Save it", "CORE_SUB_63")
+    run_sub(w, "Save the reply", "CORE_SUB_63")
     code(w, "Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending. ctx.result.")
-    code(w, "Not approved: save", r"""
+    code(w, "List what to save (no)", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.store_request = { action: 'insert', table: 'reviews', data: { record_key: ctx.review.review_id + '-' + Date.parse(ctx.now).toString(36), review_id: ctx.review.review_id, rating: String(ctx.review.rating),
     text: ctx.review.text, reply_draft: ctx.draft.text, reply_status: 'not_approved: ' + ((ctx.approval || {}).decision || 'no answer'), approved_by: '', posted_at: '' } };
   ctx.result = { review_id: ctx.review.review_id, approval: (ctx.approval || {}).decision || 'no answer', reply_status: 'not posted' };
   return { json: ctx }; });
 """)
-    run_sub(w, "Not approved: save it", "CORE_SUB_63")
-    code(w, "Not approved: Return", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending: nothing posted.")
-    w.chain("Start", "Write the reply", "Write the message", "Always a person", "Approve", "Approved?")
-    w.link("Approved?", "Reply to post", 0)
-    w.link("Approved?", "Not approved: save", 1)
-    w.chain("Not approved: save", "Not approved: save it", "Not approved: Return")
-    w.chain("Reply to post", "Post for real?")
-    w.link("Post for real?", "ALT: Post to Google", 0)
-    w.link("Post for real?", "Saved only", 1)
-    w.link("ALT: Post to Google", "Save the reply")
-    w.link("Saved only", "Save the reply")
-    w.chain("Save the reply", "Save it", "Return")
+    run_sub(w, "Save the reply (no)", "CORE_SUB_63")
+    code(w, "Return (no)", "return $input.all().map((item) => ({ json: { result: item.json.result } }));", notes="Ending: nothing posted.")
+    w.chain("Start", "Read the review", "Write the reply", "Mark for a yes", "Ask the approver", "Did they say yes?")
+    w.link("Did they say yes?", "Prepare the post", 0)
+    w.link("Did they say yes?", "List what to save (no)", 1)
+    w.chain("List what to save (no)", "Save the reply (no)", "Return (no)")
+    w.chain("Prepare the post", "Post for real?")
+    w.link("Post for real?", "Post on Google", 0)
+    w.link("Post for real?", "Skip: save only", 1)
+    w.link("Post on Google", "List what to save")
+    w.link("Skip: save only", "List what to save")
+    w.chain("List what to save", "Save the reply", "Return")
     N = None
-    w.step("DRAFT AND APPROVE", "Thanks for 4-5 stars, an apology and an offline next step for 3 or less (owner templates). A "
-           "person approves every public reply. Not approved: saved, never posted (bottom row).", "settings.templates.sup5_review_*",
-           "logic", [["Start", "Write the reply", "Write the message", "Always a person", "Approve", "Approved?", N, N, N],
-                     [N, N, N, N, N, N, "Not approved: save", "Not approved: save it", "Not approved: Return"]], grid=True)
-    w.step("POST", "Posted only when live (not a dry run or a test) and a Google location is set (ALT); else saved only.",
-           "ALT Google Business Profile credential, settings.feedback.gbp_location", "write",
-           [["Reply to post", "Post for real?", "ALT: Post to Google", N], [N, N, "Saved only", N]], grid=True)
-    w.step("SAVE", "The review and its reply.", "Table sup_reviews", "write", [["Save the reply", "Save it", "Return"]])
+    w.here = {"from": "Someone writes a public review about the business.", "job": "We write a reply, and post it only after a person says yes.",
+              "person": ["Read the review and write a short reply.", "Show it to the owner, and post it after a yes."], "back": "The result goes back: posted, saved only, or turned down.",
+              "example": "Pia Das gives two stars because of a long wait.", "people": "A person approves every public reply. Nobody can switch that off."}
+    w.example = {"case": "sup5_review", "call": 0}
+    N = None
+    w.step("WRITE A REPLY", ["A good review gets a thank-you.", "A bad review gets a sorry, and a way to talk to us.", "The words come from the owner, and no AI is used."],
+           "settings.templates.sup5_review_thanks, sup5_review_sorry (CORE SUB 54). settings.feedback.contact.", "logic", [["Start", "Read the review", "Write the reply", "Mark for a yes"]],
+           like="You read the review and write a kind answer.", comes_in=["A review of {in.raw.rating} stars from {in.raw.reviewer}: \"{in.raw.text}\""], card=["Our reply starts: \"{out.draft.text|sentence}\""])
+    w.step("GET A YES AND POST IT", ["The owner reads the reply and says yes or no.", "After a yes, it goes on Google, if Google is set up here.", "In a test run, or without Google, we only save the reply.", "After a no, the bottom row saves it and nothing is posted."],
+           "CORE SUB 55. ALT: Google Business Profile, OAuth2 'AutoFlow Google Business', settings.feedback.gbp_location. Table sup_reviews (CORE SUB 63).", "write",
+           [["Ask the approver", "Did they say yes?", "Prepare the post", "Post for real?", "Post on Google", N, "List what to save", "Save the reply", "Return"], [N, N, N, N, "Skip: save only", N, N, N, N], [N, N, "List what to save (no)", "Save the reply (no)", "Return (no)", N, N, N, N]], grid=True,
+           like="You show the answer to your boss, and then put it online.", card=["The owner's answer: {out.result.approval}.", "Is it on Google? {out.result.reply_status|say:posted=Yes;approved_not_posted=No, it is only saved, since this is a test run;not posted=No, the owner said no}."])
     return w
 
 
@@ -365,11 +399,38 @@ def build_sup5(base, triage):
     m1 = main("SUP5_MAIN_01", "SUP5 MAIN 01 Ask Run", SYSTEM,
               "Each working morning asks customers whose visit, order or project finished a day ago how it went, with the same "
               "public review link for everyone; never the same customer twice inside the gap.", FOLDER, s, "SUP5_SUB_10", [daily],
-              "sup5-main01-test", "Body: {now}.")
+              "sup5-main01-test", "Body: {now}.",
+              reader={
+                  "story": {"job": "Each working morning we ask new customers how it went.", "person": ["Start each working morning, at the same time.", "Ask the feedback desk to find who can be asked today.", "The desk sends one short question to each of them."],
+                            "example": "A customer of the dental clinic came to a visit yesterday.", "people": "A person approves each message, unless the owner switched that off."},
+                  "case": "sup5_ask", "title": "START EACH MORNING", "desk": "Run the feedback desk", "like": "You begin this job at the same time each working morning.",
+                  "what": ["A clock starts this workflow each morning from Monday to Saturday.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 25 11 * * 1-6.",
+                  "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
+                  "hand": {"title": "HAND OVER TO THE FEEDBACK DESK", "like": "You ask someone to go through yesterday's diary.",
+                           "what": ["We start a note with the time and all the settings.", "The desk finds the customers and writes to them.", "Its result comes back here at the end."],
+                           "card": ["Customers to ask: {out.result.to_ask}. Messages written: {out.result.asked|count}."]}})
     m2 = main("SUP5_MAIN_02", "SUP5 MAIN 02 Rating", SYSTEM,
               "Saves a customer's rating; a low score opens a ticket and tells the owner.", FOLDER, s, "SUP5_SUB_12", [rating],
-              "sup5-main02-test", "Body: {token, score, comment, now}.")
+              "sup5-main02-test", "Body: {token, score, comment, now}.",
+              reader={
+                  "story": {"job": "A customer gives us a score, and we act fast if it is low.", "person": ["Take the short form from the customer.", "Pass it to the score desk, which saves it and tells the owner."],
+                            "example": "A customer of the dental clinic gives a low score.", "people": "A person calls each unhappy customer. This workflow does not answer them."},
+                  "case": "sup5_rating", "title": "TAKE THE SCORE", "desk": "Run the score desk", "like": "You take the card back from the customer.",
+                  "what": ["Our message has a link to a very short form.", "The customer picks a score and can add a few words."], "needs": "Form Trigger, path sup5-rating, with the hidden field token.",
+                  "comes_in": ["The score {in.How did we do? (1 to 5)}: \"{in.Anything to add?}\""], "card": ["The form goes on as it came, with the score {out.How did we do? (1 to 5)}."],
+                  "hand": {"title": "HAND OVER TO THE SCORE DESK", "like": "You pass the card to the person who keeps the scores.",
+                           "what": ["We start a note with the form and all the settings.", "The desk saves the score, and tells the owner if it is low.", "Its result comes back here at the end."],
+                           "card": ["The desk's result: {out.result.status}, a score of {out.result.score}.", "Was it low? {out.result.low|yesno}. The words are about {out.result.theme}."]}})
     m3 = main("SUP5_MAIN_03", "SUP5 MAIN 03 Review Replies", SYSTEM,
               "Drafts a reply to a new public review; a person approves every one before it is posted (Google is ALT).", FOLDER, s,
-              "SUP5_SUB_13", [reviews], "sup5-main03-test", "Body: {review_id, rating, reviewer, text, now}.")
+              "SUP5_SUB_13", [reviews], "sup5-main03-test", "Body: {review_id, rating, reviewer, text, now}.",
+              reader={
+                  "story": {"job": "When a new public review comes in, we write a reply for the owner to approve.", "person": ["Take the new review from the tool that watches for them.", "Ask the review desk to write a reply and post it after a yes."],
+                            "example": "Pia Das gives two stars because of a long wait.", "people": "A person approves every public reply. Nobody can switch that off."},
+                  "case": "sup5_review", "title": "TAKE THE REVIEW", "desk": "Run the review desk", "like": "You see a new review about the shop online.",
+                  "what": ["Another tool watches for new reviews and passes them to us.", "It sends the stars, the name and the words."], "needs": "Webhook POST sup5-review, Header Auth 'AutoFlow Intake Key'.",
+                  "comes_in": ["A review of {in.body.rating} stars from {in.body.reviewer}."], "card": ["The review goes on as it came: \"{out.body.text}\""],
+                  "hand": {"title": "HAND OVER TO THE REVIEW DESK", "like": "You pass the review to the person who writes the replies.",
+                           "what": ["We start a note with the review and all the settings.", "The desk writes a reply and asks for a yes.", "Its result comes back here at the end."],
+                           "card": ["The owner's answer: {out.result.approval}. The reply is {out.result.reply_status|say:posted=on Google;approved_not_posted=saved, not posted;not posted=not posted}."]}})
     return subs + [m1, m2, m3]

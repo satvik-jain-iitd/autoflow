@@ -32,20 +32,20 @@ const MSG = { text: 'Hi, I want a teeth cleaning next Tuesday at 6 pm', subject:
 // ---- CORE SUB 71 Decision Call
 safe('CORE SUB 71 exists', () => {
   const q = { intent: { type: 'choice', instructions: 'x', criteria: { a: 'A', b: 'B' } }, d_date: { type: 'extract_text', instructions: 'copy' } };
-  let r = run('CORE_SUB_71', 'Build request', [{ settings: S(), decision_request: { state: 'hello', questions: q } }])[0];
+  let r = run('CORE_SUB_71', 'Write the questions', [{ settings: S(), decision_request: { state: 'hello', questions: q } }])[0];
   check('box route calls Ollama /v1/systemone on the box', r.route === 'main_box' && r.url === 'http://127.0.0.1:11434/v1/systemone', r);
   check('a model that cannot copy words gets no copy-words question', !r.body.questions.d_date && !!r.body.questions.intent, r.body.questions);
-  r = run('CORE_SUB_71', 'Build request', [{ settings: S({ route: 'api' }), decision_request: { state: 'hello', questions: q } }])[0];
+  r = run('CORE_SUB_71', 'Write the questions', [{ settings: S({ route: 'api' }), decision_request: { state: 'hello', questions: q } }])[0];
   check('api route calls OpenRouter /decisions with no logging', r.route === 'alt_api' && /\/decisions$/.test(r.url) && r.body.provider.data_collection === 'deny', r);
-  r = run('CORE_SUB_71', 'Build request', [{ settings: S({ route: 'api', api: { model: 'perplexity/pplx-decider-flash-v1.3:free', copies_words: true, data_collection: 'allow' } }),
+  r = run('CORE_SUB_71', 'Write the questions', [{ settings: S({ route: 'api', api: { model: 'perplexity/pplx-decider-flash-v1.3:free', copies_words: true, data_collection: 'allow' } }),
     decision_request: { state: 'hello', questions: { d: { type: 'extract_date', instructions: 'x' } } } }])[0];
   check('Perplexity gets copy-words as extract_text, and data_collection from the setting', r.body.questions.d.type === 'extract_text' && r.body.provider.data_collection === 'allow', r.body);
   const start = { settings: S(), message: MSG };
-  let d = run('CORE_SUB_71', 'Read answers', [{ answers: { intent: { type: 'choice', choice: 'a', confidence: 0.9 } }, model: 'kev' }],
-    { 'Build request': [{ model: 'kev', copies_words: false, started: Date.now() }], Start: [start] })[0];
+  let d = run('CORE_SUB_71', 'Read the answers', [{ answers: { intent: { type: 'choice', choice: 'a', confidence: 0.9 } }, model: 'kev' }],
+    { 'Write the questions': [{ model: 'kev', copies_words: false, started: Date.now() }], Start: [start] })[0];
   check('an answer is read: ok, answers kept, the context kept', d.decision.ok && d.decision.answers.intent.choice === 'a' && d.message.text === MSG.text, d.decision);
-  d = run('CORE_SUB_71', 'Read answers', [{ error: { message: 'connect ECONNREFUSED' } }],
-    { 'Build request': [{ model: 'kev', started: Date.now() }], Start: [start] })[0];
+  d = run('CORE_SUB_71', 'Read the answers', [{ error: { message: 'connect ECONNREFUSED' } }],
+    { 'Write the questions': [{ model: 'kev', started: Date.now() }], Start: [start] })[0];
   check('a failed call is ok false (the step then asks the text model)', d.decision.ok === false && /ECONNREFUSED/.test(d.decision.error), d.decision);
 });
 
@@ -56,7 +56,7 @@ safe('CORE SUB 53 decision nodes exist', () => {
     Object.keys(q.questions.intent.criteria).length === 6 && q.questions.urgent.type === 'noul' && q.questions.service.criteria.s1 === 'Dental implant' &&
     !!q.questions.service.criteria.none && q.questions.d_teeth_count.type === 'extract_text' && /BrightSmile Dental/.test(q.state) && q.state.includes(MSG.text), q);
   check('the label words are the same as the text prompt (tie-breaks kept)', /even if it is urgent/.test(q.questions.intent.criteria.new_enquiry) && /price list/.test(q.questions.intent.criteria.pricing_question), q.questions.intent.criteria);
-  const dec = (answers, ok, copies, extra) => run('CORE_SUB_53', 'Decision to answer', [Object.assign({ settings: S(extra), message: MSG,
+  const dec = (answers, ok, copies, extra) => run('CORE_SUB_53', 'Read its answer', [Object.assign({ settings: S(extra), message: MSG,
     decision: { ok: ok !== false, answers, model_used: 'kev', copies_words: !!copies, ms: 900 } })])[0];
   const A = (intent, conf, svc, more) => Object.assign({ intent: { type: 'choice', choice: intent, confidence: conf }, urgent: { type: 'noul', noul: 0.1 },
     language: { type: 'choice', choice: 'en' }, service: { type: 'choice', choice: svc || 'none' } }, more || {});
@@ -86,11 +86,11 @@ safe('SUP2 SUB 10 decision nodes exist', () => {
   const T = { topics: ['status', 'complaint', 'refund_or_return', 'booking_change', 'how_to', 'billing', 'other'] };
   const ctx = (hits) => ({ settings: Object.assign(S(), { triage: T }), message: { subject: '', text: 'Where is my order 4411?' },
     triage: { topic: '', rule_hits: hits || [], urgency: 'normal' } });
-  let q = run('SUP2_SUB_10', 'Build decision questions', [ctx()])[0].decision_request;
+  let q = run('SUP2_SUB_10', 'Write the questions', [ctx()])[0].decision_request;
   check('SUP-2 questions: every topic, other first, urgent yes/no', Object.keys(q.questions.topic.criteria)[0] === 'other' && Object.keys(q.questions.topic.criteria).length === 7 && q.questions.urgent.type === 'noul', q.questions);
-  q = run('SUP2_SUB_10', 'Build decision questions', [ctx(['status', 'billing'])])[0].decision_request;
+  q = run('SUP2_SUB_10', 'Write the questions', [ctx(['status', 'billing'])])[0].decision_request;
   check('two rule hits: only those two topics are asked', JSON.stringify(Object.keys(q.questions.topic.criteria)) === '["status","billing"]', q.questions.topic.criteria);
-  const dec = (topic, conf, ok) => run('SUP2_SUB_10', 'Decision to answer', [Object.assign(ctx(), { decision: { ok: ok !== false, model_used: 'kev', ms: 500,
+  const dec = (topic, conf, ok) => run('SUP2_SUB_10', 'Read its answer', [Object.assign(ctx(), { decision: { ok: ok !== false, model_used: 'kev', ms: 500,
     answers: { topic: { type: 'choice', choice: topic, confidence: conf }, urgent: { type: 'noul', noul: 0.2 } } } })])[0];
   let r = dec('status', 0.8);
   check('sure topic: answered in the text model\'s JSON', r.decision_sure === true && r.llm.data.topic === 'status', r);

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "04af42a7-3c89-5fc5-3488-a46d613c1215",
-      "name": "Note 1: DRAFT AND APPROVE",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## DRAFT AND APPROVE\n**What:** Thanks for 4-5 stars, an apology and an offline next step for 3 or less (owner templates). A person approves every public reply. Not approved: saved, never posted (bottom row).\n**Needs:** settings.templates.sup5_review_*",
-        "width": 2020,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone writes a public review about the business.\n**The job here:** We write a reply, and post it only after a person says yes.\n**If a person did this job, they would:**\n1. Read the review and write a short reply.\n2. Show it to the owner, and post it after a yes.\n**What goes back:** The result goes back: posted, saved only, or turned down.\n**Our example:** Pia Das gives two stars because of a long wait.\n**People stay in charge:** A person approves every public reply. Nobody can switch that off.",
+        "width": 560,
+        "height": 840,
+        "color": 5
       }
     },
     {
       "id": "5084e0ab-8078-cd38-8602-ee029fe39565",
-      "name": "Note 2: POST",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 WRITE A REPLY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2280,
+        820,
         60
       ],
       "parameters": {
-        "content": "## POST\n**What:** Posted only when live (not a dry run or a test) and a Google location is set (ALT); else saved only.\n**Needs:** ALT Google Business Profile credential, settings.feedback.gbp_location",
-        "width": 920,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 1 OF 2 \u00b7 WRITE A REPLY\n**Like a person:** You read the review and write a kind answer.\n**What happens:**\n- A good review gets a thank-you.\n- A bad review gets a sorry, and a way to talk to us.\n- The words come from the owner, and no AI is used.\n**For the builder:** settings.templates.sup5_review_thanks, sup5_review_sorry (CORE SUB 54). settings.feedback.contact.",
+        "width": 800,
+        "height": 840,
+        "color": 1
       }
     },
     {
       "id": "f94da0d1-31e7-b960-ef6b-9772928a481f",
-      "name": "Note 3: SAVE",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 GET A YES AND POST IT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3400,
+        1820,
         60
       ],
       "parameters": {
-        "content": "## SAVE\n**What:** The review and its reply.\n**Needs:** Table sup_reviews",
-        "width": 620,
-        "height": 520,
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND POST IT\n**Like a person:** You show the answer to your boss, and then put it online.\n**What happens:**\n- The owner reads the reply and says yes or no.\n- After a yes, it goes on Google, if Google is set up here.\n- In a test run, or without Google, we only save the reply.\n- After a no, the bottom row saves it and nothing is posted.\n**For the builder:** CORE SUB 55. ALT: Google Business Profile, OAuth2 'AutoFlow Google Business', settings.feedback.gbp_location. Table sup_reviews (CORE SUB 63).",
+        "width": 2020,
+        "height": 840,
         "color": 3
+      }
+    },
+    {
+      "id": "7398082b-a479-f7e4-4ec8-dee09782f76d",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1060
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A review of **2** stars from **Pia Das**: \"**Long wait**\"\n**After this step:**\n- Our reply starts: \"**Pia, we are sorry to hear this.**\"",
+        "width": 800,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "21abc0a0-6847-94ba-d212-8e127ee6185d",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        1060
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The owner's answer: **approved**.\n- Is it on Google? No, it is only saved, since this is a test run.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2020,
+        "height": 220,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +103,12 @@
         "jsCode": "// 4 or 5 stars: thanks. 3 or less: an apology and an offline next step. The model is not used: a public reply is a fact the\n// business stands behind.\nreturn $input.all().map((item) => { const ctx = item.json; const R = ctx._each || ctx.raw || {}; const b = ctx.settings.business || {};\n  if (!String(R.review_id || R.reviewId || '').trim()) throw new Error('SUP5 SUB 13: no review_id in the review');\n  ctx.review = { review_id: String(R.review_id || R.reviewId || ''), rating: Number(R.rating || 0), reviewer: String(R.reviewer || R.author || 'there').split(' ')[0], text: String(R.text || '') };\n  ctx.record_id = ctx.review.review_id;\n  ctx.draft_request = { template_key: ctx.review.rating >= 4 ? 'sup5_review_thanks' : 'sup5_review_sorry', to_name: ctx.review.reviewer,\n    fields: { reviewer: ctx.review.reviewer, contact: (ctx.settings.feedback || {}).contact || (ctx.settings.send || {}).reply_to || b.name } };\n  return { json: ctx }; });\n"
       },
       "id": "1399151c-38de-b8b4-6e94-e971c73c2822",
-      "name": "Write the reply",
+      "name": "Read the review",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        360,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -93,12 +125,12 @@
         }
       },
       "id": "479d705c-9b92-e8b1-5456-d904b6f26bb0",
-      "name": "Write the message",
+      "name": "Write the reply",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        580,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -110,12 +142,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; ctx.outbound = { channel: 'review', to: ctx.review.review_id, text: ctx.draft.text }; return { json: ctx }; });\n"
       },
       "id": "7877690a-51a2-9d9e-c891-f701a61e7d2c",
-      "name": "Always a person",
+      "name": "Mark for a yes",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        800,
-        208
+        1440,
+        345
       ],
       "notes": "Every public reply is approved by a person. There is no switch for this.",
       "notesInFlow": false
@@ -134,12 +166,12 @@
         }
       },
       "id": "a212f979-8942-c469-54d1-4967a239ff14",
-      "name": "Approve",
+      "name": "Ask the approver",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1020,
-        208
+        1900,
+        345
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -171,12 +203,12 @@
         "options": {}
       },
       "id": "77ca35fe-8adf-c17e-d1a0-d678ec09b89c",
-      "name": "Approved?",
+      "name": "Did they say yes?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1240,
-        208
+        2120,
+        345
       ]
     },
     {
@@ -186,12 +218,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.post = { review_id: ctx.review.review_id, comment: (ctx.approval || {}).final_text || ctx.draft.text,\n  live: !ctx.settings.dry_run && !ctx.test_mode && !!(ctx.settings.feedback || {}).gbp_location }; return { json: ctx }; });\n"
       },
       "id": "4276d989-ae1e-9d32-1be8-d935f73d528c",
-      "name": "Reply to post",
+      "name": "Prepare the post",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2360,
-        208
+        2340,
+        345
       ]
     },
     {
@@ -225,8 +257,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2580,
-        208
+        2560,
+        345
       ],
       "notes": "False in a dry run or a test, or when no Google location is set: the approved reply is only saved.",
       "notesInFlow": false
@@ -245,12 +277,12 @@
         "jsonBody": "={{ JSON.stringify({ comment: $json.post.comment }) }}"
       },
       "id": "70ee0e24-6f3f-6249-1382-b134c9492fb7",
-      "name": "ALT: Post to Google",
+      "name": "Post on Google",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2800,
-        208
+        2780,
+        345
       ],
       "notes": "ALT. Google Business Profile API: reply to a review. Credential: OAuth2 'AutoFlow Google Business'.",
       "notesInFlow": false,
@@ -262,12 +294,12 @@
     {
       "parameters": {},
       "id": "3c67f922-fd61-7f25-b8bf-bbee1ae8cfd5",
-      "name": "Saved only",
+      "name": "Skip: save only",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2800,
-        392
+        2780,
+        529
       ],
       "notes": "Lane node: a dry run, a test, or no Google location.",
       "notesInFlow": false
@@ -276,15 +308,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Reply to post').first().json); let posted = false; try { const g = $('ALT: Post to Google').first(); posted = !!g && !(g.json || {}).error; } catch (e) { posted = false; }\nctx.store_request = { action: 'insert', table: 'reviews', data: { record_key: ctx.review.review_id + '-' + Date.parse(ctx.now).toString(36), review_id: ctx.review.review_id, rating: String(ctx.review.rating),\n  text: ctx.review.text, reply_draft: ctx.post.comment, reply_status: posted ? 'posted' : 'approved_not_posted', approved_by: (ctx.approval || {}).by || '', posted_at: posted ? ctx.now : '' } };\nctx.result = { review_id: ctx.review.review_id, approval: (ctx.approval || {}).decision, reply_status: posted ? 'posted' : 'approved_not_posted', text: ctx.test_mode ? ctx.post.comment : undefined };\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Prepare the post').first().json); let posted = false; try { const g = $('Post on Google').first(); posted = !!g && !(g.json || {}).error; } catch (e) { posted = false; }\nctx.store_request = { action: 'insert', table: 'reviews', data: { record_key: ctx.review.review_id + '-' + Date.parse(ctx.now).toString(36), review_id: ctx.review.review_id, rating: String(ctx.review.rating),\n  text: ctx.review.text, reply_draft: ctx.post.comment, reply_status: posted ? 'posted' : 'approved_not_posted', approved_by: (ctx.approval || {}).by || '', posted_at: posted ? ctx.now : '' } };\nctx.result = { review_id: ctx.review.review_id, approval: (ctx.approval || {}).decision, reply_status: posted ? 'posted' : 'approved_not_posted', text: ctx.test_mode ? ctx.post.comment : undefined };\nreturn [{ json: ctx }];\n"
       },
       "id": "9e9c25b2-9b7b-4926-bcca-da35c0a30282",
-      "name": "Save the reply",
+      "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3480,
-        208
+        3220,
+        345
       ]
     },
     {
@@ -301,12 +333,12 @@
         }
       },
       "id": "8b75fdfb-f735-c44a-57ae-be6235295354",
-      "name": "Save it",
+      "name": "Save the reply",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3660,
-        208
+        3440,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -322,8 +354,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3840,
-        208
+        3660,
+        345
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -335,12 +367,12 @@
         "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.store_request = { action: 'insert', table: 'reviews', data: { record_key: ctx.review.review_id + '-' + Date.parse(ctx.now).toString(36), review_id: ctx.review.review_id, rating: String(ctx.review.rating),\n    text: ctx.review.text, reply_draft: ctx.draft.text, reply_status: 'not_approved: ' + ((ctx.approval || {}).decision || 'no answer'), approved_by: '', posted_at: '' } };\n  ctx.result = { review_id: ctx.review.review_id, approval: (ctx.approval || {}).decision || 'no answer', reply_status: 'not posted' };\n  return { json: ctx }; });\n"
       },
       "id": "43300c93-83ad-2c6d-c27b-fa6bd5e15b4a",
-      "name": "Not approved: save",
+      "name": "List what to save (no)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1460,
-        392
+        2340,
+        713
       ]
     },
     {
@@ -357,12 +389,12 @@
         }
       },
       "id": "2106cdcb-7587-781e-82cf-21fbfdbd4406",
-      "name": "Not approved: save it",
+      "name": "Save the reply (no)",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1680,
-        392
+        2560,
+        713
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -374,12 +406,12 @@
         "jsCode": "return $input.all().map((item) => ({ json: { result: item.json.result } }));\n"
       },
       "id": "6fc943c9-bb75-e2bf-f0d5-6fe47bca759e",
-      "name": "Not approved: Return",
+      "name": "Return (no)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1900,
-        392
+        2780,
+        713
       ],
       "notes": "Ending: nothing posted.",
       "notesInFlow": false
@@ -387,6 +419,17 @@
   ],
   "connections": {
     "Start": {
+      "main": [
+        [
+          {
+            "node": "Read the review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read the review": {
       "main": [
         [
           {
@@ -401,87 +444,76 @@
       "main": [
         [
           {
-            "node": "Write the message",
+            "node": "Mark for a yes",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Write the message": {
+    "Mark for a yes": {
       "main": [
         [
           {
-            "node": "Always a person",
+            "node": "Ask the approver",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Always a person": {
+    "Ask the approver": {
       "main": [
         [
           {
-            "node": "Approve",
+            "node": "Did they say yes?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Approve": {
+    "Did they say yes?": {
       "main": [
         [
           {
-            "node": "Approved?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Approved?": {
-      "main": [
-        [
-          {
-            "node": "Reply to post",
+            "node": "Prepare the post",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Not approved: save",
+            "node": "List what to save (no)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not approved: save": {
+    "List what to save (no)": {
       "main": [
         [
           {
-            "node": "Not approved: save it",
+            "node": "Save the reply (no)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Not approved: save it": {
+    "Save the reply (no)": {
       "main": [
         [
           {
-            "node": "Not approved: Return",
+            "node": "Return (no)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Reply to post": {
+    "Prepare the post": {
       "main": [
         [
           {
@@ -496,32 +528,43 @@
       "main": [
         [
           {
-            "node": "ALT: Post to Google",
+            "node": "Post on Google",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Saved only",
+            "node": "Skip: save only",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "ALT: Post to Google": {
+    "Post on Google": {
       "main": [
         [
           {
-            "node": "Save the reply",
+            "node": "List what to save",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Saved only": {
+    "Skip: save only": {
+      "main": [
+        [
+          {
+            "node": "List what to save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List what to save": {
       "main": [
         [
           {
@@ -533,17 +576,6 @@
       ]
     },
     "Save the reply": {
-      "main": [
-        [
-          {
-            "node": "Save it",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Save it": {
       "main": [
         [
           {

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "f5e704b7-7ef3-8255-0a64-f39671692616",
-      "name": "Note 1: FORMAT ALERT",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## FORMAT ALERT\n**What:** Builds the text. Adds DRY RUN and URGENT tags. Skips if the kill switch is on, or in a dry run with no destination set.\n**Needs:** ctx.alert, settings.alert",
-        "width": 800,
-        "height": 1080,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow hands over a short note that the team must see.\n**The job here:** We post the note where the team reads its alerts.\n**What goes back:** The note goes back and says if the alert was sent or skipped.\n**Our example:** The team alert about Arjun's new enquiry, sent to the team chat.",
+        "width": 560,
+        "height": 1260,
+        "color": 5
       }
     },
     {
       "id": "f97fa1eb-fd05-1d70-f876-2e020461d60d",
-      "name": "Note 2: SEND TO THE TEAM",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 WRITE THE ALERT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## SEND TO THE TEAM\n**What:** MAIN: Telegram. ALT: Slack, email, webhook.\n**Needs:** settings.alert.channel and its credential",
-        "width": 980,
-        "height": 1080,
-        "color": 3
+        "content": "## STEP 1 OF 2 \u00b7 WRITE THE ALERT\n**Like a person:** You write the note for the team board, with a clear headline.\n**What happens:**\n- We build the alert text, with a tag for a test run or an urgent case.\n- We look up where the team wants its alerts.\n- The alert is skipped when it is not needed or the stop switch is on.\n- In a real run, a missing address is an error, so alerts never go quiet.\n**For the builder:** ctx.alert {text, title, urgent, kind, skip, link, to_chat_id}, settings.alert {channel: telegram | slack | email | webhook | off, telegram_chat_id, slack_channel, email_to, webhook_url}, settings.dry_run, settings.kill_switch.",
+        "width": 620,
+        "height": 1260,
+        "color": 1
       }
     },
     {
       "id": "3a362f8d-b37f-a8ac-0474-035092565a1a",
-      "name": "Note 3: RETURN",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 SEND IT TO THE TEAM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2240,
+        1640,
         60
       ],
       "parameters": {
-        "content": "## RETURN\n**What:** Marks the alert as sent or skipped.\n**Needs:** Nothing",
-        "width": 260,
-        "height": 1080,
-        "color": 1
+        "content": "## STEP 2 OF 2 \u00b7 SEND IT TO THE TEAM\n**Like a person:** You pin the note on the board that the whole team looks at.\n**What happens:**\n- Each row sends the alert through one tool, and only one row runs.\n- The top row uses Telegram, which is the way shown in the demo.\n- The other rows use Slack, email, or a web link to another tool.\n- The last row only carries an alert that was skipped earlier.\n- At the end we mark the alert as sent or skipped, with the time.\n**For the builder:** settings.alert.channel and its credential: Telegram bot (MAIN); Slack app, SMTP, Header Auth 'AutoFlow Alert Webhook' (ALT). Sets ctx.alerted {channel, skipped, reason, at} and removes ctx.alert.",
+        "width": 920,
+        "height": 1260,
+        "color": 3
+      }
+    },
+    {
+      "id": "134feea8-1660-a293-3390-101928f68c77",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1480
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- An alert to send, with the headline \"**New enquiry**\".\n- Is it urgent? **no**.\n**After this step:**\n- The alert will go by **telegram**, to the chat **demo-team-chat**.\n- It starts: \"**[DRY RUN] SAL-1 New enquiry**\"\n- Will it be skipped? **no**.",
+        "width": 620,
+        "height": 280,
+        "color": 7
+      }
+    },
+    {
+      "id": "084d835f-4208-2279-5c7e-9d5bf88f088a",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1480
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The alert went out by **telegram** to **demo-team-chat**.\n- Its second line: \"**Arjun Reddy (arjun.reddy50@example.com)**\"\n- It is marked as **sent**.",
+        "width": 920,
+        "height": 280,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        229
+        900,
+        391
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +103,12 @@
         "jsCode": "// ctx.alert = { text, urgent, kind, skip, to_chat_id (optional, overrides settings) }\nconst esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const a = Object.assign({ text: '', urgent: false, kind: 'info' }, ctx.alert || {});\n  const cfg = Object.assign({ channel: 'telegram' }, s.alert || {});\n  const tag = (s.dry_run ? '[DRY RUN] ' : '') + (a.urgent ? 'URGENT ' : '');\n  const chat_id = a.to_chat_id || cfg.telegram_chat_id || '';\n  const dest = { telegram: chat_id, slack: cfg.slack_channel, email: cfg.email_to, webhook: cfg.webhook_url }[cfg.channel] || '';\n  let skip = !!a.skip || !!s.kill_switch || cfg.channel === 'off';\n  let skip_reason = a.skip ? 'not needed' : s.kill_switch ? 'kill switch' : cfg.channel === 'off' ? 'alerts are off' : '';\n  if (!skip && !dest) {\n    // No destination yet (fresh install). In a dry run or test this is fine: skip and say so. A live run, or an approval card, must not go quiet.\n    const safe = a.kind === 'error' || ((!!s.dry_run || ctx.test_mode === true || s.test_mode === true) && a.kind !== 'approval');\n    if (!safe) throw new Error(`Alert has nowhere to go: channel \"${cfg.channel}\" has no destination. Fill settings.alert in the Config node (for Telegram: telegram_chat_id)` + (a.kind === 'approval' ? ', or settings.approval.telegram_chat_id for approval cards.' : '.'));\n    skip = true; skip_reason = 'alert destination not set in Config (settings.alert)';\n  }\n  ctx._alert = { channel: cfg.channel, skip, skip_reason,\n    chat_id, slack_channel: cfg.slack_channel || '', email_to: cfg.email_to || '',\n    email_from: (s.send || {}).from_email || '', webhook_url: cfg.webhook_url || '',\n    html: `<b>${esc(tag + (s.system || ''))}</b> ${esc(a.title || '')}\\n${esc(a.text)}${a.link ? '\\n' + a.link : ''}`,\n    plain: `${tag}${s.system || ''} ${a.title || ''}\\n${a.text}${a.link ? '\\n' + a.link : ''}`, subject: `${tag}${s.system || ''}: ${a.title || a.kind}` };\n  return { json: ctx };\n});\n"
       },
       "id": "55b47b27-7bfe-e508-b78e-41c3a293bef2",
-      "name": "Format alert",
+      "name": "Write the alert",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        229
+        1080,
+        391
       ]
     },
     {
@@ -110,8 +142,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        500,
-        229
+        1260,
+        391
       ]
     },
     {
@@ -140,7 +172,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "telegram"
+              "outputKey": "By Telegram"
             },
             {
               "conditions": {
@@ -164,7 +196,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "slack"
+              "outputKey": "By Slack"
             },
             {
               "conditions": {
@@ -188,7 +220,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "email"
+              "outputKey": "By email"
             },
             {
               "conditions": {
@@ -212,7 +244,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "webhook"
+              "outputKey": "By web link"
             }
           ]
         },
@@ -223,8 +255,8 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        680,
-        229
+        1720,
+        391
       ]
     },
     {
@@ -240,12 +272,12 @@
         }
       },
       "id": "8ad4baa6-6be5-c515-ec89-d674303c2e53",
-      "name": "MAIN: Telegram",
+      "name": "MAIN: Post to Telegram",
       "type": "n8n-nodes-base.telegram",
       "typeVersion": 1.2,
       "position": [
-        1140,
-        208
+        1940,
+        391
       ],
       "notes": "Credential: Telegram bot for this client (never Aurora's bot).",
       "notesInFlow": false,
@@ -265,12 +297,12 @@
         "otherOptions": {}
       },
       "id": "1913e1b2-5c0d-cd3f-519e-0d0b06e4c4ff",
-      "name": "ALT: Slack",
+      "name": "ALT: Post to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.3,
       "position": [
-        1140,
-        392
+        1940,
+        575
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Slack app with chat:write.",
       "notesInFlow": false,
@@ -291,12 +323,12 @@
         }
       },
       "id": "678edb70-52ef-c008-0298-87dbaccdab52",
-      "name": "ALT: Email",
+      "name": "ALT: Send by email",
       "type": "n8n-nodes-base.emailSend",
       "typeVersion": 2.1,
       "position": [
-        1140,
-        576
+        1940,
+        759
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: SMTP for the sending mailbox.",
       "notesInFlow": false,
@@ -317,12 +349,12 @@
         "jsonBody": "={{ JSON.stringify({ text: $json._alert.plain, system: $json.settings.system }) }}"
       },
       "id": "3864fe7d-96f2-573f-dd62-5a9131da291d",
-      "name": "ALT: Webhook",
+      "name": "ALT: Send by web link",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1140,
-        760
+        1940,
+        943
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -332,15 +364,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const starts = $('Format alert').all();\nreturn starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, reason: ctx._alert.skip_reason || '', at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });\n"
+        "jsCode": "const starts = $('Write the alert').all();\nreturn starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, reason: ctx._alert.skip_reason || '', at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });\n"
       },
       "id": "f369c440-9c10-eb28-179c-cb89b9b0ead9",
       "name": "Return result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2320,
-        229
+        2380,
+        391
       ]
     },
     {
@@ -350,8 +382,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1140,
-        944
+        1940,
+        1127
       ],
       "notes": "Lane node: skipped alerts go straight to the return step.",
       "notesInFlow": false
@@ -362,14 +394,14 @@
       "main": [
         [
           {
-            "node": "Format alert",
+            "node": "Write the alert",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Format alert": {
+    "Write the alert": {
       "main": [
         [
           {
@@ -413,35 +445,35 @@
       "main": [
         [
           {
-            "node": "MAIN: Telegram",
+            "node": "MAIN: Post to Telegram",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Slack",
+            "node": "ALT: Post to Slack",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Email",
+            "node": "ALT: Send by email",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "ALT: Webhook",
+            "node": "ALT: Send by web link",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "MAIN: Telegram": {
+    "MAIN: Post to Telegram": {
       "main": [
         [
           {
@@ -452,7 +484,7 @@
         ]
       ]
     },
-    "ALT: Slack": {
+    "ALT: Post to Slack": {
       "main": [
         [
           {
@@ -463,7 +495,7 @@
         ]
       ]
     },
-    "ALT: Email": {
+    "ALT: Send by email": {
       "main": [
         [
           {
@@ -474,7 +506,7 @@
         ]
       ]
     },
-    "ALT: Webhook": {
+    "ALT: Send by web link": {
       "main": [
         [
           {

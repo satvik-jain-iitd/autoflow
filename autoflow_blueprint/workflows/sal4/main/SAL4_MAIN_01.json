@@ -11,58 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Does:** Prices a quote from the price list only, lays it out on the letterhead with a version number, and sends it with an accept link after a person approves; a discount over the limit waits for the owner; an item not on the list stops it.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal4-main01-test. Body: {name, email, service, items: [{item, qty}], discount_pct, rush, travel_km, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 360,
-        "height": 540,
+        "content": "## START HERE\n**The job:** The owner fills in a short form, and we send that customer a clear quote.\n**If a person did this job, they would:**\n1. Take the form with the customer, the items and any discount.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the form to the quote desk, which works out the price.\n4. After a person approves it, the desk sends the quote to the customer.\n**Our example:** Kiran Rao wants six posts for social media.\n**People stay in charge:** A person says yes before each quote goes out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Prices a quote from the price list only, lays it out on the letterhead with a version number, and sends it with an accept link after a person approves; a discount over the limit waits for the owner; an item not on the list stops it.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal4-main01-test. Body: {name, email, service, items: [{item, qty}], discount_pct, rush, travel_km, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 740,
         "color": 5
       }
     },
     {
       "id": "c4f6b2eb-dff2-80b0-ef8b-3e343c973df2",
-      "name": "Note 2: TRIGGERS",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE FORM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        620,
+        820,
         60
       ],
       "parameters": {
-        "content": "## TRIGGERS\n**What:** The owner makes a quote for a lead. The test webhook replays a dataset row.\n**Needs:** Table sal_price_list",
-        "width": 440,
-        "height": 540,
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE FORM\n**Like a person:** You take an order slip from the owner.\n**What happens:**\n- The owner fills in a form after talking to a customer.\n- Each item goes on its own line, with the number needed.\n- The form also asks about a discount, a rush and travel.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sal4-quote-make. Table sal_price_list must hold the prices. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 740,
         "color": 4
       }
     },
     {
       "id": "40646aa4-6fc4-4ec1-b571-f933de3291c1",
-      "name": "Note 3: SETTINGS AND SAFETY",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE QUOTE DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1260,
+        1940,
         60
       ],
       "parameters": {
-        "content": "## SETTINGS AND SAFETY\n**What:** Loads every setting. Stops here if the kill switch is on.\n**Needs:** Config node",
-        "width": 620,
-        "height": 540,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE QUOTE DESK\n**Like a person:** You pass the slip to the person who makes the quotes.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The quote desk works out the price and prepares the quotation.\n- The result returns to this workflow after the desk has finished.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "width": 480,
+        "height": 740,
         "color": 1
       }
     },
     {
       "id": "ff65d5e1-250d-a132-52ad-3710d31594e8",
-      "name": "Note 4: HAND OVER",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2080,
-        60
+        820,
+        960
       ],
       "parameters": {
-        "content": "## HAND OVER\n**What:** Builds the context and runs SAL4 SUB 10 Make Quote. The test webhook gets the result back.\n**Needs:** SAL4 SUB 10 Make Quote id (install.py fills it)",
-        "width": 440,
-        "height": 540,
-        "color": 1
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about **Kiran Rao**, **s04@example.com**.\n- Items: **Social media post x 6**.\n**After this step:**\n- The form goes on as it came, for **Social media management**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 260,
+        "color": 7
+      }
+    },
+    {
+      "id": "7aa1929c-ceea-a224-beea-a35020b018df",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1940,
+        960
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **done**, quote **Q-2703-0001-v1**.\n- The total is Rs **10616.00**, with the tax inside it.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 480,
+        "height": 260,
+        "color": 7
       }
     },
     {
@@ -115,8 +131,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        700,
-        229
+        900,
+        425
       ],
       "notes": "Public form. Path: sal4-quote-make",
       "notesInFlow": false,
@@ -132,12 +148,12 @@
         "authentication": "headerAuth"
       },
       "id": "1fc37340-93c0-0087-bd86-b9ae0838c40d",
-      "name": "Test webhook",
+      "name": "Test link",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        880,
-        413
+        900,
+        609
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal4-main01-test",
       "notesInFlow": false,
@@ -156,8 +172,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1340,
-        208
+        1120,
+        425
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -189,38 +205,38 @@
         "options": {}
       },
       "id": "00feca18-a83e-15b7-fb9e-7c3f003e66ee",
-      "name": "Kill switch on?",
+      "name": "Stop switch on?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1520,
-        208
+        1340,
+        425
       ]
     },
     {
       "parameters": {},
       "id": "77d78297-e68d-645d-8dc8-a6114bfb458d",
-      "name": "Stopped by kill switch",
+      "name": "Stop: switch is on",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1700,
-        392
+        1560,
+        609
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Owner form: make a quote\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test webhook').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Owner form: make a quote\", \"channel\": \"form\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "fd6654e8-f081-5fe7-23cc-ac48d94f1884",
-      "name": "Build context",
+      "name": "Start the note",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        229
+        2020,
+        425
       ]
     },
     {
@@ -237,12 +253,12 @@
         }
       },
       "id": "c7ba4aa5-6233-6648-a2a5-9ec511a116b4",
-      "name": "Run SAL4 SUB 10 Make Quote",
+      "name": "Run the quote desk",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2340,
-        229
+        2200,
+        425
       ],
       "notes": "Calls SAL4 SUB 10 Make Quote. The installer fills in its id.",
       "notesInFlow": false
@@ -260,7 +276,7 @@
         ]
       ]
     },
-    "Test webhook": {
+    "Test link": {
       "main": [
         [
           {
@@ -275,36 +291,36 @@
       "main": [
         [
           {
-            "node": "Kill switch on?",
+            "node": "Stop switch on?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Kill switch on?": {
+    "Stop switch on?": {
       "main": [
         [
           {
-            "node": "Stopped by kill switch",
+            "node": "Stop: switch is on",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Build context",
+            "node": "Start the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Build context": {
+    "Start the note": {
       "main": [
         [
           {
-            "node": "Run SAL4 SUB 10 Make Quote",
+            "node": "Run the quote desk",
             "type": "main",
             "index": 0
           }

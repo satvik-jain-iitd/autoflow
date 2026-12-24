@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "85957d3e-748c-263d-73f1-5f087bc98413",
-      "name": "Note 1: FORMAT",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,26 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## FORMAT\n**What:** Each platform's limits: length, media for Instagram, no links in captions.\n**Needs:** ctx.publish_request",
-        "width": 620,
-        "height": 1280,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The posting desk gives us one post that has a yes.\n**The job here:** We put it up in one place, such as LinkedIn.\n**What goes back:** The note goes back: it went out, or it failed and why.\n**Our example:** A post about cushion covers for LinkedIn.",
+        "width": 560,
+        "height": 1440,
+        "color": 5
       }
     },
     {
       "id": "c4ccde05-2e42-4aaa-9ce5-a76fa6eacf1c",
-      "name": "Note 2: POST",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 CHECK THE POST FIRST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        880,
+        820,
         60
       ],
       "parameters": {
-        "content": "## POST\n**What:** Dry run returns a pretend id. Live calls are switched off until their credentials exist; one retry each.\n**Needs:** settings.social, the platform credentials",
+        "content": "## STEP 1 OF 2 \u00b7 CHECK THE POST FIRST\n**Like a person:** You look if the text fits on the board.\n**What happens:**\n- Each place has its own rules, such as how long a text may be.\n- Instagram needs a picture, and no link in the text.\n- A post that breaks a rule does not go out.\n**For the builder:** ctx.publish_request {post_key, channel, text, media_url}, settings.dry_run.",
+        "width": 620,
+        "height": 1440,
+        "color": 1
+      }
+    },
+    {
+      "id": "a59f9e66-a927-71e7-e0b5-695bdbdd7891",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 PUT IT UP",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 PUT IT UP\n**Like a person:** You pin the post on the right board.\n**What happens:**\n- Only one of the rows runs, one for each place.\n- In a test run nothing goes out, and we give back a made-up link.\n- The rows for real places are switched off until their logins are there.\n- If a place gives us a number for the post, we say that it went out.\n- Known problem: on Instagram we only prepare the post, so nobody sees it yet.\n**For the builder:** settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. 2 tries. Instagram: only /media is called, /media_publish is missing.",
         "width": 700,
-        "height": 1280,
+        "height": 1440,
         "color": 3
+      }
+    },
+    {
+      "id": "10a13f07-5bea-6444-a149-7b6d252c449c",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        1660
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A post for **linkedin**: \"**Hand embroidered cushion covers from Lucknow. Ask us anything in the comments.**\"\n**After this step:**\n- Rules it breaks: **0**.",
+        "width": 620,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "ba6c7547-df49-a038-5164-1592d32c2eea",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1640,
+        1660
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Did it go out? No, this is a test run.\n- What we tell the posting desk: **it worked**.",
+        "width": 700,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -42,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        391
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -59,8 +107,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        391
       ]
     },
     {
@@ -89,7 +137,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "dry"
+              "outputKey": "Only a test"
             },
             {
               "conditions": {
@@ -113,7 +161,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "facebook"
+              "outputKey": "To Facebook"
             },
             {
               "conditions": {
@@ -137,7 +185,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "instagram"
+              "outputKey": "To Instagram"
             },
             {
               "conditions": {
@@ -161,7 +209,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "linkedin"
+              "outputKey": "To LinkedIn"
             },
             {
               "conditions": {
@@ -185,7 +233,7 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "gbp"
+              "outputKey": "To Google"
             },
             {
               "conditions": {
@@ -209,19 +257,19 @@
                 "combinator": "and"
               },
               "renameOutput": true,
-              "outputKey": "refused"
+              "outputKey": "It breaks a rule"
             }
           ]
         },
         "options": {}
       },
       "id": "4fd448b8-42fb-5251-81d1-d0747f7104b9",
-      "name": "Where?",
+      "name": "Where does it go?",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        500,
-        208
+        1260,
+        391
       ]
     },
     {
@@ -231,12 +279,12 @@
         "jsCode": "// A pretend post. In test mode a post marked test_fail fails, so the callers' failure path can be tested.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request || {};\n  ctx.published = p.test_fail ? { ok: false, errors: ['the platform refused the post (planted failure)'], dry_run: true }\n    : { ok: true, dry_run: true, id: `dry-${p.channel}-${p.post_key}`, url: `https://example.com/${p.channel}/${p.post_key}`, read_back: true };\n  return { json: ctx }; });\n"
       },
       "id": "68667bcc-1817-7db3-ec05-80881cb8ba8b",
-      "name": "Dry run: not posted",
+      "name": "Skip: test run",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        960,
-        229
+        1720,
+        391
       ]
     },
     {
@@ -257,20 +305,20 @@
         "options": {}
       },
       "id": "6be787ad-9d61-2093-8560-8150f390c77a",
-      "name": "LIVE: Facebook page post",
+      "name": "Post on Facebook",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        413
+        1720,
+        575
       ],
-      "notes": "Switched off until you use it. Add the credential, then enable this node. Facebook page post. Switched off until the Facebook Graph API credential (page token) is added.",
+      "notes": "Facebook page post. Switched off until the Facebook Graph API credential (page token) is added.",
       "notesInFlow": false,
+      "disabled": true,
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 5000,
-      "disabled": true
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -294,20 +342,20 @@
         "options": {}
       },
       "id": "49b42123-9121-1269-c5e7-ff5d8b695e85",
-      "name": "LIVE: Instagram post",
+      "name": "Prepare for Instagram",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        597
+        1720,
+        759
       ],
-      "notes": "Switched off until you use it. Add the credential, then enable this node. Instagram business account: makes the media container (publishing it is the next call). Switched off until the credential exists.",
+      "notes": "Instagram business account: makes the media container (publishing it is the next call). Switched off until the credential exists.",
       "notesInFlow": false,
+      "disabled": true,
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 5000,
-      "disabled": true
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -321,20 +369,20 @@
         "options": {}
       },
       "id": "5338b097-6a7d-e0d5-f450-79258c163350",
-      "name": "LIVE: LinkedIn post",
+      "name": "Post on LinkedIn",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        781
+        1720,
+        943
       ],
-      "notes": "Switched off until you use it. Add the credential, then enable this node. A company page post. Switched off until the LinkedIn credential exists. Never the owner's personal account.",
+      "notes": "A company page post. Switched off until the LinkedIn credential exists. Never the owner's personal account.",
       "notesInFlow": false,
+      "disabled": true,
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 5000,
-      "disabled": true
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -348,20 +396,20 @@
         "options": {}
       },
       "id": "0eb08017-999a-ce45-c9dd-1ca54206bb9c",
-      "name": "LIVE: Google Business post",
+      "name": "Post on Google",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        960,
-        965
+        1720,
+        1127
       ],
-      "notes": "Switched off until you use it. Add the credential, then enable this node. Google Business Profile update. Switched off until the credential exists.",
+      "notes": "Google Business Profile update. Switched off until the credential exists.",
       "notesInFlow": false,
+      "disabled": true,
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
-      "waitBetweenTries": 5000,
-      "disabled": true
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -374,19 +422,19 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1180,
-        413
+        1940,
+        575
       ]
     },
     {
       "parameters": {},
       "id": "2fef807b-2f77-a7dd-f2e1-d58b7331b0da",
-      "name": "Format refused",
+      "name": "Stop: bad format",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        960,
-        1149
+        1720,
+        1311
       ],
       "notes": "Lane node: the format check failed; ctx.published.errors says why.",
       "notesInFlow": false
@@ -402,8 +450,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1400,
-        413
+        2160,
+        575
       ],
       "notes": "Ending. ctx.published: ok, id, url, errors.",
       "notesInFlow": false
@@ -425,71 +473,60 @@
       "main": [
         [
           {
-            "node": "Where?",
+            "node": "Where does it go?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Where?": {
+    "Where does it go?": {
       "main": [
         [
           {
-            "node": "Dry run: not posted",
+            "node": "Skip: test run",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "LIVE: Facebook page post",
+            "node": "Post on Facebook",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "LIVE: Instagram post",
+            "node": "Prepare for Instagram",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "LIVE: LinkedIn post",
+            "node": "Post on LinkedIn",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "LIVE: Google Business post",
+            "node": "Post on Google",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Format refused",
+            "node": "Stop: bad format",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "LIVE: Facebook page post": {
-      "main": [
-        [
-          {
-            "node": "Read the answer",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "LIVE: Instagram post": {
+    "Post on Facebook": {
       "main": [
         [
           {
@@ -500,7 +537,7 @@
         ]
       ]
     },
-    "LIVE: LinkedIn post": {
+    "Prepare for Instagram": {
       "main": [
         [
           {
@@ -511,7 +548,18 @@
         ]
       ]
     },
-    "LIVE: Google Business post": {
+    "Post on LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Read the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post on Google": {
       "main": [
         [
           {
@@ -533,7 +581,7 @@
         ]
       ]
     },
-    "Dry run: not posted": {
+    "Skip: test run": {
       "main": [
         [
           {
@@ -544,7 +592,7 @@
         ]
       ]
     },
-    "Format refused": {
+    "Stop: bad format": {
       "main": [
         [
           {

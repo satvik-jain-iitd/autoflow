@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "1a975395-f10d-19e3-0a56-b114eaf57a73",
-      "name": "Note 1: FIND DUE ITEMS",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,10 +11,42 @@
         60
       ],
       "parameters": {
-        "content": "## FIND DUE ITEMS\n**What:** Due now, stop (they replied or a stop rule), escalate (all attempts used), or wait. Hour mode, or calendar days with working days and holidays.\n**Needs:** ctx.due_request, settings.business (calendar mode)",
-        "width": 440,
-        "height": 380,
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A follow-up or reminder workflow hands over a list of open items.\n**The job here:** We say which items are due today, which must stop and which can wait.\n**What goes back:** The same list goes back, sorted into due, stop, hand to a person and wait.\n**Our example:** Three leads of a dental clinic, checked on a Wednesday morning.",
+        "width": 560,
+        "height": 720,
+        "color": 5
+      }
+    },
+    {
+      "id": "cb0820f2-6470-6956-682e-31eaba6905e2",
+      "name": "Note 2: STEP 1 OF 1 \u00b7 SORT WHAT IS DUE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 1 \u00b7 SORT WHAT IS DUE\n**Like a person:** You go down the list with a calendar and mark each line.\n**What happens:**\n- An item is marked stop when the person has already replied.\n- An item is marked stop when a stop rule fits, such as opted out.\n- An item with every try used up goes to a person.\n- An item is due when its next day has come and today is a working day.\n- A due day on a closed day or a holiday moves to the next working day.\n- Every other item waits for a later run.\n**For the builder:** ctx.due_request {mode: hours | calendar_days | hours_before, items, days or schedule_hours or stages, stop_if, attempts_field, anchor_field, last_field, inbound_field, business {timezone, hours, holidays}, max_per_run, now}. Sets ctx.due {due, stopped, escalate, waiting, held}.",
+        "width": 480,
+        "height": 720,
         "color": 1
+      }
+    },
+    {
+      "id": "1d8a719c-f066-bd85-2d63-ce1f74cd51df",
+      "name": "Note 3: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        940
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A list of **3** leads to check.\n- A follow-up is planned **2, 5, 10 and 21** days after the last message.\n**After this step:**\n- Due today: **2**. The first is **Lalit Iyer**, due since **15 Sep 2027**.\n- Waiting: **1**. **Vani Mehta** is due on **23 Sep 2027**.\n- Stopped: **0**. For a person to take over: **0**.",
+        "width": 480,
+        "height": 320,
+        "color": 7
       }
     },
     {
@@ -26,8 +58,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        250
+        900,
+        584
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -43,8 +75,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        250
+        1080,
+        584
       ]
     }
   ],

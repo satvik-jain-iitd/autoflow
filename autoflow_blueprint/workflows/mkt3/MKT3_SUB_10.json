@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "fa7645c9-3dda-5a11-545f-5a26bf8d5500",
-      "name": "Note 1: RULES",
+      "name": "Note 1: YOU ARE HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,42 +11,74 @@
         60
       ],
       "parameters": {
-        "content": "## RULES\n**What:** The brand sheet: banned, required, claims, names, limits; shouting and exclamation marks.\n**Needs:** Table mkt_brand_rules, settings.brand",
-        "width": 800,
-        "height": 520,
-        "color": 1
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone has a draft, or another workflow made one.\n**The job here:** We read the draft, and list what does not fit the brand.\n**If a person did this job, they would:**\n1. Read the draft with the brand rules next to you.\n2. Mark each problem, and say how to fix it.\n**What goes back:** The result goes back: all is well, or a list of problems and fixes.\n**Our example:** Someone wants to post a text about cotton sheets on LinkedIn.\n**People stay in charge:** A person makes the changes. This workflow only points at them, and never posts.",
+        "width": 560,
+        "height": 660,
+        "color": 5
       }
     },
     {
       "id": "da33d62b-eff6-c931-04a7-839cad6a9277",
-      "name": "Note 2: MODEL",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 CHECK THE FIXED RULES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1060,
+        820,
         60
       ],
       "parameters": {
-        "content": "## MODEL\n**What:** Tone and claims the rules did not catch (CORE SUB 50); a flag must quote the draft.\n**Needs:** settings.brand.use_model",
-        "width": 700,
-        "height": 520,
-        "color": 6
+        "content": "## STEP 1 OF 2 \u00b7 CHECK THE FIXED RULES\n**Like a person:** You read the draft and tick off a list.\n**What happens:**\n- The brand sheet has words we never use, and lines that must be there.\n- We also check names, length, links and tags.\n- Many capital letters or many exclamation marks are a problem too.\n- For each problem we note the words and the fix.\n**For the builder:** Table mkt_brand_rules, settings.brand (acronyms, shout_min_words).",
+        "width": 800,
+        "height": 660,
+        "color": 1
       }
     },
     {
       "id": "f5c63df3-9aca-2b12-17d4-db9c2eaae12f",
-      "name": "Note 3: SAVE",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 ASK THE AI, LIST THE FIXES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1960,
+        1820,
         60
       ],
       "parameters": {
-        "content": "## SAVE\n**What:** The check saved; pass or issues with exact fixes returned.\n**Needs:** Table mkt_checks",
-        "width": 440,
-        "height": 520,
-        "color": 3
+        "content": "## STEP 2 OF 2 \u00b7 ASK THE AI, LIST THE FIXES\n**Like a person:** You ask a friend how the text sounds.\n**What happens:**\n- The AI looks for a wrong tone, or a promise with no proof.\n- It must show the exact words, and we check that they are in the draft.\n- If the rules found such a problem already, we do not ask the AI.\n- At the end we save the list of problems.\n**For the builder:** settings.brand.use_model, tone_words. CORE SUB 50. Table mkt_checks.",
+        "width": 1140,
+        "height": 660,
+        "color": 6
+      }
+    },
+    {
+      "id": "ad66d1b6-28ce-15ee-364b-599fe90d1f74",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A draft for **linkedin**.\n**After this step:**\n- Problems found by the fixed rules: **0**.\n- Do we ask the AI too? **yes**.",
+        "width": 800,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "fbbb79d1-c3eb-35b5-f60d-07aae3c3bc3b",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        880
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Problems in all: **1**.\n- The first: the words \"**Don't be a loser, buy today.**\". The fix: **Come and see the range this week.**.\n- The AI's answer here is a stand-in. No AI was called.",
+        "width": 1140,
+        "height": 240,
+        "color": 7
       }
     },
     {
@@ -58,8 +90,8 @@
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,
       "position": [
-        140,
-        208
+        900,
+        345
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -71,12 +103,12 @@
         "jsCode": "// Callers set ctx.brand_request; the MAIN gives it in raw (test webhook) or as the form's Channel and Draft.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {};\n  ctx.brand_request = ctx.brand_request || r.brand_request || { draft_key: 'form', channel: String(r.Channel || r.channel || ''), text: String(r.Draft || r.text || '') };\n  ctx.store_request = { action: 'list', table: 'brand_rules', limit: 10000 }; return { json: ctx }; });\n"
       },
       "id": "f9b4b39d-4695-1968-8510-a89460fe7156",
-      "name": "Ask for the brand sheet",
+      "name": "Ask for the rules",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        320,
-        208
+        1080,
+        345
       ]
     },
     {
@@ -93,12 +125,12 @@
         }
       },
       "id": "8c1505fb-148e-54b3-30b7-06c6a3e6c1a6",
-      "name": "Brand sheet",
+      "name": "Open the sheet",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        500,
-        208
+        1260,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -110,12 +142,12 @@
         "jsCode": "const esc = (x) => String(x).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst findWord = (text, phrase) => { const m = new RegExp('(^|[^A-Za-z0-9])(' + esc(phrase) + ')(?=$|[^A-Za-z0-9])', 'i').exec(text); return m ? m[2] : ''; };\nconst checkDraft = (d, rules, B) => {\n  const text = String(d.text || ''); const ch = String(d.channel || '').toLowerCase(); const issues = [];\n  const mine = rules.filter(r => !r.channel || r.channel === 'all' || String(r.channel).toLowerCase() === ch);\n  const num = (k) => { const r = mine.find(x => x.kind === k); return r ? Number(r.value) : null; };\n  for (const r of mine) {\n    if (['banned', 'claim', 'tone'].includes(r.kind)) { const q = findWord(text, r.value); if (q) issues.push({ kind: r.kind === 'banned' ? 'banned word' : r.kind, quote: q, fix: r.fix || `remove \"${q}\"`, by: 'rule' }); }\n    else if (r.kind === 'required') { if (!text.toLowerCase().includes(String(r.value).toLowerCase())) issues.push({ kind: 'required line', quote: '', fix: `add \"${r.value}\"`, by: 'rule' }); }\n    else if (r.kind === 'name') { const [wrong, right] = String(r.value).split('=>').map(x => x.trim()); const re = new RegExp('(^|[^A-Za-z0-9])(' + esc(wrong) + ')(?=$|[^A-Za-z0-9])');\n      const m = re.exec(text); if (m && m[2] !== right) issues.push({ kind: 'name spelling', quote: m[2], fix: `change \"${m[2]}\" to \"${right}\"`, by: 'rule' }); } }\n  const maxLen = num('max_length'); if (maxLen && text.length > maxLen) issues.push({ kind: 'length', quote: '', fix: `cut ${text.length - maxLen} characters (limit ${maxLen} for ${ch})`, by: 'rule' });\n  const links = text.match(/https?:\\/\\/\\S+|www\\.\\S+/gi) || []; const maxL = num('max_links'); if (maxL != null && links.length > maxL) issues.push({ kind: 'links', quote: links[links.length - 1], fix: `keep at most ${maxL} link(s)`, by: 'rule' });\n  const tags = text.match(/#[A-Za-z0-9_]+/g) || []; const maxH = num('max_hashtags'); if (maxH != null && tags.length > maxH) issues.push({ kind: 'hashtags', quote: tags.slice(maxH).join(' '), fix: `keep at most ${maxH} hashtags`, by: 'rule' });\n  if (mine.some(r => r.kind === 'alt_text') && d.has_image && !String(d.alt_text || '').trim()) issues.push({ kind: 'alt text', quote: '', fix: 'add alt text for the image', by: 'rule' });\n  const ac = new Set((B.acronyms || []).map(x => x.toUpperCase()));\n  const caps = (text.match(/\\b[A-Z]{4,}\\b/g) || []).filter(w => !ac.has(w) && !/^#/.test(w));\n  if (caps.length >= Number(B.shout_min_words || 2)) issues.push({ kind: 'tone', quote: caps.slice(0, 3).join(' '), fix: 'write these words in normal case', by: 'rule' });\n  const bangs = text.match(/!{2,}/); if (bangs || (text.match(/!/g) || []).length >= 3) issues.push({ kind: 'tone', quote: bangs ? bangs[0] : '!', fix: 'use at most one exclamation mark', by: 'rule' });\n  return issues;\n};\nconst inDraft = (q, text) => { const n = (x) => String(x || '').toLowerCase().replace(/\\s+/g, ' ').trim(); return n(q).length >= 3 && n(text).includes(n(q)); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const B = ctx.settings.brand || {}; const d = ctx.brand_request || {};\n  const rules = (ctx.store_result || {}).rows || []; ctx._rules_count = rules.length;\n  ctx.brand_issues = checkDraft(d, rules, B);\n  const toneHit = ctx.brand_issues.some(i => ['tone', 'claim'].includes(i.kind));\n  ctx.brand_model = !!B.use_model && !toneHit && String(d.text || '').length > 20;\n  if (ctx.brand_model) ctx.llm_request = { json: true, max_tokens: 200, temperature: 0,\n    system: 'You are a strict brand editor. You only quote words that are in the draft.',\n    user: `Brand voice: ${(B.tone_words || []).join(', ')}.${B.regulated ? ' This is a regulated trade: any promise of results is a claim.' : ''}\\n\\nDraft:\\n'''${String(d.text).slice(0, 2500)}'''\\n\\n` +\n      `List only clear problems: words that break the voice (hype, slang, pressure) or an unproven claim (best, guaranteed, cures, sure returns). If there are none, return an empty list.\\n` +\n      `Return JSON {\"issues\": [{\"kind\": \"tone\" or \"claim\", \"quote\": \"exact words from the draft\", \"fix\": \"the replacement\"}]}` };\n  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
       },
       "id": "a303eac5-abc7-2162-823d-86ba5e495a9e",
-      "name": "Check by rules",
+      "name": "Check the draft",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
-        208
+        1440,
+        345
       ]
     },
     {
@@ -145,23 +177,23 @@
         "options": {}
       },
       "id": "d3546555-fd14-81d0-ce21-029695a2c397",
-      "name": "Ask the model?",
+      "name": "Do we ask the AI?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1140,
-        208
+        1900,
+        345
       ]
     },
     {
       "parameters": {},
       "id": "5dfda0d2-2b94-f8aa-5cf0-a5ce0addeb1e",
-      "name": "Rules are enough",
+      "name": "Skip: rules are enough",
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1360,
-        392
+        2120,
+        529
       ],
       "notes": "Lane node: the model is off, or the rules already found a tone or claim problem.",
       "notesInFlow": false
@@ -180,12 +212,12 @@
         }
       },
       "id": "521c4640-9335-4ceb-b394-63d82f8c876e",
-      "name": "Ask the model",
+      "name": "Ask the AI",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1360,
-        208
+        2120,
+        345
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -197,12 +229,12 @@
         "jsCode": "const esc = (x) => String(x).replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');\nconst findWord = (text, phrase) => { const m = new RegExp('(^|[^A-Za-z0-9])(' + esc(phrase) + ')(?=$|[^A-Za-z0-9])', 'i').exec(text); return m ? m[2] : ''; };\nconst checkDraft = (d, rules, B) => {\n  const text = String(d.text || ''); const ch = String(d.channel || '').toLowerCase(); const issues = [];\n  const mine = rules.filter(r => !r.channel || r.channel === 'all' || String(r.channel).toLowerCase() === ch);\n  const num = (k) => { const r = mine.find(x => x.kind === k); return r ? Number(r.value) : null; };\n  for (const r of mine) {\n    if (['banned', 'claim', 'tone'].includes(r.kind)) { const q = findWord(text, r.value); if (q) issues.push({ kind: r.kind === 'banned' ? 'banned word' : r.kind, quote: q, fix: r.fix || `remove \"${q}\"`, by: 'rule' }); }\n    else if (r.kind === 'required') { if (!text.toLowerCase().includes(String(r.value).toLowerCase())) issues.push({ kind: 'required line', quote: '', fix: `add \"${r.value}\"`, by: 'rule' }); }\n    else if (r.kind === 'name') { const [wrong, right] = String(r.value).split('=>').map(x => x.trim()); const re = new RegExp('(^|[^A-Za-z0-9])(' + esc(wrong) + ')(?=$|[^A-Za-z0-9])');\n      const m = re.exec(text); if (m && m[2] !== right) issues.push({ kind: 'name spelling', quote: m[2], fix: `change \"${m[2]}\" to \"${right}\"`, by: 'rule' }); } }\n  const maxLen = num('max_length'); if (maxLen && text.length > maxLen) issues.push({ kind: 'length', quote: '', fix: `cut ${text.length - maxLen} characters (limit ${maxLen} for ${ch})`, by: 'rule' });\n  const links = text.match(/https?:\\/\\/\\S+|www\\.\\S+/gi) || []; const maxL = num('max_links'); if (maxL != null && links.length > maxL) issues.push({ kind: 'links', quote: links[links.length - 1], fix: `keep at most ${maxL} link(s)`, by: 'rule' });\n  const tags = text.match(/#[A-Za-z0-9_]+/g) || []; const maxH = num('max_hashtags'); if (maxH != null && tags.length > maxH) issues.push({ kind: 'hashtags', quote: tags.slice(maxH).join(' '), fix: `keep at most ${maxH} hashtags`, by: 'rule' });\n  if (mine.some(r => r.kind === 'alt_text') && d.has_image && !String(d.alt_text || '').trim()) issues.push({ kind: 'alt text', quote: '', fix: 'add alt text for the image', by: 'rule' });\n  const ac = new Set((B.acronyms || []).map(x => x.toUpperCase()));\n  const caps = (text.match(/\\b[A-Z]{4,}\\b/g) || []).filter(w => !ac.has(w) && !/^#/.test(w));\n  if (caps.length >= Number(B.shout_min_words || 2)) issues.push({ kind: 'tone', quote: caps.slice(0, 3).join(' '), fix: 'write these words in normal case', by: 'rule' });\n  const bangs = text.match(/!{2,}/); if (bangs || (text.match(/!/g) || []).length >= 3) issues.push({ kind: 'tone', quote: bangs ? bangs[0] : '!', fix: 'use at most one exclamation mark', by: 'rule' });\n  return issues;\n};\nconst inDraft = (q, text) => { const n = (x) => String(x || '').toLowerCase().replace(/\\s+/g, ' ').trim(); return n(q).length >= 3 && n(text).includes(n(q)); };\n\n// A model flag counts only if its quote is in the draft. The result is pass, or the issues with their exact fixes.\nreturn $input.all().map((item) => { const ctx = item.json; const d = ctx.brand_request || {}; let dropped = 0;\n  for (const i of ((((ctx.llm || {}).data) || {}).issues) || []) { if (inDraft(i.quote, d.text) && ['tone', 'claim'].includes(i.kind)) ctx.brand_issues.push({ kind: i.kind, quote: String(i.quote).slice(0, 120), fix: String(i.fix || '').slice(0, 160), by: 'model' }); else dropped++; }\n  ctx.brand_check = { result: ctx.brand_issues.length ? 'issues' : 'pass', issues: ctx.brand_issues, model_dropped: dropped, model_used: !!ctx.brand_model };\n  ctx.store_request = { action: 'insert', table: 'checks', data: { record_key: `${d.draft_key || 'draft'}-${String(ctx.now || '').replace(/[^0-9]/g, '').slice(0, 14)}`, draft_key: d.draft_key || '',\n    channel: d.channel || '', result: ctx.brand_check.result, issues: JSON.stringify(ctx.brand_issues).slice(0, 4000), checked_at: ctx.now } };\n  delete ctx.llm; delete ctx.llm_request; delete ctx.brand_issues; delete ctx.brand_model; return { json: ctx }; });\n"
       },
       "id": "6cab0883-f03c-38a5-331c-76f276a1bc0b",
-      "name": "Result",
+      "name": "Join what we found",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1580,
-        208
+        2340,
+        345
       ]
     },
     {
@@ -223,8 +255,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2040,
-        229
+        2560,
+        345
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -240,8 +272,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2220,
-        229
+        2780,
+        345
       ],
       "notes": "Ending. ctx.brand_check (and ctx.result): result, issues [{kind, quote, fix, by}].",
       "notesInFlow": false
@@ -252,87 +284,87 @@
       "main": [
         [
           {
-            "node": "Ask for the brand sheet",
+            "node": "Ask for the rules",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask for the brand sheet": {
+    "Ask for the rules": {
       "main": [
         [
           {
-            "node": "Brand sheet",
+            "node": "Open the sheet",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Brand sheet": {
+    "Open the sheet": {
       "main": [
         [
           {
-            "node": "Check by rules",
+            "node": "Check the draft",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Check by rules": {
+    "Check the draft": {
       "main": [
         [
           {
-            "node": "Ask the model?",
+            "node": "Do we ask the AI?",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask the model?": {
+    "Do we ask the AI?": {
       "main": [
         [
           {
-            "node": "Ask the model",
+            "node": "Ask the AI",
             "type": "main",
             "index": 0
           }
         ],
         [
           {
-            "node": "Rules are enough",
+            "node": "Skip: rules are enough",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Ask the model": {
+    "Ask the AI": {
       "main": [
         [
           {
-            "node": "Result",
+            "node": "Join what we found",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Rules are enough": {
+    "Skip: rules are enough": {
       "main": [
         [
           {
-            "node": "Result",
+            "node": "Join what we found",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Result": {
+    "Join what we found": {
       "main": [
         [
           {

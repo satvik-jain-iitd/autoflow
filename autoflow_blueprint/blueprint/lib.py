@@ -39,6 +39,15 @@ def register(key, name):
     NAMES[key] = name
 
 
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "reader", "renamed.json")) as _f:
+    RENAMED = json.load(_f)["workflows"]
+
+
+def first_name(key, name):
+    """The name a step had when it was first built. Ids are made from it, so a plainer name never changes an id."""
+    return RENAMED.get(key, {}).get(name, name)
+
+
 def uid(*parts):
     h = hashlib.sha1("|".join(str(p) for p in parts).encode()).hexdigest()
     return f"{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:32]}"
@@ -46,12 +55,19 @@ def uid(*parts):
 
 class WF:
     def __init__(self, key, name, kind, system, description, start=None,
-                 credentials=None, tables=None, calls=None, folder=None, settings=None):
+                 credentials=None, tables=None, calls=None, folder=None, settings=None,
+                 story=None, here=None, example=None):
+        """Reader notes (rule B12.1, reader format; see docs/readable/README.md):
+        story   (MAIN) = {"job", "person": [...], "example", "people"}: the job in plain words, put first in START HERE.
+        here    (SUB)  = {"from", "job", "back", "example", "person": [...]}: the "YOU ARE HERE" box, leftmost.
+        example        = {"case": "<case id>", "call": 0}: the demo case, and which call of this workflow in that case,
+                         whose data fills the data cards (blueprint/reader/cases.json)."""
         register(key, name)
         self.extra_settings = settings or {}
         self.key, self.name, self.kind, self.system = key, name, kind, system
         self.description = description
-        self.start = start
+        self.start = dict(start, **story) if (start and story) else start
+        self.here, self.example = here, example
         self.nodes, self.by_name, self.connections, self.steps = [], {}, {}, []
         self.credentials = credentials or []
         self.tables = tables or []
@@ -62,7 +78,7 @@ class WF:
     def add(self, name, type_, version, params, notes=None, **extra):
         if name in self.by_name:
             raise ValueError(f"{self.key}: two nodes named {name!r}")
-        n = {"parameters": params, "id": uid(self.key, name), "name": name,
+        n = {"parameters": params, "id": uid(self.key, first_name(self.key, name)), "name": name,
              "type": type_, "typeVersion": version, "position": [0, 0]}
         if notes:
             n["notes"] = notes
@@ -85,13 +101,29 @@ class WF:
         for a, b in zip(names, names[1:]):
             self.link(a, b)
 
-    def step(self, title, what, needs, colour, rows, stack=False, grid=False):
+    def step(self, title, what, needs, colour, rows, stack=False, grid=False, like=None, cases=None, card=None,
+             comes_in=None, card_skipped=None):
         """stack=True: every row starts in the first column (a fan-out from a
         Switch in the box before), so no link runs through a sibling.
         grid=True: rows are a grid. Every row starts in column 0 and None is
-        an empty cell. Use it when a branch must leave room for a link."""
-        self.steps.append({"title": title, "what": what, "needs": needs,
-                           "colour": colour, "rows": rows, "stack": stack, "grid": grid})
+        an empty cell. Use it when a branch must leave room for a link.
+
+        Reader format: write `what` as a LIST of full sentences and give
+        like     = one sentence, what a person would do at this point;
+        cases    = [(label, [sentences])] for cases that go another way (optional);
+        card     = lines for the data card under the box. A {name} in a line is filled with a fact from the run of
+                   the demo case (see blueprint/reader/README.md); it is never typed by hand;
+        comes_in = lines for "What comes in" on the first card;
+        card_skipped = one sentence for the card when the box does not run in the demo case (why it was skipped).
+        `needs` stays: it is the last line of the box, "For the builder"."""
+        st = {"title": title, "what": what, "needs": needs,
+              "colour": colour, "rows": rows, "stack": stack, "grid": grid}
+        if isinstance(what, (list, tuple)):
+            if not like:
+                raise ValueError(f"{self.key}: step {title!r} is in the reader format and needs like=")
+            st.update(what=list(what), like=like, cases=[{"label": c[0], "lines": list(c[1])} for c in (cases or [])],
+                      card_spec={"comes_in": list(comes_in or []), "after": list(card or [])}, card_skipped=card_skipped or "")
+        self.steps.append(st)
 
     # ---- output -----------------------------------------------------------
     def raw(self):
@@ -114,17 +146,32 @@ class WF:
                                       "tables": self.tables,
                                       "calls": sorted(self.calls)}}}
 
-    def plan(self):
-        p = {"main": self.kind == "MAIN", "steps": self.steps, "loops": []}
+    def reader(self):
+        """True when this workflow's notes are in the reader format."""
+        return bool(self.steps) and all("like" in st for st in self.steps)
+
+    def plan(self, cards=None):
+        """cards = {step index: {"comes_in": [...], "after": [...]}}: the filled data cards (build.py makes them)."""
+        steps = []
+        for i, st in enumerate(self.steps):
+            st = {k: v for k, v in st.items() if k not in ("card_spec", "card_skipped")}
+            if cards and i in cards:
+                st["card"] = cards[i]
+            steps.append(st)
+        p = {"main": self.kind == "MAIN", "steps": steps, "loops": []}
+        if not self.reader():
+            p["old_notes"] = True  # not converted yet (blueprint/reader/rounds.json)
         if self.kind == "MAIN":
             p["start"] = self.start
+        elif self.here:
+            p["here"] = self.here
         return p
 
-    def placed(self):
+    def placed(self, cards=None):
         """Run the skill's placer (layout_place.js) and return the workflow."""
         with tempfile.TemporaryDirectory() as d:
             pf, wf = os.path.join(d, "plan.json"), os.path.join(d, "wf.json")
-            json.dump(self.plan(), open(pf, "w"))
+            json.dump(self.plan(cards), open(pf, "w"))
             json.dump(self.raw(), open(wf, "w"))
             out = subprocess.run(["node", os.path.join(LAYOUT, "layout_place.js"), pf, wf],
                                  capture_output=True, text=True)
@@ -133,7 +180,7 @@ class WF:
             data = json.loads(out.stdout)
         # Stacked steps: move every row back to the first column of its box.
         stickies = [n for n in data["nodes"] if n["type"] == "n8n-nodes-base.stickyNote"]
-        boxes = stickies[1:] if self.kind == "MAIN" else stickies
+        boxes = stickies[1:] if (self.kind == "MAIN" or self.here) else stickies
         by = {n["name"]: n for n in data["nodes"]}
         for st, box in zip(self.steps, boxes):
             if not st.get("stack"):
@@ -159,6 +206,22 @@ def code(wf, name, js, notes=None):
                    "jsCode": js.strip() + "\n"}, notes=notes)
 
 
+# Every MAIN: the settings and the stop switch sit in its first box (rule B12.1: never a box of their own).
+SETTINGS_WHAT = ["We load the settings of this system.", "If the stop switch is on, the run ends right here."]
+SETTINGS_NEEDS = " Config node: every tunable of this system. kill_switch = true stops every run here."
+SETTINGS_CARD = ["Is the stop switch on? {out.settings.stop_switch_on|yesno}. Is this a test run? {out.settings.test_run_on|yesno}."]
+TEST_DOOR = "The test link at the bottom replays demo data."
+
+
+def first_rows(triggers, switch, stopped, test=None):
+    """The grid of a MAIN's first box: the triggers and the test link under each other, then Config, the switch and its end."""
+    rows = [[triggers[0], "Config", switch, None]] + [[t, None, None, None] for t in triggers[1:] + ([test] if test else [])]
+    if len(rows) < 2:
+        rows.append([None] * 4)
+    rows[1][3] = stopped
+    return rows
+
+
 def config(wf, name, settings):
     """One Set node holding every setting as JSON. Edit values here only."""
     return wf.add(name, "n8n-nodes-base.set", V["set"],
@@ -180,22 +243,24 @@ def if_(wf, name, left, op="true", right=None, typ="boolean", notes=None):
     """IF node. Output 0 = true, output 1 = false."""
     p = {"conditions": {"options": {"caseSensitive": True, "leftValue": "",
                                     "typeValidation": "loose", "version": 2},
-                        "conditions": [_cond(wf, name, left, op, right, typ)],
+                        "conditions": [_cond(wf, first_name(wf.key, name), left, op, right, typ)],
                         "combinator": "and"},
          "looseTypeValidation": True, "options": {}}
     return wf.add(name, "n8n-nodes-base.if", V["if"], p, notes=notes)
 
 
-def switch(wf, name, expr, keys, fallback=True, notes=None):
-    """Switch on a text value. Outputs follow the order of keys; 'Other' is last."""
+def switch(wf, name, expr, keys, fallback=True, notes=None, labels=None, other=None):
+    """Switch on a text value. Outputs follow the order of keys; 'Other' is last.
+    labels = {key: plain words}: what a reader sees on each branch ("A new enquiry"). The value compared stays the key.
+    other  = the plain words on the last branch, the one for every other value."""
     vals = []
     for k in keys:
         vals.append({"conditions": {"options": {"caseSensitive": True, "leftValue": "",
                                                 "typeValidation": "loose", "version": 2},
-                                    "conditions": [_cond(wf, name + k, expr, "equals", k, "string")],
+                                    "conditions": [_cond(wf, first_name(wf.key, name) + k, expr, "equals", k, "string")],
                                     "combinator": "and"},
-                     "renameOutput": True, "outputKey": k})
-    opts = {"fallbackOutput": "extra", "renameFallbackOutput": "Other"} if fallback else {}
+                     "renameOutput": True, "outputKey": (labels or {}).get(k, k)})
+    opts = {"fallbackOutput": "extra", "renameFallbackOutput": other or "Other"} if fallback else {}
     return wf.add(name, "n8n-nodes-base.switch", V["switch"],
                   {"rules": {"values": vals}, "options": opts}, notes=notes)
 
@@ -225,7 +290,7 @@ def webhook(wf, name, path, method="POST", respond="lastNode", auth=True):
     return wf.add(name, "n8n-nodes-base.webhook", V["webhook"], p,
                   notes=("Credential: Header Auth named 'AutoFlow Test Key'. " if auth else "") +
                   f"Path: {path}",
-                  webhookId=uid(wf.key, name, "webhook"))
+                  webhookId=uid(wf.key, first_name(wf.key, name), "webhook"))
 
 
 def form_trigger(wf, name, path, title, description, fields):
@@ -236,7 +301,7 @@ def form_trigger(wf, name, path, title, description, fields):
                    "formFields": {"values": fields}, "responseMode": "onReceived",
                    "options": {"appendAttribution": False, "path": path}},
                   notes=f"Public form. Path: {path}",
-                  webhookId=uid(wf.key, name, "form"))
+                  webhookId=uid(wf.key, first_name(wf.key, name), "form"))
 
 
 def imap(wf, name):
@@ -366,7 +431,7 @@ def wait_form(wf, name, title, description, minutes_expr):
                    "limitWaitTime": True, "limitType": "afterTimeInterval",
                    "resumeAmount": minutes_expr, "resumeUnit": "minutes", "options": {}},
                   notes="Stops here until the approver opens the link and decides, or time runs out.",
-                  webhookId=uid(wf.key, name, "wait"))
+                  webhookId=uid(wf.key, first_name(wf.key, name), "wait"))
 
 
 def extract_pdf(wf, name):

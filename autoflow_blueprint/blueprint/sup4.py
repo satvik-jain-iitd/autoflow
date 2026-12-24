@@ -146,10 +146,10 @@ return $input.all().map((item) => { const ctx = item.json; const m = ctx.message
   ctx.store_request = { action: 'list', table: 'orders', where: [{ field: 'customer_email', value: ctx.req.email || '__none__' }], limit: 1000 };
   return { json: ctx }; });
 """)
-    run_sub(w, "Their orders", "CORE_SUB_63")
+    run_sub(w, "List their orders", "CORE_SUB_63")
     code(w, "Ask for returns", "return $input.all().map((item) => { const ctx = item.json; ctx._orders = (ctx.store_result || {}).rows || []; "
          "ctx.store_request = { action: 'list', table: 'returns', where: [{ field: 'customer_email', value: ctx.req.email || '__none__' }], limit: 1000 }; return { json: ctx }; });")
-    run_sub(w, "Their returns", "CORE_SUB_63")
+    run_sub(w, "List their returns", "CORE_SUB_63")
     code(w, "Apply the policy", POLICY_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {}; const tz = (ctx.settings.business || {}).timezone;
   const rets = (ctx.store_result || {}).rows || []; const p = policy(ctx.req, ctx._orders || [], rets, R, Date.parse(ctx.now), tz); ctx.policy = p;
@@ -166,22 +166,23 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx.setting
   delete ctx._orders; delete ctx.store_result; delete ctx.store_request;
   return { json: ctx }; });
 """)
-    switch(w, "What next?", "={{ $json.policy.next }}", ["recommend", "ask_proof", "person"], fallback=False)
-    noop(w, "Recommend", notes="Lane node: the policy gives a clear recommendation; the reply says it, and a person approves.")
-    token(w, "Make a token", notes="Random token for the one-time photo link.")
+    switch(w, "Are the rules clear?", "={{ $json.policy.next }}", ["recommend", "ask_proof", "person"], fallback=False,
+           labels={"recommend": "The rules are clear", "ask_proof": "A photo is missing", "person": "A person must look"})
+    noop(w, "Skip: rules are clear", notes="Lane node: the policy gives a clear recommendation; the reply says it, and a person approves.")
+    token(w, "Make private code", notes="Random token for the one-time photo link.")
     code(w, "Ask for the link", r"""
 return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {};
   ctx.return_row.token = ctx.token; ctx.intake_request = { action: 'make_link', form_path: R.photo_form_path || 'sup4-photos', token: ctx.token };
   return { json: ctx }; });
 """)
-    run_sub(w, "Photo link", "CORE_SUB_66")
-    code(w, "Photo request", r"""
+    run_sub(w, "Make the photo link", "CORE_SUB_66")
+    code(w, "Ask for a photo", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.return_row.upload_link = (ctx.intake || {}).link || '';
   ctx.draft_request = { template_key: 'sup4_ask_photo', to_name: ctx.req.name, fields: { item: ctx.policy.item || 'item', link: ctx.return_row.upload_link } };
   return { json: ctx }; });
 """)
     run_sub(w, "Write the reply", "CORE_SUB_54")
-    code(w, "Reply to approve", r"""
+    code(w, "Prepare the reply", r"""
 // The card names the recommendation, the reason and who decides. Every reply waits for a person.
 return $input.all().map((item) => { const ctx = item.json; const p = ctx.policy;
   ctx.draft.needs_approval = true;
@@ -190,7 +191,7 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.policy;
   ctx.outbound = { channel: 'email', to: ctx.req.email, subject: ctx.draft.subject, text: ctx.draft.text };
   return { json: ctx }; });
 """)
-    run_sub(w, "Approve", "CORE_SUB_55")
+    run_sub(w, "Ask the approver", "CORE_SUB_55")
     code(w, "Read the decision", r"""
 // A person's yes decides the case. Only an approved refund becomes a request for Finance (status requested). Nothing is paid.
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const row = ctx.return_row; const p = ctx.policy;
@@ -205,9 +206,9 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
   ctx.refund_requested = refund;
   return { json: ctx }; });
 """)
-    run_sub(w, "Request for Finance", "CORE_SUB_63")
-    run_sub(w, "Send", "CORE_SUB_56")
-    code(w, "Question for a person", r"""
+    run_sub(w, "Save finance request", "CORE_SUB_63")
+    run_sub(w, "Send the reply", "CORE_SUB_56")
+    code(w, "Write the question", r"""
 return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {}; const r = ctx.return_row;
   const who = r.reason_code === 'late_claim' ? (R.manager || '') : (R.desk_owner || '');
   r.approver = who;
@@ -216,42 +217,52 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx.setting
   return { json: ctx }; });
 """)
     run_sub(w, "Tell a person", "CORE_SUB_61")
-    code(w, "Save the case", SAVE_JS)
-    run_sub(w, "Save it", "CORE_SUB_63")
-    for prefix in ("", "Person: "):
-        if prefix:
-            code(w, "Person: Save the case", SAVE_JS)
-            run_sub(w, "Person: Save it", "CORE_SUB_63")
-        code(w, f"{prefix}Build result", BUILD_JS)
-        run_sub(w, f"{prefix}Write run log", "CORE_SUB_62")
-        code(w, f"{prefix}Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the request", "Their orders", "Ask for returns", "Their returns", "Apply the policy", "What next?")
-    w.link("What next?", "Recommend", 0)
-    w.link("What next?", "Make a token", 1)
-    w.link("What next?", "Question for a person", 2)
-    w.link("Recommend", "Write the reply")
-    w.chain("Make a token", "Ask for the link", "Photo link", "Photo request")
-    w.link("Photo request", "Write the reply")
-    w.chain("Write the reply", "Reply to approve", "Approve", "Read the decision", "Request for Finance", "Send", "Save the case")
-    w.chain("Question for a person", "Tell a person", "Person: Save the case", "Person: Save it", "Person: Build result", "Person: Write run log", "Person: Return")
-    w.chain("Save the case", "Save it", "Build result", "Write run log", "Return")
-    w.step("READ", "The request, and this customer's orders and earlier returns (CORE SUB 63).", "Tables ops_orders, sup_returns",
-           "input", [["Start", "Read the request", "Their orders", "Ask for returns", "Their returns"]])
-    w.step("POLICY", "Order (a number, or their one recent delivery), item, reason code, days since delivery, item type, photo. "
-                     "Clear: a recommendation. Photo missing: ask for it. Unclear: a person, with the question.",
-           "settings.returns", "logic",
-           [["Apply the policy", "What next?", "Recommend", N, N, N],
-            [N, N, "Make a token", "Ask for the link", "Photo link", "Photo request"],
-            [N, N, "Question for a person", "Tell a person", N, N]], grid=True)
-    w.step("REPLY AND DECIDE", "The policy's reply (CORE SUB 54); a person approves it and so decides the case (CORE SUB 55); "
-                               "an approved refund is a request row for Finance; then it is sent (CORE SUB 56).",
-           "settings.templates.sup4_*, Table fin_refund_requests", "write",
-           [["Write the reply", "Reply to approve", "Approve", "Read the decision", "Request for Finance", "Send"],
-            [N, N, N, N, N, N],
-            ["Person: Save the case", "Person: Save it", "Person: Build result", "Person: Write run log", "Person: Return", N]], grid=True)
-    w.step("SAVE AND FINISH", "One row per case with its reason code; result and a run-log row. (An unclear case is saved in the row "
-                              "below the reply, with the open question.)", "Table sup_returns, core_run_log",
-           "write", [["Save the case", "Save it", "Build result", "Write run log", "Return"]])
+    code(w, "List what to save", SAVE_JS)
+    run_sub(w, "Save the case", "CORE_SUB_63")
+    for end in ("", " (person)"):
+        if end:
+            code(w, "List what to save (person)", SAVE_JS)
+            run_sub(w, "Save the case (person)", "CORE_SUB_63")
+        code(w, f"Build result{end}", BUILD_JS)
+        run_sub(w, f"Write run log{end}", "CORE_SUB_62")
+        code(w, f"Return{end}", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
+    w.chain("Start", "Read the request", "List their orders", "Ask for returns", "List their returns", "Apply the policy", "Are the rules clear?")
+    w.link("Are the rules clear?", "Skip: rules are clear", 0)
+    w.link("Are the rules clear?", "Make private code", 1)
+    w.link("Are the rules clear?", "Write the question", 2)
+    w.link("Skip: rules are clear", "Write the reply")
+    w.chain("Make private code", "Ask for the link", "Make the photo link", "Ask for a photo")
+    w.link("Ask for a photo", "Write the reply")
+    w.chain("Write the reply", "Prepare the reply", "Ask the approver", "Read the decision", "Save finance request", "Send the reply", "List what to save")
+    w.chain("Write the question", "Tell a person", "List what to save (person)", "Save the case (person)", "Build result (person)", "Write run log (person)", "Return (person)")
+    w.chain("List what to save", "Save the case", "Build result", "Write run log", "Return")
+    w.here = {"from": "A customer wants to return something, or wants the money back.", "job": "We check the request against our rules, and a person decides.",
+              "person": ["Read the request and find the order.", "Check the date, the item and the photo against the rules.", "Answer the customer after a yes, and tell the finance team."],
+              "back": "The result goes back: what the rules say, and what we did.", "example": "Priya writes that a lamp arrived broken, and then adds a photo.",
+              "people": "A person decides every case, and no money moves here."}
+    w.example = {"case": "sup4_photo", "call": 0}
+    w.step("READ THE REQUEST",
+           ["We read what the customer wrote, and look for a photo.", "Then we look up their orders and their earlier returns."],
+           "Tables ops_orders, sup_returns (CORE SUB 63).", "input", [["Start", "Read the request", "List their orders", "Ask for returns", "List their returns"]],
+           like="You read the letter and take out the file of this customer.",
+           comes_in=["A request from {in.raw.name}: \"{in.raw.text}\""], card=["Is there a photo? {out.req.has_photo|yesno}.", "Orders of this customer: {out._orders|count}."])
+    w.step("CHECK IT AGAINST THE RULES",
+           ["We find the order and the item, and count the days since it came.", "Our written rules say what can be returned, and for how long.",
+            "If a photo is needed and missing, we ask for one with a private link.", "If something is not clear, we do not guess, and a person gets the question."],
+           "settings.returns: return_window_days, exchange_window_days, reason_words, non_returnable_categories, proof_needed_for, simple_case_limit. CORE SUB 66 (photo link), CORE SUB 61.",
+           "logic",
+           [["Apply the policy", "Are the rules clear?", "Skip: rules are clear", N, N, N], [N, N, "Make private code", "Ask for the link", "Make the photo link", "Ask for a photo"], [N, N, "Write the question", "Tell a person", N, N]], grid=True,
+           like="You put the request next to the rule book and check line by line.",
+           card=["The item: {out.policy.item}, Rs {out.policy.amount}. Days since it came: {out.policy.days}.", "What the rules say: {out.policy.rec|say:return_refund=take it back, and give the money back;exchange=exchange it;partial_refund=give part of the money back;refuse=say no;ask_proof=ask for a photo;person=a person must look}.", "The reason: {out.policy.reason}."])
+    w.step("ANSWER THE CUSTOMER",
+           ["We write the answer that fits the rules.", "A person says yes or no, and that decides the case.", "If the money goes back, the finance team gets a request to pay it.",
+            "Then the answer goes out, and we save the case.", "The bottom row saves a case that a person must still look at."],
+           "settings.templates.sup4_* (CORE SUB 54), CORE SUB 55, tables fin_refund_requests, sup_returns (CORE SUB 63), CORE SUB 56, CORE SUB 62.",
+           "write",
+           [["Write the reply", "Prepare the reply", "Ask the approver", "Read the decision", "Save finance request", "Send the reply", "List what to save", "Save the case", "Build result", "Write run log", "Return"], [N]*11,
+            ["List what to save (person)", "Save the case (person)", "Build result (person)", "Write run log (person)", "Return (person)", N, N, N, N, N, N]], grid=True,
+           like="You write the answer, show it to your boss, and file the case.",
+           card=["The answer says: \"{out.draft.text|line:2|sentence}\"", "The decision: {out.result.decision}. Did finance get a request? {out.result.refund_requested|yesno}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
 
 
@@ -260,22 +271,22 @@ def sub11(base):
            "Takes the photo a customer added through the one-time link: finds the case by its token, saves the files "
            "(CORE SUB 66) and checks the case again with the photo (SUP4 SUB 10).", folder=FOLDER, tables=["sup_returns"])
     start(w)
-    code(w, "Read upload", r"""
+    code(w, "Read the upload", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.upload_token = String(r.token || '').trim();
   ctx.store_request = { action: 'find', table: 'returns', where: [{ field: 'token', value: ctx.upload_token || '__none__' }] };
   return { json: ctx, binary: item.binary }; });
 """)
     run_sub(w, "Find the case", "CORE_SUB_63")
-    code(w, "Case waiting?", r"""
-const up = $('Read upload').first();
+    code(w, "Check the link", r"""
+const up = $('Read the upload').first();
 return $input.all().map((item) => { const ctx = item.json; const C = ((ctx.store_result || {}).rows || [])[0] || null; const raw = ctx.raw || {};
   ctx.case = C; ctx.stop = !C ? 'invalid link' : C.status !== 'waiting_proof' ? 'this case is not waiting for a photo' : '';
   ctx.intake_request = { action: 'save', folder: `SUP-4/${(C || {}).record_key || 'unknown'}`, files: (raw.photos || raw.files || []).map(f => ({ name: f.name, size: f.size, mime: f.mime })) };
   delete ctx.store_result; return { json: ctx, binary: up.binary }; });
 """)
-    if_(w, "Link valid?", "={{ !$json.stop }}")
+    if_(w, "Is the link good?", "={{ !$json.stop }}")
     run_sub(w, "Save the photos", "CORE_SUB_66")
-    code(w, "Check again", r"""
+    code(w, "Prepare a new check", r"""
 // The same request, now with the photo, goes through the policy again; the case keeps its key.
 return $input.all().map((item) => { const ctx = item.json; const C = ctx.case; const files = (ctx.intake || {}).files || [];
   ctx.raw = { name: C.customer_name, email: C.customer_email, text: C.message, order: C.order_key, ticket_key: C.ticket_key, return_key: C.record_key,
@@ -283,20 +294,31 @@ return $input.all().map((item) => { const ctx = item.json; const C = ctx.case; c
   delete ctx.intake; delete ctx.intake_request; delete ctx.case; return { json: ctx }; });
 """)
     run_sub(w, "Check the case", "SUP4_SUB_10")
-    code(w, "Refused", r"""
+    code(w, "Note the refusal", r"""
 return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });
 """)
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    code(w, "Refused: Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending for a bad link. ctx.result.")
-    w.chain("Start", "Read upload", "Find the case", "Case waiting?", "Link valid?")
-    w.link("Link valid?", "Save the photos", 0)
-    w.link("Link valid?", "Refused", 1)
-    w.chain("Save the photos", "Check again", "Check the case", "Return")
-    w.link("Refused", "Refused: Return")
-    w.step("FIND THE CASE", "The one-time token finds the case; it must be waiting for a photo.", "Table sup_returns", "input",
-           [["Start", "Read upload", "Find the case", "Case waiting?", "Link valid?"]])
-    w.step("CHECK AGAIN", "Saves the photos (CORE SUB 66) and runs the policy again with the photo (SUP4 SUB 10).",
-           "CORE SUB 66, SUP4 SUB 10", "write", [["Save the photos", "Check again", "Check the case", "Return"], ["Refused", "Refused: Return", N, N]], grid=True)
+    code(w, "Return (refused)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending for a bad link. ctx.result.")
+    w.chain("Start", "Read the upload", "Find the case", "Check the link", "Is the link good?")
+    w.link("Is the link good?", "Save the photos", 0)
+    w.link("Is the link good?", "Note the refusal", 1)
+    w.chain("Save the photos", "Prepare a new check", "Check the case", "Return")
+    w.link("Note the refusal", "Return (refused)")
+    w.here = {"from": "A customer adds a photo through the private link.", "job": "We save the photo and check the return again.",
+              "person": ["Find the case that waits for this photo.", "Save the photo, and check the case once more."], "back": "The result of the new check goes back, or why the link failed.",
+              "example": "Priya adds a photo of the broken lamp.", "people": "A person still decides the case after the new check."}
+    w.example = {"case": "sup4_photo", "call": 0}
+    w.step("FIND THE CASE",
+           ["The private code in the link belongs to one case.", "The case must still be waiting for a photo.", "If the link is wrong or old, the bottom row ends the run."],
+           "Table sup_returns, found by its token (CORE SUB 63).", "input",
+           [["Start", "Read the upload", "Find the case", "Check the link", "Is the link good?", N, N], [N, N, N, N, N, "Note the refusal", "Return (refused)"]], grid=True,
+           like="You look for the case that belongs to this photo.", comes_in=["A form with a photo, sent through the private link."],
+           card=["It is the case of {out.case.customer_name}, about order {out.case.order_key}.", "The case says: {out.case.status|say:waiting_proof=waiting for a photo;*=not waiting}."])
+    w.step("SAVE THE PHOTO, CHECK AGAIN",
+           ["We save the photo in the folder of this case.", "Then the returns desk checks the case again, now with the photo."],
+           "CORE SUB 66 (save files), SUP4 SUB 10.", "write", [["Save the photos", "Prepare a new check", "Check the case", "Return"]],
+           like="You put the photo in the file and pass it to the returns desk.",
+           card=["What the rules say now: {out.result.recommendation|say:return_refund=take it back, and give the money back;exchange=exchange it;partial_refund=give part of the money back;refuse=say no;ask_proof=ask for a photo;person=a person must look}.", "The decision: {out.result.decision}."])
     return w
 
 
@@ -321,8 +343,30 @@ def build_sup4(base):
     m1 = main("SUP4_MAIN_01", "SUP4 MAIN 01 Return Request", SYSTEM,
               "Checks a return or refund request against the written policy and recommends; asks for a photo when needed; an "
               "unclear case goes to a person with the open question. A person approves every reply. No money moves.",
-              FOLDER, s, "SUP4_SUB_10", [form, hook], "sup4-main01-test", "Body: {name, email, text, order, photos, now}.")
+              FOLDER, s, "SUP4_SUB_10", [form, hook], "sup4-main01-test", "Body: {name, email, text, order, photos, now}.",
+              reader={
+                  "story": {"job": "A customer wants to give something back, and we check our rules.",
+                            "person": ["Take the return form from the customer.", "Pass it to the returns desk, which checks the rules.", "A person decides, and the customer gets an answer."],
+                            "example": "Priya writes that a lamp arrived broken.", "people": "A person decides every case, and no money moves here."},
+                  "case": "sup4_return", "title": "TAKE THE FORM", "desk": "Run the returns desk", "like": "You take a return slip from the customer.",
+                  "what": ["The customer fills in a short return form.", "Another tool can also pass a ticket to us."],
+                  "needs": "Form Trigger, path sup4-return. Webhook POST sup4-return-ticket, Header Auth 'AutoFlow Intake Key'. SUP2 calls SUP4 SUB 10 directly.",
+                  "comes_in": ["The form from {in.Name}: \"{in.What is wrong?}\""], "card": ["The form goes on as it came, from {out.Email}."],
+                  "hand": {"title": "HAND OVER TO THE RETURNS DESK", "like": "You pass the slip to the person who knows the rules.",
+                           "what": ["We start a note with the form and all the settings.", "The desk checks the rules, and asks for a photo if one is missing.", "Its result comes back here at the end."],
+                           "card": ["What the rules say: {out.result.recommendation|say:ask_proof=a photo is needed first;person=a person must look;*=clear}.", "The case is about order {out.result.order}, a {out.result.item}."]}})
     m2 = main("SUP4_MAIN_02", "SUP4 MAIN 02 Photo Upload", SYSTEM,
               "When a customer adds the photo through the link, checks the case again with it.", FOLDER, s, "SUP4_SUB_11",
-              [photos], "sup4-main02-test", "Body: {token, photos: [{name}], now}.")
+              [photos], "sup4-main02-test", "Body: {token, photos: [{name}], now}.",
+              reader={
+                  "story": {"job": "When a customer adds the missing photo, we check the return again.",
+                            "person": ["Take the photo from the customer.", "Pass it to the photo desk, which finds the case and checks it again."],
+                            "example": "Priya adds a photo of the broken lamp.", "people": "A person still decides the case after the new check."},
+                  "case": "sup4_photo", "title": "TAKE THE PHOTO", "desk": "Run the photo desk", "like": "You take a photo from the customer.",
+                  "what": ["Our email has a link to a small form for photos.", "The link carries a private code that belongs to one case."],
+                  "needs": "Form Trigger, path sup4-photos, with the hidden field token. settings.intake.",
+                  "comes_in": ["The photo {in.Photos.0.filename}, sent through the private link."], "card": ["The photo goes on as it came: {out.Photos.0.filename}."],
+                  "hand": {"title": "HAND OVER TO THE PHOTO DESK", "like": "You pass the photo to the person with the files.",
+                           "what": ["We start a note with the photo and all the settings.", "The desk saves the photo and checks the case again.", "Its result comes back here at the end."],
+                           "card": ["What the rules say now: {out.result.recommendation|say:return_refund=take it back, and give the money back;exchange=exchange it;partial_refund=give part of the money back;refuse=say no;ask_proof=ask for a photo;person=a person must look}.", "Did finance get a request? {out.result.refund_requested|yesno}."]}})
     return subs + [m1, m2]

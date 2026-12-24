@@ -43,7 +43,7 @@ To refresh the data after the workflows change, run these from the repo root:
 ```bash
 git fetch origin feat/autoflow-pillar-systems:refs/remotes/origin/feat/autoflow-pillar-systems
 mkdir -p /tmp/af_build
-git archive origin/feat/autoflow-pillar-systems autoflow_blueprint/workflows autoflow_blueprint/install/registry.json autoflow_blueprint/install/folders.json autoflow_blueprint/demo_data/sal1/dental_clinic | tar -x -C /tmp/af_build
+git archive origin/feat/autoflow-pillar-systems autoflow_blueprint/workflows autoflow_blueprint/install/registry.json autoflow_blueprint/install/folders.json autoflow_blueprint/blueprint/reader/renamed.json autoflow_blueprint/demo_data/sal1/dental_clinic | tar -x -C /tmp/af_build
 python3 docs/website/build_story.py /tmp/af_build/autoflow_blueprint /tmp/af_story.json "$(git rev-parse --short origin/feat/autoflow-pillar-systems)"
 python3 docs/website/test_story.py /tmp/af_story.json
 python3 docs/website/build_graph.py /tmp/af_build/autoflow_blueprint /tmp/af_story.json website/assets/data/graph.json

@@ -11,7 +11,7 @@
         60
       ],
       "parameters": {
-        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone applies for a job, and we get the CV.\n**The job here:** We read one CV, and note what it shows, with proof.\n**If a person did this job, they would:**\n1. Read the CV, and check the things that we must have.\n2. Give points for the things that are nice to have.\n3. Thank the person, and save the result.\n\n**What goes back:** The result goes back: the points, the proof and the reason.\n**Our example:** Aditi Jadhav applies for a job as an accountant.\n**People stay in charge:** A person approves the message, and a person picks who we meet. This workflow never picks anyone.",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone applies for a job, and we get the CV.\n**The job here:** We read one CV, and note what it shows, with proof.\n**If a person did this job, they would:**\n1. Read the CV, and check the things that we must have.\n2. Give points for the things that are nice to have.\n3. Save the result, and thank the person.\n\n**What goes back:** The result goes back: the points, the proof and the reason.\n**Our example:** Aditi Jadhav applies for a job as an accountant.\n**People stay in charge:** A person approves the message, and a person picks who we meet. This workflow never picks anyone.",
         "width": 560,
         "height": 720,
         "color": 5
@@ -51,7 +51,7 @@
     },
     {
       "id": "87470468-351e-15c8-ea9b-e704155cb961",
-      "name": "Note 4: STEP 3 OF 3 \u00b7 THANK THEM AND SAVE IT",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 SAVE IT AND THANK THEM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -59,8 +59,8 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 THANK THEM AND SAVE IT\n**Like a person:** You write a short thank-you card, and file the CV.\n**What happens:**\n- Each person gets a short thank-you note.\n- A person reads the note first.\n- We save the points, the proof and the day to delete it all.\n\n**For the builder:** settings.templates.ops5_received (CORE SUB 54), CORE SUB 55, CORE SUB 56, CORE SUB 62. Table ops_candidates: delete_after.",
-        "width": 1880,
+        "content": "## STEP 3 OF 3 \u00b7 SAVE IT AND THANK THEM\n**Like a person:** You file the CV, and write a short thank-you card.\n**What happens:**\n- We save the points, the proof and the day to delete it all.\n- Then the person gets a short thank-you note.\n- Someone in the team reads that note first.\n\n**For the builder:** settings.templates.ops5_received (CORE SUB 54), CORE SUB 55, CORE SUB 56, CORE SUB 62. Table ops_candidates: delete_after.",
+        "width": 2240,
         "height": 720,
         "color": 3
       }
@@ -108,7 +108,7 @@
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- Saved, with **5** points. We must delete it after **28 Aug 2027**.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 1880,
+        "width": 2240,
         "height": 240,
         "color": 7
       }
@@ -363,118 +363,16 @@
     },
     {
       "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "@@WF:CORE_SUB_54@@",
-          "mode": "id",
-          "cachedResultName": "CORE SUB 54 Draft Message"
-        },
-        "mode": "once",
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "id": "e42093e0-855e-3aba-df22-b44fb9abfced",
-      "name": "Write the message",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        4460,
-        405.5
-      ],
-      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
-      "notesInFlow": false
-    },
-    {
-      "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; ctx.draft.risk_flags = ['message to a candidate'];\n  ctx.outbound = { channel: 'email', to: ctx.app.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });\n"
-      },
-      "id": "a79c8fc7-1563-8246-dcdd-874a1b219750",
-      "name": "Prepare the message",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        4640,
-        405.5
-      ]
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "@@WF:CORE_SUB_55@@",
-          "mode": "id",
-          "cachedResultName": "CORE SUB 55 Approve"
-        },
-        "mode": "once",
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "id": "10a6af94-2acd-b635-43f5-47fe3a9c7f4a",
-      "name": "Ask the approver",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        4820,
-        405.5
-      ],
-      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
-      "notesInFlow": false
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved'; } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
-      },
-      "id": "25908d48-e7d6-9421-d52f-be34ce2f5e96",
-      "name": "Apply the answer",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        5000,
-        405.5
-      ]
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "@@WF:CORE_SUB_56@@",
-          "mode": "id",
-          "cachedResultName": "CORE SUB 56 Send Message"
-        },
-        "mode": "once",
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "id": "352aa27f-e186-31b5-ed10-5106e92fc1a7",
-      "name": "Send the message",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        5180,
-        405.5
-      ],
-      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
-      "notesInFlow": false
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'insert', table: 'candidates', data: Object.assign({}, ctx.cand, { ack_status: (ctx.sent || {}).status || '' }) };\n  ctx.result = { status: ctx.cand.status, candidate: ctx.cand.record_key, role: ctx.cand.role, score: Number(ctx.cand.score), must: JSON.parse(ctx.cand.fields), evidence: JSON.parse(ctx.cand.evidence),\n    reason: ctx.cand.reason, removed_lines: ctx.scr.removed.length, model_dropped: Number(ctx.cand.model_dropped) };\n  return { json: ctx }; });\n"
+        "jsCode": "// The person is saved before anybody is asked about the thank-you note: that answer can take hours, and nobody may get lost on the way.\nreturn $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'insert', table: 'candidates', data: Object.assign({}, ctx.cand, { ack_status: 'waiting' }) };\n  ctx.result = { status: ctx.cand.status, candidate: ctx.cand.record_key, role: ctx.cand.role, score: Number(ctx.cand.score), must: JSON.parse(ctx.cand.fields), evidence: JSON.parse(ctx.cand.evidence),\n    reason: ctx.cand.reason, removed_lines: ctx.scr.removed.length, model_dropped: Number(ctx.cand.model_dropped) };\n  return { json: ctx }; });\n"
       },
       "id": "8dd7efa8-01c1-04be-5c88-17da3dd20542",
       "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5360,
+        4460,
         405.5
       ]
     },
@@ -496,7 +394,148 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
+        4640,
+        405.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "e42093e0-855e-3aba-df22-b44fb9abfced",
+      "name": "Write the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4820,
+        405.5
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; ctx.draft.risk_flags = ['message to a candidate'];\n  ctx.outbound = { channel: 'email', to: ctx.app.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });\n"
+      },
+      "id": "a79c8fc7-1563-8246-dcdd-874a1b219750",
+      "name": "Prepare the message",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5000,
+        405.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "10a6af94-2acd-b635-43f5-47fe3a9c7f4a",
+      "name": "Ask the approver",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5180,
+        405.5
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved'; } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "25908d48-e7d6-9421-d52f-be34ce2f5e96",
+      "name": "Apply the answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5360,
+        405.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "352aa27f-e186-31b5-ed10-5106e92fc1a7",
+      "name": "Send the message",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
         5540,
+        405.5
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.store_request = { action: 'update', table: 'candidates', data: { record_key: ctx.cand.record_key, ack_status: (ctx.sent || {}).status || '' } }; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "c3cd895b-e3c8-ba9b-97d8-f8d744203eb4",
+      "name": "Note what happened",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5720,
+        405.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "207c6559-e6d0-4980-a961-ac9051fd4f18",
+      "name": "Save the note",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5900,
         405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -513,7 +552,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5720,
+        6080,
         405.5
       ]
     },
@@ -535,7 +574,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5900,
+        6260,
         405.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
@@ -552,7 +591,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        6080,
+        6440,
         405.5
       ],
       "notes": "Ending. ctx.result.",
@@ -784,6 +823,28 @@
       "main": [
         [
           {
+            "node": "List what to save",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List what to save": {
+      "main": [
+        [
+          {
+            "node": "Save the candidate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save the candidate": {
+      "main": [
+        [
+          {
             "node": "Write the message",
             "type": "main",
             "index": 0
@@ -839,25 +900,25 @@
       "main": [
         [
           {
-            "node": "List what to save",
+            "node": "Note what happened",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "List what to save": {
+    "Note what happened": {
       "main": [
         [
           {
-            "node": "Save the candidate",
+            "node": "Save the note",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Save the candidate": {
+    "Save the note": {
       "main": [
         [
           {
@@ -895,7 +956,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:OPS5_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

@@ -349,19 +349,25 @@ return out;
     code(w, "ALT: Read WhatsApp", common + r"""
   const v = (((raw.entry || [])[0] || {}).changes || [])[0]?.value || raw;
   const m = (v.messages || [])[0] || {}; const c = (v.contacts || [])[0] || {};
+  // A voice message, a picture or a file has no text for us. not_text says what it was, so that a person can open it.
+  const what = { audio: 'a voice message', image: 'a picture', video: 'a video', document: 'a file', location: 'a place on the map', contacts: 'a contact card' }[m.type] || '';
+  const tapped = (m.interactive || {}).button_reply || (m.interactive || {}).list_reply || {};
   out.push({ json: Object.assign({}, ctx, { message: {
     channel: 'whatsapp', received_at: m.timestamp ? new Date(Number(m.timestamp) * 1000).toISOString() : new Date().toISOString(),
     sender: { name: (c.profile || {}).name || '', email: '', phone: m.from || '', handle: m.from || '' }, subject: '',
-    text: (m.text || {}).body || (m.button || {}).text || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: m.id || '' } }) });
+    text: (m.text || {}).body || (m.button || {}).text || tapped.title || (m[m.type] || {}).caption || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: m.id || '',
+    ...(what ? { not_text: what } : {}) } }) });
 }
 return out;
 """)
     code(w, "ALT: Read Telegram", common + r"""
   const m = raw.message || raw; const f = m.from || {};
+  const what = m.voice || m.audio ? 'a voice message' : m.photo ? 'a picture' : m.video ? 'a video' : m.document ? 'a file' : '';
   out.push({ json: Object.assign({}, ctx, { message: {
     channel: 'telegram', received_at: m.date ? new Date(m.date * 1000).toISOString() : new Date().toISOString(),
     sender: { name: [f.first_name, f.last_name].filter(Boolean).join(' '), email: '', phone: '', handle: String((m.chat || {}).id || f.id || '') },
-    subject: '', text: m.text || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: String(m.message_id || '') } }) });
+    subject: '', text: m.text || m.caption || '', service_selected: '', attachments: [], is_auto_reply: false, external_id: String(m.message_id || ''),
+    ...(what ? { not_text: what } : {}) } }) });
 }
 return out;
 """)
@@ -411,8 +417,9 @@ return $input.all().map((item) => {
             "Each place has its own reader, and only that one row runs.",
             "The reader finds the sender's name, email or phone, and the text.",
             "The email reader also cuts off old replies quoted under the message.",
+            "For a voice message or a picture, we note what it was.",
             "It marks an auto-reply, so we never answer a machine."],
-           "ctx.channel (form, email, whatsapp, telegram; anything else = any webhook), ctx.raw (what the trigger received). Each reader writes ctx.message {channel, received_at, sender {name, email, phone, handle}, subject, text, service_selected, attachments, is_auto_reply, external_id}. A new channel = one new reader here.",
+           "ctx.channel (form, email, whatsapp, telegram; anything else = any webhook), ctx.raw (what the trigger received). Each reader writes ctx.message {channel, received_at, sender {name, email, phone, handle}, subject, text, service_selected, attachments, is_auto_reply, external_id, not_text (WhatsApp and Telegram: what came when it was not text)}. A new channel = one new reader here.",
            "input",
            [["Start", "Which channel?", "MAIN: Read form"], [None, None, "ALT: Read email"], [None, None, "ALT: Read WhatsApp"], [None, None, "ALT: Read Telegram"], [None, None, "ALT: Read other messages"]],
            grid=True,
@@ -454,10 +461,12 @@ return $input.all().map((item) => {
   const st = Object.assign({ type: 'datatable', tables: {} }, (ctx.settings || {}).store || {});
   if (!['find', 'insert', 'update', 'list'].includes(r.action)) throw new Error('CORE SUB 63: unknown action ' + r.action);
   if (!r.table) throw new Error('CORE SUB 63: store_request.table is empty');
+  if (!['datatable', 'supabase', 'http_api', 'google_sheets'].includes(st.type)) throw new Error(`CORE SUB 63: settings.store.type is "${st.type}"; use datatable, supabase, google_sheets or http_api.`);
   const id = st.tables[r.table] || '';
   if (st.type === 'datatable' && (!id || String(id).startsWith('@@'))) throw new Error(`CORE SUB 63: table "${r.table}" has no Data Table id in settings.store.tables. Run install/install.py.`);
   if ((r.action === 'insert' || r.action === 'update') && !(r.data || {}).record_key) throw new Error('CORE SUB 63: data.record_key is required');
-  ctx._store = { type: st.type, action: r.action, table: r.table, table_id: id, where: r.where || [], data: r.data || {}, limit: r.limit || 500,
+  // No limit asked for means every row. A cut list keeps the oldest rows and drops the newest, so nobody would see it.
+  ctx._store = { type: st.type, action: r.action, table: r.table, table_id: id, where: (r.where || []).filter(c => c && c.field && c.value !== '' && c.value != null), data: r.data || {}, limit: r.limit || 0,
     sheet_doc: (st.google_sheets || {}).document_id || '', supabase_url: (st.supabase || {}).url || '', api_url: (st.http_api || {}).base_url || '' };
   return { json: ctx };
 });
@@ -472,7 +481,9 @@ return $input.all().map((item) => {
            labels={"find": "Find rows", "insert": "Add a row", "update": "Update a row", "list": "List the rows"})
     code(w, "MAIN: Take each condition", r"""
 const s = $input.first().json._store;
-return s.where.filter(c => c && c.field && c.value !== '' && c.value != null).map(c => ({ json: { field: c.field, value: String(c.value) } }));
+// Nothing to look for (no email and no phone, say) must still give an answer, "no rows". Without one the caller would stop with no word.
+if (!s.where.length) return [{ json: { field: 'record_key', value: '(nothing to look for)' } }];
+return s.where.map(c => ({ json: { field: c.field, value: String(c.value) } }));
 """)
     dt_get(w, "MAIN: Find rows")
     code(w, "MAIN: Build the row", r"""
@@ -481,6 +492,7 @@ return [{ json: Object.assign({}, s.data) }];
 """)
     dt_write(w, "MAIN: Add the row", "insert")
     dt_write(w, "MAIN: Update row", "update")
+    w.by_name["MAIN: Update row"]["alwaysOutputData"] = True
     code(w, "MAIN: Pick the list", r"""
 const s = $input.first().json._store;
 return [{ json: { list: true } }];
@@ -491,8 +503,11 @@ return [{ json: { list: true } }];
 // PostgREST: /rest/v1/<table>. Table names in Supabase = settings.store.tables keys.
 return $input.all().map((item) => {
   const s = item.json._store; const base = s.supabase_url.replace(/\/$/, '') + '/rest/v1/' + encodeURIComponent(s.table);
-  let method = 'GET', url = base + '?select=*&limit=' + s.limit, body = null;
-  if (s.action === 'find' && s.where[0]) url = base + `?select=*&${encodeURIComponent(s.where[0].field)}=eq.${encodeURIComponent(s.where[0].value)}`;
+  // Supabase hands out 1,000 rows at a time. The next step asks again until a page is not full; order keeps the pages apart.
+  let method = 'GET', url = base + '?select=*&order=record_key&limit=1000', body = null;
+  // 'find' takes a row that fits any one of the conditions, as the main way does.
+  if (s.action === 'find') { const any = s.where.length ? s.where : [{ field: 'record_key', value: '(nothing to look for)' }];
+    url += '&or=' + encodeURIComponent('(' + any.map(c => `${c.field}.eq."${String(c.value).replace(/(["\\\\])/g, '\\\\$1')}"`).join(',') + ')'); }
   if (s.action === 'insert') { method = 'POST'; url = base; body = s.data; }
   if (s.action === 'update') { method = 'PATCH'; url = base + '?record_key=eq.' + encodeURIComponent(s.data.record_key); body = s.data; }
   return { json: { method, url, body: body ? JSON.stringify(body) : '' } };
@@ -503,15 +518,22 @@ return $input.all().map((item) => {
            "genericAuthType": "httpHeaderAuth", "sendHeaders": True,
            "headerParameters": {"parameters": [{"name": "Prefer", "value": "return=representation"},
                                                {"name": "Content-Type", "value": "application/json"}]},
-           "sendBody": True, "contentType": "raw", "rawContentType": "application/json", "body": "={{ $json.body }}",
-           "options": {"timeout": 30000}},
+           "sendBody": "={{ $json.method !== 'GET' }}", "contentType": "raw", "rawContentType": "application/json", "body": "={{ $json.body }}",
+           "options": {"timeout": 30000, "pagination": {"pagination": {
+               "paginationMode": "updateAParameterInEachRequest",
+               "parameters": {"parameters": [{"type": "qs", "name": "offset", "value": "={{ $pageCount * 1000 }}"}]},
+               "paginationCompleteWhen": "other",
+               "completeExpression": "={{ $json.method !== 'GET' || !Array.isArray($response.body) || $response.body.length < 1000 }}",
+               "limitPagesFetched": True, "maxRequests": 200}}}},
           notes="ALT. Credential: Header Auth 'AutoFlow Supabase Key' (apikey). Also set Authorization: Bearer <same key> if RLS needs it.",
           retryOnFail=True, maxTries=3, waitBetweenTries=2000, alwaysOutputData=True)
     # ---- ALT: Google Sheets
     code(w, "ALT: Build Sheets request", r"""
-const s = $input.first().json._store; const c = s.where[0] || {};
-const base = { _action: s.action, field: c.field || 'record_key', value: String(c.value || '') };
-return [{ json: s.action === 'insert' || s.action === 'update' ? Object.assign({ _action: s.action }, s.data) : base }];
+// One item per condition: the sheet is searched once for each, and the rows are put together at the end.
+const s = $input.first().json._store;
+if (s.action === 'insert' || s.action === 'update') return [{ json: Object.assign({ _action: s.action }, s.data) }];
+if (s.action === 'list') return [{ json: { _action: 'list' } }];
+return (s.where.length ? s.where : [{ field: 'record_key', value: '(nothing to look for)' }]).map(c => ({ json: { _action: 'find', field: c.field, value: String(c.value) } }));
 """)
     switch(w, "ALT: Sheets action?", "={{ $json._action }}", ["find", "insert", "list", "update"], fallback=False,
            labels={"find": "Find rows", "insert": "Add a row", "list": "List the rows", "update": "Update a row"})
@@ -527,6 +549,9 @@ return [{ json: s.action === 'insert' || s.action === 'update' ? Object.assign({
     COLLECT = r"""
 // Puts the rows back on the original context: ctx.store_result = { rows, count, action, table }.
 const ctx = $('Read request').first().json;
+// A step that is switched off hands on the request itself. That is not a row, and "no rows" would be a wrong answer.
+if (ctx._store.type !== 'datatable' && $input.all().some((it) => { const j = it.json || {}; return j._store || j._action || (j.method && j.url && 'body' in j); }))
+  throw new Error(`CORE SUB 63: the step that reads and writes in ${ctx._store.type} is switched off. Add its credential and switch it on, or set settings.store.type back to datatable.`);
 let rows = [];
 for (const it of $input.all()) {
   const j = it.json || {};
@@ -537,8 +562,10 @@ for (const it of $input.all()) {
 const s = ctx._store;
 if (s.action === 'list' && s.where.length) rows = rows.filter(r => s.where.every(c => String(r[c.field] ?? '') === String(c.value)));
 if (s.action === 'find') { const seen = new Set(); rows = rows.filter(r => { const k = r.record_key || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; }); }
+// A change to a row that is not there must be seen. Before, the rest of the work stopped with no word.
+if (s.action === 'update' && s.type === 'datatable' && !rows.length) throw new Error(`CORE SUB 63: the list "${s.table}" has no row "${s.data.record_key}", so nothing was changed.`);
 delete ctx._store;
-ctx.store_result = { rows: rows.slice(0, s.limit), count: rows.length, action: s.action, table: s.table };
+ctx.store_result = { rows: s.limit ? rows.slice(0, s.limit) : rows, count: rows.length, action: s.action, table: s.table };
 return [{ json: ctx }];
 """
     for nm in ("MAIN: Collect rows", "ALT: Collect rows"):
@@ -596,6 +623,7 @@ return [{ json: ctx }];
            ["Each of the four jobs has its own row here, and only one row runs.",
             "Finding looks for the rows that match, one condition at a time.",
             "Add writes a new row, and update changes the row with the same key.",
+            "If that row is not there, the run stops with a clear error.",
             "List gives back every row of the list that was named.",
             "The top row only carries a request past this box to the next one."],
            "n8n Data Tables created by install.py (ids in settings.store.tables). Every table has a record_key column. This is the way shown in the demo.",
@@ -612,7 +640,8 @@ return [{ json: ctx }];
     w.step("USE ANOTHER STORE INSTEAD",
            ["Some clients keep their lists in Supabase, in Google Sheets, or in another tool.",
             "This box can do the same four jobs in any of those places.",
-            "It is already built, but someone must set it up and test it first."],
+            "It is already built, but someone must set it up and test it first.",
+            "If its step is still switched off, the run stops with an error."],
            "ALT credentials: Header Auth 'AutoFlow Supabase Key', Google Sheets OAuth2, Header Auth 'AutoFlow Store API Key'. settings.store.supabase.url, google_sheets.document_id, http_api.base_url.",
            "write",
            [["ALT: Which store?", "ALT: Build Supabase request", "ALT: Call Supabase", N, "ALT: Collect rows"],
@@ -1303,7 +1332,7 @@ return $input.all().map((item) => {
   ctx._alert = { channel: cfg.channel, skip, skip_reason,
     chat_id, slack_channel: cfg.slack_channel || '', email_to: cfg.email_to || '',
     email_from: (s.send || {}).from_email || '', webhook_url: cfg.webhook_url || '',
-    html: `<b>${esc(tag + (s.system || ''))}</b> ${esc(a.title || '')}\n${esc(a.text)}${a.link ? '\n' + a.link : ''}`,
+    head: `<b>${esc(tag + (s.system || ''))}</b> ${esc(a.title || '')}`,
     plain: `${tag}${s.system || ''} ${a.title || ''}\n${a.text}${a.link ? '\n' + a.link : ''}`, subject: `${tag}${s.system || ''}: ${a.title || a.kind}` };
   return { json: ctx };
 });
@@ -1311,6 +1340,17 @@ return $input.all().map((item) => {
     if_(w, "Skip this alert?", "={{ $json._alert.skip }}")
     switch(w, "Which alert channel?", "={{ $json._alert.channel }}", ["telegram", "slack", "email", "webhook"], fallback=False,
            labels={"telegram": "By Telegram", "slack": "By Slack", "email": "By email", "webhook": "By web link"})
+    code(w, "Make parts that fit", r"""
+// Telegram takes 4,096 characters at most and refuses the rest. A long alert goes out in parts, cut between two lines.
+const esc = (t) => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const ROOM = 3500; const out = [];
+for (const item of $input.all()) { const ctx = item.json; const a = ctx._alert;
+  const lines = a.plain.split('\n').slice(1).flatMap((l) => l.match(/[\s\S]{1,700}/gu) || ['']);
+  const parts = [[]]; let size = 0;
+  for (const l of lines) { const n = esc(l).length + 1; if (size + n > ROOM && parts[parts.length - 1].length) { parts.push([]); size = 0; } parts[parts.length - 1].push(l); size += n; }
+  parts.forEach((p, i) => out.push({ json: Object.assign({}, ctx, { _alert: Object.assign({}, a, { html: `${a.head}${parts.length > 1 ? ` (part ${i + 1} of ${parts.length})` : ''}\n${esc(p.join('\n'))}` }) }) })); }
+return out;
+""")
     telegram(w, "MAIN: Post to Telegram", "={{ $json._alert.chat_id }}", "={{ $json._alert.html }}")
     slack(w, "ALT: Post to Slack", "={{ $json._alert.slack_channel }}", "={{ $json._alert.plain }}")
     email_send(w, "ALT: Send by email", "={{ $json._alert.email_from }}", "={{ $json._alert.email_to }}", "={{ $json._alert.subject }}",
@@ -1319,6 +1359,9 @@ return $input.all().map((item) => {
          "={{ JSON.stringify({ text: $json._alert.plain, system: $json.settings.system }) }}", on_error=None)
     code(w, "Return result", r"""
 const starts = $('Write the alert').all();
+// A step that is switched off lets the alert through, with our own _alert still on it. An alert that nobody got must not look sent.
+const off = $input.all().map((x) => (x.json || {})._alert).find((x) => x && !x.skip);
+if (off) throw new Error(`Nobody got this alert: the step that posts by ${off.channel} is switched off in CORE SUB 61. Add its credential and switch it on, or pick another settings.alert.channel.`);
 return starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._alert.channel, skipped: !!ctx._alert.skip, reason: ctx._alert.skip_reason || '', at: new Date().toISOString() }; delete ctx._alert; delete ctx.alert; return { json: ctx }; });
 """)
     w.chain("Start", "Write the alert", "Skip this alert?")
@@ -1327,8 +1370,9 @@ return starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._ale
     w.link("Skip: no alert", "Return result")
     w.link("Skip this alert?", "Which alert channel?", 1)
     for i, n in enumerate(["MAIN: Post to Telegram", "ALT: Post to Slack", "ALT: Send by email", "ALT: Send by web link"]):
-        w.link("Which alert channel?", n, i)
+        w.link("Which alert channel?", n if i else "Make parts that fit", i)
         w.link(n, "Return result")
+    w.link("Make parts that fit", "MAIN: Post to Telegram")
     w.here = {"from": "A workflow hands over a short note that the team must see.",
               "job": "We post the note where the team reads its alerts.",
               "back": "The note goes back and says if the alert was sent or skipped.",
@@ -1352,13 +1396,15 @@ return starts.map((s) => { const ctx = s.json; ctx.alerted = { channel: ctx._ale
     w.step("SEND IT TO THE TEAM",
            ["Each row sends the alert through one tool, and only one row runs.",
             "The top row uses Telegram, which is the way shown in the demo.",
+            "Telegram refuses a very long text, so we send that in parts.",
             "The other rows use Slack, email, or a web link to another tool.",
+            "If the step of that tool is switched off, the run stops with an error.",
             "The last row only carries an alert that was skipped earlier.",
             "At the end we mark the alert as sent or skipped, with the time."],
            "settings.alert.channel and its credential: Telegram bot (MAIN); Slack app, SMTP, Header Auth 'AutoFlow Alert Webhook' (ALT). Sets ctx.alerted {channel, skipped, reason, at} and removes ctx.alert.",
            "write",
-           [["Which alert channel?", "MAIN: Post to Telegram", None, "Return result"], [None, "ALT: Post to Slack", None, None], [None, "ALT: Send by email", None, None],
-            [None, "ALT: Send by web link", None, None], [None, "Skip: no alert", None, None]],
+           [["Which alert channel?", "Make parts that fit", "MAIN: Post to Telegram", None, "Return result"], [None, "ALT: Post to Slack", None, None, None], [None, "ALT: Send by email", None, None, None],
+            [None, "ALT: Send by web link", None, None, None], [None, "Skip: no alert", None, None, None]],
            grid=True,
            like="You pin the note on the board that the whole team looks at.",
            card=["The alert went out by {would_send.0.by} to {would_send.0.to}.",
@@ -1490,12 +1536,15 @@ return $input.all().map((item) => {
   if (o.cancelled) { status = 'cancelled'; reason = o.cancel_reason || 'cancelled'; }
   else if (s.kill_switch) { status = 'blocked'; reason = 'kill switch'; }
   else if (!o.to) { status = 'blocked'; reason = 'no recipient'; }
+  else if (!['email', 'whatsapp', 'sms', 'telegram', 'webhook'].includes(o.channel)) { status = 'blocked'; reason = `we have no way to send by "${o.channel || 'nothing'}"`; }
   else if (s.dry_run || ctx.test_mode || s.test_mode) { status = 'dry_run'; reason = 'dry run'; }
   else if (o.channel === 'email' && blocked.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'blocked domain ' + dom; }
   else if (o.channel === 'email' && allowed.length && !allowed.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'domain not on allow list'; }
   ctx._send = Object.assign({ status, reason, from: cfg.from_email || '', from_name: cfg.from_name || '', reply_to: cfg.reply_to || cfg.from_email || '',
     wa_from: (cfg.whatsapp || {}).phone_number_id || '',
     sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);
+  // Telegram reads < > & as code. A customer's text can hold them, so they are written in the safe way.
+  ctx._send.html = String(o.text || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   return { json: ctx };
 });
 """)
@@ -1510,7 +1559,7 @@ return $input.all().map((item) => {
     http(w, "ALT: Send by text", "POST", "={{ $json._send.sms_url }}",
          "={{ JSON.stringify({ to: $json._send.to, text: $json._send.text }) }}", auth="httpHeaderAuth", on_error=None,
          notes="ALT. Any SMS API that takes {to, text}. Twilio needs a form body: change this node when you pick Twilio.")
-    telegram(w, "ALT: Send by Telegram", "={{ $json._send.to }}", "={{ $json._send.text }}")
+    telegram(w, "ALT: Send by Telegram", "={{ $json._send.to }}", "={{ $json._send.html }}")
     http(w, "ALT: Send by web link", "POST", "={{ $json._send.webhook_url }}", "={{ JSON.stringify($json._send) }}",
          auth="httpHeaderAuth", on_error=None)
     code(w, "Record result", r"""
@@ -1539,6 +1588,7 @@ return starts.map((st, i) => { const ctx = Object.assign({}, st.json); const sd 
                  "call": 0}
     w.step("CHECK THE SAFETY SWITCHES",
            ["A cancelled reply, a stop switch or a missing address stops the send.",
+            "A way of sending that we do not have stops it too.",
             "In a test run nothing is sent, and the reply is only noted.",
             "Email to a blocked address is stopped too.",
             "Only a reply that passes every check goes on to be sent."],
@@ -1695,7 +1745,7 @@ return $input.all().map((item) => {
 def booking():
     w = core("CORE_SUB_58", 58, "Slots and Booking",
              "Finds free slots or books one. MAIN: bookings kept in the system's own table (no calendar login needed for a "
-             "demo). ALT: Google Calendar.", credentials=["ALT Google Calendar OAuth2"])
+             "demo). ALT: the busy times of a Google Calendar on top of that table.", credentials=["ALT Google Calendar OAuth2"])
     start(w)
     code(w, "Read request", r"""
 // ctx.booking_request = { action: find_slots|check|book, duration_min, buffer_min, max_per_day, days_ahead, min_notice_hours, max_slots, slot: {start, end}, title, attendee, now }
@@ -1703,12 +1753,14 @@ def booking():
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const r = Object.assign({ action: 'find_slots', duration_min: 30, days_ahead: 7, min_notice_hours: 2 }, ctx.booking_request || {});
   const cal = Object.assign({ type: 'table', calendar_id: '' }, s.calendar || {});
+  if (!['table', 'google'].includes(cal.type)) throw new Error(`CORE SUB 58: settings.calendar.type is "${cal.type}"; use table or google.`);
   const nowMs = r.now ? Date.parse(r.now) : Date.now();
   const from = new Date(nowMs); const to = new Date(nowMs + (r.days_ahead + 1) * 864e5);
   ctx._cal = { type: cal.type, action: r.action, calendar_id: cal.calendar_id, from: from.toISOString(), to: to.toISOString(),
     start: (r.slot || {}).start || '', end: (r.slot || {}).end || '', title: r.title || 'Meeting', description: r.description || '', attendee: r.attendee || '' };
   ctx.booking_request = r;
-  if (cal.type === 'table') ctx.store_request = r.action === 'book'
+  // Our own list is always read and written, also next to a Google Calendar: a time booked here must not be offered twice.
+  ctx.store_request = r.action === 'book'
     ? { action: 'insert', table: 'bookings', data: { record_key: 'B-' + Date.now().toString(36), person_key: (ctx.person || {}).record_key || '', start: ctx._cal.start, end: ctx._cal.end, title: ctx._cal.title, status: 'booked' } }
     : { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 };
   return { json: ctx };
@@ -1726,6 +1778,8 @@ return $input.all().map((item) => {
 const ctx0 = $('Read request').first().json; const s = ctx0.settings || {}; const biz = s.business || {};
 const h = biz.hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const tz = biz.timezone || 'UTC';
 const r = ctx0.booking_request; const ctx = Object.assign({}, ctx0);
+// A step that is switched off hands on the request itself. Then we do not know the calendar, and free times would be a guess.
+if (ctx0._cal.type === 'google' && $input.all().some((it) => (it.json || {})._cal)) throw new Error('CORE SUB 58: the Google Calendar step is switched off. Add its credential and switch it on, or set settings.calendar.type back to table.');
 if (r.action === 'book') { ctx.booking = { status: 'booked', start: ctx0._cal.start, end: ctx0._cal.end, at: new Date().toISOString() }; delete ctx._cal; delete ctx.store_request; return [{ json: ctx }]; }
 const nowMs = r.now ? Date.parse(r.now) : Date.now();
 // Minutes the zone is ahead of UTC at a given moment (Intl knows the rules, summer time included).
@@ -1734,9 +1788,11 @@ const offsetMin = (ms) => { const p = new Intl.DateTimeFormat('en-US', { timeZon
 const closedDay = (p) => (biz.holidays || []).includes(`${p.y}-${String(p.m + 1).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`);
 const localParts = (ms) => { const d = new Date(ms + offsetMin(ms) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60 }; };
 const atLocal = (y, m, d, hr) => { const guess = Date.UTC(y, m, d, Math.floor(hr), Math.round((hr % 1) * 60)); return guess - offsetMin(guess) * 60000; };
-const busy = [];
-for (const it of $input.all()) { const j = it.json || {}; const rows = (j.store_result && j.store_result.rows) || (j.start ? [j] : []);
-  for (const b of rows) { const st = b.start && (b.start.dateTime || b.start); const en = b.end && (b.end.dateTime || b.end); if (st && en) busy.push([Date.parse(st), Date.parse(en)]); } }
+const busy = []; const google = ctx0._cal.type === 'google' ? $input.all().map((it) => it.json || {}).filter((j) => j.start && j.status !== 'cancelled' && j.transparency !== 'transparent') : [];
+// An event for the whole day has a date and no time: it takes the day from midnight to midnight, on the clock of the business.
+const day0 = (d) => { const [y, m, dd] = String(d).split('-').map(Number); return atLocal(y, m - 1, dd, 0); };
+for (const b of ($('MAIN: Use the bookings list').first().json.store_result || {}).rows || []) if (b.start && b.end) busy.push([Date.parse(b.start), Date.parse(b.end)]);
+for (const b of google) { const at = (x) => x && (x.dateTime ? Date.parse(x.dateTime) : x.date ? day0(x.date) : NaN); if (at(b.start) && at(b.end)) busy.push([at(b.start), at(b.end)]); }
 // buffer_min keeps a gap around every booking; max_per_day closes a day that already has that many bookings.
 const pad = Number(r.buffer_min || 0) * 60e3;
 const dayKey = (ms) => { const p = localParts(ms); return p.y + '-' + p.m + '-' + p.d; };
@@ -1766,12 +1822,12 @@ for (let d = 0; d < r.days_ahead && slots.length < max; d++) {
 ctx.slots = slots; delete ctx._cal; delete ctx.store_request; delete ctx.store_result;
 return [{ json: ctx }];
 """)
-    w.chain("Start", "Read request", "Which calendar?")
-    w.link("Which calendar?", "MAIN: Use the bookings list", 0)
+    w.chain("Start", "Read request", "MAIN: Use the bookings list", "Which calendar?")
+    w.link("Which calendar?", "Find times or book", 0)
     w.link("Which calendar?", "ALT: Google action?", 1)
     w.link("ALT: Google action?", "ALT: Read Google busy times", 0)
     w.link("ALT: Google action?", "ALT: Book in Google", 1)
-    for n in ("MAIN: Use the bookings list", "ALT: Read Google busy times", "ALT: Book in Google"):
+    for n in ("ALT: Read Google busy times", "ALT: Book in Google"):
         w.link(n, "Find times or book")
     w.here = {"from": "A booking workflow asks for free times, or asks to book one.",
               "job": "We look at the calendar and find free times inside the working hours.",
@@ -1782,23 +1838,24 @@ return [{ json: ctx }];
     w.step("READ THE REQUEST",
            ["There are three possible jobs: find free times, check one time, or book it.",
             "We work out which days to look at, starting from the present moment.",
-            "The settings tell us which calendar holds the bookings of the business."],
+            "The settings tell us if the business uses a Google Calendar too."],
            "ctx.booking_request {action: find_slots | check | book, duration_min, buffer_min, max_per_day, days_ahead, min_notice_hours, max_slots, slot, now}. settings.calendar.type (table | google), settings.business.hours and timezone.",
            "logic",
-           [["Start", "Read request", "Which calendar?"]],
+           [["Start", "Read request"]],
            like="You read what is asked: find free times, check one time, or book a visit.",
            comes_in=["A request to {in.booking_request.action|say:find_slots=find free times;check=check one time;book=book a time}.",
                      "The visit takes {in.booking_request.duration_min} minutes, and {in.booking_request.max_slots} times are wanted."],
            card=["We will look from {out._cal.from|when} to {out._cal.to|when}.",
                  "Calendar used: {out._cal.type|say:table=our own list;google=Google Calendar}."])
     w.step("LOOK AT THE CALENDAR",
-           ["The top row reads our own bookings list, the way used in the demo.",
-            "The other rows read or write a Google Calendar.",
-            "To book, a new row is written to the list."],
-           "MAIN: table bookings through CORE SUB 63. ALT: Google Calendar credential (the nodes stay off until it is added).",
+           ["We always read our own bookings list first.",
+            "To book, a new row is written to that list.",
+            "If the business uses Google Calendar, we read its busy times as well.",
+            "If the Google step is still switched off, the run stops with an error."],
+           "MAIN: table bookings through CORE SUB 63. ALT: settings.calendar.type google, with a Google Calendar credential (the nodes stay off until it is added). An event marked as free is left out; a whole-day event closes that day.",
            "write",
-           [["MAIN: Use the bookings list", None, None], ["ALT: Google action?", None, "ALT: Read Google busy times"],
-            [None, None, "ALT: Book in Google"]],
+           [["MAIN: Use the bookings list", "Which calendar?", None, None], [None, None, "ALT: Google action?", "ALT: Read Google busy times"],
+            [None, None, None, "ALT: Book in Google"]],
            grid=True,
            like="You open the diary and see which times are taken.",
            card=["Bookings already in the list: {out.store_result.count}.",
@@ -2003,7 +2060,7 @@ return $input.all().map((item) => ({ json: item.json._keep || item.json }));
                  "call": 0}
     w.step("WRITE IN THE LOG BOOK",
            ["Every run gets one row: which system, which path it took, and how it ended.",
-            "The row also says which AI was used and how many seconds it took.",
+            "The row also says which AI was used and how long it took.",
             "When labels were given, that choice gets its own row in a second log.",
             "That row says who decided, the AI or the fixed rules, and the reason.",
             "Later, a person can write the correct label next to a wrong one."],
@@ -2030,10 +2087,10 @@ def error_alert(settings):
            start={"does": "Catches failures from every AutoFlow workflow and alerts the team.",
                   "target": "Same n8n as the systems (Render, laptop or Oracle).",
                   "config": "Config node: settings.alert (channel, chat id).",
-                  "test": "Open any workflow, add a node that throws, run it once.",
+                  "test": "Let a published workflow fail when it starts by itself (its link or its clock). A run by hand in the editor does not call this one.",
                   "stop": "Set kill_switch = true in Config.", "owner": "Satvik"},
            folder="Blueprint / Core", credentials=["Uses CORE SUB 61 credentials"])
-    w.add("When a workflow fails", "n8n-nodes-base.errorTrigger", 1, {}, notes="Set as the error workflow on every AutoFlow MAIN (install.py does this). Never on a SUB.")
+    w.add("When a workflow fails", "n8n-nodes-base.errorTrigger", 1, {}, notes="Set as the error workflow on every AutoFlow MAIN, and on each SUB that nobody waits for (install.py does this). Never on CORE SUB 61.")
     config(w, "Config", {"system": "CORE", "kill_switch": False, "dry_run": False, "alert": settings["alert"]})
     code(w, "Describe the failure", r"""
 const j = $input.first().json; const e = j.execution || {}; const wf = j.workflow || {};
@@ -2067,7 +2124,7 @@ return $input.all();
            ["n8n calls this workflow by itself when another workflow fails.",
             "It hands over the name of that workflow and the failed step.",
             "The settings say where the team's alerts should go."],
-           "Error Trigger: set as errorWorkflow on every AutoFlow MAIN by install.py, never on a SUB. Config: settings.alert (channel, telegram_chat_id). Set the chat id HERE too, not only in the intake workflows.",
+           "Error Trigger: set as errorWorkflow by install.py on every AutoFlow MAIN and on each SUB that nobody waits for, never on CORE SUB 61. n8n does not call it for a run by hand. Config: settings.alert (channel, telegram_chat_id). Set the chat id HERE too, not only in the intake workflows.",
            "error",
            [["When a workflow fails", "Config"]],
            like="You are the night guard who hears every alarm in the building.",
@@ -2108,10 +2165,16 @@ return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const p = Object.assign({ provider: 'upi', upi_id: '', payee_name: (s.business || {}).name || '' }, s.payments || {});
   const r = ctx.payment_request || {}; const amount = Number(String(r.amount ?? '').replace(/[^0-9.]/g, ''));
   const out = { provider: p.provider, link: '', ok: false, reason: '', amount };
-  if (r.existing_link) { out.link = String(r.existing_link); out.ok = true; out.provider = 'record'; }
+  const trial = !!s.dry_run || ctx.test_mode === true || s.test_mode === true;
+  // A link from before is used again only when it still asks for the right amount. A UPI link carries its amount, and a new one costs
+  // nothing. A link made up in a trial run is never used again.
+  const old = String(r.existing_link || ''); const oldFits = old && !old.startsWith('https://example.com/') && !(old.startsWith('upi:') && amount > 0 && !old.includes('&am=' + amount.toFixed(2) + '&'));
+  if (oldFits) { out.link = old; out.ok = true; out.provider = 'record'; }
   else if (!(amount > 0)) out.reason = 'no amount';
+  else if (p.provider === 'razorpay' && trial) { out.link = `https://example.com/pay/${encodeURIComponent(String(r.ref || ''))}`; out.ok = true; out.trial = true; }
   else if (p.provider === 'razorpay') { out.route = 'razorpay';
-    ctx._rzp = { amount: Math.round(amount * 100), currency: r.currency || 'INR', reference_id: String(r.ref || '').slice(0, 40), description: String(r.description || r.ref || '').slice(0, 2048),
+    // Razorpay takes each reference_id once, so the time is added. notes.invoice_no is how FIN-4 finds the invoice when the money comes in.
+    ctx._rzp = { amount: Math.round(amount * 100), currency: r.currency || 'INR', reference_id: String(r.ref || '').slice(0, 30) + '-' + Date.now().toString(36), notes: { invoice_no: String(r.ref || '') }, description: String(r.description || r.ref || '').slice(0, 2048),
       customer: { name: (r.customer || {}).name || '', email: (r.customer || {}).email || '', contact: (r.customer || {}).phone || '' }, notify: { sms: false, email: false }, reminder_enable: false }; }
   else if (!p.upi_id) out.reason = 'settings.payments.upi_id is empty';
   else { out.link = `upi://pay?pa=${encodeURIComponent(p.upi_id)}&pn=${encodeURIComponent(p.payee_name)}&am=${amount.toFixed(2)}&cu=${r.currency || 'INR'}&tn=${encodeURIComponent(String(r.ref || '').slice(0, 50))}`; out.ok = true; }
@@ -2127,7 +2190,7 @@ return $input.all().map((item) => {
     code(w, "Read the answer", r"""
 const starts = $('Make the pay link').all();
 return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const j = item.json || {};
-  ctx.payment = Object.assign({}, ctx.payment, { link: j.short_url || '', ok: !!j.short_url, reason: j.short_url ? '' : ((j.error || {}).description || 'Razorpay gave no link'), id: j.id || '' });
+  ctx.payment = Object.assign({}, ctx.payment, { link: j.short_url || '', ok: !!j.short_url, reason: j.short_url ? '' : j._rzp ? 'the Razorpay step is switched off' : ((j.error || {}).description || 'Razorpay gave no link'), id: j.id || '' });
   delete ctx._rzp; return { json: ctx }; });
 """)
     code(w, "Return (link)", r"""
@@ -2141,7 +2204,7 @@ return $input.all().map((item) => { const ctx = item.json; delete ctx._rzp; retu
               "back": "The note goes back with the link, or with the reason why there is none.", "example": "A late bill of a customer of the demo shop."}
     w.example = {"case": "fin1_chase", "call": 0}
     N = None
-    w.step("MAKE THE PAY LINK", ["If the bill has a link already, we use that one.", "If not, we make a UPI link with the name, the amount and the bill number.", "If the business uses Razorpay, the top row asks Razorpay for a link.", "With no amount there is no link, and we say why.", "We only make a link here, and no money moves."],
+    w.step("MAKE THE PAY LINK", ["If the bill has a link for the same amount already, we use that one.", "If not, we make a UPI link with the name, the amount and the bill number.", "If the business uses Razorpay, the top row asks Razorpay for a link.", "In a test run we ask nobody, and the link is made up.", "With no amount there is no link, and we say why.", "We only make a link here, and no money moves."],
            "ctx.payment_request, settings.payments (provider, upi_id, payee_name). ALT Razorpay: Basic Auth 'AutoFlow Razorpay'. Sets ctx.payment.", "logic",
            [["Start", "Make the pay link", "Do we use Razorpay?", "ALT: Ask Razorpay", "Read the answer"], [N, N, N, "Return (link)", N]], grid=True,
            like="You write on the bill how the person can pay.", comes_in=["A bill with the number {in.payment_request.ref}, over Rs {in.payment_request.amount}."],
@@ -2172,6 +2235,7 @@ return $input.all().map((item) => {
   } else if (r.action === 'save') {
     const safe = (x) => String(x || '').replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);
     const folder = String(r.folder || 'misc').split('/').map(safe).join('/');
+    if (!['disk', 'drive'].includes(cfg.store)) throw new Error(`CORE SUB 66: settings.intake.store is "${cfg.store}"; use disk or drive.`);
     ctx._intake = { store: cfg.store, folder, root: String(cfg.files_root).replace(/\/$/, ''), drive_folder_id: cfg.drive_folder_id || '' };
     ctx._intake_route = (item.binary && Object.keys(item.binary).length) ? cfg.store : 'no_binary';
     ctx._test_files = (r.files || []).map(f => ({ name: safe(f.name), size: Number(f.size || 0), mime: f.mime || '', path: 'test://' + folder + '/' + safe(f.name), text: f.text || '' }));
@@ -2181,27 +2245,32 @@ return $input.all().map((item) => {
 """)
     switch(w, "What to do?", "={{ $json._intake_route }}", ["disk", "drive", "no_binary", "done"], fallback=False,
            labels={"disk": "On our own computer", "drive": "In Google Drive", "no_binary": "No real files", "done": "The link is ready"})
-    code(w, "MAIN: Take each file", r"""
-// A form with a file field gives one binary key per file. Write each one on its own.
-const out = [];
+    TAKE = r"""
+// A form with a file field gives one binary key per file. Save each one on its own.
+// Two people can send a "bill.pdf". The stamp before the name keeps the first one from being written over.
+const out = []; const stamp = Date.now().toString(36);
 for (const item of $input.all()) { const ctx = item.json; const i = ctx._intake;
   for (const [k, b] of Object.entries(item.binary || {})) {
     const name = String(b.fileName || k).replace(/[^A-Za-z0-9._ -]+/g, '_').slice(0, 120);
-    out.push({ json: { path: `${i.root}/${i.folder}/${name}`, name, size: Number(b.fileSize ? String(b.fileSize).replace(/[^0-9.]/g, '') : 0), mime: b.mimeType || '' }, binary: { data: b } });
+    out.push({ json: { path: i.store === 'drive' ? '' : `${i.root}/${i.folder}/${stamp}-${out.length + 1}-${name}`, drive_folder_id: i.drive_folder_id, name, size: Number(b.fileSize ? String(b.fileSize).replace(/[^0-9.]/g, '') : 0), mime: b.mimeType || '' }, binary: { data: b } });
   } }
 return out;
-""")
+"""
+    code(w, "MAIN: Take each file", TAKE)
+    code(w, "ALT: Take each file", TAKE)
     wf_write = w.add("MAIN: Save the file", "n8n-nodes-base.readWriteFile", 1.1,
                      {"operation": "write", "fileName": "={{ $json.path }}", "dataPropertyName": "data", "options": {}},
                      notes="Writes the file on the n8n machine. The folder must be inside N8N_RESTRICT_FILE_ACCESS_TO (default ~/.n8n-files).")
     w.add("ALT: Save to Drive", "n8n-nodes-base.googleDrive", 3,
-          {"resource": "file", "operation": "upload", "name": "={{ Object.values($binary)[0].fileName }}",
+          {"resource": "file", "operation": "upload", "name": "={{ $json.name }}",
            "driveId": {"__rl": True, "value": "My Drive", "mode": "list"},
-           "folderId": {"__rl": True, "value": "={{ $json._intake.drive_folder_id }}", "mode": "id"},
-           "inputDataFieldName": "={{ Object.keys($binary)[0] }}", "options": {}},
-          notes="Credential: Google Drive OAuth2. One file per run of this node.")
+           "folderId": {"__rl": True, "value": "={{ $json.drive_folder_id }}", "mode": "id"},
+           "inputDataFieldName": "data", "options": {}},
+          notes="Credential: Google Drive OAuth2. Saves every file, one after the other.")
     code(w, "List the saved files", r"""
 const starts = $('Read the request').all(); const ctx = Object.assign({}, starts[0].json);
+// A Drive step that is switched off hands on what it got, without the id that Drive gives. Then nothing was saved.
+if (ctx._intake.store === 'drive' && $input.all().some((it) => !(it.json || {}).id)) throw new Error('CORE SUB 66: the file was not saved, because the Google Drive step is switched off. Add its credential and switch it on, or set settings.intake.store back to disk.');
 const files = $input.all().map((it) => { const j = it.json || {}; return { name: j.name || j.fileName || '', size: j.size || 0, mime: j.mime || j.mimeType || '', path: j.path || j.webViewLink || j.id || '' }; });
 ctx.intake = { files, ok: files.length > 0, store: ctx._intake.store };
 delete ctx._intake; delete ctx._intake_route; delete ctx._test_files; return [{ json: ctx }];
@@ -2216,7 +2285,8 @@ return $input.all().map((item) => { const ctx = item.json; delete ctx._intake_ro
 """, notes="Ending for make_link.")
     w.chain("Start", "Read the request", "What to do?")
     w.link("What to do?", "MAIN: Take each file", 0)
-    w.link("What to do?", "ALT: Save to Drive", 1)
+    w.link("What to do?", "ALT: Take each file", 1)
+    w.link("ALT: Take each file", "ALT: Save to Drive")
     w.link("What to do?", "Skip: use the list", 2)
     w.link("What to do?", "Return (link)", 3)
     w.chain("MAIN: Take each file", "MAIN: Save the file", "List the saved files")
@@ -2228,9 +2298,9 @@ return $input.all().map((item) => { const ctx = item.json; delete ctx._intake_ro
     w.step("SEE WHAT IS NEEDED", ["There are two jobs: make a link, or save files.", "The link opens a form, and only works for one request.", "For files, we pick a folder and take odd signs out of the names."],
            "ctx.intake_request {action make_link | save, form_path, token, folder}, settings.intake (base_url, files_root, store).", "logic", [["Start", "Read the request", "What to do?"]],
            like="You ask: do you want to give me files, or get them?", comes_in=["A job for the folder \"{in.intake_request.folder}\"."], card=["The job: {out._intake_route|say:disk=save the files on our own computer;drive=save the files in Google Drive;done=the link is ready;*=there is no real file, so only make a list}."])
-    w.step("SAVE THE FILES", ["Only one of the rows runs.", "The top row saves each file on our own computer.", "The next one puts it in Google Drive, if the business wants that.", "The other two rows are for a test, and for a link that is ready."],
+    w.step("SAVE THE FILES", ["Only one of the rows runs.", "The top row saves each file on our own computer.", "The next one puts each file in Google Drive, if the business wants that.", "Two files with one name are both kept.", "The other two rows are for a test, and for a link that is ready."],
            "settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO); ALT Google Drive OAuth2, settings.intake.drive_folder_id. Sets ctx.intake.", "write",
-           [["MAIN: Take each file", "MAIN: Save the file", N, "List the saved files"], ["ALT: Save to Drive", N, N, N], ["Skip: use the list", N, N, N], ["Return (link)", N, N, N]], grid=True,
+           [["MAIN: Take each file", "MAIN: Save the file", N, "List the saved files"], ["ALT: Take each file", "ALT: Save to Drive", N, N], ["Skip: use the list", N, N, N], ["Return (link)", N, N, N]], grid=True,
            like="You put each file in the right folder.", card=["Files saved: {out.intake.files|count}. The first one: {out.intake.files.0.name}."])
     return w
 
@@ -2560,9 +2630,9 @@ return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] 
 # ---------------------------------------------------------------------------
 PUBLISH_JS = r"""
 // Format first: each platform's limits. Then a dry run (test or dry_run) or the live call; the live answer is read back.
-const LIMITS = { instagram: { max: 2200, media: true, links: false }, facebook: { max: 63206 }, linkedin: { max: 3000 }, gbp: { max: 1500 } };
+const LIMITS = { instagram: { max: 2200, media: true, links: false }, facebook: { max: 63206 }, linkedin: { max: 3000, no_picture: 'we cannot put a picture on LinkedIn yet: post this one by hand, or take the picture off' }, gbp: { max: 1500 } };
 const checkFormat = (p) => { const L = LIMITS[p.channel]; const text = String(p.text || ''); const errs = [];
-  if (!L) errs.push('unknown channel ' + p.channel); else { if (text.length > L.max) errs.push(`${text.length} characters, limit ${L.max}`);
+  if (!L) errs.push('unknown channel ' + p.channel); else { if (L.no_picture && p.media_url) errs.push(L.no_picture); if (text.length > L.max) errs.push(`${text.length} characters, limit ${L.max}`);
     if (L.media && !p.media_url) errs.push('Instagram needs an image or a video'); if (L.links === false && /https?:\/\//.test(text)) errs.push('links do not work in Instagram captions'); }
   if (!text.trim()) errs.push('no text'); return errs; };
 """
@@ -2579,6 +2649,8 @@ def publish_post():
 // ctx.publish_request = { post_key, channel, text, media_url, test_fail }
 return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request || {}; const errs = checkFormat(p);
   const dry = ctx.test_mode === true || !!(ctx.settings || {}).dry_run;
+  // This is the last step before the whole world sees it, so it looks at the stop switch itself.
+  if ((ctx.settings || {}).kill_switch) errs.push('the stop switch is on');
   ctx._pub_route = errs.length ? 'refused' : dry ? 'dry' : ['facebook', 'instagram', 'linkedin', 'gbp'].includes(p.channel) ? p.channel : 'refused';
   ctx.published = { ok: false, errors: errs }; return { json: ctx }; });
 """)
@@ -2591,33 +2663,40 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish
     : { ok: true, dry_run: true, id: `dry-${p.channel}-${p.post_key}`, url: `https://example.com/${p.channel}/${p.post_key}`, read_back: true };
   return { json: ctx }; });
 """)
-    gp = "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.facebook_page_id + '/feed' }}"
+    gp = "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.facebook_page_id + ($json.publish_request.media_url ? '/photos' : '/feed') }}"
+    ONCE = "Asked once only: a second try after a slow answer could post it twice. "
     w.add("Post on Facebook", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": gp, "authentication": "predefinedCredentialType", "nodeCredentialType": "facebookGraphApi", "sendBody": True,
-           "bodyParameters": {"parameters": [{"name": "message", "value": "={{ $json.publish_request.text }}"}]}, "options": {}},
-          disabled=True, notes="Facebook page post. Switched off until the Facebook Graph API credential (page token) is added.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+           "specifyBody": "json", "jsonBody": "={{ JSON.stringify($json.publish_request.media_url ? { message: $json.publish_request.text, url: $json.publish_request.media_url } : { message: $json.publish_request.text }) }}",
+           "options": {"timeout": 60000}},
+          disabled=True, notes="Facebook page post, with its picture when there is one. " + ONCE + "Switched off until the Facebook Graph API credential (page token) is added.", onError="continueRegularOutput")
     w.add("Prepare for Instagram", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "={{ 'https://graph.facebook.com/v21.0/' + $json.settings.social.instagram_user_id + '/media' }}",
            "authentication": "predefinedCredentialType", "nodeCredentialType": "facebookGraphApi", "sendBody": True,
-           "bodyParameters": {"parameters": [{"name": "image_url", "value": "={{ $json.publish_request.media_url }}"}, {"name": "caption", "value": "={{ $json.publish_request.text }}"}]}, "options": {}},
+           "bodyParameters": {"parameters": [{"name": "image_url", "value": "={{ $json.publish_request.media_url }}"}, {"name": "caption", "value": "={{ $json.publish_request.text }}"}]}, "options": {"timeout": 60000}},
           disabled=True, notes="Instagram business account, call 1 of 2: makes the media container. Nobody sees it yet. Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
     if_(w, "Is it ready to show?", "={{ $json.id }}", op="notEmpty", typ="string", notes="The first call gave an id for the prepared post. Without one there is nothing to show, and the error goes on.")
     w.add("Show it on Instagram", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "={{ 'https://graph.facebook.com/v21.0/' + $('Check the format').first().json.settings.social.instagram_user_id + '/media_publish' }}",
            "authentication": "predefinedCredentialType", "nodeCredentialType": "facebookGraphApi", "sendBody": True,
-           "bodyParameters": {"parameters": [{"name": "creation_id", "value": "={{ $json.id }}"}]}, "options": {}},
+           "bodyParameters": {"parameters": [{"name": "creation_id", "value": "={{ $json.id }}"}]}, "options": {"timeout": 60000}},
           disabled=True, notes="Instagram business account, call 2 of 2: publishes the prepared post. Its answer is the id of the real post. Tried 3 times, since a picture may need a few seconds. "
                                "Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=3, waitBetweenTries=5000)
     noop(w, "Skip: nothing to show", notes="Lane node: Instagram did not prepare the post. The error goes on to the next step.")
     w.add("Post on LinkedIn", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "https://api.linkedin.com/rest/posts", "authentication": "predefinedCredentialType", "nodeCredentialType": "linkedInOAuth2Api",
+           "sendHeaders": True, "headerParameters": {"parameters": [{"name": "LinkedIn-Version", "value": "={{ $json.settings.social.linkedin_version || '202604' }}"},
+                                                                    {"name": "X-Restli-Protocol-Version", "value": "2.0.0"}]},
            "sendBody": True, "specifyBody": "json", "jsonBody": "={{ JSON.stringify({ author: $json.settings.social.linkedin_author, commentary: $json.publish_request.text, visibility: 'PUBLIC', distribution: { feedDistribution: 'MAIN_FEED' }, lifecycleState: 'PUBLISHED' }) }}",
-           "options": {}}, disabled=True, notes="A company page post. Switched off until the LinkedIn credential exists. Never the owner's personal account.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+           "options": {"timeout": 60000, "response": {"response": {"fullResponse": True}}}},
+          disabled=True, notes="A company page post. LinkedIn gives the number of the post in a header (x-restli-id), so the whole answer is read. " + ONCE +
+                               "Switched off until the LinkedIn credential exists. Never the owner's personal account.", onError="continueRegularOutput")
     w.add("Post on Google", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "POST", "url": "={{ 'https://mybusiness.googleapis.com/v4/' + $json.settings.social.gbp_location + '/localPosts' }}", "authentication": "predefinedCredentialType",
            "nodeCredentialType": "googleBusinessProfileOAuth2Api", "sendBody": True, "specifyBody": "json",
-           "jsonBody": "={{ JSON.stringify({ languageCode: 'en', summary: $json.publish_request.text, topicType: 'STANDARD' }) }}", "options": {}},
-          disabled=True, notes="Google Business Profile update. Switched off until the credential exists.", onError="continueRegularOutput", retryOnFail=True, maxTries=2, waitBetweenTries=5000)
+           "jsonBody": "={{ JSON.stringify(Object.assign({ languageCode: 'en', summary: $json.publish_request.text, topicType: 'STANDARD' }, $json.publish_request.media_url ? { media: [{ mediaFormat: 'PHOTO', sourceUrl: $json.publish_request.media_url }] } : {})) }}",
+           "options": {"timeout": 60000}},
+          disabled=True, notes="Google Business Profile update, with its picture when there is one. " + ONCE + "Switched off until the credential exists.", onError="continueRegularOutput")
     code(w, "Read the answer", r"""
 // The live answer: an id means posted; anything else is an error for the caller to alert. (A read-back GET by id is the next step once live.)
 // On Instagram only the second call (media_publish) counts. The id of the first call is a prepared post that nobody can see. A switched-off
@@ -2625,9 +2704,9 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish
 const starts = $('Check the format').all();
 const prepared = $('Prepare for Instagram').isExecuted ? $('Prepare for Instagram').all().map((x) => String((x.json || {}).id || '')).filter(Boolean) : [];
 return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {};
-  const id = String(o.id || o.post_id || o.name || (o.headers || {})['x-restli-id'] || ''); const hidden = !!id && prepared.includes(id);
+  const id = String(o.post_id || o.id || o.name || (o.headers || {})['x-restli-id'] || ''); const hidden = !!id && prepared.includes(id);
   ctx.published = id && !hidden ? { ok: true, dry_run: false, id, url: o.permalink_url || o.searchUrl || '', read_back: false }
-    : { ok: false, dry_run: false, errors: [hidden ? 'the post is prepared but not shown: switch on the step "Show it on Instagram"' : o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };
+    : { ok: false, dry_run: false, errors: [hidden ? 'the post is prepared but not shown: switch on the step "Show it on Instagram"' : o._pub_route ? 'the step that posts there is switched off in CORE SUB 69' : o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };
   return { json: ctx }; });
 """)
     noop(w, "Stop: bad format", notes="Lane node: the format check failed; ctx.published.errors says why.")
@@ -2651,11 +2730,11 @@ return $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] 
               "back": "The note goes back: it went out, or it failed and why.", "example": "A post about cushion covers for LinkedIn."}
     w.example = {"case": "mkt2_post", "call": 0}
     N = None
-    w.step("CHECK THE POST FIRST", ["Each place has its own rules, such as how long a text may be.", "Instagram needs a picture, and no link in the text.", "A post that breaks a rule does not go out."],
-           "ctx.publish_request {post_key, channel, text, media_url}, settings.dry_run.", "logic", [["Start", "Check the format", "Where does it go?"]],
+    w.step("CHECK THE POST FIRST", ["Each place has its own rules, such as how long a text may be.", "Instagram needs a picture, and no link in the text.", "A post that breaks a rule does not go out.", "Nothing goes out while the stop switch is on."],
+           "ctx.publish_request {post_key, channel, text, media_url}, settings.dry_run, settings.kill_switch.", "logic", [["Start", "Check the format", "Where does it go?"]],
            like="You look if the text fits on the board.", comes_in=["A post for {in.publish_request.channel}: \"{in.publish_request.text}\""], card=["Rules it breaks: {out.published.errors|count}."])
-    w.step("PUT IT UP", ["Only one of the rows runs, one for each place.", "In a test run nothing goes out, and we give back a made-up link.", "The rows for real places are switched off until their logins are there.", "On Instagram we first prepare the post, and then show it.", "If a place gives us a number for the post that people see, it went out."],
-           "settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. 2 or 3 tries. Instagram: /media, then /media_publish.", "write",
+    w.step("PUT IT UP", ["Only one of the rows runs, one for each place.", "In a test run nothing goes out, and we give back a made-up link.", "The rows for real places are switched off until their logins are there.", "On Instagram we first prepare the post, and then show it.", "Each place is asked once, so one post never goes out twice.", "If a place gives us a number for the post that people see, it went out."],
+           "settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. One try, 60 seconds; only Instagram's two calls are tried again (they make no second post). Instagram: /media, then /media_publish. LinkedIn: settings.social.linkedin_version.", "write",
            [["Skip: test run", N, N, N, N], ["Stop: bad format", N, N, N, N], ["Post on Facebook", N, N, N, N], ["Post on LinkedIn", N, N, "Read the answer", "Return"], ["Post on Google", N, N, N, N],
             ["Prepare for Instagram", "Is it ready to show?", "Show it on Instagram", N, N], [N, N, "Skip: nothing to show", N, N]], grid=True,
            like="You pin the post on the right board.", card=["Did it go out? {out.published.dry_run|say:true=No, this is a test run;*=Yes}.", "What we tell the posting desk: {out.published.ok|say:true=it worked;*=it failed}."])

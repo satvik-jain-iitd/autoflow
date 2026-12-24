@@ -803,7 +803,7 @@ const BIZ = { name: 'BrightSmile Dental', timezone: 'Asia/Kolkata', hours: { ope
     { record_key: 'U0', date: '2027-02-20', kind: 'win', title: 'Old February win', text: 'Not this month.', link: '' }];
   const posts = [{ record_key: 'P1', status: 'posted', posted_at: '2027-03-05T07:00:00.000Z', idea: 'how to wash cotton', text: 'Wash cotton cold, dry in shade.', url: 'https://instagram.example.com/p/1' },
     { record_key: 'P2', status: 'approved', posted_at: '', idea: 'not posted', text: 'x' }];
-  const tickets = [{ topic: 'how_to', subject: 'Do you deliver to Nashik?', received_at: '2027-03-02T05:00:00.000Z' }, { topic: 'how_to', subject: 'Do you deliver to Nashik?', received_at: '2027-03-12T05:00:00.000Z' }, { topic: 'billing', subject: 'Refund', received_at: '2027-03-12T05:00:00.000Z' }];
+  const tickets = [{ topic: 'how_to', person_key: 'P-1', subject: 'Do you deliver to Nashik?', received_at: '2027-03-02T05:00:00.000Z' }, { topic: 'how_to', person_key: 'P-2', subject: 'Re: do you deliver to Nashik?', received_at: '2027-03-12T05:00:00.000Z' }, { topic: 'billing', subject: 'Refund', received_at: '2027-03-12T05:00:00.000Z' }];
   const ctx = { settings: S, test_mode: true, raw: {}, period: { from: '2027-03-01', to: '2027-03-31' }, _posts: posts, _updates: ups, store_result: { rows: tickets } };
   const out = run(D, [ctx]); const nl = out[0].nl;
   check('MKT-4 draft: the main story is the month\'s launch; only this month\'s material; unposted posts left out', nl.ok && nl.main === 'U1' && nl.material.sort().join() === 'P1,U1,U2', nl);

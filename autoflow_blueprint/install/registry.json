@@ -111,7 +111,7 @@
         "ALT Header Auth 'AutoFlow Alert Webhook'"
       ],
       "tables": [],
-      "nodes": 10,
+      "nodes": 11,
       "layout_check": "PASS",
       "reader_check": "PASS",
       "install_order": 6
@@ -189,7 +189,7 @@
         "ALT Google Drive OAuth2"
       ],
       "tables": [],
-      "nodes": 9,
+      "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
       "install_order": 10
@@ -587,7 +587,7 @@
         "Header Auth 'AutoFlow Test Key' on the test webhook"
       ],
       "tables": [],
-      "nodes": 7,
+      "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
       "install_order": 29
@@ -608,7 +608,7 @@
         "Header Auth 'AutoFlow Test Key' on the test webhook"
       ],
       "tables": [],
-      "nodes": 7,
+      "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
       "install_order": 30
@@ -803,7 +803,7 @@
       "kind": "SUB",
       "system": "CORE",
       "demo_role": "used by MAIN and ALT",
-      "description": "Finds free slots or books one. MAIN: bookings kept in the system's own table (no calendar login needed for a demo). ALT: Google Calendar.",
+      "description": "Finds free slots or books one. MAIN: bookings kept in the system's own table (no calendar login needed for a demo). ALT: the busy times of a Google Calendar on top of that table.",
       "file": "workflows/core/CORE_SUB_58.json",
       "folder": "Blueprint / Core",
       "calls": [
@@ -1002,7 +1002,7 @@
         "ops_candidates",
         "core_run_log"
       ],
-      "nodes": 25,
+      "nodes": 27,
       "layout_check": "PASS",
       "reader_check": "PASS",
       "install_order": 47
@@ -1061,7 +1061,7 @@
         "sup_tickets",
         "core_run_log"
       ],
-      "nodes": 32,
+      "nodes": 33,
       "layout_check": "PASS",
       "reader_check": "PASS",
       "install_order": 49
@@ -1088,7 +1088,7 @@
         "fin_invoices",
         "fin_reminder_log"
       ],
-      "nodes": 20,
+      "nodes": 22,
       "layout_check": "PASS",
       "reader_check": "PASS",
       "install_order": 50
@@ -1122,6 +1122,34 @@
       "install_order": 51
     },
     {
+      "key": "OPS4_SUB_10",
+      "name": "OPS4 SUB 10 Plan the Day",
+      "kind": "SUB",
+      "system": "OPS-4",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Plans tomorrow: each job to someone with the skill, not on leave, inside the window, with short travel and urgent room kept; jobs that do not fit are listed with the reason. The dispatcher approves the plan (CORE SUB 55); then the jobs are saved, each person gets their day sheet and each customer their time window (CORE SUB 54, 56).",
+      "file": "workflows/ops4/OPS4_SUB_10.json",
+      "folder": "Blueprint / OPS-4 Scheduling and Dispatch",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63"
+      ],
+      "credentials": [],
+      "tables": [
+        "ops_jobs",
+        "ops_staff",
+        "core_run_log"
+      ],
+      "nodes": 21,
+      "layout_check": "PASS",
+      "reader_check": "PASS",
+      "install_order": 52
+    },
+    {
       "key": "SUP1_SUB_10",
       "name": "SUP1 SUB 10 Answer Status",
       "kind": "SUB",
@@ -1150,7 +1178,7 @@
       "nodes": 28,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 52
+      "install_order": 53
     },
     {
       "key": "FIN1_SUB_10",
@@ -1176,7 +1204,7 @@
       "nodes": 21,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 53
+      "install_order": 54
     },
     {
       "key": "FIN3_SUB_11",
@@ -1202,7 +1230,7 @@
       "nodes": 18,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 54
+      "install_order": 55
     },
     {
       "key": "OPS3_SUB_10",
@@ -1229,33 +1257,6 @@
         "core_run_log"
       ],
       "nodes": 24,
-      "layout_check": "PASS",
-      "reader_check": "PASS",
-      "install_order": 55
-    },
-    {
-      "key": "OPS4_SUB_10",
-      "name": "OPS4 SUB 10 Plan the Day",
-      "kind": "SUB",
-      "system": "OPS-4",
-      "demo_role": "used by MAIN and ALT",
-      "description": "Plans tomorrow: each job to someone with the skill, not on leave, inside the window, with short travel and urgent room kept; jobs that do not fit are listed with the reason. The dispatcher approves the plan (CORE SUB 55); then the jobs are saved, each person gets their day sheet and each customer their time window (CORE SUB 54, 56).",
-      "file": "workflows/ops4/OPS4_SUB_10.json",
-      "folder": "Blueprint / OPS-4 Scheduling and Dispatch",
-      "calls": [
-        "CORE_SUB_54",
-        "CORE_SUB_55",
-        "CORE_SUB_56",
-        "CORE_SUB_62",
-        "CORE_SUB_63"
-      ],
-      "credentials": [],
-      "tables": [
-        "ops_jobs",
-        "ops_staff",
-        "core_run_log"
-      ],
-      "nodes": 19,
       "layout_check": "PASS",
       "reader_check": "PASS",
       "install_order": 56
@@ -1305,7 +1306,7 @@
       "tables": [
         "sal_leads"
       ],
-      "nodes": 14,
+      "nodes": 16,
       "layout_check": "PASS",
       "reader_check": "PASS",
       "install_order": 58
@@ -1336,6 +1337,32 @@
       "install_order": 59
     },
     {
+      "key": "FIN3_SUB_10",
+      "name": "FIN3 SUB 10 Make Requests",
+      "kind": "SUB",
+      "system": "FIN-3",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Finds the clients who need a document checklist for the period (all active clients of that period type, or one client from the owner form), skips those who were asked already, and runs FIN3 SUB 11 for each. On the other days of the month it only asks again for clients whose email nobody approved in time.",
+      "file": "workflows/fin3/FIN3_SUB_10.json",
+      "folder": "Blueprint / FIN-3 Missing Documents Chased",
+      "calls": [
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "FIN3_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "fin_clients",
+        "fin_doc_requests",
+        "core_run_log"
+      ],
+      "nodes": 14,
+      "layout_check": "PASS",
+      "reader_check": "PASS",
+      "install_order": 60
+    },
+    {
       "key": "FIN3_SUB_14",
       "name": "FIN3 SUB 14 Send One Reminder",
       "kind": "SUB",
@@ -1354,10 +1381,10 @@
       "tables": [
         "fin_doc_requests"
       ],
-      "nodes": 13,
+      "nodes": 15,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 60
+      "install_order": 61
     },
     {
       "key": "FIN4_SUB_10",
@@ -1383,7 +1410,7 @@
       "nodes": 19,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 61
+      "install_order": 62
     },
     {
       "key": "FIN5_SUB_11",
@@ -1408,7 +1435,32 @@
       "nodes": 12,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 62
+      "install_order": 63
+    },
+    {
+      "key": "MKT1_SUB_11",
+      "name": "MKT1 SUB 11 Draft One Post",
+      "kind": "SUB",
+      "system": "MKT-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "One moment into one post: the owner's template around the speaker's exact words and time, the brand check (MKT3 SUB 10), the owner's approval (CORE SUB 55, with any brand issues on the card), saved to mkt_posts as approved or rejected. Never posts.",
+      "file": "workflows/mkt1/MKT1_SUB_11.json",
+      "folder": "Blueprint / MKT-1 Recordings into Posts",
+      "calls": [
+        "CORE_SUB_55",
+        "CORE_SUB_61",
+        "CORE_SUB_63",
+        "MKT3_SUB_10"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "mkt_checks"
+      ],
+      "nodes": 9,
+      "layout_check": "PASS",
+      "reader_check": "PASS",
+      "install_order": 64
     },
     {
       "key": "MKT2_SUB_10",
@@ -1433,7 +1485,7 @@
       "nodes": 18,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 63
+      "install_order": 65
     },
     {
       "key": "OPS1_SUB_10",
@@ -1460,7 +1512,7 @@
       "nodes": 14,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 64
+      "install_order": 66
     },
     {
       "key": "OPS2_SUB_14",
@@ -1481,10 +1533,32 @@
       "tables": [
         "ops_onboarding"
       ],
-      "nodes": 13,
+      "nodes": 15,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 65
+      "install_order": 67
+    },
+    {
+      "key": "SAL2_SUB_12",
+      "name": "SAL2 SUB 12 Confirm Slot",
+      "kind": "SUB",
+      "system": "SAL-2",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Writes the confirmation of one booked meeting, sends it after a person says yes, and tells the team when it did not go out. SAL2 SUB 11 starts it and does not wait.",
+      "file": "workflows/sal2/SAL2_SUB_12.json",
+      "folder": "Blueprint / SAL-2 First Meeting Booked",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61"
+      ],
+      "credentials": [],
+      "tables": [],
+      "nodes": 10,
+      "layout_check": "PASS",
+      "reader_check": "PASS",
+      "install_order": 68
     },
     {
       "key": "SAL3_SUB_10",
@@ -1511,7 +1585,7 @@
       "nodes": 24,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 66
+      "install_order": 69
     },
     {
       "key": "SUP3_SUB_11",
@@ -1536,7 +1610,7 @@
       "nodes": 34,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 67
+      "install_order": 70
     },
     {
       "key": "SUP3_SUB_13",
@@ -1557,10 +1631,10 @@
       "tables": [
         "sal_bookings"
       ],
-      "nodes": 14,
+      "nodes": 17,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 68
+      "install_order": 71
     },
     {
       "key": "SUP5_SUB_11",
@@ -1584,7 +1658,33 @@
       "nodes": 14,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 69
+      "install_order": 72
+    },
+    {
+      "key": "SUP5_SUB_13",
+      "name": "SUP5 SUB 13 Reply to Review",
+      "kind": "SUB",
+      "system": "SUP-5",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Drafts a reply to one public review from the owner's templates, has a person approve it, and only then posts it (ALT: Google Business Profile). Nothing is posted without approval.",
+      "file": "workflows/sup5/SUP5_SUB_13.json",
+      "folder": "Blueprint / SUP-5 Feedback and Reviews",
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_61",
+        "CORE_SUB_63"
+      ],
+      "credentials": [
+        "ALT Google Business Profile: OAuth2 'AutoFlow Google Business'"
+      ],
+      "tables": [
+        "sup_reviews"
+      ],
+      "nodes": 17,
+      "layout_check": "PASS",
+      "reader_check": "PASS",
+      "install_order": 73
     },
     {
       "key": "FIN1_SUB_12",
@@ -1608,7 +1708,7 @@
       "nodes": 17,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 70
+      "install_order": 74
     },
     {
       "key": "FIN2_SUB_10",
@@ -1632,7 +1732,7 @@
       "nodes": 11,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 71
+      "install_order": 75
     },
     {
       "key": "FIN2_SUB_12",
@@ -1656,32 +1756,7 @@
       "nodes": 13,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 72
-    },
-    {
-      "key": "FIN3_SUB_10",
-      "name": "FIN3 SUB 10 Make Requests",
-      "kind": "SUB",
-      "system": "FIN-3",
-      "demo_role": "used by MAIN and ALT",
-      "description": "Finds the clients who need a document checklist for the period (all active clients of that period type, or one client from the owner form), skips those who were asked already, and runs FIN3 SUB 11 for each. On the other days of the month it only asks again for clients whose email nobody approved in time.",
-      "file": "workflows/fin3/FIN3_SUB_10.json",
-      "folder": "Blueprint / FIN-3 Missing Documents Chased",
-      "calls": [
-        "CORE_SUB_62",
-        "CORE_SUB_63",
-        "FIN3_SUB_11"
-      ],
-      "credentials": [],
-      "tables": [
-        "fin_clients",
-        "fin_doc_requests",
-        "core_run_log"
-      ],
-      "nodes": 13,
-      "layout_check": "PASS",
-      "reader_check": "PASS",
-      "install_order": 73
+      "install_order": 76
     },
     {
       "key": "FIN5_SUB_10",
@@ -1705,7 +1780,7 @@
       "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 74
+      "install_order": 77
     },
     {
       "key": "FIN5_SUB_12",
@@ -1729,31 +1804,7 @@
       "nodes": 8,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 75
-    },
-    {
-      "key": "MKT1_SUB_11",
-      "name": "MKT1 SUB 11 Draft One Post",
-      "kind": "SUB",
-      "system": "MKT-1",
-      "demo_role": "used by MAIN and ALT",
-      "description": "One moment into one post: the owner's template around the speaker's exact words and time, the brand check (MKT3 SUB 10), the owner's approval (CORE SUB 55, with any brand issues on the card), saved to mkt_posts as approved or rejected. Never posts.",
-      "file": "workflows/mkt1/MKT1_SUB_11.json",
-      "folder": "Blueprint / MKT-1 Recordings into Posts",
-      "calls": [
-        "CORE_SUB_55",
-        "CORE_SUB_63",
-        "MKT3_SUB_10"
-      ],
-      "credentials": [],
-      "tables": [
-        "mkt_posts",
-        "mkt_checks"
-      ],
-      "nodes": 8,
-      "layout_check": "PASS",
-      "reader_check": "PASS",
-      "install_order": 76
+      "install_order": 78
     },
     {
       "key": "MKT4_SUB_10",
@@ -1779,7 +1830,7 @@
       "nodes": 18,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 77
+      "install_order": 79
     },
     {
       "key": "OPS2_SUB_15",
@@ -1803,7 +1854,7 @@
       "nodes": 8,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 78
+      "install_order": 80
     },
     {
       "key": "OPS5_SUB_12",
@@ -1826,7 +1877,7 @@
       "nodes": 11,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 79
+      "install_order": 81
     },
     {
       "key": "SAL4_SUB_11",
@@ -1852,7 +1903,7 @@
       "nodes": 16,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 80
+      "install_order": 82
     },
     {
       "key": "SAL5_SUB_12",
@@ -1872,10 +1923,10 @@
       "tables": [
         "sal_prospects"
       ],
-      "nodes": 15,
+      "nodes": 17,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 81
+      "install_order": 83
     },
     {
       "key": "SUP2_SUB_11",
@@ -1899,7 +1950,7 @@
       "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 82
+      "install_order": 84
     },
     {
       "key": "SUP2_SUB_12",
@@ -1923,7 +1974,7 @@
       "nodes": 8,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 83
+      "install_order": 85
     },
     {
       "key": "SUP3_SUB_12",
@@ -1947,7 +1998,7 @@
       "nodes": 9,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 84
+      "install_order": 86
     },
     {
       "key": "SUP4_SUB_11",
@@ -1970,7 +2021,7 @@
       "nodes": 11,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 85
+      "install_order": 87
     },
     {
       "key": "SUP5_SUB_10",
@@ -1997,7 +2048,7 @@
       "nodes": 21,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 86
+      "install_order": 88
     },
     {
       "key": "SUP5_SUB_12",
@@ -2022,32 +2073,7 @@
       "nodes": 15,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 87
-    },
-    {
-      "key": "SUP5_SUB_13",
-      "name": "SUP5 SUB 13 Reply to Review",
-      "kind": "SUB",
-      "system": "SUP-5",
-      "demo_role": "used by MAIN and ALT",
-      "description": "Drafts a reply to one public review from the owner's templates, has a person approve it, and only then posts it (ALT: Google Business Profile). Nothing is posted without approval.",
-      "file": "workflows/sup5/SUP5_SUB_13.json",
-      "folder": "Blueprint / SUP-5 Feedback and Reviews",
-      "calls": [
-        "CORE_SUB_54",
-        "CORE_SUB_55",
-        "CORE_SUB_63"
-      ],
-      "credentials": [
-        "ALT Google Business Profile: OAuth2 'AutoFlow Google Business'"
-      ],
-      "tables": [
-        "sup_reviews"
-      ],
-      "nodes": 16,
-      "layout_check": "PASS",
-      "reader_check": "PASS",
-      "install_order": 88
+      "install_order": 89
     },
     {
       "key": "OPS5_SUB_13",
@@ -2069,7 +2095,7 @@
       "nodes": 11,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 89
+      "install_order": 90
     },
     {
       "key": "SAL5_SUB_10",
@@ -2094,7 +2120,7 @@
       "nodes": 16,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 90
+      "install_order": 91
     },
     {
       "key": "OPS1_SUB_11",
@@ -2115,7 +2141,7 @@
       "nodes": 4,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 91
+      "install_order": 92
     },
     {
       "key": "FIN1_MAIN_01",
@@ -2136,7 +2162,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 92
+      "install_order": 93
     },
     {
       "key": "FIN1_MAIN_02",
@@ -2157,7 +2183,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 93
+      "install_order": 94
     },
     {
       "key": "FIN2_MAIN_01",
@@ -2178,7 +2204,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 94
+      "install_order": 95
     },
     {
       "key": "FIN2_MAIN_02",
@@ -2199,7 +2225,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 95
+      "install_order": 96
     },
     {
       "key": "FIN2_MAIN_03",
@@ -2220,7 +2246,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 96
+      "install_order": 97
     },
     {
       "key": "FIN3_MAIN_01",
@@ -2241,7 +2267,7 @@
       "nodes": 8,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 97
+      "install_order": 98
     },
     {
       "key": "FIN3_MAIN_02",
@@ -2262,7 +2288,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 98
+      "install_order": 99
     },
     {
       "key": "FIN4_MAIN_01",
@@ -2283,7 +2309,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 99
+      "install_order": 100
     },
     {
       "key": "FIN4_MAIN_03",
@@ -2304,7 +2330,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 100
+      "install_order": 101
     },
     {
       "key": "FIN5_MAIN_01",
@@ -2325,7 +2351,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 101
+      "install_order": 102
     },
     {
       "key": "FIN5_MAIN_02",
@@ -2346,7 +2372,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 102
+      "install_order": 103
     },
     {
       "key": "FIN5_MAIN_03",
@@ -2367,7 +2393,7 @@
       "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 103
+      "install_order": 104
     },
     {
       "key": "MKT2_MAIN_01",
@@ -2388,7 +2414,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 104
+      "install_order": 105
     },
     {
       "key": "MKT4_MAIN_01",
@@ -2409,7 +2435,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 105
+      "install_order": 106
     },
     {
       "key": "MKT5_MAIN_01",
@@ -2430,7 +2456,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 106
+      "install_order": 107
     },
     {
       "key": "OPS1_MAIN_01",
@@ -2451,7 +2477,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 107
+      "install_order": 108
     },
     {
       "key": "OPS1_MAIN_02",
@@ -2472,7 +2498,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 108
+      "install_order": 109
     },
     {
       "key": "OPS2_MAIN_01",
@@ -2493,7 +2519,7 @@
       "nodes": 8,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 109
+      "install_order": 110
     },
     {
       "key": "OPS3_MAIN_01",
@@ -2514,7 +2540,7 @@
       "nodes": 8,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 110
+      "install_order": 111
     },
     {
       "key": "OPS4_MAIN_01",
@@ -2535,7 +2561,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 111
+      "install_order": 112
     },
     {
       "key": "OPS5_MAIN_01",
@@ -2556,7 +2582,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 112
+      "install_order": 113
     },
     {
       "key": "OPS5_MAIN_03",
@@ -2577,7 +2603,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 113
+      "install_order": 114
     },
     {
       "key": "OPS5_MAIN_04",
@@ -2585,7 +2611,7 @@
       "kind": "MAIN",
       "system": "OPS-5",
       "demo_role": "main",
-      "description": "Nightly: asks a person to approve erasing candidates past their delete date.",
+      "description": "Each morning: asks a person to approve erasing candidates past their delete date.",
       "file": "workflows/ops5/main/OPS5_MAIN_04.json",
       "folder": "Blueprint / OPS-5 Hiring Shortlist",
       "calls": [
@@ -2598,7 +2624,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 114
+      "install_order": 115
     },
     {
       "key": "SAL1_MAIN_01",
@@ -2619,7 +2645,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 115
+      "install_order": 116
     },
     {
       "key": "SAL1_MAIN_02",
@@ -2642,7 +2668,7 @@
       "nodes": 8,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 116
+      "install_order": 117
     },
     {
       "key": "SAL1_MAIN_04",
@@ -2664,7 +2690,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 117
+      "install_order": 118
     },
     {
       "key": "SAL1_MAIN_05",
@@ -2686,7 +2712,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 118
+      "install_order": 119
     },
     {
       "key": "SAL2_MAIN_01",
@@ -2707,7 +2733,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 119
+      "install_order": 120
     },
     {
       "key": "SAL3_MAIN_01",
@@ -2728,7 +2754,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 120
+      "install_order": 121
     },
     {
       "key": "SAL4_MAIN_01",
@@ -2749,7 +2775,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 121
+      "install_order": 122
     },
     {
       "key": "SAL4_MAIN_02",
@@ -2770,7 +2796,7 @@
       "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 122
+      "install_order": 123
     },
     {
       "key": "SAL5_MAIN_01",
@@ -2791,7 +2817,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 123
+      "install_order": 124
     },
     {
       "key": "SUP1_MAIN_01",
@@ -2812,7 +2838,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 124
+      "install_order": 125
     },
     {
       "key": "SUP2_MAIN_02",
@@ -2833,7 +2859,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 125
+      "install_order": 126
     },
     {
       "key": "SUP2_MAIN_03",
@@ -2854,7 +2880,7 @@
       "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 126
+      "install_order": 127
     },
     {
       "key": "SUP3_MAIN_02",
@@ -2872,10 +2898,10 @@
         "Header Auth 'AutoFlow Test Key' on the test webhook"
       ],
       "tables": [],
-      "nodes": 11,
+      "nodes": 13,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 127
+      "install_order": 128
     },
     {
       "key": "SUP3_MAIN_03",
@@ -2896,7 +2922,7 @@
       "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 128
+      "install_order": 129
     },
     {
       "key": "SUP4_MAIN_01",
@@ -2917,7 +2943,7 @@
       "nodes": 8,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 129
+      "install_order": 130
     },
     {
       "key": "SUP4_MAIN_02",
@@ -2938,7 +2964,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 130
+      "install_order": 131
     },
     {
       "key": "SUP5_MAIN_01",
@@ -2959,7 +2985,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 131
+      "install_order": 132
     },
     {
       "key": "SUP5_MAIN_02",
@@ -2977,10 +3003,10 @@
         "Header Auth 'AutoFlow Test Key' on the test webhook"
       ],
       "tables": [],
-      "nodes": 7,
+      "nodes": 10,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 132
+      "install_order": 133
     },
     {
       "key": "SUP5_MAIN_03",
@@ -3001,7 +3027,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 133
+      "install_order": 134
     },
     {
       "key": "SUP2_SUB_10",
@@ -3036,7 +3062,35 @@
       "nodes": 45,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 134
+      "install_order": 135
+    },
+    {
+      "key": "MKT1_SUB_10",
+      "name": "MKT1 SUB 10 Find Moments",
+      "kind": "SUB",
+      "system": "MKT-1",
+      "demo_role": "used by MAIN and ALT",
+      "description": "Transcribes a recording (CORE SUB 68), scores every segment by fixed rules, asks the model to pick the moments (CORE SUB 50), keeps only real, safe segments and fills up from the rules, then drafts one post per moment (MKT1 SUB 11). A recording is done once.",
+      "file": "workflows/mkt1/MKT1_SUB_10.json",
+      "folder": "Blueprint / MKT-1 Recordings into Posts",
+      "calls": [
+        "CORE_SUB_50",
+        "CORE_SUB_61",
+        "CORE_SUB_62",
+        "CORE_SUB_63",
+        "CORE_SUB_68",
+        "MKT1_SUB_11"
+      ],
+      "credentials": [],
+      "tables": [
+        "mkt_posts",
+        "mkt_brand_rules",
+        "core_run_log"
+      ],
+      "nodes": 19,
+      "layout_check": "PASS",
+      "reader_check": "PASS",
+      "install_order": 136
     },
     {
       "key": "SAL2_SUB_11",
@@ -3044,28 +3098,26 @@
       "kind": "SUB",
       "system": "SAL-2",
       "demo_role": "used by MAIN and ALT",
-      "description": "Books the slot behind a clicked link: checks the token, checks the slot again, books it, closes the other offered times and sends the confirmation. A taken slot gets new times offered.",
+      "description": "Books the slot behind a clicked link: checks the token, checks the slot again, books it, closes the other offered times, tells the team and starts the confirmation. A taken slot gets new times offered.",
       "file": "workflows/sal2/SAL2_SUB_11.json",
       "folder": "Blueprint / SAL-2 First Meeting Booked",
       "calls": [
-        "CORE_SUB_54",
-        "CORE_SUB_55",
-        "CORE_SUB_56",
         "CORE_SUB_58",
         "CORE_SUB_61",
         "CORE_SUB_62",
         "CORE_SUB_63",
-        "SAL2_SUB_10"
+        "SAL2_SUB_10",
+        "SAL2_SUB_12"
       ],
       "credentials": [],
       "tables": [
         "sal_bookings",
         "core_run_log"
       ],
-      "nodes": 37,
+      "nodes": 33,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 135
+      "install_order": 137
     },
     {
       "key": "FIN3_SUB_13",
@@ -3092,34 +3144,7 @@
       "nodes": 23,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 136
-    },
-    {
-      "key": "MKT1_SUB_10",
-      "name": "MKT1 SUB 10 Find Moments",
-      "kind": "SUB",
-      "system": "MKT-1",
-      "demo_role": "used by MAIN and ALT",
-      "description": "Transcribes a recording (CORE SUB 68), scores every segment by fixed rules, asks the model to pick the moments (CORE SUB 50), keeps only real, safe segments and fills up from the rules, then drafts one post per moment (MKT1 SUB 11). A recording is done once.",
-      "file": "workflows/mkt1/MKT1_SUB_10.json",
-      "folder": "Blueprint / MKT-1 Recordings into Posts",
-      "calls": [
-        "CORE_SUB_50",
-        "CORE_SUB_62",
-        "CORE_SUB_63",
-        "CORE_SUB_68",
-        "MKT1_SUB_11"
-      ],
-      "credentials": [],
-      "tables": [
-        "mkt_posts",
-        "mkt_brand_rules",
-        "core_run_log"
-      ],
-      "nodes": 18,
-      "layout_check": "PASS",
-      "reader_check": "PASS",
-      "install_order": 137
+      "install_order": 138
     },
     {
       "key": "OPS2_SUB_11",
@@ -3145,7 +3170,7 @@
       "nodes": 19,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 138
+      "install_order": 139
     },
     {
       "key": "OPS2_SUB_13",
@@ -3171,7 +3196,7 @@
       "nodes": 18,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 139
+      "install_order": 140
     },
     {
       "key": "OPS2_SUB_12",
@@ -3196,7 +3221,7 @@
       "nodes": 19,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 140
+      "install_order": 141
     },
     {
       "key": "SUP3_SUB_10",
@@ -3221,7 +3246,7 @@
       "nodes": 13,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 141
+      "install_order": 142
     },
     {
       "key": "SAL5_SUB_11",
@@ -3246,7 +3271,7 @@
       "nodes": 16,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 142
+      "install_order": 143
     },
     {
       "key": "FIN3_MAIN_03",
@@ -3267,7 +3292,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 143
+      "install_order": 144
     },
     {
       "key": "MKT1_MAIN_01",
@@ -3288,7 +3313,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 144
+      "install_order": 145
     },
     {
       "key": "OPS2_MAIN_02",
@@ -3309,7 +3334,7 @@
       "nodes": 9,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 145
+      "install_order": 146
     },
     {
       "key": "OPS2_MAIN_03",
@@ -3330,7 +3355,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 146
+      "install_order": 147
     },
     {
       "key": "OPS2_MAIN_04",
@@ -3351,7 +3376,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 147
+      "install_order": 148
     },
     {
       "key": "SAL2_MAIN_02",
@@ -3359,7 +3384,7 @@
       "kind": "MAIN",
       "system": "SAL-2",
       "demo_role": "main",
-      "description": "Runs when a lead clicks one of the offered times: books it if it is still free and shows a short page.",
+      "description": "Runs when a lead opens one of the offered times: shows a button, books the time when it is pressed and still free, and shows a short page.",
       "file": "workflows/sal2/main/SAL2_MAIN_02.json",
       "folder": "Blueprint / SAL-2 First Meeting Booked",
       "calls": [
@@ -3369,10 +3394,10 @@
         "Header Auth 'AutoFlow Test Key' on the test webhook"
       ],
       "tables": [],
-      "nodes": 10,
+      "nodes": 12,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 148
+      "install_order": 149
     },
     {
       "key": "SAL5_MAIN_02",
@@ -3393,7 +3418,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 149
+      "install_order": 150
     },
     {
       "key": "SUP2_MAIN_01",
@@ -3414,7 +3439,7 @@
       "nodes": 8,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 150
+      "install_order": 151
     },
     {
       "key": "SUP3_MAIN_01",
@@ -3435,7 +3460,7 @@
       "nodes": 7,
       "layout_check": "PASS",
       "reader_check": "PASS",
-      "install_order": 151
+      "install_order": 152
     }
   ]
 }

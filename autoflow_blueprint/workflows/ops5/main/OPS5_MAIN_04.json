@@ -27,7 +27,7 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Telegram and n8n's own tables.\n**The job:** Each night we look for old CVs that we may no longer keep.\n**If a person did this job, they would:**\n1. Start each night, at the same time.\n2. Ask the cleaning desk to look for old data.\n\n**Our example:** Half a year has passed since two people applied.\n**People stay in charge:** A person must say yes before any data is cleaned out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Nightly: asks a person to approve erasing candidates past their delete date.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops5-main04-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Telegram and n8n's own tables.\n**The job:** Each morning we look for old CVs that we may no longer keep.\n**If a person did this job, they would:**\n1. Start each morning, at the same time.\n2. Ask the cleaning desk to look for old data.\n\n**Our example:** Half a year has passed since two people applied.\n**People stay in charge:** A person must say yes before any data is cleaned out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Each morning: asks a person to approve erasing candidates past their delete date.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops5-main04-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
         "height": 720,
         "color": 5
@@ -35,7 +35,7 @@
     },
     {
       "id": "ea99aee1-7db0-e1e6-11e7-dd7aeb07b523",
-      "name": "Note 3: STEP 1 OF 2 \u00b7 START EACH NIGHT",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 START EACH MORNING",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 START EACH NIGHT\n**Like a person:** You do this job when the office is quiet.\n**What happens:**\n- A clock starts this workflow each night.\n- It uses the time zone of the n8n server, not of the business.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Schedule Trigger, cron 25 2 * * *. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 START EACH MORNING\n**Like a person:** You do this job when the office opens.\n**What happens:**\n- A clock starts this workflow each morning.\n- It goes by the clock of the business, not of the server.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Schedule Trigger, cron 25 10 * * *. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
         "height": 720,
         "color": 4
@@ -75,7 +75,7 @@
         940
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n\n**After this step:**\n- The run started on **1 Sep at 2:25 am**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n\n**After this step:**\n- The run started on **1 Sep at 10:25 am**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 240,
         "color": 7
@@ -103,20 +103,20 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "25 2 * * *"
+              "expression": "25 10 * * *"
             }
           ]
         }
       },
       "id": "1b8f2f1f-4853-a01d-2664-cea1f14e617b",
-      "name": "Each night",
+      "name": "Each morning",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
         2500,
         401.5
       ],
-      "notes": "02:25 every night.",
+      "notes": "10:25 every day (time zone of the business, in the workflow settings).",
       "notesInFlow": false
     },
     {
@@ -209,7 +209,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Each night\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
+        "jsCode": "// Builds the context every run carries. raw = what the trigger received. In test mode raw.now sets the clock.\nconst TRIGGERS = [{\"node\": \"Each morning\", \"channel\": \"schedule\"}];\nlet fromTest = false, channel = 'unknown';\ntry { fromTest = $('Test link').isExecuted; } catch (e) { fromTest = false; }\nif (!fromTest) for (const t of TRIGGERS) { try { if ($(t.node).isExecuted) { channel = t.channel; break; } } catch (e) { /* not in this run */ } }\nconst out = [];\nfor (const item of $input.all()) {\n  const j = Object.assign({}, item.json); const settings = j.settings; delete j.settings;\n  let raw;\n  if (fromTest) raw = j.body || j;\n  else if (j.headers && (j.body || j.query)) raw = Object.assign({}, j.query || {}, (j.body && typeof j.body === 'object') ? j.body : {});\n  else raw = j;\n  const test_mode = fromTest && settings.test_mode_on_test_webhook !== false;\n  const now = test_mode && raw.now ? new Date(raw.now).toISOString() : new Date().toISOString();\n  out.push({ json: { system: settings.system, channel: fromTest ? (raw.channel || 'test') : channel, raw, settings, test_mode, now, started_at: Date.now() },\n    binary: item.binary });\n}\nreturn out;\n"
       },
       "id": "7b58b81a-c8c5-898c-4350-d48d93152024",
       "name": "Start the note",
@@ -246,7 +246,7 @@
     }
   ],
   "connections": {
-    "Each night": {
+    "Each morning": {
       "main": [
         [
           {
@@ -314,7 +314,8 @@
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
     "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@",
+    "timezone": "Asia/Kolkata"
   },
   "pinData": {},
   "meta": {
@@ -322,7 +323,7 @@
       "key": "OPS5_MAIN_04",
       "kind": "MAIN",
       "system": "OPS-5",
-      "description": "Nightly: asks a person to approve erasing candidates past their delete date.",
+      "description": "Each morning: asks a person to approve erasing candidates past their delete date.",
       "credentials": [
         "Header Auth 'AutoFlow Test Key' on the test webhook"
       ],

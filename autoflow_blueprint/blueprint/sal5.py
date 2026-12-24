@@ -11,7 +11,7 @@ goes, one polite follow-up, and a "stop" is honoured at once and for good. No sc
 Every message names a sentence taken from the company's own website. No fact found = no message.
 """
 from lib import WF, code, if_, noop, run_sub, start, schedule, form_trigger, switch
-from sysbase import settings_for, main, TZ_JS
+from sysbase import settings_for, main, TZ_JS, look_again, apply_answer_js
 
 SYSTEM = "SAL-5"
 FOLDER = "Blueprint / SAL-5 Outbound"
@@ -328,11 +328,8 @@ delete ctx.page_html; return [{ json: ctx }];
 """)
     if_(w, "Anything to send?", "={{ $json.has_message }}")
     run_sub(w, "Ask the approver", "CORE_SUB_55")
-    code(w, "Apply the answer", r"""
-return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
-  if (a.decision !== 'approved') ctx.outbound = Object.assign({}, ctx.outbound, { cancelled: true, cancel_reason: a.decision || 'not approved' });
-  else ctx.outbound.text = a.final_text || ctx.outbound.text; return { json: ctx }; });
-""")
+    code(w, "Apply the answer", apply_answer_js("{ action: 'find', table: 'prospects', where: [{ field: 'record_key', value: ctx.prospect.record_key }] }"))
+    look_again(w, "!row ? 'the company is gone from the list' : row.status !== ctx.prospect.status ? 'the company is now ' + String(row.status).replace(/_/g, ' ') : ''")
     run_sub(w, "Send the note", "CORE_SUB_56")
     noop(w, "Skip: no fact", notes="Lane node: no specific sentence on the website, so no message.")
     noop(w, "Skip: go to save", notes="Lane node: carries the no-fact path past the sending steps.")
@@ -342,12 +339,13 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
 const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const p = ctx.prospect;
 const writes = !ctx.settings.dry_run || ctx.test_mode === true; const st = (ctx.sent || {}).status || '';
 const a = ctx.approval || {}; const sent = ctx.has_message && a.decision === 'approved' && (st === 'sent' || (ctx.test_mode === true && st === 'dry_run')); const t = Number(p.touches || 0) + (sent ? 1 : 0);
-const status = !writes ? 'dry_run' : !ctx.has_message ? 'no_fact' : sent ? 'sent' : a.decision === 'timed_out' ? p.status : 'rejected';
+const status = !writes ? 'dry_run' : ctx.not_needed ? 'not needed: ' + ctx.not_needed : !ctx.has_message ? 'no_fact' : sent ? 'sent' : a.decision === 'timed_out' ? p.status : 'rejected';
 ctx.store_request = { action: 'update', table: 'prospects', data: { record_key: p.record_key, status, touches: String(t), fact: ctx.fact || p.fact || '',
   message: sent ? ctx.outbound.text.slice(0, 4000) : (p.message || ''), approved_by: sent ? (a.by || 'approver') : (p.approved_by || ''),
   last_sent_at: sent ? ctx.now : (p.last_sent_at || ''), next_touch_at: sent && t < Number(O.max_touches || 1) ? new Date(Date.parse(ctx.now) + Number(O.follow_up_days || 4) * 864e5).toISOString() : '',
   skip_reason: !ctx.has_message ? 'no specific fact on the website' : (p.skip_reason || ''), updated_at: ctx.now } };
-if (!writes) ctx.store_request = { action: 'find', table: 'prospects', where: [{ field: 'record_key', value: '__none__' }] };
+// They answered or said stop while the note waited for a yes: their row says so already, and we leave it as it is.
+if (!writes || ctx.not_needed) ctx.store_request = { action: 'find', table: 'prospects', where: [{ field: 'record_key', value: '__none__' }] };
 ctx.touch = { key: p.record_key, status, follow_up: !!ctx.is_follow_up, fact: ctx.fact || '', to: sent ? ctx.outbound.to : '', text: sent ? ctx.outbound.text : '' };
 return [{ json: ctx }];
 """)
@@ -361,7 +359,8 @@ return [{ json: ctx }];
     w.chain("Write the note", "Anything to send?")
     w.link("Anything to send?", "Ask the approver", 0)
     w.link("Anything to send?", "Skip: no fact", 1)
-    w.chain("Ask the approver", "Apply the answer", "Send the note", "Note what happened")
+    w.chain("Ask the approver", "Apply the answer", "Read it once more")
+    w.chain("Check it still fits", "Send the note", "Note what happened")
     w.link("Skip: no fact", "Skip: go to save")
     w.link("Skip: go to save", "Note what happened")
     w.chain("Note what happened", "Save the company", "Return")
@@ -387,13 +386,16 @@ return [{ json: ctx }];
            card=["The line we found: \"{out.fact}\"", "The subject line is \"{out.outbound.subject}\"", "The note ends: \"{out.message|line:-1}\""])
     w.step("GET A YES AND SEND IT",
            ["The approver reads the whole note first, and then says yes or no.",
-            "After a yes, the note goes to the company by email.",
+            "After a yes, we look at the list once more.",
+            "If they answered or said stop in the meantime, nothing is sent.",
+            "Otherwise the note goes to the company by email.",
             "We save the date, and we plan one more note a few days later.",
             "After a no, or without a special line, this company is never picked again.",
             "In a test run nothing is sent, and the list stays as it is."],
            "CORE SUB 55 (settings.approval), CORE SUB 56 (settings.send). Table sal_prospects: status, touches, fact, next_touch_at. follow_up_days, max_touches.",
            "write",
-           [["Anything to send?", "Ask the approver", "Apply the answer", "Send the note", "Note what happened", "Save the company", "Return"], [N, "Skip: no fact", N, "Skip: go to save", N, N, N]],
+           [["Anything to send?", "Ask the approver", "Apply the answer", "Read it once more", "Check it still fits", "Send the note", "Note what happened", "Save the company", "Return"],
+            [N, "Skip: no fact", N, N, N, "Skip: go to save", N, N, N]],
            grid=True,
            like="You show the note to your boss, post it, and mark it in the list.",
            card=["The answer: {out.approval.decision}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}.",
@@ -497,7 +499,7 @@ def build_sal5(base):
                             "people": "A person reads and approves each note before it goes out."},
                   "case": "sal5_day", "title": "START EACH MORNING", "desk": "Run the writing desk",
                   "like": "You begin this job at the same time each working morning.",
-                  "what": ["A clock starts this workflow each morning from Monday to Friday.", "It uses the time zone of the n8n server, not of the business."],
+                  "what": ["A clock starts this workflow each morning from Monday to Friday.", "It goes by the clock of the business, not of the server."],
                   "needs": "Schedule Trigger, cron 5 10 * * 1-5. Email sending must be set up in CORE SUB 56.",
                   "comes_in": ["Nothing comes in. The clock starts the run by itself."],
                   "card": ["The run started on {case.started|when}."],

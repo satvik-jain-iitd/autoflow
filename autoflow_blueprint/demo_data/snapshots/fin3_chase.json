@@ -254,7 +254,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n5own5gw0f6"
+       "record_key": "R-n5own5nu0f6"
       }
      ],
      "rows_updated": [
@@ -504,7 +504,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n5own5gw0f6"
+       "record_key": "R-n5own5nu0f6"
       }
      ],
      "rows_updated": [
@@ -794,7 +794,7 @@
       {
        "field": "store_result.rows",
        "how": "changed",
-       "value": "[{\"id\":3,\"record_key\":\"R-C-DEMO-005-2027-06-bank_statement\",\"request_key\":\"R-C-DEMO-005-2027-06\",\"item\":\"bank_statement\",\"label\":\"Bank statement\",\"status\":\"flagged\",\"file_ref\":\"/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/bank statement.pdf\",\"received_at\":\"\",\"check_result\":\"wrong period:  ...(cut)"
+       "value": "[{\"id\":3,\"record_key\":\"R-C-DEMO-005-2027-06-bank_statement\",\"request_key\":\"R-C-DEMO-005-2027-06\",\"item\":\"bank_statement\",\"label\":\"Bank statement\",\"status\":\"flagged\",\"file_ref\":\"/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/n5m80gtw-1-bank statement.pdf\",\"received_at\":\"\",\"check_result\":\"wro ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -965,7 +965,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1133,9 +1133,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "<b>URGENT FIN-3</b> Documents still missing near the deadline\nKhan Logistics (2027-06, due 2027-07-07): Bank statement"
+       "value": "<b>URGENT FIN-3</b> Documents still missing near the deadline"
       },
       {
        "field": "_alert.plain",
@@ -1159,6 +1159,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -1411,6 +1412,8 @@
       "Ask a person?",
       "Ask the approver",
       "Apply the answer",
+      "Read it once more",
+      "Check it still fits",
       "Send the message",
       "Note the reminder",
       "Save the reminder",
@@ -1820,9 +1823,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>FIN-3</b> Approval needed\\nTo: office.5@example.com (email)\\nWhy: approval rule\\n\\nHi Khan,\\n\\nA reminder for June 2027. We still need:\\n\\n- Bank statement (the file we got: wrong period: its dates are in May 2027, not June 2027)\\n\\nUpload here: https://n8n.example.com/form/fin3-upload?token=403 ...(cut)"
+       "value": "<b>FIN-3</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -1846,6 +1849,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -1899,6 +1903,162 @@
   },
   {
    "run": 11,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 3,
+   "called_by": "FIN3_SUB_14 > Read it once more",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "items"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:fin_doc_items"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "request_key",
+         "value": "R-C-DEMO-005-2027-06"
+        }
+       ]
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":3,\"record_key\":\"R-C-DEMO-005-2027-06-bank_statement\",\"request_key\":\"R-C-DEMO-005-2027-06\",\"item\":\"bank_statement\",\"label\":\"Bank statement\",\"status\":\"flagged\",\"file_ref\":\"/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/n5m80gtw-1-bank statement.pdf\",\"received_at\":\"\",\"check_result\":\"wro ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 4
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "items"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 12,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
@@ -1975,6 +2135,11 @@
        "field": "_send.text",
        "how": "new",
        "value": "Hi Khan,\n\nA reminder for June 2027. We still need:\n\n- Bank statement (the file we got: wrong period: its dates are in May 2027, not June 2027)\n\nUpload here: https://n8n.example.com/form/fin3-upload?token=4032789a7931e6baca913d51ce8751c8\nWe need them by 7 Jul 2027.\n\nTeam Mehta and Co"
+      },
+      {
+       "field": "_send.html",
+       "how": "new",
+       "value": "Hi Khan,\n\nA reminder for June 2027. We still need:\n\n- Bank statement (the file we got: wrong period: its dates are in May 2027, not June 2027)\n\nUpload here: https://n8n.example.com/form/fin3-upload?token=4032789a7931e6baca913d51ce8751c8\nWe need them by 7 Jul 2027.\n\nTeam Mehta and Co"
       }
      ],
      "rows_added": [],
@@ -2026,7 +2191,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-07-05T05:35:01.500Z"
+       "value": "2027-07-05T05:35:01.750Z"
       }
      ],
      "rows_added": [],
@@ -2042,10 +2207,10 @@
    ]
   },
   {
-   "run": 12,
+   "run": 13,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 3,
+   "call": 4,
    "called_by": "FIN3_SUB_14 > Save the reminder",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -2108,7 +2273,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2217,7 +2382,7 @@
    ]
   },
   {
-   "run": 13,
+   "run": 14,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -2244,7 +2409,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n5own5gw0f6"
+       "record_key": "R-n5own5nu0f6"
       }
      ],
      "rows_updated": [],
@@ -2254,10 +2419,10 @@
    ]
   },
   {
-   "run": 14,
+   "run": 15,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 4,
+   "call": 5,
    "called_by": "CORE_SUB_62 > Save run log",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -2300,7 +2465,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "R-n5own5gw0f6"
+       "value": "R-n5own5nu0f6"
       },
       {
        "field": "_store.data.system",
@@ -2335,7 +2500,7 @@
       {
        "field": "_store.data.ms",
        "how": "new",
-       "value": 2000
+       "value": 2250
       },
       {
        "field": "_store.data.used_fallback",
@@ -2355,12 +2520,12 @@
       {
        "field": "_store.data.at",
        "how": "new",
-       "value": "2027-07-05T05:35:02.500Z"
+       "value": "2027-07-05T05:35:02.750Z"
       },
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2410,7 +2575,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":9,\"record_key\":\"R-n5own5gw0f6\",\"system\":\"FIN-3\",\"record_id\":\"2027-07-05\",\"path\":\"chase:done\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2000,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-07-05T05:35:02.500Z\",\"createdAt\":\"2027-07-05T05:35:02.750Z\",\"updatedAt\":\"20 ...(cut)"
+       "value": "[{\"id\":9,\"record_key\":\"R-n5own5nu0f6\",\"system\":\"FIN-3\",\"record_id\":\"2027-07-05\",\"path\":\"chase:done\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2250,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-07-05T05:35:02.750Z\",\"createdAt\":\"2027-07-05T05:35:03.000Z\",\"updatedAt\":\"20 ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -2431,7 +2596,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n5own5gw0f6"
+       "record_key": "R-n5own5nu0f6"
       }
      ],
      "rows_updated": [],
@@ -2495,8 +2660,8 @@
     "sent_at": "2027-07-01T05:25:00.000Z",
     "reminder_count": "1",
     "updated_at": "2027-07-05T05:35:00.000Z",
-    "createdAt": "2027-07-01T05:25:00.500Z",
-    "updatedAt": "2027-07-05T05:35:01.750Z",
+    "createdAt": "2027-07-01T05:25:00.750Z",
+    "updatedAt": "2027-07-05T05:35:02.000Z",
     "completed_at": "",
     "escalated_at": "2027-07-05T05:35:00.000Z",
     "last_reminder_at": "2027-07-05T05:35:00.000Z"
@@ -2510,11 +2675,11 @@
     "item": "bank_statement",
     "label": "Bank statement",
     "status": "flagged",
-    "file_ref": "/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/bank statement.pdf",
+    "file_ref": "/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/n5m80gtw-1-bank statement.pdf",
     "received_at": "",
     "check_result": "wrong period: its dates are in May 2027, not June 2027",
-    "createdAt": "2027-07-01T05:25:00.750Z",
-    "updatedAt": "2027-07-03T08:30:00.500Z"
+    "createdAt": "2027-07-01T05:25:01.000Z",
+    "updatedAt": "2027-07-03T08:30:00.750Z"
    },
    {
     "id": 4,
@@ -2523,11 +2688,11 @@
     "item": "sales_invoices",
     "label": "Sales invoices",
     "status": "received",
-    "file_ref": "/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/June sales invoices.pdf",
+    "file_ref": "/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/n5m80gtw-2-June sales invoices.pdf",
     "received_at": "2027-07-03T08:30:00.000Z",
     "check_result": "ok",
-    "createdAt": "2027-07-01T05:25:01.000Z",
-    "updatedAt": "2027-07-03T08:30:00.750Z"
+    "createdAt": "2027-07-01T05:25:01.250Z",
+    "updatedAt": "2027-07-03T08:30:01.000Z"
    },
    {
     "id": 5,
@@ -2536,11 +2701,11 @@
     "item": "purchase_invoices",
     "label": "Purchase invoices",
     "status": "received",
-    "file_ref": "/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/June purchase invoices.pdf",
+    "file_ref": "/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/n5m80gtw-3-June purchase invoices.pdf",
     "received_at": "2027-07-03T08:30:00.000Z",
     "check_result": "ok",
-    "createdAt": "2027-07-01T05:25:01.250Z",
-    "updatedAt": "2027-07-03T08:30:01.000Z"
+    "createdAt": "2027-07-01T05:25:01.500Z",
+    "updatedAt": "2027-07-03T08:30:01.250Z"
    },
    {
     "id": 6,
@@ -2549,64 +2714,64 @@
     "item": "gstr_2b",
     "label": "GSTR-2B",
     "status": "received",
-    "file_ref": "/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/June GSTR-2B.pdf",
+    "file_ref": "/home/node/.n8n-files/autoflow/FIN-3/C-DEMO-005/2027-06/n5m80gtw-4-June GSTR-2B.pdf",
     "received_at": "2027-07-03T08:30:00.000Z",
     "check_result": "ok",
-    "createdAt": "2027-07-01T05:25:01.500Z",
-    "updatedAt": "2027-07-03T08:30:01.250Z"
+    "createdAt": "2027-07-01T05:25:01.750Z",
+    "updatedAt": "2027-07-03T08:30:01.500Z"
    }
   ],
   "core_run_log": [
    {
     "id": 7,
-    "record_key": "R-n5j6iwf27dd",
+    "record_key": "R-n5j6iwm07dd",
     "system": "FIN-3",
     "record_id": "2027-06",
     "path": "requests:1",
     "status": "done",
     "settings_version": "1",
     "model_used": "",
-    "ms": 2750,
+    "ms": 3000,
     "used_fallback": false,
     "dry_run": false,
     "error": "",
-    "at": "2027-07-01T05:25:03.250Z",
-    "createdAt": "2027-07-01T05:25:03.500Z",
-    "updatedAt": "2027-07-01T05:25:03.500Z"
+    "at": "2027-07-01T05:25:03.500Z",
+    "createdAt": "2027-07-01T05:25:03.750Z",
+    "updatedAt": "2027-07-01T05:25:03.750Z"
    },
    {
     "id": 8,
-    "record_key": "R-n5m80ike0f6",
+    "record_key": "R-n5m80irc0f6",
     "system": "FIN-3",
     "record_id": "R-C-DEMO-005-2027-06",
     "path": "upload:open",
     "status": "open",
     "settings_version": "1",
     "model_used": "",
-    "ms": 2750,
+    "ms": 3000,
     "used_fallback": false,
     "dry_run": false,
     "error": "",
-    "at": "2027-07-03T08:30:03.250Z",
-    "createdAt": "2027-07-03T08:30:03.500Z",
-    "updatedAt": "2027-07-03T08:30:03.500Z"
+    "at": "2027-07-03T08:30:03.500Z",
+    "createdAt": "2027-07-03T08:30:03.750Z",
+    "updatedAt": "2027-07-03T08:30:03.750Z"
    },
    {
     "id": 9,
-    "record_key": "R-n5own5gw0f6",
+    "record_key": "R-n5own5nu0f6",
     "system": "FIN-3",
     "record_id": "2027-07-05",
     "path": "chase:done",
     "status": "done",
     "settings_version": "1",
     "model_used": "",
-    "ms": 2000,
+    "ms": 2250,
     "used_fallback": false,
     "dry_run": false,
     "error": "",
-    "at": "2027-07-05T05:35:02.500Z",
-    "createdAt": "2027-07-05T05:35:02.750Z",
-    "updatedAt": "2027-07-05T05:35:02.750Z"
+    "at": "2027-07-05T05:35:02.750Z",
+    "createdAt": "2027-07-05T05:35:03.000Z",
+    "updatedAt": "2027-07-05T05:35:03.000Z"
    }
   ]
  },

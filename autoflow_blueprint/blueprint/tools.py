@@ -103,7 +103,7 @@ NEED = {
                       "other": [("Google Calendar", CRED + "google/oauth-single-service", None)]},
     "UPI": {"must": "Pick one way to pay",
             "account": [("See what a UPI ID is", "https://www.bhimupi.org.in/faq-s.html", None)],
-            "n8n": "Nothing to add",
+            "n8n": [("Fill in the settings", NODE + "set", None)],
             "other": [("Razorpay", "https://razorpay.com/docs/payments/dashboard/account-settings/api-keys", None)],
             "know": ["Put your own UPI address in the settings. If not, no link to pay is added."],
             "builder": "Razorpay: test keys work at once, live keys need your website checked by Razorpay first."},

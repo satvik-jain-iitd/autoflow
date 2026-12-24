@@ -375,7 +375,8 @@ const SLOTS = code('CORE_SUB_58.json', 'Find times or book');
 const READ58 = code('CORE_SUB_58.json', 'Read request');
 const slots58 = (req, busy, biz) => {
   const ctx0 = new Function('$input', READ58)({ all: () => [{ json: { settings: { business: Object.assign({ timezone: 'Asia/Kolkata', hours: { open: 9, close: 19, days: [0, 1, 2, 3, 4, 5] } }, biz || {}), calendar: { type: 'table' } }, booking_request: req } }] })[0].json;
-  const $ = () => ({ first: () => ({ json: ctx0 }) });
+  const list = { json: { store_result: { rows: busy || [] } } };
+  const $ = (name) => ({ first: () => (/bookings list/.test(name) ? list : { json: ctx0 }), all: () => [/bookings list/.test(name) ? list : { json: ctx0 }] });
   return new Function('$input', '$', SLOTS)({ all: () => [{ json: { store_result: { rows: busy || [] } } }] }, $)[0].json;
 };
 const MON = '2027-03-01T04:00:00Z'; // Monday 09:30 in India

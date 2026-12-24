@@ -37,8 +37,10 @@ const draftNewsletter = (posts, updates, tickets, P, N, biz) => {
   if (!material.length) return { ok: false, why: 'no material this month: nothing to write about' };
   const main = material.find(m => ['launch', 'win', 'case study'].includes(m.kind)) || material[0];
   const items = material.filter(m => m !== main).slice(0, Number(N.items || 3));
-  const q = {}; for (const t of tickets.filter(t => inMonth(t.received_at, P) && ['how_to', 'other'].includes(t.topic))) { const k = String(t.subject || '').trim(); if (k) q[k] = (q[k] || 0) + 1; }
-  const faq = Object.entries(q).sort((a, b) => b[1] - a[1])[0];
+  const q = {}; for (const t of tickets.filter(t => inMonth(t.received_at, P) && ['how_to', 'other'].includes(t.topic))) { const k = String(t.subject || '').replace(/^\s*((re|fwd?) *: *)+/i, '').trim(); const id = k.toLowerCase();
+    if (k) { q[id] = q[id] || { words: k, who: new Set() }; q[id].who.add(String(t.person_key || t.sender_email || t.record_key).toLowerCase()); } }
+  // The words come from a mail of a customer and can hold a name. Only a question that two people or more asked goes to everybody.
+  const top = Object.values(q).filter(x => x.who.size >= 2).sort((a, b) => b.who.size - a.who.size)[0]; const faq = top ? [top.words, top.who.size] : null;
   const text = [`Hi {first_name},`, '', main.title, main.text, main.link, '', items.length ? 'Also this month:' : '', ...items.map(i => `- ${i.title}: ${i.text}${i.link ? ' ' + i.link : ''}`),
     faq ? `\nYou asked us: "${faq[0]}". Reply to this email and we will help.` : '', '', N.cta || '', '', `${biz.signature || ''}`].filter((x, i, a) => !(x === '' && a[i - 1] === '')).join('\n');
   const subjects = [main.title, `This month at ${biz.name}: ${main.title}`, `${items.length + 1} things from ${biz.name} this month`];
@@ -176,7 +178,7 @@ def build_mkt4(base):
                   "story": {"job": "Once a month we write a first draft of the newsletter.", "person": ["Start on the first day of the month.", "Ask the news desk to write the draft."],
                             "example": "The newsletter for April has new bath towels on top.", "people": "The owner reads the draft, and sends it to the customers by hand."},
                   "case": "mkt4_draft", "title": "START EACH MONTH", "desk": "Run the news desk", "like": "You see on the calendar that a new month has begun.",
-                  "what": ["A clock starts this workflow on the first day of each month.", "It uses the time zone of the n8n server, not of the business."], "needs": "Schedule Trigger, cron 40 9 1 * *.",
+                  "what": ["A clock starts this workflow on the first day of each month.", "It goes by the clock of the business, not of the server."], "needs": "Schedule Trigger, cron 40 9 1 * *.",
                   "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
                   "hand": {"title": "HAND OVER TO THE NEWS DESK", "like": "You ask someone to write the first draft.",
                            "what": ["We start a note with the time and all the settings.", "The desk writes the draft and sends it to the owner.", "Its result comes back here at the end."], "card": ["The top story: {out.result.subjects.0}. Links taken out: {out.result.broken|count}."]}})

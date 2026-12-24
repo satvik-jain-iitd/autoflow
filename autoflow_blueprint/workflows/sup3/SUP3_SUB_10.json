@@ -139,7 +139,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Only visits in the next 25 hours. A service left out of same_day_for gets no 2-hour reminder.\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const R = s.reminders || {};\n  const t = Date.parse(ctx.now); const rows = (ctx.store_result || {}).rows || [];\n  const same = R.same_day_for === 'all' || !R.same_day_for ? null : new Set(R.same_day_for);\n  // \"dry run <time>\" stops a dry run from asking again every 15 minutes. Once we are live it does not count as sent.\n  const live = (r) => { const o = Object.assign({}, r); if (!s.dry_run) for (const x of R.stages || []) if (/^dry run/.test(String(o[x.sent_field] || ''))) o[x.sent_field] = ''; return o; };\n  const items = rows.map(live).filter(r => { const st = Date.parse(r.start); return st > t && st - t <= 25 * 3600e3; })\n    .map(r => (same && !same.has(r.service)) ? Object.assign({}, r, { reminder_2_sent_at: r.reminder_2_sent_at || 'not needed' }) : r);\n  ctx.due_request = { mode: 'hours_before', items, event_field: 'start', created_field: 'booked_at',\n    stages: (R.stages || []).map(x => ({ key: x.key, hours: x.hours, latest_hours: x.latest_hours, sent_field: x.sent_field })),\n    quiet: R.quiet, business: s.business, now: ctx.now, stop_if: [{ field: 'status', op: 'ne', value: 'booked', why: 'not booked' }] };\n  delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx }; });\n"
+        "jsCode": "// Only visits that the earliest reminder can reach (settings.reminders.stages), one hour more to be safe. A service left out of same_day_for gets no 2-hour reminder.\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const R = s.reminders || {};\n  const t = Date.parse(ctx.now); const rows = (ctx.store_result || {}).rows || [];\n  const same = R.same_day_for === 'all' || !R.same_day_for ? null : new Set(R.same_day_for);\n  // \"dry run <time>\" stops a dry run from asking again every 15 minutes. Once we are live it does not count as sent.\n  const live = (r) => { const o = Object.assign({}, r); if (!s.dry_run) for (const x of R.stages || []) if (/^dry run/.test(String(o[x.sent_field] || ''))) o[x.sent_field] = ''; return o; };\n  const reach = (Math.max(24, ...(R.stages || []).map(x => Number(x.hours) || 0)) + 1) * 3600e3;\n  const items = rows.map(live).filter(r => { const st = Date.parse(r.start); return st > t && st - t <= reach; })\n    .map(r => (same && !same.has(r.service)) ? Object.assign({}, r, { reminder_2_sent_at: r.reminder_2_sent_at || 'not needed' }) : r);\n  ctx.due_request = { mode: 'hours_before', items, event_field: 'start', created_field: 'booked_at',\n    stages: (R.stages || []).map(x => ({ key: x.key, hours: x.hours, latest_hours: x.latest_hours, sent_field: x.sent_field })),\n    quiet: R.quiet, business: s.business, now: ctx.now, stop_if: [{ field: 'status', op: 'ne', value: 'booked', why: 'not booked' }] };\n  delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx }; });\n"
       },
       "id": "34daab81-a6e9-1fad-f133-39024a9ebc92",
       "name": "Prepare reminders",
@@ -478,7 +478,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:SUP3_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

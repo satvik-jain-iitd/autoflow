@@ -16,7 +16,7 @@ Money: all sums are worked in paise (whole numbers), so totals are exact. Tables
 import copy
 
 from lib import WF, code, if_, noop, run_sub, start, form_trigger, token, webhook
-from sysbase import settings_for, main, FMT_TIME_JS, FORM_PAGE
+from sysbase import settings_for, main, FMT_TIME_JS, TZ_JS, FORM_PAGE
 import ops2
 
 SYSTEM = "SAL-4"
@@ -59,6 +59,8 @@ const priceQuote = (req, list, Q) => {
   const find = (n) => { n = String(n || '').trim().toLowerCase(); return list.find(i => String(i.record_key).toLowerCase() === n || String(i.name).toLowerCase() === n); };
   const missing = [], work = [];
   for (const it of req.items || []) { const L = find(it.item); if (!L) { missing.push(String(it.item)); continue; }
+    // An empty price is not a price of zero: without this, the customer gets a quote with a free line.
+    if (!/\d/.test(String(L.price ?? ''))) { missing.push(`${L.name || it.item} (the list has no price for it)`); continue; }
     let qty = Math.max(0, Math.round(Number(it.qty || 1))); const notes = [];
     const minq = Number(L.min_qty || 0); if (minq && qty < minq) { notes.push(`minimum ${minq} ${L.unit}`); qty = minq; }
     const price = P(L.price); const bq = Number(L.bundle_qty || 0), bp = P(L.bundle_price); let amount;
@@ -117,21 +119,21 @@ return $input.all().map((item) => { const ctx = item.json; ctx._quotes = (ctx.st
   ctx.store_request = { action: 'find', table: 'leads', where: [{ field: 'email', value: ctx.req.email || '__none__' }] }; return { json: ctx }; });
 """)
     run_sub(w, "Find the lead", "CORE_SUB_63")
-    code(w, "Work out the price", PRICE_JS + r"""
-return $input.all().map((item) => { const ctx = item.json; const Q = ctx.settings.quotes || {}; const lead = ((ctx.store_result || {}).rows || [])[0] || null;
+    code(w, "Work out the price", PRICE_JS + TZ_JS + r"""
+return $input.all().map((item) => { const ctx = item.json; const Q = ctx.settings.quotes || {}; const dayOf = (ms) => localOf(ms, (ctx.settings.business || {}).timezone).ymd; const lead = ((ctx.store_result || {}).rows || [])[0] || null;
   const q = priceQuote(ctx.req, ctx._list, Q); ctx.quote = q;
   if (q.ok) {
     // A new version when this lead already has an open quote for the same service; otherwise a new number.
     const mine = ctx._quotes.filter(x => String(x.lead_email).toLowerCase() === ctx.req.email && x.service === ctx.req.service && ['sent', 'awaiting_approval', 'approved_not_sent'].includes(x.status));
     const prev = mine.sort((a, b) => Number(b.version) - Number(a.version))[0];
-    const seq = new Set(ctx._quotes.map(x => x.quote_no)).size + 1; const day = String(ctx.now || '').slice(2, 7).replace('-', '');
+    const seq = new Set(ctx._quotes.map(x => x.quote_no)).size + 1; const day = dayOf(Date.parse(ctx.now)).slice(2, 7).replace('-', '');
     q.quote_no = prev ? prev.quote_no : `Q-${day}-${String(seq).padStart(4, '0')}`; q.version = prev ? Number(prev.version) + 1 : 1; q.previous = prev ? prev.record_key : '';
     q.earlier = mine.map(x => ({ key: x.record_key, sent: x.status === 'sent' }));
     q.record_key = `${q.quote_no}-v${q.version}`; q.lead_key = lead ? lead.record_key : '';
-    const vu = new Date(Date.parse(ctx.now) + Number(Q.validity_days || 15) * 864e5); q.valid_until = vu.toISOString().slice(0, 10);
+    q.valid_until = dayOf(Date.parse(ctx.now) + Number(Q.validity_days || 15) * 864e5);
     const t = q.totals;
     ctx.document_request = { template_key: 'sal4_quote', file_name: q.record_key, folder: 'SAL-4', fields: { quote_no: q.quote_no, version: String(q.version),
-      date: String(ctx.now).slice(0, 10), valid_until: q.valid_until, customer: `${ctx.req.name} (${ctx.req.email})`, service: ctx.req.service, subtotal: inr(t.subtotal),
+      date: dayOf(Date.parse(ctx.now)), valid_until: q.valid_until, customer: `${ctx.req.name} (${ctx.req.email})`, service: ctx.req.service, subtotal: inr(t.subtotal),
       discount: t.discount ? '-' + inr(t.discount) : '0.00', fees: inr(t.fees), taxable: inr(t.taxable), tax_label: q.inter ? 'IGST' : `CGST ${inr(t.cgst)} + SGST ${inr(t.sgst)}`,
       tax: inr(t.tax), round_off: inr(t.round_off), total: inr(t.total), terms: Q.terms || '' },
       lines: q.lines.map(l => ({ item: l.item + (l.note ? ` (${l.note})` : ''), qty: String(l.qty), unit: l.unit, rate: inr(l.rate), amount: inr(l.taxable), tax: l.tax_rate + '%' })),
@@ -142,7 +144,7 @@ return $input.all().map((item) => { const ctx = item.json; const Q = ctx.setting
     if_(w, "Every price found?", "={{ $json.quote.ok }}")
     code(w, "Note the missing items", r"""
 return $input.all().map((item) => { const ctx = item.json; const Q = ctx.settings.quotes || {};
-  ctx.alert = { kind: 'info', title: `Quote for ${ctx.req.name || ctx.req.email} not made`, text: `Not on the price list: ${ctx.quote.missing.join(', ')}. Add them to the price list (or type the price) and make the quote again. Nothing was sent.` };
+  ctx.alert = { kind: 'info', title: `Quote for ${ctx.req.name || ctx.req.email} not made`, text: `We found no price for: ${ctx.quote.missing.join(', ')}. Add the price to the price list and make the quote again. Nothing was sent.` };
   ctx.result = { status: 'stopped', why: 'not on the price list', missing: ctx.quote.missing }; return { json: ctx }; });
 """)
     run_sub(w, "Tell the owner", "CORE_SUB_61")
@@ -283,9 +285,9 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   ctx.store_request = { action: 'find', table: 'quotes', where: [{ field: 'token', value: ctx.accept_token || '__none__' }] }; return { json: ctx }; });
 """)
     run_sub(w, "Find the quote", "CORE_SUB_63")
-    code(w, "Check the quote", r"""
+    code(w, "Check the quote", TZ_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const q = ((ctx.store_result || {}).rows || [])[0] || null; ctx.q = q;
-  const today = String(ctx.now || '').slice(0, 10);
+  const today = localOf(Date.parse(ctx.now), (ctx.settings.business || {}).timezone).ymd;
   ctx.stop = !q ? 'link not valid' : q.status === 'superseded' ? `a newer version (${q.superseded_by}) replaced this quote` : q.status === 'accepted' ? 'already accepted'
     : q.status !== 'sent' ? `this quote was not sent (${q.status})` : q.valid_until < today ? `this quote expired on ${q.valid_until}` : '';
   delete ctx.store_result; return { json: ctx }; });

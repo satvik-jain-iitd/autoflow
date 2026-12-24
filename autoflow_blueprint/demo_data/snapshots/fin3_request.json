@@ -34,6 +34,10 @@
   "only_again": false,
   "closed": false,
   "record_id": "2027-06",
+  "cannot": [],
+  "alert": {
+   "skip": true
+  },
   "summary": {
    "period": "2027-06",
    "clients": 1,
@@ -196,6 +200,16 @@
        "value": "2027-06"
       },
       {
+       "field": "cannot",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
        "field": "summary.period",
        "how": "new",
        "value": "2027-06"
@@ -289,7 +303,7 @@
       },
       {
        "table": "core_run_log",
-       "record_key": "R-n5j6iwf27dd"
+       "record_key": "R-n5j6iwm07dd"
       }
      ],
      "rows_updated": [
@@ -335,7 +349,8 @@
       "List clients",
       "Ask for old requests",
       "List old requests",
-      "Find who needs one"
+      "Find who needs one",
+      "Tell the team"
      ],
      "steps_skipped": [],
      "changed": [
@@ -385,6 +400,11 @@
        ]
       },
       {
+       "field": "cannot",
+       "how": "new",
+       "value": []
+      },
+      {
        "field": "summary.period",
        "how": "new",
        "value": "2027-06"
@@ -403,6 +423,26 @@
        "field": "summary.new_requests",
        "how": "new",
        "value": 1
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-07-01T05:25:00.500Z"
       }
      ],
      "rows_added": [],
@@ -429,6 +469,15 @@
       {
        "field": "todo",
        "how": "gone"
+      },
+      {
+       "field": "alerted",
+       "how": "gone"
+      },
+      {
+       "field": "alert.skip",
+       "how": "new",
+       "value": true
       },
       {
        "field": "result.status",
@@ -504,7 +553,7 @@
       },
       {
        "table": "core_run_log",
-       "record_key": "R-n5j6iwf27dd"
+       "record_key": "R-n5j6iwm07dd"
       }
      ],
      "rows_updated": [
@@ -847,6 +896,139 @@
   },
   {
    "run": 4,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "FIN3_SUB_10 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.head",
+       "how": "new",
+       "value": "<b>FIN-3</b> "
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "FIN-3 \n"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "FIN-3: info"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: no alert",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "MAIN: Post to Telegram",
+      "Make parts that fit",
+      "Which alert channel?"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-07-01T05:25:00.500Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 5,
    "workflow": "FIN3_SUB_11",
    "name": "FIN3 SUB 11 Send One Request",
    "call": 0,
@@ -951,11 +1133,6 @@
        "field": "record_id",
        "how": "new",
        "value": "R-C-DEMO-005-2027-06"
-      },
-      {
-       "field": "bad",
-       "how": "new",
-       "value": ""
       },
       {
        "field": "intake_request.action",
@@ -1184,10 +1361,6 @@
        "how": "gone"
       },
       {
-       "field": "bad",
-       "how": "gone"
-      },
-      {
        "field": "intake_request",
        "how": "gone"
       },
@@ -1271,7 +1444,7 @@
    ]
   },
   {
-   "run": 5,
+   "run": 6,
    "workflow": "CORE_SUB_66",
    "name": "CORE SUB 66 File Intake",
    "call": 0,
@@ -1324,6 +1497,7 @@
      ],
      "steps_skipped": [
       "ALT: Save to Drive",
+      "ALT: Take each file",
       "List the saved files",
       "MAIN: Save the file",
       "MAIN: Take each file",
@@ -1343,7 +1517,7 @@
    ]
   },
   {
-   "run": 6,
+   "run": 7,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 2,
@@ -1459,7 +1633,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1564,7 +1738,7 @@
    ]
   },
   {
-   "run": 7,
+   "run": 8,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 3,
@@ -1650,7 +1824,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1711,8 +1885,8 @@
          "file_ref": "",
          "received_at": "",
          "check_result": "",
-         "createdAt": "2027-07-01T05:25:00.750Z",
-         "updatedAt": "2027-07-01T05:25:00.750Z"
+         "createdAt": "2027-07-01T05:25:01.000Z",
+         "updatedAt": "2027-07-01T05:25:01.000Z"
         }
        ]
       },
@@ -1769,7 +1943,7 @@
    ]
   },
   {
-   "run": 8,
+   "run": 9,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 4,
@@ -1855,7 +2029,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -1916,8 +2090,8 @@
          "file_ref": "",
          "received_at": "",
          "check_result": "",
-         "createdAt": "2027-07-01T05:25:01.000Z",
-         "updatedAt": "2027-07-01T05:25:01.000Z"
+         "createdAt": "2027-07-01T05:25:01.250Z",
+         "updatedAt": "2027-07-01T05:25:01.250Z"
         }
        ]
       },
@@ -1974,7 +2148,7 @@
    ]
   },
   {
-   "run": 9,
+   "run": 10,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 5,
@@ -2060,7 +2234,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2110,7 +2284,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":5,\"record_key\":\"R-C-DEMO-005-2027-06-purchase_invoices\",\"request_key\":\"R-C-DEMO-005-2027-06\",\"item\":\"purchase_invoices\",\"label\":\"Purchase invoices\",\"status\":\"missing\",\"file_ref\":\"\",\"received_at\":\"\",\"check_result\":\"\",\"createdAt\":\"2027-07-01T05:25:01.250Z\",\"updatedAt\":\"2027-07-01T05:25:01.250Z\" ...(cut)"
+       "value": "[{\"id\":5,\"record_key\":\"R-C-DEMO-005-2027-06-purchase_invoices\",\"request_key\":\"R-C-DEMO-005-2027-06\",\"item\":\"purchase_invoices\",\"label\":\"Purchase invoices\",\"status\":\"missing\",\"file_ref\":\"\",\"received_at\":\"\",\"check_result\":\"\",\"createdAt\":\"2027-07-01T05:25:01.500Z\",\"updatedAt\":\"2027-07-01T05:25:01.500Z\" ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -2165,7 +2339,7 @@
    ]
   },
   {
-   "run": 10,
+   "run": 11,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 6,
@@ -2251,7 +2425,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2312,8 +2486,8 @@
          "file_ref": "",
          "received_at": "",
          "check_result": "",
-         "createdAt": "2027-07-01T05:25:01.500Z",
-         "updatedAt": "2027-07-01T05:25:01.500Z"
+         "createdAt": "2027-07-01T05:25:01.750Z",
+         "updatedAt": "2027-07-01T05:25:01.750Z"
         }
        ]
       },
@@ -2370,7 +2544,7 @@
    ]
   },
   {
-   "run": 11,
+   "run": 12,
    "workflow": "CORE_SUB_54",
    "name": "CORE SUB 54 Draft Message",
    "call": 0,
@@ -2512,7 +2686,7 @@
    ]
   },
   {
-   "run": 12,
+   "run": 13,
    "workflow": "CORE_SUB_55",
    "name": "CORE SUB 55 Approve",
    "call": 0,
@@ -2566,7 +2740,7 @@
       {
        "field": "approval.at",
        "how": "new",
-       "value": "2027-07-01T05:25:02.000Z"
+       "value": "2027-07-01T05:25:02.250Z"
       }
      ],
      "rows_added": [],
@@ -2602,10 +2776,10 @@
    ]
   },
   {
-   "run": 13,
+   "run": 14,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
-   "call": 0,
+   "call": 1,
    "called_by": "CORE_SUB_55 > Send card to approver",
    "ended_at": "Return result",
    "steps": [
@@ -2661,9 +2835,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>FIN-3</b> Approval needed\\nTo: office.5@example.com (email)\\nWhy: approval rule\\n\\nHi Khan,\\n\\nFor June 2027, please upload these documents:\\n\\n- Bank statement for June 2027 (for example: the PDF your bank emails you, or a download from net banking)\\n- Sales invoices for June 2027 (for example: ...(cut)"
+       "value": "<b>FIN-3</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -2687,6 +2861,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -2723,7 +2898,7 @@
       {
        "field": "alerted.at",
        "how": "new",
-       "value": "2027-07-01T05:25:01.750Z"
+       "value": "2027-07-01T05:25:02.000Z"
       }
      ],
      "rows_added": [],
@@ -2739,7 +2914,7 @@
    ]
   },
   {
-   "run": 14,
+   "run": 15,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
@@ -2816,6 +2991,11 @@
        "field": "_send.text",
        "how": "new",
        "value": "\"Hi Khan,\\n\\nFor June 2027, please upload these documents:\\n\\n- Bank statement for June 2027 (for example: the PDF your bank emails you, or a download from net banking)\\n- Sales invoices for June 2027 (for example: every tax invoice you issued this month)\\n- Purchase invoices for June 2027 (for exam ...(cut)"
+      },
+      {
+       "field": "_send.html",
+       "how": "new",
+       "value": "\"Hi Khan,\\n\\nFor June 2027, please upload these documents:\\n\\n- Bank statement for June 2027 (for example: the PDF your bank emails you, or a download from net banking)\\n- Sales invoices for June 2027 (for example: every tax invoice you issued this month)\\n- Purchase invoices for June 2027 (for exam ...(cut)"
       }
      ],
      "rows_added": [],
@@ -2867,7 +3047,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-07-01T05:25:02.250Z"
+       "value": "2027-07-01T05:25:02.500Z"
       }
      ],
      "rows_added": [],
@@ -2883,7 +3063,7 @@
    ]
   },
   {
-   "run": 15,
+   "run": 16,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 7,
@@ -2949,7 +3129,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -3057,7 +3237,7 @@
    ]
   },
   {
-   "run": 16,
+   "run": 17,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -3084,7 +3264,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n5j6iwf27dd"
+       "record_key": "R-n5j6iwm07dd"
       }
      ],
      "rows_updated": [],
@@ -3094,7 +3274,7 @@
    ]
   },
   {
-   "run": 17,
+   "run": 18,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 8,
@@ -3140,7 +3320,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "R-n5j6iwf27dd"
+       "value": "R-n5j6iwm07dd"
       },
       {
        "field": "_store.data.system",
@@ -3175,7 +3355,7 @@
       {
        "field": "_store.data.ms",
        "how": "new",
-       "value": 2750
+       "value": 3000
       },
       {
        "field": "_store.data.used_fallback",
@@ -3195,12 +3375,12 @@
       {
        "field": "_store.data.at",
        "how": "new",
-       "value": "2027-07-01T05:25:03.250Z"
+       "value": "2027-07-01T05:25:03.500Z"
       },
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -3250,7 +3430,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":7,\"record_key\":\"R-n5j6iwf27dd\",\"system\":\"FIN-3\",\"record_id\":\"2027-06\",\"path\":\"requests:1\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2750,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-07-01T05:25:03.250Z\",\"createdAt\":\"2027-07-01T05:25:03.500Z\",\"updatedAt\":\"2027- ...(cut)"
+       "value": "[{\"id\":7,\"record_key\":\"R-n5j6iwm07dd\",\"system\":\"FIN-3\",\"record_id\":\"2027-06\",\"path\":\"requests:1\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":3000,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-07-01T05:25:03.500Z\",\"createdAt\":\"2027-07-01T05:25:03.750Z\",\"updatedAt\":\"2027- ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -3271,7 +3451,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n5j6iwf27dd"
+       "record_key": "R-n5j6iwm07dd"
       }
      ],
      "rows_updated": [],
@@ -3335,8 +3515,8 @@
     "sent_at": "2027-07-01T05:25:00.000Z",
     "reminder_count": "0",
     "updated_at": "2027-07-01T05:25:00.000Z",
-    "createdAt": "2027-07-01T05:25:00.500Z",
-    "updatedAt": "2027-07-01T05:25:02.500Z"
+    "createdAt": "2027-07-01T05:25:00.750Z",
+    "updatedAt": "2027-07-01T05:25:02.750Z"
    }
   ],
   "fin_doc_items": [
@@ -3350,8 +3530,8 @@
     "file_ref": "",
     "received_at": "",
     "check_result": "",
-    "createdAt": "2027-07-01T05:25:00.750Z",
-    "updatedAt": "2027-07-01T05:25:00.750Z"
+    "createdAt": "2027-07-01T05:25:01.000Z",
+    "updatedAt": "2027-07-01T05:25:01.000Z"
    },
    {
     "id": 4,
@@ -3363,8 +3543,8 @@
     "file_ref": "",
     "received_at": "",
     "check_result": "",
-    "createdAt": "2027-07-01T05:25:01.000Z",
-    "updatedAt": "2027-07-01T05:25:01.000Z"
+    "createdAt": "2027-07-01T05:25:01.250Z",
+    "updatedAt": "2027-07-01T05:25:01.250Z"
    },
    {
     "id": 5,
@@ -3376,8 +3556,8 @@
     "file_ref": "",
     "received_at": "",
     "check_result": "",
-    "createdAt": "2027-07-01T05:25:01.250Z",
-    "updatedAt": "2027-07-01T05:25:01.250Z"
+    "createdAt": "2027-07-01T05:25:01.500Z",
+    "updatedAt": "2027-07-01T05:25:01.500Z"
    },
    {
     "id": 6,
@@ -3389,27 +3569,27 @@
     "file_ref": "",
     "received_at": "",
     "check_result": "",
-    "createdAt": "2027-07-01T05:25:01.500Z",
-    "updatedAt": "2027-07-01T05:25:01.500Z"
+    "createdAt": "2027-07-01T05:25:01.750Z",
+    "updatedAt": "2027-07-01T05:25:01.750Z"
    }
   ],
   "core_run_log": [
    {
     "id": 7,
-    "record_key": "R-n5j6iwf27dd",
+    "record_key": "R-n5j6iwm07dd",
     "system": "FIN-3",
     "record_id": "2027-06",
     "path": "requests:1",
     "status": "done",
     "settings_version": "1",
     "model_used": "",
-    "ms": 2750,
+    "ms": 3000,
     "used_fallback": false,
     "dry_run": false,
     "error": "",
-    "at": "2027-07-01T05:25:03.250Z",
-    "createdAt": "2027-07-01T05:25:03.500Z",
-    "updatedAt": "2027-07-01T05:25:03.500Z"
+    "at": "2027-07-01T05:25:03.500Z",
+    "createdAt": "2027-07-01T05:25:03.750Z",
+    "updatedAt": "2027-07-01T05:25:03.750Z"
    }
   ]
  },

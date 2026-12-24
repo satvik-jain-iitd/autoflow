@@ -15,7 +15,7 @@ Order statuses use SUP-1's words: placed (reserved, being packed), shipped, canc
 MAIN: own tables and forms. ALT (not built yet): Shopify or WooCommerce order events, a courier API such as Shiprocket.
 """
 from lib import WF, code, if_, noop, run_sub, start, webhook, form_trigger
-from sysbase import settings_for, main
+from sysbase import settings_for, main, TZ_JS, FORM_PAGE
 
 SYSTEM = "OPS-3"
 FOLDER = "Blueprint / OPS-3 Orders to Fulfilment"
@@ -54,7 +54,11 @@ const checkOrder = (o, pastOrders, stock, F) => {
   checks.push('stock'); if (short.length) hold.push('not enough stock: ' + short.join('; '));
   return { ok: hold.length === 0, checks, hold };
 };
-const reorders = (stock, openPos) => stock.filter(s => avail(s) <= reorderPoint(s) && !openPos.some(p => p.sku === s.record_key && ['draft', 'approved'].includes(p.status)))
+// An order to the supplier that is approved, or that still waits for a yes, is open. After a no we do not ask again for a week.
+// With no answer, or when a run stopped half way (a draft older than two days), the next customer order asks again.
+const isOpen = (p, now) => { const days = (Date.parse(now) - Date.parse(p.created_at)) / 864e5;
+  return p.status === 'approved' || (p.status === 'draft' && !(days > 2)) || (p.status === 'said_no' && !(days > 7)); };
+const reorders = (stock, pos, now) => stock.filter(s => avail(s) <= reorderPoint(s) && !pos.some(p => p.sku === s.record_key && isOpen(p, now)))
   .map(s => { const qty = Math.max(num(s.min_order) || 1, Math.ceil(num(s.daily_sales) * (num(s.lead_days) + num(s.cover_days || 30))) - avail(s));
     return { sku: s.record_key, name: s.name, supplier: s.supplier, supplier_email: s.supplier_email, qty, unit_cost: num(s.unit_cost), total: Math.round(qty * num(s.unit_cost) * 100) / 100,
       reason: `${s.name}: ${avail(s)} left, reorder point ${reorderPoint(s)} (${s.daily_sales} a day x (${s.lead_days} lead + ${s.safety_days} safety days))` }; });
@@ -94,19 +98,21 @@ return $input.all().map((item) => { const ctx = item.json; ctx._stock = (ctx.sto
   ctx.store_request = { action: 'list', table: 'pos', limit: 100000 }; return { json: ctx }; });
 """)
     run_sub(w, "List what we bought", "CORE_SUB_63")
-    code(w, "Check the order", CHECK_JS + r"""
+    code(w, "Check the order", CHECK_JS + TZ_JS + r"""
 const ctx = Object.assign({}, $input.first().json); const F = ctx.settings.fulfil || {}; const o = ctx.order; const pos = (ctx.store_result || {}).rows || [];
-const dup = ctx._orders.find(x => String(x.record_key).toUpperCase() === o.order_no);
+const dup = o.order_no ? ctx._orders.find(x => String(x.record_key).toUpperCase() === o.order_no) : null;
 const low = (x) => String(x || '').toLowerCase(); const digits = (x) => String(x || '').replace(/\D/g, '').slice(-10);
 const past = ctx._orders.filter(x => (o.email && low(x.customer_email) === o.email) || (digits(o.phone) && digits(x.customer_phone) === digits(o.phone)));
 // A typed item may be the SKU or the name of the item, in any case. The stock list's own SKU is used from here on.
 for (const i of o.items) { const s = ctx._stock.find(x => low(x.record_key) === low(i.sku) || low(x.name) === low(i.sku)); if (s) { i.sku = s.record_key; i.name = i.name || s.name || ''; } }
+// The same item on two lines is one item: two lines of 3 need 6 on the shelf.
+o.items = o.items.reduce((all, i) => { const same = all.find(x => x.sku === i.sku); if (same) same.qty += i.qty; else all.push(Object.assign({}, i)); return all; }, []);
 const c = dup ? { ok: false, checks: [], hold: ['this order number was received before'], duplicate: true } : !o.order_no || !o.items.length ? { ok: false, checks: [], hold: ['no order number or no items'] } : checkOrder(o, past, ctx._stock, F);
 ctx.check = c;
 // Reserve the whole order, then see which SKUs reached their reorder point (one draft purchase order per SKU, never two open).
 const stock = ctx._stock.map(s => Object.assign({}, s)); const S = Object.fromEntries(stock.map(s => [s.record_key, s]));
 const writes = [];
-if (!c.duplicate) {
+if (!c.duplicate && o.order_no) { // with no number there is nothing to save it under: the team gets the whole order in a message
   if (c.ok) for (const i of o.items) { S[i.sku].reserved = String(num(S[i.sku].reserved) + i.qty); writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, reserved: S[i.sku].reserved, updated_at: ctx.now } }); }
   const status = c.ok ? 'placed' : 'on_hold';
   writes.unshift({ action: 'insert', table: 'orders', data: { record_key: o.order_no, customer_email: o.email, customer_name: o.name, customer_phone: o.phone, address: o.address, pin: o.pin,
@@ -115,9 +121,9 @@ if (!c.duplicate) {
   if (c.ok) writes.push({ action: 'insert', table: 'tasks', data: { record_key: 'PACK-' + o.order_no, project_key: '', title: `Pack order ${o.order_no}: ` + o.items.map(i => `${i.qty} x ${i.sku}`).join(', '),
     role: 'warehouse', owner: F.warehouse || '', due_date: new Date(Date.parse(ctx.now) + Number(F.pack_hours || 24) * 3600e3).toISOString(), status: 'open', order: '' } }); }
 const touched = new Set(o.items.map(i => i.sku));
-ctx.reorder = c.ok ? reorders(stock.filter(s => touched.has(s.record_key)), pos) : [];
-const seq = new Set(pos.map(p => p.po_no)).size;
-ctx.reorder.forEach((r, i) => { r.po_no = `PO-${String(ctx.now).slice(2, 4)}${String(ctx.now).slice(5, 7)}-${String(seq + i + 1).padStart(4, '0')}`; });
+ctx.reorder = c.ok ? reorders(stock.filter(s => touched.has(s.record_key)), pos, ctx.now) : [];
+const seq = new Set(pos.map(p => p.po_no)).size; ctx.today = localOf(Date.parse(ctx.now), (ctx.settings.business || {}).timezone).ymd;
+ctx.reorder.forEach((r, i) => { r.po_no = `PO-${ctx.today.slice(2, 4)}${ctx.today.slice(5, 7)}-${String(seq + i + 1).padStart(4, '0')}`; });
 // The purchase orders are saved as drafts now, so the next order does not ask for the same goods again.
 for (const r of ctx.reorder) writes.push({ action: 'insert', table: 'pos', data: { record_key: r.po_no, po_no: r.po_no, supplier: r.supplier, supplier_email: r.supplier_email || '', sku: r.sku, qty: String(r.qty),
   unit_cost: String(r.unit_cost), total: String(r.total), status: 'draft', reason: r.reason, pdf_ref: '', approved_by: '', created_at: ctx.now } });
@@ -139,7 +145,7 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr, _wr
     code(w, "Collect the facts", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.reorder;
   ctx.document_request = { template_key: 'ops3_po', file_name: r.map(x => x.po_no).join('_'), folder: 'OPS-3',
-    fields: { po_no: r.map(x => x.po_no).join(', '), date: String(ctx.now).slice(0, 10), supplier: [...new Set(r.map(x => x.supplier))].join(', '),
+    fields: { po_no: r.map(x => x.po_no).join(', '), date: ctx.today, supplier: [...new Set(r.map(x => x.supplier))].join(', '),
       total: r.reduce((a, x) => a + x.total, 0).toFixed(2), reason: r.map(x => x.reason).join(' | ') },
     lines: r.map(x => ({ sku: x.sku, name: x.name, qty: String(x.qty), rate: x.unit_cost.toFixed(2), amount: x.total.toFixed(2) })),
     columns: [['SKU', 'sku'], ['Item', 'name'], ['Qty', 'qty'], ['Rate', 'rate'], ['Amount', 'amount']] };
@@ -154,9 +160,9 @@ return $input.all().map((item) => { const ctx = item.json; const F = ctx.setting
 """)
     run_sub(w, "Ask the owner", "CORE_SUB_55")
     code(w, "List what to save", r"""
-// Each purchase order stays a draft, or becomes approved with who approved it.
+// Each purchase order is approved with a name, turned down, or marked as not answered. The last kind is asked again with the next order.
 const ctx = Object.assign({}, $input.first().json); const a = ctx.approval || null; const yes = !!a && a.decision === 'approved';
-const writes = (ctx.reorder || []).map(r => ({ action: 'update', table: 'pos', data: { record_key: r.po_no, status: yes ? 'approved' : 'draft', pdf_ref: (ctx.document || {}).path || '', approved_by: yes ? (a.by || 'owner') : '' } }));
+const writes = (ctx.reorder || []).map(r => ({ action: 'update', table: 'pos', data: { record_key: r.po_no, status: yes ? 'approved' : a && a.decision === 'rejected' ? 'said_no' : 'no_answer', pdf_ref: (ctx.document || {}).path || '', approved_by: yes ? (a.by || 'owner') : '' } }));
 const doWrite = !ctx.settings.dry_run || ctx.test_mode === true;
 const list = doWrite && writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];
 delete ctx.document_request; delete ctx.draft; delete ctx.outbound;
@@ -165,7 +171,10 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
     run_sub(w, "Save the changes", "CORE_SUB_63", each=True)
     code(w, "Write to the team", r"""
 const ctx = Object.assign({}, $('List what to save').first().json); const o = ctx.order; const c = ctx.check;
-ctx.alert = c.ok ? { skip: true } : { kind: 'info', title: `Order ${o.order_no} on hold`, text: `${c.hold.join('; ')}\n${o.name} ${o.phone} ${o.address}\nItems: ${o.items.map(i => `${i.qty} x ${i.sku}`).join(', ')}, Rs ${o.total}. Use the Hold Decision form.` };
+const what = `${o.name} ${o.phone} ${o.address}\nItems: ${o.items.map(i => `${i.qty} x ${i.sku}`).join(', ')}, Rs ${o.total}.`; const po = ctx.reorder || []; const dec = (ctx.approval || {}).decision || '';
+ctx.alert = c.duplicate ? { kind: 'info', title: `Order ${o.order_no} came twice`, text: `We have an order with this number already, so this one was not saved.\n${what}\nIf it is a new order, please enter it again with its own number.` }
+  : !c.ok ? { kind: 'info', title: `Order ${o.order_no} on hold`, text: `${c.hold.join('; ')}\n${what} ${o.order_no ? 'Use the Hold Decision form.' : 'It has no order number, so please enter it again.'}` }
+  : po.length && !['approved', 'rejected'].includes(dec) ? { kind: 'info', title: 'No answer about buying more', text: `${po.map(r => `${r.po_no}: ${r.qty} x ${r.name} from ${r.supplier}`).join('\n')}\nNothing was ordered. The next order for this item asks again.` } : { skip: true };
 delete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];
 """)
     run_sub(w, "Tell the team", "CORE_SUB_61")
@@ -190,7 +199,7 @@ return $input.all().map((item) => { const ctx = item.json; const c = ctx.check;
     w.example = {"case": "ops3_order", "call": 0}
     N = None
     w.step("CHECK THE ORDER",
-           ["Paid online: the money must be in.", "Pay at the door: we check the address, the phone, the amount and old returns.", "Each item must be on the shelf.", "If one item is missing, the whole order waits.", "The same order number is never used twice."],
+           ["Paid online: the money must be in.", "Pay at the door: we check the address, the phone, the amount and old returns.", "Each item must be on the shelf.", "The same item on two lines counts as one.", "If one item is missing, the whole order waits.", "The same order number is never used twice."],
            "Tables ops_orders, ops_stock, ops_purchase_orders. settings.fulfil: cod_max_value, cod_max_rto.", "logic",
            [["Start", "Read the order", "List old orders", "Ask for stock", "Look at the stock", "Ask what we bought", "List what we bought", "Check the order"]],
            like="You read the order and walk to the shelf.", comes_in=["Order {in.raw.order_no} for Rs {in.raw.total}, {in.raw.items.0.qty} pieces of {in.raw.items.0.sku}."],
@@ -201,12 +210,12 @@ return $input.all().map((item) => { const ctx = item.json; const c = ctx.check;
            [["List the order rows", "Save the order", "Take one note"]],
            like="You put the goods in a box with the name on it.", card=["Rows added to our lists: {rows_added|count}. The order is saved as {rows_added.0.row.status}.", "Pieces put aside now: {rows_updated.0.changed.reserved}."])
     w.step("ORDER MORE IF IT RUNS LOW",
-           ["We know how many we sell a day, and how long the supplier takes.", "If the shelf would be empty before that, we write an order to the supplier.", "The owner reads it and says yes or no.", "We never write two orders for the same item."],
+           ["We know how many we sell a day, and how long the supplier takes.", "If the shelf would be empty before that, we write an order to the supplier.", "The owner reads it and says yes or no.", "While one is open, we do not write a second one for that item."],
            "ops_stock: daily_sales x (lead_days + safety_days). CORE SUB 64 (document), CORE SUB 55 (approval).", "write",
            [["Is stock running low?", "Collect the facts", "Draft the paper", "Prepare the question", "Ask the owner", N], [N, "Skip: enough stock", N, N, N, N]], grid=True,
            like="You see that the shelf is nearly empty, and write to the supplier.", card=["We want to buy {out.reorder.0.qty} pieces for Rs {out.reorder.0.total}.", "Why: \"{out.reorder.0.reason}\""])
     w.step("NOTE THE ANSWER, TELL THE TEAM",
-           ["After a yes, the order to the supplier is marked as approved.", "If the customer's order is on hold, a person gets a message with the reason.", "At the end we write one line in the log book."],
+           ["We save the answer of the owner.", "With no answer, the next order for that item asks again.", "If the customer's order is on hold, a person gets a message with the reason.", "At the end we write one line in the log book."],
            "Table ops_purchase_orders (status, approved_by). CORE SUB 61, CORE SUB 62.", "write",
            [["List what to save", "Save the changes", "Write to the team", "Tell the team", "Build result", "Write run log", "Return"]],
            like="You write down the answer, and tell the team.", card=["The order is now {out.result.status|say:placed=accepted, and it can be packed;on_hold=on hold;duplicate=a copy of an old one}.", "Did the owner say yes to buy more? {out.result.po_decision}."])
@@ -238,10 +247,12 @@ const stock = Object.fromEntries(((ctx.store_result || {}).rows || []).map(r => 
 const why = !O ? 'no such order' : O.status !== 'placed' ? `order is ${O.status}` : !s.tracking_link ? 'a tracking link is needed' : !s.courier ? 'the courier is needed' : '';
 const writes = [];
 if (!why) { let items = []; try { items = JSON.parse(O.items || '[]'); } catch (e) { items = []; }
+  items = items.reduce((all, i) => { const same = all.find(x => x.sku === i.sku); if (same) same.qty += Number(i.qty) || 0; else all.push({ sku: i.sku, qty: Number(i.qty) || 0 }); return all; }, []); // one line for each item
   writes.push({ action: 'update', table: 'orders', data: { record_key: O.record_key, status: 'shipped', shipped_at: ctx.now, courier: s.courier, tracking_link: s.tracking_link, expected_at: s.expected_at || O.expected_at || '', updated_at: ctx.now } });
   writes.push({ action: 'update', table: 'tasks', data: { record_key: 'PACK-' + O.record_key, status: 'done' } });
   for (const i of items) { const st = stock[i.sku]; if (!st) continue; writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, on_hand: String(Math.max(0, num(st.on_hand) - i.qty)), reserved: String(Math.max(0, num(st.reserved) - i.qty)), updated_at: ctx.now } }); } }
 ctx.result = { status: why ? 'refused' : 'shipped', why, order: s.order_no };
+ctx.page = !why ? { title: 'Saved', text: `Order ${s.order_no} is marked as sent.` } : { title: 'Nothing was saved', text: !O ? `There is no order with the number "${s.order_no}". Please check the number and send the form again.` : `Order ${s.order_no}: ${why}.` };
 const list = writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];
 delete ctx._order; delete ctx.store_result;
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
@@ -281,6 +292,7 @@ return $input.all().map((item) => { const ctx = item.json; ctx._order = ((ctx.st
 const ctx = Object.assign({}, $input.first().json); const O = ctx._order; const d = ctx.decide; const num = (x) => Number(String(x ?? '').replace(/[^0-9.\-]/g, '')) || 0;
 const stock = Object.fromEntries(((ctx.store_result || {}).rows || []).map(r => [r.record_key, r])); const F = ctx.settings.fulfil || {};
 let items = []; try { items = JSON.parse((O || {}).items || '[]'); } catch (e) { items = []; }
+items = items.reduce((all, i) => { const same = all.find(x => x.sku === i.sku); if (same) same.qty += Number(i.qty) || 0; else all.push({ sku: i.sku, qty: Number(i.qty) || 0 }); return all; }, []); // one line for each item
 let why = !O ? 'no such order' : O.status !== 'on_hold' ? `order is ${O.status}` : ''; const writes = [];
 if (!why && d.action === 'cancel') writes.push({ action: 'update', table: 'orders', data: { record_key: O.record_key, status: 'cancelled', hold_reason: `${O.hold_reason} | cancelled by ${d.by}`, updated_at: ctx.now } });
 else if (!why) { const short = items.filter(i => !stock[i.sku] || num(stock[i.sku].on_hand) - num(stock[i.sku].reserved) < i.qty);
@@ -289,6 +301,8 @@ else if (!why) { const short = items.filter(i => !stock[i.sku] || num(stock[i.sk
     for (const i of items) writes.push({ action: 'update', table: 'stock', data: { record_key: i.sku, reserved: String(num(stock[i.sku].reserved) + i.qty), updated_at: ctx.now } });
     writes.push({ action: 'insert', table: 'tasks', data: { record_key: 'PACK-' + O.record_key, project_key: '', title: `Pack order ${O.record_key}`, role: 'warehouse', owner: F.warehouse || '', due_date: ctx.now, status: 'open', order: '' } }); } }
 ctx.result = { status: why ? 'refused' : d.action === 'cancel' ? 'cancelled' : 'placed', why, order: d.order_no };
+ctx.page = !why ? { title: 'Saved', text: d.action === 'cancel' ? `Order ${d.order_no} is cancelled.` : `Order ${d.order_no} can go out. The store room has a task to pack it.` }
+  : { title: 'Nothing was changed', text: !O ? `There is no order with the number "${d.order_no}". Please check the number and send the form again.` : `Order ${d.order_no}: ${why}.` };
 const list = writes.length ? writes : [{ action: 'find', table: 'orders', where: [{ field: 'record_key', value: '__none__' }] }];
 delete ctx._order; delete ctx.store_result;
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
@@ -344,22 +358,22 @@ def build_ops3(base):
                            "what": ["We start a note with the order and all the settings.", "The desk checks the order and puts the goods aside.", "Its result comes back here at the end."],
                            "card": ["Order {out.result.order} is {out.result.status|say:placed=accepted, and it can be packed;on_hold=on hold;duplicate=a copy of an old one}."]}})
     m2 = main("OPS3_MAIN_02", "OPS3 MAIN 02 Shipped", SYSTEM, "The warehouse marks an order shipped with courier and tracking; stock goes down.",
-              FOLDER, s, "OPS3_SUB_11", [ship], "ops3-main02-test", "Body: {order_no, courier, tracking_link, now}.",
+              FOLDER, s, "OPS3_SUB_11", [ship], "ops3-main02-test", "Body: {order_no, courier, tracking_link, now}.", form_reply=FORM_PAGE,
               reader={
                   "story": {"job": "When a parcel leaves, we mark the order as sent.", "person": ["Take the short form from the store room.", "Ask the parcel desk to mark the order."],
                             "example": "The three curtains leave the store room.", "people": "A person packs the box and fills in the form."},
                   "case": "ops3_shipped", "title": "TAKE THE FORM", "desk": "Run the parcel desk", "like": "You hear from the store room that a parcel is gone.",
                   "what": ["The store room fills in a form for each parcel."], "needs": "Form Trigger, path ops3-shipped.", "comes_in": ["A form about order {in.Order number}."], "card": ["The form goes on as it came: sent with {out.Courier}."],
                   "hand": {"title": "HAND OVER TO THE PARCEL DESK", "like": "You ask someone to cross it off the list.",
-                           "what": ["We start a note with the form and all the settings.", "The desk marks the order and the shelf list.", "Its result comes back here at the end."], "card": ["Order {out.result.order} is {out.result.status}."]}})
+                           "what": ["We start a note with the form and all the settings.", "The desk marks the order and the shelf list.", "The person sees a page: saved, or what was wrong.", "Its result comes back here at the end."], "card": ["Order {out.result.order} is {out.result.status}."]}})
     m3 = main("OPS3_MAIN_03", "OPS3 MAIN 03 Hold Decision", SYSTEM, "A person releases or cancels a held order.", FOLDER, s, "OPS3_SUB_12",
-              [hold], "ops3-main03-test", "Body: {order_no, action, by, now}.",
+              [hold], "ops3-main03-test", "Body: {order_no, action, by, now}.", form_reply=FORM_PAGE,
               reader={
                   "story": {"job": "A person decides about an order on hold, and we do the rest.", "person": ["Take the answer from the person.", "Ask the order desk to let it go or cancel it."],
                             "example": "A big order with payment at the door was on hold.", "people": "A person decides here, often after a call to the customer."},
                   "case": "ops3_release", "title": "TAKE THE ANSWER", "desk": "Run the order desk", "like": "You hear from your boss what to do with the order.",
                   "what": ["The person types the order number, and says what to do."], "needs": "Form Trigger, path ops3-hold.", "comes_in": ["A form from {in.Your name}, about order {in.Order number}."], "card": ["The form goes on as it came: {out.Decision}."],
                   "hand": {"title": "HAND OVER TO THE ORDER DESK", "like": "You pass the answer to the person at the shelf.",
-                           "what": ["We start a note with the answer and all the settings.", "The desk looks at the shelf again, and changes the order.", "Its result comes back here at the end."],
+                           "what": ["We start a note with the answer and all the settings.", "The desk looks at the shelf again, and changes the order.", "The person sees a page: saved, or what was wrong.", "Its result comes back here at the end."],
                            "card": ["Order {out.result.order} is {out.result.status|say:placed=accepted, and it can be packed;cancelled=cancelled;refused=still on hold}."]}})
     return subs + [m1, m2, m3]

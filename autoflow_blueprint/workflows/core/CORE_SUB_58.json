@@ -27,8 +27,8 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 3 \u00b7 READ THE REQUEST\n**Like a person:** You read what is asked: find free times, check one time, or book a visit.\n**What happens:**\n- There are three possible jobs: find free times, check one time, or book it.\n- We work out which days to look at, starting from the present moment.\n- The settings tell us which calendar holds the bookings of the business.\n\n**For the builder:** ctx.booking_request {action: find_slots | check | book, duration_min, buffer_min, max_per_day, days_ahead, min_notice_hours, max_slots, slot, now}. settings.calendar.type (table | google), settings.business.hours and timezone.",
-        "width": 620,
+        "content": "## STEP 1 OF 3 \u00b7 READ THE REQUEST\n**Like a person:** You read what is asked: find free times, check one time, or book a visit.\n**What happens:**\n- There are three possible jobs: find free times, check one time, or book it.\n- We work out which days to look at, starting from the present moment.\n- The settings tell us if the business uses a Google Calendar too.\n\n**For the builder:** ctx.booking_request {action: find_slots | check | book, duration_min, buffer_min, max_per_day, days_ahead, min_notice_hours, max_slots, slot, now}. settings.calendar.type (table | google), settings.business.hours and timezone.",
+        "width": 480,
         "height": 980,
         "color": 1
       }
@@ -39,12 +39,12 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1640,
+        1500,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 LOOK AT THE CALENDAR\n**Like a person:** You open the diary and see which times are taken.\n**What happens:**\n- The top row reads our own bookings list, the way used in the demo.\n- The other rows read or write a Google Calendar.\n- To book, a new row is written to the list.\n\n**For the builder:** MAIN: table bookings through CORE SUB 63. ALT: Google Calendar credential (the nodes stay off until it is added).",
-        "width": 700,
+        "content": "## STEP 2 OF 3 \u00b7 LOOK AT THE CALENDAR\n**Like a person:** You open the diary and see which times are taken.\n**What happens:**\n- We always read our own bookings list first.\n- To book, a new row is written to that list.\n- If the business uses Google Calendar, we read its busy times as well.\n- If the Google step is still switched off, the run stops with an error.\n\n**For the builder:** MAIN: table bookings through CORE SUB 63. ALT: settings.calendar.type google, with a Google Calendar credential (the nodes stay off until it is added). An event marked as free is left out; a whole-day event closes that day.",
+        "width": 920,
         "height": 980,
         "color": 3
       }
@@ -55,7 +55,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2540,
+        2620,
         60
       ],
       "parameters": {
@@ -76,7 +76,7 @@
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A request to **find free times**.\n- The visit takes **30** minutes, and **3** times are wanted.\n\n**After this step:**\n- We will look from **1 Mar at 9:30 am** to **7 Mar at 9:30 am**.\n- Calendar used: **our own list**.",
-        "width": 620,
+        "width": 480,
         "height": 280,
         "color": 7
       }
@@ -87,12 +87,12 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1640,
+        1500,
         1200
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Bookings already in the list: **1**.\n- One time is taken: **1 Mar at 12:30 pm**, for **Rohan Gill**.",
-        "width": 700,
+        "width": 920,
         "height": 280,
         "color": 7
       }
@@ -103,7 +103,7 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2540,
+        2620,
         1200
       ],
       "parameters": {
@@ -132,7 +132,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ctx.booking_request = { action: find_slots|check|book, duration_min, buffer_min, max_per_day, days_ahead, min_notice_hours, max_slots, slot: {start, end}, title, attendee, now }\n// Times are worked out in settings.business.timezone (11 Dec 2026; before, the n8n server's time zone was used).\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const r = Object.assign({ action: 'find_slots', duration_min: 30, days_ahead: 7, min_notice_hours: 2 }, ctx.booking_request || {});\n  const cal = Object.assign({ type: 'table', calendar_id: '' }, s.calendar || {});\n  const nowMs = r.now ? Date.parse(r.now) : Date.now();\n  const from = new Date(nowMs); const to = new Date(nowMs + (r.days_ahead + 1) * 864e5);\n  ctx._cal = { type: cal.type, action: r.action, calendar_id: cal.calendar_id, from: from.toISOString(), to: to.toISOString(),\n    start: (r.slot || {}).start || '', end: (r.slot || {}).end || '', title: r.title || 'Meeting', description: r.description || '', attendee: r.attendee || '' };\n  ctx.booking_request = r;\n  if (cal.type === 'table') ctx.store_request = r.action === 'book'\n    ? { action: 'insert', table: 'bookings', data: { record_key: 'B-' + Date.now().toString(36), person_key: (ctx.person || {}).record_key || '', start: ctx._cal.start, end: ctx._cal.end, title: ctx._cal.title, status: 'booked' } }\n    : { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 };\n  return { json: ctx };\n});\n"
+        "jsCode": "// ctx.booking_request = { action: find_slots|check|book, duration_min, buffer_min, max_per_day, days_ahead, min_notice_hours, max_slots, slot: {start, end}, title, attendee, now }\n// Times are worked out in settings.business.timezone (11 Dec 2026; before, the n8n server's time zone was used).\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const r = Object.assign({ action: 'find_slots', duration_min: 30, days_ahead: 7, min_notice_hours: 2 }, ctx.booking_request || {});\n  const cal = Object.assign({ type: 'table', calendar_id: '' }, s.calendar || {});\n  if (!['table', 'google'].includes(cal.type)) throw new Error(`CORE SUB 58: settings.calendar.type is \"${cal.type}\"; use table or google.`);\n  const nowMs = r.now ? Date.parse(r.now) : Date.now();\n  const from = new Date(nowMs); const to = new Date(nowMs + (r.days_ahead + 1) * 864e5);\n  ctx._cal = { type: cal.type, action: r.action, calendar_id: cal.calendar_id, from: from.toISOString(), to: to.toISOString(),\n    start: (r.slot || {}).start || '', end: (r.slot || {}).end || '', title: r.title || 'Meeting', description: r.description || '', attendee: r.attendee || '' };\n  ctx.booking_request = r;\n  // Our own list is always read and written, also next to a Google Calendar: a time booked here must not be offered twice.\n  ctx.store_request = r.action === 'book'\n    ? { action: 'insert', table: 'bookings', data: { record_key: 'B-' + Date.now().toString(36), person_key: (ctx.person || {}).record_key || '', start: ctx._cal.start, end: ctx._cal.end, title: ctx._cal.title, status: 'booked' } }\n    : { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 };\n  return { json: ctx };\n});\n"
       },
       "id": "6e7ae168-2550-e783-f81e-516699458948",
       "name": "Read request",
@@ -204,7 +204,7 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1260,
+        1800,
         481.5
       ]
     },
@@ -226,7 +226,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1720,
+        1580,
         481.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -293,12 +293,13 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        1720,
+        2020,
         665.5
       ]
     },
     {
       "parameters": {
+        "resource": "event",
         "operation": "getAll",
         "calendar": {
           "__rl": true,
@@ -317,7 +318,7 @@
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        2160,
+        2240,
         665.5
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Calendar.",
@@ -327,6 +328,8 @@
     },
     {
       "parameters": {
+        "resource": "event",
+        "operation": "create",
         "calendar": {
           "__rl": true,
           "value": "={{ $json._cal.calendar_id }}",
@@ -347,7 +350,7 @@
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
       "position": [
-        2160,
+        2240,
         849.5
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Calendar.",
@@ -359,14 +362,14 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Works out free slots inside working hours from busy times (table rows or calendar events), in the business's time zone.\nconst ctx0 = $('Read request').first().json; const s = ctx0.settings || {}; const biz = s.business || {};\nconst h = biz.hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const tz = biz.timezone || 'UTC';\nconst r = ctx0.booking_request; const ctx = Object.assign({}, ctx0);\nif (r.action === 'book') { ctx.booking = { status: 'booked', start: ctx0._cal.start, end: ctx0._cal.end, at: new Date().toISOString() }; delete ctx._cal; delete ctx.store_request; return [{ json: ctx }]; }\nconst nowMs = r.now ? Date.parse(r.now) : Date.now();\n// Minutes the zone is ahead of UTC at a given moment (Intl knows the rules, summer time included).\nconst offsetMin = (ms) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst closedDay = (p) => (biz.holidays || []).includes(`${p.y}-${String(p.m + 1).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`);\nconst localParts = (ms) => { const d = new Date(ms + offsetMin(ms) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60 }; };\nconst atLocal = (y, m, d, hr) => { const guess = Date.UTC(y, m, d, Math.floor(hr), Math.round((hr % 1) * 60)); return guess - offsetMin(guess) * 60000; };\nconst busy = [];\nfor (const it of $input.all()) { const j = it.json || {}; const rows = (j.store_result && j.store_result.rows) || (j.start ? [j] : []);\n  for (const b of rows) { const st = b.start && (b.start.dateTime || b.start); const en = b.end && (b.end.dateTime || b.end); if (st && en) busy.push([Date.parse(st), Date.parse(en)]); } }\n// buffer_min keeps a gap around every booking; max_per_day closes a day that already has that many bookings.\nconst pad = Number(r.buffer_min || 0) * 60e3;\nconst dayKey = (ms) => { const p = localParts(ms); return p.y + '-' + p.m + '-' + p.d; };\nconst perDay = {}; for (const [a] of busy) perDay[dayKey(a)] = (perDay[dayKey(a)] || 0) + 1;\nconst dayFull = (ms) => !!r.max_per_day && (perDay[dayKey(ms)] || 0) >= r.max_per_day;\nconst clash = (st, en) => busy.filter(([a, b]) => st < b + pad && en > a - pad).length;\nconst inHours = (st, en) => { const a = localParts(st), b = localParts(en - 1);\n  return h.days.includes(a.wd) && a.y === b.y && a.m === b.m && a.d === b.d && a.hr >= h.open && localParts(en).hr <= h.close + 1e-9 && (localParts(en).hr > a.hr || localParts(en).hr === 0 && h.close >= 24); };\nif (r.action === 'check') {\n  const st = Date.parse(ctx0._cal.start), en = Date.parse(ctx0._cal.end);\n  const clashes = clash(st, en);\n  const reason = !(st && en && en > st) ? 'bad slot' : closedDay(localParts(st)) ? 'holiday' : !inHours(st, en) ? 'outside working hours' : st < nowMs ? 'in the past' : clashes ? 'taken' : dayFull(st) ? 'day is full' : '';\n  ctx.slot_check = { free: !reason, clashes, reason, start: ctx0._cal.start, end: ctx0._cal.end };\n  delete ctx._cal; delete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];\n}\nconst slots = []; const step = r.duration_min * 60e3; const earliest = nowMs + (r.min_notice_hours ?? 2) * 3600e3; const max = r.max_slots || 6;\nfor (let d = 0; d < r.days_ahead && slots.length < max; d++) {\n  const day = localParts(nowMs + d * 864e5);\n  if (!h.days.includes(day.wd) || closedDay(day)) continue;\n  for (let hr = h.open; hr + r.duration_min / 60 <= h.close + 1e-9; hr += r.duration_min / 60) {\n    const st = atLocal(day.y, day.m, day.d, hr); const en = st + step;\n    if (st < earliest || dayFull(st)) continue;\n    if (clash(st, en)) continue;\n    slots.push({ start: new Date(st).toISOString(), end: new Date(en).toISOString() }); if (slots.length >= max) break;\n  }\n}\nctx.slots = slots; delete ctx._cal; delete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+        "jsCode": "// Works out free slots inside working hours from busy times (table rows or calendar events), in the business's time zone.\nconst ctx0 = $('Read request').first().json; const s = ctx0.settings || {}; const biz = s.business || {};\nconst h = biz.hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const tz = biz.timezone || 'UTC';\nconst r = ctx0.booking_request; const ctx = Object.assign({}, ctx0);\n// A step that is switched off hands on the request itself. Then we do not know the calendar, and free times would be a guess.\nif (ctx0._cal.type === 'google' && $input.all().some((it) => (it.json || {})._cal)) throw new Error('CORE SUB 58: the Google Calendar step is switched off. Add its credential and switch it on, or set settings.calendar.type back to table.');\nif (r.action === 'book') { ctx.booking = { status: 'booked', start: ctx0._cal.start, end: ctx0._cal.end, at: new Date().toISOString() }; delete ctx._cal; delete ctx.store_request; return [{ json: ctx }]; }\nconst nowMs = r.now ? Date.parse(r.now) : Date.now();\n// Minutes the zone is ahead of UTC at a given moment (Intl knows the rules, summer time included).\nconst offsetMin = (ms) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst closedDay = (p) => (biz.holidays || []).includes(`${p.y}-${String(p.m + 1).padStart(2, '0')}-${String(p.d).padStart(2, '0')}`);\nconst localParts = (ms) => { const d = new Date(ms + offsetMin(ms) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60 }; };\nconst atLocal = (y, m, d, hr) => { const guess = Date.UTC(y, m, d, Math.floor(hr), Math.round((hr % 1) * 60)); return guess - offsetMin(guess) * 60000; };\nconst busy = []; const google = ctx0._cal.type === 'google' ? $input.all().map((it) => it.json || {}).filter((j) => j.start && j.status !== 'cancelled' && j.transparency !== 'transparent') : [];\n// An event for the whole day has a date and no time: it takes the day from midnight to midnight, on the clock of the business.\nconst day0 = (d) => { const [y, m, dd] = String(d).split('-').map(Number); return atLocal(y, m - 1, dd, 0); };\nfor (const b of ($('MAIN: Use the bookings list').first().json.store_result || {}).rows || []) if (b.start && b.end) busy.push([Date.parse(b.start), Date.parse(b.end)]);\nfor (const b of google) { const at = (x) => x && (x.dateTime ? Date.parse(x.dateTime) : x.date ? day0(x.date) : NaN); if (at(b.start) && at(b.end)) busy.push([at(b.start), at(b.end)]); }\n// buffer_min keeps a gap around every booking; max_per_day closes a day that already has that many bookings.\nconst pad = Number(r.buffer_min || 0) * 60e3;\nconst dayKey = (ms) => { const p = localParts(ms); return p.y + '-' + p.m + '-' + p.d; };\nconst perDay = {}; for (const [a] of busy) perDay[dayKey(a)] = (perDay[dayKey(a)] || 0) + 1;\nconst dayFull = (ms) => !!r.max_per_day && (perDay[dayKey(ms)] || 0) >= r.max_per_day;\nconst clash = (st, en) => busy.filter(([a, b]) => st < b + pad && en > a - pad).length;\nconst inHours = (st, en) => { const a = localParts(st), b = localParts(en - 1);\n  return h.days.includes(a.wd) && a.y === b.y && a.m === b.m && a.d === b.d && a.hr >= h.open && localParts(en).hr <= h.close + 1e-9 && (localParts(en).hr > a.hr || localParts(en).hr === 0 && h.close >= 24); };\nif (r.action === 'check') {\n  const st = Date.parse(ctx0._cal.start), en = Date.parse(ctx0._cal.end);\n  const clashes = clash(st, en);\n  const reason = !(st && en && en > st) ? 'bad slot' : closedDay(localParts(st)) ? 'holiday' : !inHours(st, en) ? 'outside working hours' : st < nowMs ? 'in the past' : clashes ? 'taken' : dayFull(st) ? 'day is full' : '';\n  ctx.slot_check = { free: !reason, clashes, reason, start: ctx0._cal.start, end: ctx0._cal.end };\n  delete ctx._cal; delete ctx.store_request; delete ctx.store_result; return [{ json: ctx }];\n}\nconst slots = []; const step = r.duration_min * 60e3; const earliest = nowMs + (r.min_notice_hours ?? 2) * 3600e3; const max = r.max_slots || 6;\nfor (let d = 0; d < r.days_ahead && slots.length < max; d++) {\n  const day = localParts(nowMs + d * 864e5);\n  if (!h.days.includes(day.wd) || closedDay(day)) continue;\n  for (let hr = h.open; hr + r.duration_min / 60 <= h.close + 1e-9; hr += r.duration_min / 60) {\n    const st = atLocal(day.y, day.m, day.d, hr); const en = st + step;\n    if (st < earliest || dayFull(st)) continue;\n    if (clash(st, en)) continue;\n    slots.push({ start: new Date(st).toISOString(), end: new Date(en).toISOString() }); if (slots.length >= max) break;\n  }\n}\nctx.slots = slots; delete ctx._cal; delete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "87b34e10-e621-38da-43cf-470df0c038e3",
       "name": "Find times or book",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2620,
+        2700,
         481.5
       ]
     }
@@ -387,6 +390,17 @@
       "main": [
         [
           {
+            "node": "MAIN: Use the bookings list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MAIN: Use the bookings list": {
+      "main": [
+        [
+          {
             "node": "Which calendar?",
             "type": "main",
             "index": 0
@@ -398,7 +412,7 @@
       "main": [
         [
           {
-            "node": "MAIN: Use the bookings list",
+            "node": "Find times or book",
             "type": "main",
             "index": 0
           }
@@ -424,17 +438,6 @@
         [
           {
             "node": "ALT: Book in Google",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "MAIN: Use the bookings list": {
-      "main": [
-        [
-          {
-            "node": "Find times or book",
             "type": "main",
             "index": 0
           }
@@ -468,7 +471,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:SAL2_SUB_10@@,@@WF:SAL2_SUB_11@@"
   },
   "pinData": {},
   "meta": {
@@ -476,7 +480,7 @@
       "key": "CORE_SUB_58",
       "kind": "SUB",
       "system": "CORE",
-      "description": "Finds free slots or books one. MAIN: bookings kept in the system's own table (no calendar login needed for a demo). ALT: Google Calendar.",
+      "description": "Finds free slots or books one. MAIN: bookings kept in the system's own table (no calendar login needed for a demo). ALT: the busy times of a Google Calendar on top of that table.",
       "credentials": [
         "ALT Google Calendar OAuth2"
       ],

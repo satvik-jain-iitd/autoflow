@@ -83,7 +83,7 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.publish
   ctx.store_request = dry ? { action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }
     : r.ok ? { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'posted', posted_at: ctx.now, channel_post_id: r.id || '', url: r.url || '', serial: String(serial), error: '' } }
     : { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'failed', error: (r.errors || []).join('; ').slice(0, 500), failed_at: ctx.now } };
-  ctx.alert = r.ok || dry ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\nFix it and set it back to approved.' };
+  ctx.alert = r.ok || dry ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\nFirst look at the page itself: with a slow answer the post can be there all the same. If it is not, fix it and set it back to approved.' };
   ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, dry_run: dry, error: (r.errors || []).join('; ') };
   return { json: ctx }; });
 """)

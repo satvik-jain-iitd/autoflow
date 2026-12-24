@@ -120,8 +120,8 @@ function nodeHit(n) { // body + label, the thing that must not touch anything
   return { x1: Math.min(b.x1, l.x1), y1: b.y1, x2: Math.max(b.x2, l.x2), y2: l.y2 };
 }
 // A bare word that n8n's Markdown turns into a link, because it ends like a web address: install.py (Paraguay), settings.ai.
-// The endings are the ones of linkify-it, the library n8n uses. An example.com address and a mail address are left alone.
-const AUTO_LINK = /(^|[\s("'*])((?!(?:[\w-]+\.)*example\.com)(?:[\w-]+\.)+(?:biz|com|edu|gov|net|org|pro|web|xxx|aero|asia|coop|info|museum|name|shop|a[cdefgilmnoqrstuwxz]|b[abdefghijmnorstvwyz]|c[acdfghiklmnoruvwxyz]|d[ejkmoz]|e[cegrstu]|f[ijkmor]|g[abdefghilmnpqrstuwy]|h[kmnrtu]|i[delmnoqrst]|j[emop]|k[eghimnprwyz]|l[abcikrstuvy]|m[acdeghklmnopqrstuvwxyz]|n[acefgilopruz]|om|p[aefghklmnrstwy]|qa|r[eosuw]|s[abcdeghijklmnortuvxyz]|t[cdfghjklmnortvwz]|u[agksyz]|v[aceginu]|w[fs]|y[et]|z[amw]))(?=$|[\s),;:"'*?!]|\.(?:\s|$))/g;
+// The endings are the ones of linkify-it, the library n8n uses. A mail address is left alone.
+const AUTO_LINK = /(^|[\s("'*])((?:[\w-]+\.)+(?:biz|com|edu|gov|net|org|pro|web|xxx|aero|asia|coop|info|museum|name|shop|a[cdefgilmnoqrstuwxz]|b[abdefghijmnorstvwyz]|c[acdfghiklmnoruvwxyz]|d[ejkmoz]|e[cegrstu]|f[ijkmor]|g[abdefghilmnpqrstuwy]|h[kmnrtu]|i[delmnoqrst]|j[emop]|k[eghimnprwyz]|l[abcikrstuvy]|m[acdeghklmnopqrstuvwxyz]|n[acefgilopruz]|om|p[aefghklmnrstwy]|qa|r[eosuw]|s[abcdeghijklmnortuvxyz]|t[cdfghjklmnortvwz]|u[agksyz]|v[aceginu]|w[fs]|y[et]|z[amw]))(?=$|[\s),;:"'*?!]|\.(?:\s|$))/g;
 // Notes that hold no nodes (reader format): the overview boxes and the data cards.
 function isDataCard(t) { return /^DATA AFTER STEP \d+$/.test(t || ''); }
 function noteOnly(t) { return t === 'BEFORE YOU START' || t === 'START HERE' || t === 'YOU ARE HERE' || isDataCard(t); }

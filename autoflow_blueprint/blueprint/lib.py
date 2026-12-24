@@ -59,6 +59,10 @@ def uid(*parts):
 CONNECT_LINE = "Each tool starts to work once you connect your own account."   # a logo is a promise, so the note says what it needs
 
 
+# 24 Dec 2026: the owner parked these two systems. Nothing in their own workflows changes until they say so.
+PARKED = {"MKT-3", "MKT-5"}
+
+
 class WF:
     def __init__(self, key, name, kind, system, description, start=None,
                  credentials=None, tables=None, calls=None, folder=None, settings=None,
@@ -85,6 +89,8 @@ class WF:
         self.tables = tables or []
         self.folder = folder
         self.calls = set(calls or [])
+        self.alone = False      # True when some workflow starts this SUB and does not wait for it (build.py finds out)
+        self.callers = None     # the keys of the workflows that may call this SUB (build.py finds out)
 
     # ---- nodes and links -------------------------------------------------
     def add(self, name, type_, version, params, notes=None, **extra):
@@ -141,15 +147,31 @@ class WF:
         self.steps.append(st)
 
     # ---- output -----------------------------------------------------------
+    def clock_zone(self):
+        """The time zone of the business (Config), for a workflow that a clock starts. install.py sets it again from the Config on n8n."""
+        conf = self.by_name.get("Config")
+        if self.system in PARKED or not conf or not any(n["type"].endswith("scheduleTrigger") for n in self.nodes):
+            return ""
+        return ((json.loads(conf["parameters"]["jsonOutput"]).get("settings") or {}).get("business") or {}).get("timezone") or ""
+
     def raw(self):
         settings = {"executionOrder": "v1", "saveManualExecutions": True,
                     "saveDataErrorExecution": "all",
                     "callerPolicy": "workflowsFromSameOwner"}
-        # Only a MAIN reports failures. A SUB that fails makes its MAIN fail, so one failure gives one alert.
+        # Only the workflows of the build that call this SUB may call it (house rule 95.13). The installer fills in the ids.
+        if self.callers:
+            settings.update(callerPolicy="workflowsFromAList", callerIds=",".join(f"@@WF:{k}@@" for k in self.callers))
+        # A MAIN reports failures. A SUB that fails makes its MAIN fail, so one failure gives one alert.
+        # A SUB that nobody waits for has nobody above it any more: it reports its own failures (build.py, who_calls).
         # CORE SUB 61 (the alert itself) must never have an error workflow: Error Alert calls it, and a broken
         # alert channel would then call Error Alert again, for ever. Seen on a test n8n, 9 Dec 2026.
-        if self.kind == "MAIN" and self.key != "CORE_MAIN_01":
+        if (self.kind == "MAIN" or self.alone) and self.key not in ("CORE_MAIN_01", "CORE_SUB_61"):
             settings["errorWorkflow"] = "@@WF:CORE_MAIN_01@@"
+        # A clock follows the workflow's own time zone, and without one the server's. "Each morning at 10:50" means the morning of the
+        # business: on a server that runs on UTC the chasing runs would start after closing time in India and never write to anyone.
+        zone = self.clock_zone()
+        if zone:
+            settings["timezone"] = zone
         settings.update(self.extra_settings)
         return {"name": self.name, "nodes": self.nodes,
                 "connections": self.connections, "settings": settings,
@@ -316,6 +338,8 @@ def start(wf, name="Start"):
 
 def webhook(wf, name, path, method="POST", respond="lastNode", auth=True):
     p = {"httpMethod": method, "path": path, "responseMode": respond, "options": {}}
+    if isinstance(method, (list, tuple)):  # one output for each method, in this order
+        p["multipleMethods"], p["httpMethod"] = True, list(method)
     if respond == "lastNode":
         p["responseData"] = "firstEntryJson"
     if auth:
@@ -425,7 +449,7 @@ def email_send(wf, name, frm, to, subject, text, notes=None, reply_to=None):
 
 def slack(wf, name, channel, text):
     return wf.add(name, "n8n-nodes-base.slack", V["slack"],
-                  {"select": "channel",
+                  {"resource": "message", "operation": "post", "select": "channel",
                    "channelId": {"__rl": True, "value": channel, "mode": "id"},
                    "text": text, "otherOptions": {}},
                   notes="Credential: Slack app with chat:write.",
@@ -504,11 +528,11 @@ def extract_pdf(wf, name):
 def gcal(wf, name, op):
     cal = {"__rl": True, "value": "={{ $json._cal.calendar_id }}", "mode": "id"}
     if op == "getAll":
-        p = {"operation": "getAll", "calendar": cal, "returnAll": True,
+        p = {"resource": "event", "operation": "getAll", "calendar": cal, "returnAll": True,
              "timeMin": "={{ $json._cal.from }}", "timeMax": "={{ $json._cal.to }}",
              "options": {"singleEvents": True}}
     else:
-        p = {"calendar": cal, "start": "={{ $json._cal.start }}", "end": "={{ $json._cal.end }}",
+        p = {"resource": "event", "operation": "create", "calendar": cal, "start": "={{ $json._cal.start }}", "end": "={{ $json._cal.end }}",
              "additionalFields": {"summary": "={{ $json._cal.title }}",
                                   "description": "={{ $json._cal.description }}",
                                   "attendees": ["={{ $json._cal.attendee }}"]}}

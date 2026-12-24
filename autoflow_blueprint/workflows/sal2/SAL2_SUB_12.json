@@ -1,0 +1,399 @@
+{
+  "name": "SAL2 SUB 12 Confirm Slot",
+  "nodes": [
+    {
+      "id": "60bde463-b3f4-51a6-8556-3658a7f4c129",
+      "name": "Note 1: YOU ARE HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        60,
+        60
+      ],
+      "parameters": {
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The booking desk has just written a meeting in the diary.\n**The job here:** We send the person a letter that confirms it.\n**If a person did this job, they would:**\n1. Write a short letter with the day, the time and the place.\n2. Show it to the owner, and send it after a yes.\n\n**What goes back:** Nobody waits for us, so the result only stays in this run.\n**Our example:** Asha has a teeth cleaning at the clinic.\n**People stay in charge:** The owner says yes before the letter goes out.",
+        "width": 560,
+        "height": 460,
+        "color": 5
+      }
+    },
+    {
+      "id": "a2b829bc-b594-5204-88ba-d48d9491c5ff",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 WRITE THE LETTER",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 2 \u00b7 WRITE THE LETTER\n**Like a person:** You write a short letter about the meeting.\n**What happens:**\n- The letter names the service, the time and the place.\n- Each fact comes from the booking, and nothing is guessed.\n\n**For the builder:** ctx.offer_row, settings.booking.place, settings.templates.sal2_confirm (CORE SUB 54).",
+        "width": 800,
+        "height": 460,
+        "color": 1
+      }
+    },
+    {
+      "id": "ea572024-b23f-480e-2f3d-8fa275ac53ef",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 GET A YES AND SEND IT",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the letter to the owner, and post it after a yes.\n**What happens:**\n- The owner reads the letter first.\n- After a yes, it goes out by email.\n- If it does not go out, the team is told, and the meeting still stands.\n\n**For the builder:** CORE SUB 55 (approval), CORE SUB 56 (send), CORE SUB 61 (alert). A run that fails sets off CORE MAIN 01 by itself.",
+        "width": 1160,
+        "height": 460,
+        "color": 3
+      }
+    },
+    {
+      "id": "4366e1e4-e36c-7aed-e644-f1934390c21e",
+      "name": "Note 4: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        820,
+        680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A meeting for **Asha Shah**: **Teeth cleaning**, **1 Mar at 12:30 pm**.\n\n**After this step:**\n- The email says: \"**Your Teeth cleaning meeting is booked for Mon 1 Mar, 12:30 pm (Asia/Kolkata).**\"",
+        "width": 800,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "86def5d9-a891-3a3e-ce63-a4a3bff8b2c3",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1820,
+        680
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The owner's answer: **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 1160,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "54d85499-89a5-ae4b-c1dc-15e8a94a3d4d",
+      "name": "Start",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        900,
+        330.5
+      ],
+      "notes": "Runs when another workflow calls this one. Takes the whole context object.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const me = ctx.offer_row; const tz = (s.business || {}).timezone;\n  ctx.draft_request = { template_key: 'sal2_confirm', to_name: me.name, fields: { service: me.service || 'your', when: fmtTime(me.start, tz), timezone: tz || 'UTC', place: (s.booking || {}).place } };\n  return { json: ctx }; });\n"
+      },
+      "id": "d64dcf7d-279a-5a74-9a86-4e7b6938deab",
+      "name": "Collect the facts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1080,
+        330.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_54@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 54 Draft Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bb491cd3-a958-7304-3c23-1ef84cdcab39",
+      "name": "Write confirmation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1260,
+        330.5
+      ],
+      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.outbound = { channel: 'email', to: ctx.offer_row.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });\n"
+      },
+      "id": "513afd3d-8684-d233-5c8b-ff544d6dfa2e",
+      "name": "Prepare the email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        330.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_55@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 55 Approve"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "f858d7bc-4bd2-1458-57c5-a3eb0d26085b",
+      "name": "Ask the approver",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1900,
+        330.5
+      ],
+      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+      },
+      "id": "964de42a-f747-fbc6-129c-39ddb76825be",
+      "name": "Send if approved",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        330.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_56@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 56 Send Message"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "b6b8c4af-d859-4f08-e5fc-bd0a1cc9e5f4",
+      "name": "Send confirmation",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2260,
+        330.5
+      ],
+      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst fmtTime = (iso, tz) => { if (!iso) return ''; const d = new Date(iso);\n  const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', weekday: 'short', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).formatToParts(d);\n  const g = (t) => (p.find(x => x.type === t) || {}).value || '';\n  return `${g('weekday')} ${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]}, ${g('hour')}:${g('minute')} ${g('dayPeriod').toLowerCase()}`; };\n// Month names are fixed here: some Node versions write \"Sept\", others \"Sep\".\nconst fmtDate = (iso, tz) => { if (!iso) return ''; const p = new Intl.DateTimeFormat('en-GB', { timeZone: tz || 'UTC', day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(iso));\n  const g = (t) => (p.find(x => x.type === t) || {}).value || ''; return `${Number(g('day'))} ${MONTHS[Number(g('month')) - 1]} ${g('year')}`; };\nconst fmtMoney = (v, cur) => { const n = Number(String(v ?? '').replace(/[^0-9.-]/g, '')); if (!isFinite(n)) return '';\n  const sym = { INR: '\u20b9', USD: '$', EUR: '\u20ac', GBP: '\u00a3', AED: 'AED ' }[cur || 'INR'] ?? (cur + ' ');\n  return sym + n.toLocaleString(cur === 'INR' || !cur ? 'en-IN' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };\n\n// The meeting stands, whatever happens to the letter. When the letter did not go out, someone must tell the lead.\nreturn $input.all().map((item) => { const ctx = item.json; const me = ctx.offer_row; const st = ctx.sent || {}; const gone = ['sent', 'dry_run'].includes(st.status);\n  ctx.alert = gone ? { skip: true } : { kind: 'info', title: 'A confirmation did not go out', text: `${me.name} (${me.email || me.phone || 'no address'}) has a meeting on ${fmtTime(me.start, ((ctx.settings || {}).business || {}).timezone)}, but got no letter (${st.reason || st.status}). Please call or write.` };\n  return { json: ctx }; });\n"
+      },
+      "id": "2ff506b4-b7a6-e57c-1d04-32fe79be0784",
+      "name": "Check it went out",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2440,
+        330.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "29987028-1a5d-be6b-0622-f5e2a93631c3",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2620,
+        330.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));\n"
+      },
+      "id": "4a649896-cc3a-6ff6-2e91-c7d2f0a693a4",
+      "name": "Return",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2800,
+        330.5
+      ],
+      "notes": "Ending. ctx.sent and ctx.approval.",
+      "notesInFlow": false
+    }
+  ],
+  "connections": {
+    "Start": {
+      "main": [
+        [
+          {
+            "node": "Collect the facts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect the facts": {
+      "main": [
+        [
+          {
+            "node": "Write confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write confirmation": {
+      "main": [
+        [
+          {
+            "node": "Prepare the email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the email": {
+      "main": [
+        [
+          {
+            "node": "Ask the approver",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask the approver": {
+      "main": [
+        [
+          {
+            "node": "Send if approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send if approved": {
+      "main": [
+        [
+          {
+            "node": "Send confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send confirmation": {
+      "main": [
+        [
+          {
+            "node": "Check it went out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check it went out": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
+      "main": [
+        [
+          {
+            "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:SAL2_SUB_11@@",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+  },
+  "pinData": {},
+  "meta": {
+    "autoflow": {
+      "key": "SAL2_SUB_12",
+      "kind": "SUB",
+      "system": "SAL-2",
+      "description": "Writes the confirmation of one booked meeting, sends it after a person says yes, and tells the team when it did not go out. SAL2 SUB 11 starts it and does not wait.",
+      "credentials": [],
+      "tables": [],
+      "calls": [
+        "CORE_SUB_54",
+        "CORE_SUB_55",
+        "CORE_SUB_56",
+        "CORE_SUB_61"
+      ]
+    }
+  }
+}

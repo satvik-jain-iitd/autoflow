@@ -245,7 +245,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Posted: serial, link, time. Failed: status failed, the error, and an alert to the owner.\n// A dry run outside test mode posts nothing, so it changes nothing: the post still goes out once we are live.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request; const r = ctx.published || {}; const dry = !!ctx.settings.dry_run && ctx.test_mode !== true;\n  const serial = (ctx._serials[p.channel] || 0) + 1;\n  ctx.store_request = dry ? { action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }\n    : r.ok ? { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'posted', posted_at: ctx.now, channel_post_id: r.id || '', url: r.url || '', serial: String(serial), error: '' } }\n    : { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'failed', error: (r.errors || []).join('; ').slice(0, 500), failed_at: ctx.now } };\n  ctx.alert = r.ok || dry ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\\nFix it and set it back to approved.' };\n  ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, dry_run: dry, error: (r.errors || []).join('; ') };\n  return { json: ctx }; });\n"
+        "jsCode": "// Posted: serial, link, time. Failed: status failed, the error, and an alert to the owner.\n// A dry run outside test mode posts nothing, so it changes nothing: the post still goes out once we are live.\nreturn $input.all().map((item) => { const ctx = item.json; const p = ctx.publish_request; const r = ctx.published || {}; const dry = !!ctx.settings.dry_run && ctx.test_mode !== true;\n  const serial = (ctx._serials[p.channel] || 0) + 1;\n  ctx.store_request = dry ? { action: 'find', table: 'posts', where: [{ field: 'record_key', value: '__none__' }] }\n    : r.ok ? { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'posted', posted_at: ctx.now, channel_post_id: r.id || '', url: r.url || '', serial: String(serial), error: '' } }\n    : { action: 'update', table: 'posts', data: { record_key: p.post_key, status: 'failed', error: (r.errors || []).join('; ').slice(0, 500), failed_at: ctx.now } };\n  ctx.alert = r.ok || dry ? { skip: true } : { kind: 'info', urgent: true, title: `Post ${p.post_key} failed on ${p.channel}`, text: (r.errors || []).join('; ') + '\\nFirst look at the page itself: with a slow answer the post can be there all the same. If it is not, fix it and set it back to approved.' };\n  ctx.post_result = { key: p.post_key, channel: p.channel, ok: !!r.ok, dry_run: dry, error: (r.errors || []).join('; ') };\n  return { json: ctx }; });\n"
       },
       "id": "a44141df-ac53-c017-1084-5f196112ace1",
       "name": "Note how it went",
@@ -667,7 +667,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:MKT2_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

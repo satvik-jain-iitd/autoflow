@@ -18,7 +18,7 @@ frees the slot; after the visit the outcome (attended, no-show) is marked so the
 Visits live in sal_bookings, the table SAL-2 fills.
 """
 from lib import WF, code, if_, noop, run_sub, start, schedule, switch, token, form_trigger, webhook
-from sysbase import settings_for, main, FMT_TIME_JS, FORM_PAGE
+from sysbase import settings_for, main, FMT_TIME_JS, FORM_PAGE, look_again, apply_answer_js
 
 SYSTEM = "SUP-3"
 FOLDER = "Blueprint / SUP-3 Reminders and Rescheduling"
@@ -118,13 +118,13 @@ return $input.all().map((item) => { const ctx = item.json;
     if_(w, "Ask a person?", "={{ $json.ask_person === true }}",
         notes="True unless the owner set reminders.auto_send = true after approving the template once (rule 2 of the TUC sheet).")
     run_sub(w, "Ask the approver", "CORE_SUB_55")
-    code(w, "Apply the answer", r"""
-return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};
-  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }
-  else ctx.outbound.text = a.final_text || ctx.outbound.text;
-  return { json: ctx }; });
+    code(w, "Apply the answer", apply_answer_js("{ action: 'find', table: 'bookings', where: [{ field: 'record_key', value: ctx.visit.record_key }] }"))
+    look_again(w, """!row ? 'the visit is gone from the diary' : row.status !== 'booked' ? 'the visit is ' + String(row.status) : row.start !== ctx.visit.start ? 'the visit has a new time'
+    : Date.parse(row.start) <= nowMs ? 'the visit has begun' : dayOf(nowMs, ctx) !== dayOf(Date.parse(ctx.now), ctx) ? 'the yes came a day late, and the note says "today" or "tomorrow"' : ''""", before=r"""
+const dayOf = (ms, ctx) => new Intl.DateTimeFormat('en-CA', { timeZone: ((ctx.settings || {}).business || {}).timezone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
 """)
     noop(w, "Skip: no yes needed", notes="Lane node: the owner switched reminders to send without approval.")
+    noop(w, "Skip: go to send", notes="Lane node: carries the no-approval path along the empty row to the send step.")
     run_sub(w, "Send reminder", "CORE_SUB_56")
     code(w, "Note what happened", r"""
 // The time it went out, or why it did not. Any value stops the next run from sending this stage again.
@@ -142,8 +142,9 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit; 
     w.chain("Start", "Make private code", "Collect the facts", "Mark as asked", "Write the message", "Prepare the reminder", "Ask a person?")
     w.link("Ask a person?", "Ask the approver", 0)
     w.link("Ask a person?", "Skip: no yes needed", 1)
-    w.chain("Ask the approver", "Apply the answer", "Send reminder")
-    w.link("Skip: no yes needed", "Send reminder")
+    w.chain("Ask the approver", "Apply the answer", "Read it once more")
+    w.chain("Check it still fits", "Send reminder")
+    w.chain("Skip: no yes needed", "Skip: go to send", "Send reminder")
     w.chain("Send reminder", "Note what happened", "Save on the visit", "Return")
     w.here = {"from": "The reminder run hands over one visit at a time.", "job": "We write one short reminder, and the customer can answer it with a click.",
               "person": ["Look up the visit and write a short reminder.", "Send it after a yes, and note the time."],
@@ -160,10 +161,11 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit; 
            card=["The subject line is \"{out.outbound.subject}\"", "How to get ready: \"{out.draft_request.fields.prep}\""])
     N = None
     w.step("GET A YES AND SEND IT",
-           ["A person reads the reminder first, unless the owner switched that off.", "After a yes, it goes to the customer by email.",
+           ["A person reads the reminder first, unless the owner switched that off.", "After a yes, we look in the diary once more.", "If the visit is off or has a new time, nothing is sent.", "Otherwise it goes to the customer by email.",
             "We save the time on the visit, or the reason why it was not sent."],
            "settings.reminders.auto_send, CORE SUB 55 (approval), CORE SUB 56 (send). Table sal_bookings.",
-           "write", [["Ask a person?", "Ask the approver", "Apply the answer", N, "Send reminder", "Note what happened", "Save on the visit", "Return"], [N, "Skip: no yes needed", N, N, N, N, N, N]], grid=True,
+           "write", [["Ask a person?", "Ask the approver", "Apply the answer", "Read it once more", "Check it still fits", "Send reminder", "Note what happened", "Save on the visit", "Return"],
+                     [N, "Skip: no yes needed", N, N, "Skip: go to send", N, N, N, N]], grid=True,
            like="You show the note to your boss, post it, and tick it off.",
            card=["It was for the visit on {out.result.start|when}.", "Did a person say yes? {out.result.approval}.", "Was it sent? {out.result.send_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
@@ -181,13 +183,14 @@ def sub10(base):
          "ctx.store_request = { action: 'list', table: 'bookings', where: [{ field: 'status', value: 'booked' }], limit: 100000 }; return { json: ctx }; });")
     run_sub(w, "List booked visits", "CORE_SUB_63")
     code(w, "Prepare reminders", r"""
-// Only visits in the next 25 hours. A service left out of same_day_for gets no 2-hour reminder.
+// Only visits that the earliest reminder can reach (settings.reminders.stages), one hour more to be safe. A service left out of same_day_for gets no 2-hour reminder.
 return $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const R = s.reminders || {};
   const t = Date.parse(ctx.now); const rows = (ctx.store_result || {}).rows || [];
   const same = R.same_day_for === 'all' || !R.same_day_for ? null : new Set(R.same_day_for);
   // "dry run <time>" stops a dry run from asking again every 15 minutes. Once we are live it does not count as sent.
   const live = (r) => { const o = Object.assign({}, r); if (!s.dry_run) for (const x of R.stages || []) if (/^dry run/.test(String(o[x.sent_field] || ''))) o[x.sent_field] = ''; return o; };
-  const items = rows.map(live).filter(r => { const st = Date.parse(r.start); return st > t && st - t <= 25 * 3600e3; })
+  const reach = (Math.max(24, ...(R.stages || []).map(x => Number(x.hours) || 0)) + 1) * 3600e3;
+  const items = rows.map(live).filter(r => { const st = Date.parse(r.start); return st > t && st - t <= reach; })
     .map(r => (same && !same.has(r.service)) ? Object.assign({}, r, { reminder_2_sent_at: r.reminder_2_sent_at || 'not needed' }) : r);
   ctx.due_request = { mode: 'hours_before', items, event_field: 'start', created_field: 'booked_at',
     stages: (R.stages || []).map(x => ({ key: x.key, hours: x.hours, latest_hours: x.latest_hours, sent_field: x.sent_field })),
@@ -259,6 +262,7 @@ const ctx = Object.assign({}, $input.first().json); const s = ctx.settings || {}
 const biz = (s.business || {}).name || 'us'; const B = ctx.visit || {}; const when = B.start ? fmtTime(B.start, tz) : '';
 const status = ctx.answer_status;
 const page = { confirmed: `Thank you. Your visit on ${when} is confirmed.`,
+  change_asked: `Thank you. We will send you new times by email. Your visit on ${when} stays booked until you pick one.`,
   change_offered: `We have sent you new times by email. Your visit on ${when} stays booked until you pick a new time.`,
   change_not_offered: `We will contact you to find a new time. Your visit on ${when} stays booked for now.`,
   cancelled: `Your visit on ${when} is cancelled. We hope to see you another time.`,
@@ -338,10 +342,12 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit;
 return $input.all().map((item) => { const ctx = item.json;
   return { json: { system: ctx.system, channel: 'change', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at, raw: ctx.offer_raw } }; });
 """)
-    run_sub(w, "Offer new times", "SAL2_SUB_10")
+    run_sub(w, "Offer new times", "SAL2_SUB_10", wait="={{ $json.test_mode === true }}",
+            notes="Calls SAL2 SUB 10. The offer needs a yes first, which can take hours, and the customer is looking at a page: so we do not wait, except in test mode.")
     code(w, "Read the offer", r"""
+// Outside test mode nobody waits for the offer, so there is no result to read: the new times come later, by email.
 const ctx = Object.assign({}, $('Ask for new times').first().json); const o = $input.first().json.result || {};
-ctx.offer_result = o; ctx.answer_status = o.status === 'offered' ? 'change_offered' : 'change_not_offered';
+ctx.offer_result = o; ctx.answer_status = ctx.test_mode !== true ? 'change_asked' : o.status === 'offered' ? 'change_offered' : 'change_not_offered';
 return [{ json: ctx }];
 """)
     # cancel
@@ -467,7 +473,7 @@ def build_sup3(base, sal2_booking):
     sched = {"make": lambda w: schedule(w, "Every 15 minutes", "*/15 * * * *",
                                         notes="Every 15 minutes, day and night. Quiet hours are checked inside (settings.reminders.quiet)."),
              "channel": "schedule", "what": "A schedule every 15 minutes", "needs": "Nothing"}
-    link = {"make": lambda w: webhook(w, "Customer clicks an answer", "sup3-answer", method="GET", respond="responseNode", auth=False),
+    link = {"make": lambda w: webhook(w, "Customer clicks an answer", "sup3-answer", method=["GET", "POST"], respond="responseNode", auth=False),
             "channel": "link", "what": "A customer clicks confirm, change or cancel in a reminder",
             "needs": "settings.intake.base_url so the links point here"}
     words = {"make": lambda w: webhook(w, "Reply in words", "sup3-reply", respond="responseNode", auth=True),
@@ -499,17 +505,20 @@ def build_sup3(base, sal2_booking):
               "Runs when a customer answers a reminder, by link or in words: confirms, offers new times, cancels, or hands "
               "an unclear reply to a person.", FOLDER, s, "SUP3_SUB_11", [link, words], "sup3-main02-test",
               "Body: {t, a, now} for a link, or {from, text, now} for words.", link_reply="={{ $json.page_html }}",
+              link_ask={"confirm": ["Press the button to tell us that you will come.", "I will come"],
+                        "change": ["Press the button, and we send you new times by email.", "Send me new times"],
+                        "cancel": ["Press the button to cancel your visit.", "Cancel my visit"]},
               wf_settings={"saveDataSuccessExecution": "none", "saveManualExecutions": False},
               reader={
                   "story": {"job": "When a customer answers a reminder, we do what the customer asks.",
                             "person": ["Take the click, or the answer in words.", "Ask the answer desk to change the diary.", "Show a short page to the person who clicked."],
-                            "example": "Chitra Shah clicks the link to change the time.", "people": "If we are not sure what the customer means, a person takes over."},
+                            "example": "Chitra Shah opens the link to change the time and presses the button.", "people": "If we are not sure what the customer means, a person takes over."},
                   "case": "sup3_change", "title": "TAKE THE ANSWER", "desk": "Run the answer desk",
-                  "like": "You pick up the phone, and the customer talks about the visit.", "what": ["The reminder has three links, and a click starts this workflow.", "An answer in words can come from another tool, such as a chat box."],
-                  "needs": "Webhook GET sup3-answer, open to everyone. Webhook POST sup3-reply, Header Auth. settings.intake.base_url so the links point here.",
-                  "comes_in": ["A click on the link: {in.query.a}."], "card": ["The click goes on as it came, with its private code."],
+                  "like": "You pick up the phone, and the customer talks about the visit.", "what": ["The reminder has three links, and each one opens a page with a button.", "An answer in words can come from another tool, such as a chat box."],
+                  "needs": "Webhook GET and POST sup3-answer, open to everyone. Webhook POST sup3-reply, Header Auth. settings.intake.base_url so the links point here.",
+                  "comes_in": ["The button was pressed on the page for: {in.query.a}."], "card": ["The click goes on as it came, with its private code."],
                   "hand": {"title": "HAND OVER AND ANSWER THE PERSON", "like": "You change the diary and tell the customer.",
-                           "what": ["We start a note with the click and all the settings.", "The desk does what the customer asked.", "The person who clicked sees a short page.", "A run from the test link gets the result as data."],
+                           "what": ["Opening the link shows one button and changes nothing.", "Some mail programs open every link by themselves, so only the button counts.", "Then the desk does what the customer asked.", "The person who clicked sees a short page.", "A run from the test link gets the result as data."],
                            "card": ["The desk's result: {out.result.status|words}.", "The page says: \"{out.result.page|sentence}\""]}})
     m3 = main("SUP3_MAIN_03", "SUP3 MAIN 03 Visit Outcome", SYSTEM,
               "The owner marks a visit attended or no-show, so the no-show pattern can be seen.", FOLDER, s, "SUP3_SUB_12",

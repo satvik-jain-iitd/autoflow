@@ -59,8 +59,8 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the letter to your boss, post it, and note the date.\n**What happens:**\n- A person reads each reminder before it goes out.\n- After a yes, it goes to the customer by email.\n- We note the date on the invoice and in the log book.\n- With no answer, we ask again on the next working day.\n\n**For the builder:** CORE SUB 55 (approval), CORE SUB 56 (send). Tables fin_invoices, fin_reminder_log.",
-        "width": 1520,
+        "content": "## STEP 3 OF 3 \u00b7 GET A YES AND SEND IT\n**Like a person:** You show the letter to your boss, post it, and note the date.\n**What happens:**\n- A person reads each reminder before it goes out.\n- After a yes, we look at the invoice once more.\n- If they paid in the meantime, nothing is sent.\n- Otherwise it goes to the customer by email.\n- We note the date on the invoice and in the log book.\n- With no answer, we ask again on the next working day.\n\n**For the builder:** CORE SUB 55 (approval), CORE SUB 56 (send). Tables fin_invoices, fin_reminder_log.",
+        "width": 1880,
         "height": 720,
         "color": 3
       }
@@ -108,7 +108,7 @@
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- Did a person say yes? **approved**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 1520,
+        "width": 1880,
         "height": 240,
         "color": 7
       }
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        401.5
+        405.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -132,7 +132,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; };\nconst balanceOf = (I) => Math.round((num(I.amount) - num(I.paid_amount)) * 100) / 100;\n\nreturn $input.all().map((item) => { const ctx = item.json; const I = ctx._each || {}; const c = ctx.settings.chase || {};\n  ctx.invoice = I; ctx.record_id = I.record_key; ctx.balance = balanceOf(I);\n  ctx.stage = I._attempt; ctx.stage_label = (c.labels || [])[I._attempt - 1] || String(I._attempt);\n  ctx.is_call = I._attempt >= (c.call_from_stage || 99);\n  ctx.payment_request = { amount: ctx.balance, currency: I.currency || c.currency || 'INR', ref: I.invoice_no, existing_link: I.pay_link || '',\n    customer: { name: I.customer_name, email: I.customer_email } };\n  return { json: ctx }; });\n"
+        "jsCode": "const num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; };\nconst balanceOf = (I) => Math.round((num(I.amount) - num(I.paid_amount)) * 100) / 100;\n\nreturn $input.all().map((item) => { const ctx = item.json; const I = ctx._each || {}; const c = ctx.settings.chase || {};\n  ctx.invoice = I; ctx.record_id = I.record_key; ctx.balance = balanceOf(I);\n  ctx.stage = I._attempt; ctx.stage_label = (c.labels || [])[I._attempt - 1] || String(I._attempt);\n  ctx.is_call = I._attempt >= (c.call_from_stage || 99);\n  ctx.payment_request = { amount: ctx.balance, currency: I.currency || c.currency || 'INR', ref: I.invoice_no, // The old link asks for the whole amount. After a part payment a new one is needed.\n    existing_link: num(I.paid_amount) > 0 ? '' : I.pay_link || '',\n    customer: { name: I.customer_name, email: I.customer_email } };\n  return { json: ctx }; });\n"
       },
       "id": "a0ed3720-74a0-0170-f85c-0491db84586e",
       "name": "Work out the balance",
@@ -140,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1120,
-        401.5
+        405.5
       ]
     },
     {
@@ -175,7 +175,7 @@
       "typeVersion": 2.2,
       "position": [
         1340,
-        401.5
+        405.5
       ],
       "notes": "True for the +30 stage: a person phones the customer. Nothing is sent to the customer.",
       "notesInFlow": false
@@ -192,7 +192,7 @@
       "typeVersion": 2,
       "position": [
         1560,
-        585.5
+        589.5
       ]
     },
     {
@@ -214,7 +214,7 @@
       "typeVersion": 1.2,
       "position": [
         1780,
-        585.5
+        589.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -231,7 +231,7 @@
       "typeVersion": 2,
       "position": [
         2000,
-        585.5
+        589.5
       ]
     },
     {
@@ -253,7 +253,7 @@
       "typeVersion": 1.2,
       "position": [
         2220,
-        585.5
+        589.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -270,7 +270,7 @@
       "typeVersion": 2,
       "position": [
         2440,
-        585.5
+        589.5
       ],
       "notes": "Ending for the call stage.",
       "notesInFlow": false
@@ -294,7 +294,7 @@
       "typeVersion": 1.2,
       "position": [
         2900,
-        401.5
+        405.5
       ],
       "notes": "Calls CORE SUB 65 Payment Link. The installer fills in its id.",
       "notesInFlow": false
@@ -311,7 +311,7 @@
       "typeVersion": 2,
       "position": [
         3080,
-        401.5
+        405.5
       ]
     },
     {
@@ -333,7 +333,7 @@
       "typeVersion": 1.2,
       "position": [
         3260,
-        401.5
+        405.5
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -350,7 +350,7 @@
       "typeVersion": 2,
       "position": [
         3440,
-        401.5
+        405.5
       ]
     },
     {
@@ -372,7 +372,7 @@
       "typeVersion": 1.2,
       "position": [
         3900,
-        401.5
+        405.5
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -381,7 +381,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); }\n  else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  ctx.store_request = { action: 'find', table: 'invoices', where: [{ field: 'record_key', value: ctx.invoice.record_key }] };\n  return { json: ctx }; });\n"
       },
       "id": "bf826cad-32f2-2b2b-ab8a-d7b6306ce3e9",
       "name": "Apply the answer",
@@ -389,8 +389,49 @@
       "typeVersion": 2,
       "position": [
         4080,
-        401.5
+        405.5
       ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "ca296a68-dd08-6680-e715-4d9d0e5b3437",
+      "name": "Read it once more",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4260,
+        405.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; };\nconst balanceOf = (I) => Math.round((num(I.amount) - num(I.paid_amount)) * 100) / 100;\n\nreturn $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const row = rows[0] || null;\n  const nowMs = ctx.test_mode === true ? Date.parse(ctx.now) : Date.now();\n  const why = !ctx.outbound.cancelled ? (!row ? 'the invoice is gone from the list' : balanceOf(row) <= 0 ? 'it is paid' : num(row.paid_amount) !== num(ctx.invoice.paid_amount) ? 'a part was paid in the meantime'\n    : !['open', 'part_paid'].includes(row.status) ? 'the invoice is now ' + String(row.status).replace(/_/g, ' ') : row.promise_date && String(row.promise_date).slice(0, 10) >= new Date(nowMs).toISOString().slice(0, 10) ? 'they named a day to pay' : '') : '';\n  if (why) { ctx.not_needed = why; ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not needed any more: ' + why; }\n  delete ctx.store_request; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "3a721859-872c-2436-b0de-686961d9c052",
+      "name": "Check it still fits",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4440,
+        405.5
+      ],
+      "notes": "After a yes: looks at the list again, and stops the message when something changed in the meantime.",
+      "notesInFlow": false
     },
     {
       "parameters": {
@@ -410,8 +451,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4260,
-        401.5
+        4620,
+        405.5
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -420,15 +461,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Sent (or a dry run in test mode): the stage is saved. A person said no: the chase pauses with the owner. No answer: nothing\n// changes, so the note is due again on the next run.\nreturn $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;\n  const st = (ctx.sent || {}).status || ''; const dec = (ctx.approval || {}).decision || '';\n  const moved = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  let data = null, outcome = 'waiting';\n  if (moved) { data = { record_key: I.record_key, last_stage: String(ctx.stage), last_reminder_at: ctx.now, pay_link: I.pay_link || (ctx.payment || {}).link || '', updated_at: ctx.now }; outcome = 'sent'; }\n  else if (dec === 'rejected') { data = { record_key: I.record_key, status: 'with_owner', updated_at: ctx.now }; outcome = 'paused'; }\n  ctx.store_request = data ? { action: 'update', table: 'invoices', data } : { action: 'find', table: 'invoices', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { record_key: I.record_key, invoice_no: I.invoice_no, stage: ctx.stage, label: ctx.stage_label, skipped: I._skipped || 0, kind: 'note',\n    balance: ctx.balance, amount_text: ctx.draft_request.fields.amount_due, send_status: st, approval: dec, outcome,\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
+        "jsCode": "// Sent (or a dry run in test mode): the stage is saved. A person said no: the chase pauses with the owner. No answer: nothing\n// changes, so the note is due again on the next run.\nreturn $input.all().map((item) => { const ctx = item.json; const I = ctx.invoice;\n  const st = (ctx.sent || {}).status || ''; const dec = (ctx.approval || {}).decision || '';\n  const moved = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  let data = null, outcome = 'waiting';\n  if (moved) { data = { record_key: I.record_key, last_stage: String(ctx.stage), last_reminder_at: ctx.now, pay_link: (ctx.payment || {}).link || I.pay_link || '', updated_at: ctx.now }; outcome = 'sent'; }\n  else if (ctx.not_needed) outcome = 'not needed: ' + ctx.not_needed;\n  else if (dec === 'rejected') { data = { record_key: I.record_key, status: 'with_owner', updated_at: ctx.now }; outcome = 'paused'; }\n  ctx.store_request = data ? { action: 'update', table: 'invoices', data } : { action: 'find', table: 'invoices', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.result = { record_key: I.record_key, invoice_no: I.invoice_no, stage: ctx.stage, label: ctx.stage_label, skipped: I._skipped || 0, kind: 'note',\n    balance: ctx.balance, amount_text: ctx.draft_request.fields.amount_due, send_status: st, approval: dec, outcome,\n    text: ctx.test_mode ? ctx.draft.text : undefined };\n  return { json: ctx }; });\n"
       },
       "id": "c9501997-bd84-10ce-aab2-9c3a68837555",
       "name": "Note what happened",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4440,
-        401.5
+        4800,
+        405.5
       ]
     },
     {
@@ -449,8 +490,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4620,
-        401.5
+        4980,
+        405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -466,8 +507,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4800,
-        401.5
+        5160,
+        405.5
       ]
     },
     {
@@ -488,8 +529,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4980,
-        401.5
+        5340,
+        405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -505,14 +546,25 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5160,
-        401.5
+        5520,
+        405.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
     }
   ],
   "connections": {
+    "Read it once more": {
+      "main": [
+        [
+          {
+            "node": "Check it still fits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Start": {
       "main": [
         [
@@ -656,6 +708,17 @@
       "main": [
         [
           {
+            "node": "Read it once more",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check it still fits": {
+      "main": [
+        [
+          {
             "node": "Send the reminder",
             "type": "main",
             "index": 0
@@ -723,7 +786,9 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:FIN1_SUB_10@@",
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
   },
   "pinData": {},
   "meta": {

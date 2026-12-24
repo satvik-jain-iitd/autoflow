@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** A new month starts, or the owner names one client.\n**The job here:** We ask each client for the papers of last month.\n**If a person did this job, they would:**\n1. Choose the month we need papers for.\n2. Find the clients we did not ask yet.\n3. Send each of them a list.\n\n**What goes back:** The result goes back: who was asked, and for which month.\n**Our example:** Khan Logistics must send four papers for June.\n**People stay in charge:** A person approves each email, unless the owner switched that off.",
         "width": 560,
-        "height": 680,
+        "height": 700,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 FIND WHO TO ASK\n**Like a person:** You go through the client list and tick who still needs a letter.\n**What happens:**\n- On the first of the month we ask for the month before.\n- On other days we only take emails that nobody said yes to in time.\n- The owner can also name one client and one month.\n- Clients who left us, or have the email already, stay out.\n\n**For the builder:** Tables fin_clients (active, period_type), fin_doc_requests (status).",
-        "width": 1160,
-        "height": 680,
+        "content": "## STEP 1 OF 2 \u00b7 FIND WHO TO ASK\n**Like a person:** You go through the client list and tick who still needs a letter.\n**What happens:**\n- On the first of the month we ask for the month before.\n- On other days we only take emails that nobody said yes to in time.\n- The owner can also name one client and one month.\n- Clients who left us, or have the email already, stay out.\n- If a client has no email address, the team hears about it.\n\n**For the builder:** Tables fin_clients (active, period_type), fin_doc_requests (status). CORE SUB 61 (alert).",
+        "width": 1340,
+        "height": 700,
         "color": 1
       }
     },
@@ -39,13 +39,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2180,
+        2360,
         60
       ],
       "parameters": {
         "content": "## STEP 2 OF 2 \u00b7 ASK EACH ONE\n**Like a person:** You write to each client on your list.\n**What happens:**\n- Each client gets one email with a list, and nobody waits for the others.\n- If nobody is new, we only write the result.\n- At the end we write one line in the log book.\n\n**For the builder:** FIN3 SUB 11 once per client, CORE SUB 62.",
         "width": 1580,
-        "height": 680,
+        "height": 700,
         "color": 3
       }
     },
@@ -56,11 +56,11 @@
       "typeVersion": 1,
       "position": [
         820,
-        900
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The monthly run, on **1 Jul at 10:55 am**.\n\n**After this step:**\n- The month: **2027-06**. Clients to ask: **1**.\n- The first is **Khan Logistics**.",
-        "width": 1160,
+        "width": 1340,
         "height": 240,
         "color": 7
       }
@@ -71,8 +71,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2180,
-        900
+        2360,
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Requests written: **1**.\n- The first one asks for **4** papers.\n- The owner's yes here is a stand-in. No person was asked.",
@@ -91,7 +91,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        355.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -108,7 +108,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        355.5
+        380.5
       ]
     },
     {
@@ -130,7 +130,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -147,7 +147,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        355.5
+        380.5
       ]
     },
     {
@@ -169,7 +169,7 @@
       "typeVersion": 1.2,
       "position": [
         1620,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -178,7 +178,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $input.first().json);\nconst clients = ($('List clients').first().json.store_result || {}).rows || []; \n// A request that never went out does not count as asked. After a no from a person, only the owner form asks again.\nconst again = { no_answer: true, not_sent: !ctx.only_again, said_no: !!ctx.only_client }; const old = {}; const have = new Set();\nfor (const r of (ctx.store_result || {}).rows || []) { if (again[r.status]) old[r.client_key] = { record_key: r.record_key, token: r.token }; else have.add(r.client_key); }\nconst yes = (x) => !['false', 'no', '0', 'n'].includes(String(x ?? 'true').trim().toLowerCase());\nctx.todo = clients.filter(c => yes(c.active) && (c.period_type || 'monthly') === ctx.period_type && (!ctx.only_client || c.record_key === ctx.only_client) && !have.has(c.record_key))\n  .filter(c => !ctx.closed && (!ctx.only_again || old[c.record_key]))\n  .map(c => ({ record_key: c.record_key, name: c.name, email: c.email, client_type: c.client_type, period_type: c.period_type || 'monthly', _period: ctx.period, _old: old[c.record_key] || null }));\nctx.summary = { period: ctx.period, clients: clients.length, already: have.size, new_requests: ctx.todo.length };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $input.first().json);\nconst clients = ($('List clients').first().json.store_result || {}).rows || []; \n// A request that never went out does not count as asked. After a no from a person, only the owner form asks again.\nconst again = { no_answer: true, not_sent: !ctx.only_again, said_no: !!ctx.only_client }; const old = {}; const have = new Set();\nfor (const r of (ctx.store_result || {}).rows || []) { if (again[r.status]) old[r.client_key] = { record_key: r.record_key, token: r.token }; else have.add(r.client_key); }\nconst yes = (x) => !['false', 'no', '0', 'n'].includes(String(x ?? 'true').trim().toLowerCase());\nctx.todo = clients.filter(c => yes(c.active) && (c.period_type || 'monthly') === ctx.period_type && (!ctx.only_client || c.record_key === ctx.only_client) && !have.has(c.record_key))\n  .filter(c => !ctx.closed && (!ctx.only_again || old[c.record_key]))\n  .map(c => ({ record_key: c.record_key, name: c.name, email: c.email, client_type: c.client_type, period_type: c.period_type || 'monthly', _period: ctx.period, _old: old[c.record_key] || null }));\n// We cannot write to a client with no email address, or with a kind that has no list of papers. The team hears it, and the client stays \"not asked\".\nconst lists = ((ctx.settings || {}).doc_chase || {}).checklists || {}; const why = (c) => !String(c.email || '').includes('@') ? 'no email address' : !(lists[c.client_type] || []).length ? `no list of papers for the kind \"${c.client_type || ''}\"` : '';\nctx.cannot = ctx.todo.filter(why).map(c => `- ${c.name || c.record_key}: ${why(c)}`); ctx.todo = ctx.todo.filter(c => !why(c));\nctx.alert = ctx.cannot.length && !ctx.only_again ? { kind: 'info', title: `Papers for ${ctx.period}: ${ctx.cannot.length} client(s) not asked`, text: ctx.cannot.join('\\n') + '\\n\\nPlease fill in what is missing in the client list, then ask them with the form.' } : { skip: true };\nctx.summary = { period: ctx.period, clients: clients.length, already: have.size, new_requests: ctx.todo.length };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "fe002a0a-3754-0e35-9729-e30d880d95b2",
       "name": "Find who needs one",
@@ -186,8 +186,32 @@
       "typeVersion": 2,
       "position": [
         1800,
-        355.5
+        380.5
       ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "4579e8d3-51de-d1e5-20a3-5724d8a1fbcc",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
     },
     {
       "parameters": {
@@ -220,8 +244,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2260,
-        355.5
+        2440,
+        380.5
       ]
     },
     {
@@ -235,8 +259,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2480,
-        355.5
+        2660,
+        380.5
       ]
     },
     {
@@ -257,8 +281,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2700,
-        355.5
+        2880,
+        380.5
       ],
       "notes": "Calls FIN3 SUB 11 Send One Request. The installer fills in its id.",
       "notesInFlow": false
@@ -270,8 +294,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2480,
-        539.5
+        2660,
+        564.5
       ],
       "notes": "Lane node: every client already has a request for this period.",
       "notesInFlow": false
@@ -287,8 +311,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3140,
-        355.5
+        3320,
+        380.5
       ]
     },
     {
@@ -309,8 +333,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3360,
-        355.5
+        3540,
+        380.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -326,8 +350,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3580,
-        355.5
+        3760,
+        380.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -390,6 +414,17 @@
       ]
     },
     "Find who needs one": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
       "main": [
         [
           {
@@ -478,7 +513,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:FIN3_MAIN_01@@"
   },
   "pinData": {},
   "meta": {
@@ -494,6 +530,7 @@
         "core_run_log"
       ],
       "calls": [
+        "CORE_SUB_61",
         "CORE_SUB_62",
         "CORE_SUB_63",
         "FIN3_SUB_11"

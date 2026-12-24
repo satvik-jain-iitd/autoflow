@@ -210,9 +210,13 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
       approved_by: a.by || '', requested_at: ctx.now, paid_at: '' } }
     : { action: 'find', table: 'refunds', where: [{ field: 'record_key', value: '__none__' }] };
   ctx.refund_requested = refund;
+  // No other workflow reads the refund list, so the money team gets a message too.
+  ctx.alert = refund ? { kind: 'info', title: `Refund to pay: ${row.order_key || row.customer_email}`, text: `${a.by || 'A person'} said yes to a refund for ${row.customer_name || row.customer_email}${row.order_key ? ', order ' + row.order_key : ''}. ` +
+    `${p.rec === 'partial_refund' ? 'It is for a part of the order, so please check the amount.' : 'Amount: Rs ' + p.amount + '.'} Please pay it back the way the customer paid, and fill in the day in the refund list. Request RF-${row.record_key}.` } : { skip: true };
   return { json: ctx }; });
 """)
     run_sub(w, "Save finance request", "CORE_SUB_63")
+    run_sub(w, "Tell the money team", "CORE_SUB_61")
     run_sub(w, "Send the reply", "CORE_SUB_56")
     code(w, "Write the question", r"""
 return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {}; const r = ctx.return_row;
@@ -248,7 +252,7 @@ return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent 
     w.link("Skip: rules are clear", "Write the reply")
     w.chain("Make private code", "Ask for the link", "Make the photo link", "Ask for a photo")
     w.link("Ask for a photo", "Write the reply")
-    w.chain("Write the reply", "Prepare the reply", "Ask the approver", "Read the decision", "Save finance request", "Send the reply", "List what to save")
+    w.chain("Write the reply", "Prepare the reply", "Ask the approver", "Read the decision", "Save finance request", "Tell the money team", "Send the reply", "List what to save")
     w.chain("Write the question", "Tell a person", "List what to save (person)", "Save the case (person)", "Build result (person)", "Write run log (person)", "Return (person)")
     w.chain("List what to save", "Save the case", "Mark the ticket", "Save on the ticket", "Build result", "Write run log", "Return")
     w.here = {"from": "A customer wants to return something, or wants the money back.", "job": "We check the request against our rules, and a person decides.",
@@ -274,8 +278,8 @@ return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent 
             "Then the answer goes out, and we save the case.", "If it came from the support desk, its ticket is marked as answered.", "The bottom row saves a case that a person must still look at."],
            "settings.templates.sup4_* (CORE SUB 54), CORE SUB 55, tables fin_refund_requests, sup_returns, sup_tickets (CORE SUB 63), CORE SUB 56, CORE SUB 62.",
            "write",
-           [["Write the reply", "Prepare the reply", "Ask the approver", "Read the decision", "Save finance request", "Send the reply", "List what to save", "Save the case", "Mark the ticket", "Save on the ticket", "Build result", "Write run log", "Return"], [N]*13,
-            ["List what to save (person)", "Save the case (person)", "Build result (person)", "Write run log (person)", "Return (person)", N, N, N, N, N, N, N, N]], grid=True,
+           [["Write the reply", "Prepare the reply", "Ask the approver", "Read the decision", "Save finance request", "Tell the money team", "Send the reply", "List what to save", "Save the case", "Mark the ticket", "Save on the ticket", "Build result", "Write run log", "Return"], [N]*14,
+            ["List what to save (person)", "Save the case (person)", "Build result (person)", "Write run log (person)", "Return (person)", N, N, N, N, N, N, N, N, N]], grid=True,
            like="You write the answer, show it to your boss, and file the case.",
            card=["The answer says: \"{out.draft.text|line:2|sentence}\"", "The decision: {out.result.decision}. Did finance get a request? {out.result.refund_requested|yesno}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w

@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 SET UP THE FIRST CALL\n**Like a person:** You ask the customer when they have time to talk.\n**What happens:**\n- The customer gets an email with a few free times.\n- One click books the call.\n- The owner hears that the project is open.\n\n**For the builder:** SAL2 SUB 10 (offer times), settings.booking, templates sal2_*. CORE SUB 61.",
+        "content": "## STEP 2 OF 2 \u00b7 SET UP THE FIRST CALL\n**Like a person:** You ask the customer when they have time to talk.\n**What happens:**\n- The owner hears that the project is open.\n- Then we look for a few free times, and ask the owner for a yes.\n- The customer gets the times by email, and books the call.\n\n**For the builder:** SAL2 SUB 10 (offer times), settings.booking, templates sal2_*. CORE SUB 61.",
         "width": 980,
         "height": 480,
         "color": 3
@@ -75,7 +75,7 @@
         700
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The offer for the call is **offered**.\n- The project is called \"**Arjun Nair: Website build**\", and **Riya Sen** looks after it.\n- The owner's yes here is a stand-in. No person was asked.",
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- The offer for the call is with the owner for a yes.\n- The project is called \"**Arjun Nair: Website build**\", and **Riya Sen** looks after it.\n- The owner's yes here is a stand-in. No person was asked.",
         "width": 980,
         "height": 220,
         "color": 7
@@ -139,53 +139,14 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = $('Plan the project').first().json; const B = ctx.onboarding;\nreturn [{ json: { system: ctx.system, channel: 'kickoff', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at,\n  raw: { name: B.name, email: B.email, service: 'Kickoff call', lead_key: B.customer_key } } }];\n"
-      },
-      "id": "fe206551-177b-1a92-ba0a-e8eb72d78c6f",
-      "name": "Prepare the call",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1720,
-        351.5
-      ]
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "@@WF:SAL2_SUB_10@@",
-          "mode": "id",
-          "cachedResultName": "SAL2 SUB 10 Offer Slots"
-        },
-        "mode": "once",
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "id": "45e54851-bc60-3c1d-24ca-c55d24ef01b6",
-      "name": "Offer times to call",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        1900,
-        351.5
-      ],
-      "notes": "Calls SAL2 SUB 10 Offer Slots. The installer fills in its id.",
-      "notesInFlow": false
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Plan the project').first().json); const o = $input.first().json.result || {};\nctx.kickoff = { status: o.status || '', offer_key: o.offer_key || '' };\nctx.alert = { kind: 'info', title: 'Project opened', text: `${ctx.project.name}: ${ctx.tasks.length} tasks created (${ctx.tasks.map(t => t.title + ' - ' + (t.owner || 'no owner')).join('; ')}). Kickoff times: ${ctx.kickoff.status}.` };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
+        "jsCode": "// The owner hears about the project now. The call times need a yes of their own, and that can take hours.\nconst ctx = Object.assign({}, $('Plan the project').first().json);\nctx.alert = { kind: 'info', title: 'Project opened', text: `${ctx.project.name}: ${ctx.tasks.length} tasks created (${ctx.tasks.map(t => t.title + ' - ' + (t.owner || 'no owner')).join('; ')}). Next, you get a card with times for the first call.` };\ndelete ctx.store_request; delete ctx.store_result;\nreturn [{ json: ctx }];\n"
       },
       "id": "dde39f2d-f882-b42a-9ecd-d4147053e863",
       "name": "Write to the owner",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2080,
+        1720,
         351.5
       ]
     },
@@ -207,7 +168,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2260,
+        1900,
         351.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
@@ -217,7 +178,46 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  return { json: { project: ctx.project, tasks: ctx.tasks, kickoff: ctx.kickoff } }; });\n"
+        "jsCode": "const ctx = $('Plan the project').first().json; const B = ctx.onboarding;\nreturn [{ json: { system: ctx.system, channel: 'kickoff', settings: ctx.settings, test_mode: ctx.test_mode, now: ctx.now, started_at: ctx.started_at,\n  raw: { name: B.name, email: B.email, service: 'Kickoff call', lead_key: B.customer_key } } }];\n"
+      },
+      "id": "fe206551-177b-1a92-ba0a-e8eb72d78c6f",
+      "name": "Prepare the call",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2080,
+        351.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:SAL2_SUB_10@@",
+          "mode": "id",
+          "cachedResultName": "SAL2 SUB 10 Offer Slots"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": "={{ $json.test_mode === true }}"
+        }
+      },
+      "id": "45e54851-bc60-3c1d-24ca-c55d24ef01b6",
+      "name": "Offer times to call",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2260,
+        351.5
+      ],
+      "notes": "Started and not waited for: the owner's yes to the times can take hours. In test mode it waits, so that the result shows the offer.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $('Plan the project').first().json; const o = ($input.first().json || {}).result || {};\nreturn [{ json: { project: ctx.project, tasks: ctx.tasks, kickoff: { status: o.status || 'asked', offer_key: o.offer_key || '' } } }];\n"
       },
       "id": "6dbc2118-77fc-f45b-c9aa-3aa4f129a3c3",
       "name": "Return",
@@ -258,28 +258,6 @@
       "main": [
         [
           {
-            "node": "Prepare the call",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare the call": {
-      "main": [
-        [
-          {
-            "node": "Offer times to call",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Offer times to call": {
-      "main": [
-        [
-          {
             "node": "Write to the owner",
             "type": "main",
             "index": 0
@@ -302,6 +280,28 @@
       "main": [
         [
           {
+            "node": "Prepare the call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare the call": {
+      "main": [
+        [
+          {
+            "node": "Offer times to call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Offer times to call": {
+      "main": [
+        [
+          {
             "node": "Return",
             "type": "main",
             "index": 0
@@ -314,7 +314,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:OPS2_SUB_11@@,@@WF:OPS2_SUB_12@@"
   },
   "pinData": {},
   "meta": {

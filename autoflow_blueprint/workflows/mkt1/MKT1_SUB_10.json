@@ -59,8 +59,8 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 MAKE THE POSTS\n**Like a person:** You write one post for each line you marked.\n**What happens:**\n- Each line becomes one post, one after another.\n- The owner answers each one before we start the next.\n- Each post gets its own day, from tomorrow on.\n- The bottom row is for a talk with no good lines.\n\n**For the builder:** MKT1 SUB 11 once per moment, CORE SUB 62.",
-        "width": 1140,
+        "content": "## STEP 3 OF 3 \u00b7 MAKE THE POSTS\n**Like a person:** You write one post for each line you marked.\n**What happens:**\n- Each line becomes one post, and the owner gets a card for each.\n- Each post gets its own day, from tomorrow on.\n- If there is no good line, or no words, the owner hears why.\n\n**For the builder:** MKT1 SUB 11 once per moment, CORE SUB 61, CORE SUB 62.",
+        "width": 1360,
         "height": 700,
         "color": 3
       }
@@ -108,7 +108,7 @@
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- Posts made: **4**.\n- The first one: **Wash linen cold and it lasts longer**. The owner said: **approved**.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 1140,
+        "width": 1360,
         "height": 280,
         "color": 7
       }
@@ -132,7 +132,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// The form gives the file as binary; the test webhook gives segments. One recording key per recording.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const b = item.binary || {}; const k = Object.keys(b)[0];\n  const title = String(r.title || r.Title || 'Recording').trim(); const key = String(r.recording_key || ('REC-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + String(ctx.now).slice(0, 10)));\n  ctx.rec = { key, title, speaker: String(r.speaker || r.Speaker || '').trim() || (ctx.settings.business || {}).name || '', language: r.language || '' };\n  ctx._tr = Array.isArray(r.segments) ? { segments: r.segments } : { language: ctx.rec.language };\n  ctx.store_request = { action: 'find', table: 'posts', where: [{ field: 'recording_key', value: key }] };\n  return { json: ctx, binary: k ? { data: b[k] } : undefined }; });\n"
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// The form gives the file as binary; the test webhook gives segments. One recording key per recording.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const b = item.binary || {}; const k = Object.keys(b)[0];\n  const title = String(r.title || r.Title || 'Recording').trim(); const key = String(r.recording_key || ('REC-' + title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40) + '-' + localOf(Date.parse(ctx.now), ((ctx.settings || {}).business || {}).timezone).ymd));\n  ctx.rec = { key, title, speaker: String(r.speaker || r.Speaker || '').trim() || (ctx.settings.business || {}).name || '', language: r.language || '' };\n  ctx._tr = Array.isArray(r.segments) ? { segments: r.segments } : { language: ctx.rec.language };\n  ctx.store_request = { action: 'find', table: 'posts', where: [{ field: 'recording_key', value: key }] };\n  return { json: ctx, binary: k ? { data: b[k] } : undefined }; });\n"
       },
       "id": "443049db-1e95-5fc1-8862-65f6fe380bb8",
       "name": "Read the request",
@@ -336,7 +336,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// The model's picks count only when the segment exists, is not filler, breaks no brand rule, scores at least 0 and is not\n// next to another pick. Then the rules fill up to the wanted number with segments at min_score or more.\nconst ctx = Object.assign({}, $input.first().json); const C = ctx.settings.content || {}; const S = ctx._scored || [];\nconst ok = (s) => s && !s.filler && !s.risk.length && s.score >= 0; const taken = [];\nconst near = (n) => taken.some(t => Math.abs(t.n - n) <= 1);\nconst cleanTitle = (t, s) => { t = String(t || '').replace(/[\"\u201c\u201d]/g, '').trim(); const w = t.split(/\\s+/).filter(Boolean).length;\n  const risky = (ctx._rules || []).filter(r => ['banned', 'claim'].includes(r.kind)).some(r => new RegExp('\\\\b' + String(r.value).toLowerCase() + '\\\\b').test(t.toLowerCase()));\n  if (w >= 3 && w <= 12 && !risky) return t; const first = s.text.split(/[.!?]/)[0].split(/\\s+/).slice(0, 9).join(' '); return first.charAt(0).toUpperCase() + first.slice(1); };\nlet dropped = 0;\nfor (const m of ((((ctx.llm || {}).data) || {}).moments) || []) { const s = S.find(x => x.n === Number(m.n));\n  if (!ok(s) || near(s.n) || taken.length >= ctx._want) { dropped++; continue; } taken.push(Object.assign({}, s, { title: cleanTitle(m.title, s), by: 'model' })); }\nfor (const s of S.filter(x => ok(x) && x.score >= Number(C.min_score || 2)).sort((a, b) => b.score - a.score || a.n - b.n)) {\n  if (taken.length >= ctx._want) break; if (near(s.n)) continue; taken.push(Object.assign({}, s, { title: cleanTitle('', s), by: 'rules' })); }\ntaken.sort((a, b) => a.n - b.n);\nctx.moments = taken.map(t => ({ n: t.n, time: t.time, title: t.title, quote: t.text, score: t.score, by: t.by }));\nctx.moments_dropped = dropped; ctx.risky_skipped = S.filter(s => s.risk.length).map(s => s.n);\ndelete ctx.llm; delete ctx.llm_request; delete ctx._scored; delete ctx._rules;\nif (!taken.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nconst day = (k) => new Date(Date.parse(ctx.now) + (k + 1) * 864e5).toISOString().slice(0, 10);\nreturn taken.map((t, k) => ({ json: Object.assign({}, ctx, { moment: { n: t.n, time: t.time, title: t.title, quote: t.text, by: t.by, plan_date: day(k) } }) }));\n"
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// The model's picks count only when the segment exists, is not filler, breaks no brand rule, scores at least 0 and is not\n// next to another pick. Then the rules fill up to the wanted number with segments at min_score or more.\nconst ctx = Object.assign({}, $input.first().json); const C = ctx.settings.content || {}; const S = ctx._scored || [];\nconst ok = (s) => s && !s.filler && !s.risk.length && s.score >= 0; const taken = [];\nconst near = (n) => taken.some(t => Math.abs(t.n - n) <= 1);\nconst cleanTitle = (t, s) => { t = String(t || '').replace(/[\"\u201c\u201d]/g, '').trim(); const w = t.split(/\\s+/).filter(Boolean).length;\n  const risky = (ctx._rules || []).filter(r => ['banned', 'claim'].includes(r.kind)).some(r => new RegExp('\\\\b' + String(r.value).toLowerCase() + '\\\\b').test(t.toLowerCase()));\n  if (w >= 3 && w <= 12 && !risky) return t; const first = s.text.split(/[.!?]/)[0].split(/\\s+/).slice(0, 9).join(' '); return first.charAt(0).toUpperCase() + first.slice(1); };\nlet dropped = 0;\nfor (const m of ((((ctx.llm || {}).data) || {}).moments) || []) { const s = S.find(x => x.n === Number(m.n));\n  if (!ok(s) || near(s.n) || taken.length >= ctx._want) { dropped++; continue; } taken.push(Object.assign({}, s, { title: cleanTitle(m.title, s), by: 'model' })); }\nfor (const s of S.filter(x => ok(x) && x.score >= Number(C.min_score || 2)).sort((a, b) => b.score - a.score || a.n - b.n)) {\n  if (taken.length >= ctx._want) break; if (near(s.n)) continue; taken.push(Object.assign({}, s, { title: cleanTitle('', s), by: 'rules' })); }\ntaken.sort((a, b) => a.n - b.n);\nctx.moments = taken.map(t => ({ n: t.n, time: t.time, title: t.title, quote: t.text, score: t.score, by: t.by }));\nctx.moments_dropped = dropped; ctx.risky_skipped = S.filter(s => s.risk.length).map(s => s.n);\ndelete ctx.llm; delete ctx.llm_request; delete ctx._scored; delete ctx._rules;\nif (!taken.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nconst day = (k) => localOf(Date.parse(ctx.now) + (k + 1) * 864e5, ((ctx.settings || {}).business || {}).timezone).ymd;\nreturn taken.map((t, k) => ({ json: Object.assign({}, ctx, { moment: { n: t.n, time: t.time, title: t.title, quote: t.text, by: t.by, plan_date: day(k) } }) }));\n"
       },
       "id": "bb7e6693-d361-b51c-a98a-2f1f111e432f",
       "name": "Pick the moments",
@@ -423,7 +423,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {}); const T = ctx.transcript || {};\nconst drafts = outs.map(o => o.post_saved).filter(Boolean);\nctx.result = { status: ctx.rec.already ? 'already done' : T.ok === false ? 'not transcribed' : drafts.length ? 'drafted' : 'no moments', error: T.error || '',\n  recording_key: ctx.rec.key, minutes: ctx._minutes || 0, wanted: ctx._want || 0, moments: ctx.moments || [], moments_dropped: ctx.moments_dropped || 0,\n  risky_skipped: ctx.risky_skipped || [], drafts, ideas_per_10_min: ctx._minutes ? Math.round(drafts.length / ctx._minutes * 100) / 10 : 0 };\nctx.path = 'moments:' + ctx.result.status; ctx.record_id = ctx.rec.key;\nfor (const k of ['moment', 'post_saved', 'brand_check', 'brand_request', 'brand_issues', 'approval', 'draft', 'outbound', '_none']) delete ctx[k];\nreturn [{ json: ctx }];\n"
+        "jsCode": "const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, outs[0] || {}); const T = ctx.transcript || {};\nconst drafts = outs.map(o => o.post_saved).filter(Boolean);\nctx.result = { status: ctx.rec.already ? 'already done' : T.ok === false ? 'not transcribed' : drafts.length ? 'drafted' : 'no moments', error: T.error || '',\n  recording_key: ctx.rec.key, minutes: ctx._minutes || 0, wanted: ctx._want || 0, moments: ctx.moments || [], moments_dropped: ctx.moments_dropped || 0,\n  risky_skipped: ctx.risky_skipped || [], drafts, ideas_per_10_min: ctx._minutes ? Math.round(drafts.length / ctx._minutes * 100) / 10 : 0 };\nctx.path = 'moments:' + ctx.result.status; ctx.record_id = ctx.rec.key;\n// Someone sent a recording and waits for posts. When none come, they must hear why.\nconst why = { 'not transcribed': `We could not write down the words. ${T.error || 'The tool did not answer.'} Please check the file and send it again.`,\n  'no moments': 'We found no line that is good enough for a post.', 'already done': 'This recording was done today already, so we made no new posts.' }[ctx.result.status];\nctx.alert = why ? { kind: 'info', title: `No posts from \"${ctx.rec.title}\"`, text: why } : { skip: true };\nfor (const k of ['moment', 'post_saved', 'brand_check', 'brand_request', 'brand_issues', 'approval', 'draft', 'outbound', '_none']) delete ctx[k];\nreturn [{ json: ctx }];\n"
       },
       "id": "2bd48300-f15b-b6e0-1bf9-99870809436b",
       "name": "Build result",
@@ -433,6 +433,30 @@
         4080,
         380.5
       ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "05ebad45-3fa8-1bd4-e462-3e1149e069f5",
+      "name": "Tell the owner",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        4300,
+        380.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
     },
     {
       "parameters": {
@@ -452,7 +476,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4300,
+        4520,
         380.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
@@ -469,7 +493,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4520,
+        4740,
         380.5
       ],
       "notes": "Ending. ctx.result.",
@@ -660,6 +684,17 @@
       "main": [
         [
           {
+            "node": "Tell the owner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the owner": {
+      "main": [
+        [
+          {
             "node": "Write run log",
             "type": "main",
             "index": 0
@@ -683,7 +718,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:MKT1_MAIN_01@@"
   },
   "pinData": {},
   "meta": {
@@ -700,6 +736,7 @@
       ],
       "calls": [
         "CORE_SUB_50",
+        "CORE_SUB_61",
         "CORE_SUB_62",
         "CORE_SUB_63",
         "CORE_SUB_68",

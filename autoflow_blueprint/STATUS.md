@@ -1,5 +1,14 @@
 # Status (last update 24 Dec 2026)
 
+**24 Dec 2026, night: all workflows checked with the n8n plugin 0.18.0, and improved.** Before any work on answer quality, at Satvik's word. Not on n8n yet: a deploy needs Satvik's yes.
+- The plugin's own gate now sits in `blueprint/gate/` and runs in the build. 86 of 151 workflows passed it before, 152 of 152 pass now.
+- 38 findings fixed. The ones with the most weight: a link in an email acted as soon as a mail scanner opened it (SAL-2, SUP-3); a late yes sent a message that was no longer true (FIN-1, FIN-3, OPS-2, SAL-3, SAL-5, SUP-3); a team message over 4,096 letters was refused by Telegram and nobody saw it; a post could go out twice after a slow answer; lists over 1,000 rows were cut short; the clock of the server was used in place of the business hours; nobody was told when nobody answered (MKT-1, OPS-3, OPS-4, SUP-5).
+- 152 workflows now: SAL2 SUB 12 Confirm Slot is new. The page after a click no longer waits for the owner's yes.
+- A helper can be run only by the workflows that need it (`callerIds`), and the alarm sits on helpers nobody waits for. `install.py` sets both in a second pass.
+- Tests: `test_audit.js` (one group per finding). `reader/lab.js` is the small stand-in for n8n that `test_bugs.js` and `test_audit.js` share.
+- MKT-3 and MKT-5 are parked: checked only. Their four files are the same as before.
+- Prompts, models and answer quality were not touched.
+
 **24 Dec 2026: the known tools are on every canvas.** All 62 entry workflows (MAIN) have a table BEFORE YOU START, left of START HERE: each tool a client gets ready, what it does there, the page where the account is made, the n8n docs pages, and what else can be used. `blueprint/tools.py` makes it from the steps, `blueprint/tools_here.py` holds one line per tool. The build stops when a table names a tool that is not used, or leaves out one that is. SAL-1 starts with n8n's own Gmail and WhatsApp steps.
 - Logo pictures only for WhatsApp, Telegram and Supabase. Google and Slack ask for a written yes first, so they stand as names. The logo files are not on the website yet: until then n8n shows the name.
 - House rule A12, changed by Satvik the same day: n8n's own app nodes may run on a server too, since they use the site's official API with a key made for a program, and no login of a person. So the Oracle copy has the WhatsApp steps. A call by hand (HTTP Request, Code) to Facebook, Instagram or LinkedIn stays off there. `blueprint/guards/target_guard.js` is the file of plugin 0.18.0.

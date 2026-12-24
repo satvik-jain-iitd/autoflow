@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow has a bill or a quote that someone must pay.\n**The job here:** We give it a link, so the person can pay with one tap.\n**What goes back:** The note goes back with the link, or with the reason why there is none.\n**Our example:** A late bill of a customer of the demo shop.",
         "width": 560,
-        "height": 700,
+        "height": 720,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 1 \u00b7 MAKE THE PAY LINK\n**Like a person:** You write on the bill how the person can pay.\n**What happens:**\n- If the bill has a link already, we use that one.\n- If not, we make a UPI link with the name, the amount and the bill number.\n- If the business uses Razorpay, the top row asks Razorpay for a link.\n- With no amount there is no link, and we say why.\n- We only make a link here, and no money moves.\n\n**For the builder:** ctx.payment_request, settings.payments (provider, upi_id, payee_name). ALT Razorpay: Basic Auth 'AutoFlow Razorpay'. Sets ctx.payment.",
+        "content": "## STEP 1 OF 1 \u00b7 MAKE THE PAY LINK\n**Like a person:** You write on the bill how the person can pay.\n**What happens:**\n- If the bill has a link for the same amount already, we use that one.\n- If not, we make a UPI link with the name, the amount and the bill number.\n- If the business uses Razorpay, the top row asks Razorpay for a link.\n- In a test run we ask nobody, and the link is made up.\n- With no amount there is no link, and we say why.\n- We only make a link here, and no money moves.\n\n**For the builder:** ctx.payment_request, settings.payments (provider, upi_id, payee_name). ALT Razorpay: Basic Auth 'AutoFlow Razorpay'. Sets ctx.payment.",
         "width": 1140,
-        "height": 700,
+        "height": 720,
         "color": 1
       }
     },
@@ -40,7 +40,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        920
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A bill with the number **BSD/27-28/113**, over Rs **11800**.\n\n**After this step:**\n- Did we get a link? **yes**. The amount in it: Rs **11800**.\n- The link starts with \"**https://pay.example.com/i/113**\"",
@@ -59,7 +59,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        380.5
+        405.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -68,7 +68,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ctx.payment_request = { amount, currency, ref, description, customer: { name, email, phone }, existing_link }\n// settings.payments = { provider: 'upi' | 'razorpay', upi_id, payee_name }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const p = Object.assign({ provider: 'upi', upi_id: '', payee_name: (s.business || {}).name || '' }, s.payments || {});\n  const r = ctx.payment_request || {}; const amount = Number(String(r.amount ?? '').replace(/[^0-9.]/g, ''));\n  const out = { provider: p.provider, link: '', ok: false, reason: '', amount };\n  if (r.existing_link) { out.link = String(r.existing_link); out.ok = true; out.provider = 'record'; }\n  else if (!(amount > 0)) out.reason = 'no amount';\n  else if (p.provider === 'razorpay') { out.route = 'razorpay';\n    ctx._rzp = { amount: Math.round(amount * 100), currency: r.currency || 'INR', reference_id: String(r.ref || '').slice(0, 40), description: String(r.description || r.ref || '').slice(0, 2048),\n      customer: { name: (r.customer || {}).name || '', email: (r.customer || {}).email || '', contact: (r.customer || {}).phone || '' }, notify: { sms: false, email: false }, reminder_enable: false }; }\n  else if (!p.upi_id) out.reason = 'settings.payments.upi_id is empty';\n  else { out.link = `upi://pay?pa=${encodeURIComponent(p.upi_id)}&pn=${encodeURIComponent(p.payee_name)}&am=${amount.toFixed(2)}&cu=${r.currency || 'INR'}&tn=${encodeURIComponent(String(r.ref || '').slice(0, 50))}`; out.ok = true; }\n  out.route = out.route || 'main';\n  ctx.payment = out;\n  return { json: ctx };\n});\n"
+        "jsCode": "// ctx.payment_request = { amount, currency, ref, description, customer: { name, email, phone }, existing_link }\n// settings.payments = { provider: 'upi' | 'razorpay', upi_id, payee_name }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const p = Object.assign({ provider: 'upi', upi_id: '', payee_name: (s.business || {}).name || '' }, s.payments || {});\n  const r = ctx.payment_request || {}; const amount = Number(String(r.amount ?? '').replace(/[^0-9.]/g, ''));\n  const out = { provider: p.provider, link: '', ok: false, reason: '', amount };\n  const trial = !!s.dry_run || ctx.test_mode === true || s.test_mode === true;\n  // A link from before is used again only when it still asks for the right amount. A UPI link carries its amount, and a new one costs\n  // nothing. A link made up in a trial run is never used again.\n  const old = String(r.existing_link || ''); const oldFits = old && !old.startsWith('https://example.com/') && !(old.startsWith('upi:') && amount > 0 && !old.includes('&am=' + amount.toFixed(2) + '&'));\n  if (oldFits) { out.link = old; out.ok = true; out.provider = 'record'; }\n  else if (!(amount > 0)) out.reason = 'no amount';\n  else if (p.provider === 'razorpay' && trial) { out.link = `https://example.com/pay/${encodeURIComponent(String(r.ref || ''))}`; out.ok = true; out.trial = true; }\n  else if (p.provider === 'razorpay') { out.route = 'razorpay';\n    // Razorpay takes each reference_id once, so the time is added. notes.invoice_no is how FIN-4 finds the invoice when the money comes in.\n    ctx._rzp = { amount: Math.round(amount * 100), currency: r.currency || 'INR', reference_id: String(r.ref || '').slice(0, 30) + '-' + Date.now().toString(36), notes: { invoice_no: String(r.ref || '') }, description: String(r.description || r.ref || '').slice(0, 2048),\n      customer: { name: (r.customer || {}).name || '', email: (r.customer || {}).email || '', contact: (r.customer || {}).phone || '' }, notify: { sms: false, email: false }, reminder_enable: false }; }\n  else if (!p.upi_id) out.reason = 'settings.payments.upi_id is empty';\n  else { out.link = `upi://pay?pa=${encodeURIComponent(p.upi_id)}&pn=${encodeURIComponent(p.payee_name)}&am=${amount.toFixed(2)}&cu=${r.currency || 'INR'}&tn=${encodeURIComponent(String(r.ref || '').slice(0, 50))}`; out.ok = true; }\n  out.route = out.route || 'main';\n  ctx.payment = out;\n  return { json: ctx };\n});\n"
       },
       "id": "3d52e165-807f-8155-a59e-96375e5f2584",
       "name": "Make the pay link",
@@ -76,7 +76,7 @@
       "typeVersion": 2,
       "position": [
         1120,
-        380.5
+        405.5
       ]
     },
     {
@@ -111,7 +111,7 @@
       "typeVersion": 2.2,
       "position": [
         1340,
-        380.5
+        405.5
       ]
     },
     {
@@ -133,7 +133,7 @@
       "typeVersion": 4.2,
       "position": [
         1560,
-        380.5
+        405.5
       ],
       "notes": "ALT. Razorpay Payment Links API. Credential: Basic Auth 'AutoFlow Razorpay' (key id and secret). No n8n node exists for Razorpay.",
       "notesInFlow": false,
@@ -146,7 +146,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const starts = $('Make the pay link').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const j = item.json || {};\n  ctx.payment = Object.assign({}, ctx.payment, { link: j.short_url || '', ok: !!j.short_url, reason: j.short_url ? '' : ((j.error || {}).description || 'Razorpay gave no link'), id: j.id || '' });\n  delete ctx._rzp; return { json: ctx }; });\n"
+        "jsCode": "const starts = $('Make the pay link').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const j = item.json || {};\n  ctx.payment = Object.assign({}, ctx.payment, { link: j.short_url || '', ok: !!j.short_url, reason: j.short_url ? '' : j._rzp ? 'the Razorpay step is switched off' : ((j.error || {}).description || 'Razorpay gave no link'), id: j.id || '' });\n  delete ctx._rzp; return { json: ctx }; });\n"
       },
       "id": "81700a13-4c48-19cf-bdca-c071d925c535",
       "name": "Read the answer",
@@ -154,7 +154,7 @@
       "typeVersion": 2,
       "position": [
         1780,
-        380.5
+        405.5
       ]
     },
     {
@@ -169,7 +169,7 @@
       "typeVersion": 2,
       "position": [
         1560,
-        564.5
+        589.5
       ],
       "notes": "Ending for the MAIN path.",
       "notesInFlow": false
@@ -232,7 +232,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:FIN1_SUB_11@@,@@WF:SAL4_SUB_10@@"
   },
   "pinData": {},
   "meta": {

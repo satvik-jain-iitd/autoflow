@@ -59,8 +59,8 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE PARCEL DESK\n**Like a person:** You ask someone to cross it off the list.\n**What happens:**\n- We start a note with the form and all the settings.\n- The desk marks the order and the shelf list.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
-        "width": 480,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE PARCEL DESK\n**Like a person:** You ask someone to cross it off the list.\n**What happens:**\n- We start a note with the form and all the settings.\n- The desk marks the order and the shelf list.\n- The person sees a page: saved, or what was wrong.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id). The person who sent the form gets a page; the test webhook gets the result.",
+        "width": 920,
         "height": 700,
         "color": 1
       }
@@ -92,7 +92,7 @@
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Order **KH1007** is **shipped**.",
-        "width": 480,
+        "width": 920,
         "height": 240,
         "color": 7
       }
@@ -257,10 +257,80 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3800,
+        3840,
         376.5
       ],
       "notes": "Calls OPS3 SUB 11 Shipped. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2f0816b6-836e-5dd8-479d-9e15a2d5b0f5",
+              "leftValue": "={{ $json.channel === 'form' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "0f2ccce4-1e67-a46a-1431-f477a31444a7",
+      "name": "Answer a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4060,
+        376.5
+      ],
+      "notes": "True when a person sent the form: they get a page. The test webhook gets the result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ ($json.page || {}).title }}",
+        "completionMessage": "={{ ($json.page || {}).text }}",
+        "options": {}
+      },
+      "id": "d898336e-97de-8290-ecfe-f7c861d447b5",
+      "name": "Show the page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        4280,
+        376.5
+      ],
+      "notes": "The page the person sees after sending the form.",
+      "notesInFlow": false,
+      "webhookId": "ead60333-8b5e-6d1c-d6ab-c474cbad4726"
+    },
+    {
+      "parameters": {},
+      "id": "15889e89-df7e-c238-a04c-605416247d07",
+      "name": "Return result",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4280,
+        560.5
+      ],
+      "notes": "Ending for the test webhook: it answers with the result.",
       "notesInFlow": false
     }
   ],
@@ -321,6 +391,35 @@
         [
           {
             "node": "Run the parcel desk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run the parcel desk": {
+      "main": [
+        [
+          {
+            "node": "Answer a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer a person?": {
+      "main": [
+        [
+          {
+            "node": "Show the page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return result",
             "type": "main",
             "index": 0
           }

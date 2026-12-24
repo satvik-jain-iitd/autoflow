@@ -140,12 +140,18 @@
    "at": "2027-03-20T08:27:00.750Z"
   },
   "refund_requested": false,
+  "alerted": {
+   "channel": "telegram",
+   "skipped": true,
+   "reason": "not needed",
+   "at": "2027-03-20T08:27:01.000Z"
+  },
   "sent": {
    "status": "sent",
    "reason": "",
    "channel": "email",
    "to": "s40@example.com",
-   "at": "2027-03-20T08:27:01.000Z"
+   "at": "2027-03-20T08:27:01.250Z"
   },
   "result": {
    "return_key": "RET-20270320082700-s40",
@@ -538,7 +544,7 @@
       },
       {
        "table": "core_run_log",
-       "record_key": "R-n1g6o6po7dd"
+       "record_key": "R-n1g6o6wm7dd"
       }
      ],
      "rows_updated": [],
@@ -941,6 +947,7 @@
       "Ask the approver",
       "Read the decision",
       "Save finance request",
+      "Tell the money team",
       "Send the reply",
       "List what to save",
       "Save the case",
@@ -1073,6 +1080,26 @@
        "value": false
       },
       {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-20T08:27:01.000Z"
+      },
+      {
        "field": "sent.status",
        "how": "new",
        "value": "sent"
@@ -1095,7 +1122,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-03-20T08:27:01.000Z"
+       "value": "2027-03-20T08:27:01.250Z"
       },
       {
        "field": "result.return_key",
@@ -1185,7 +1212,7 @@
       },
       {
        "table": "core_run_log",
-       "record_key": "R-n1g6o6po7dd"
+       "record_key": "R-n1g6o6wm7dd"
       }
      ],
      "rows_updated": [],
@@ -1566,6 +1593,7 @@
      ],
      "steps_skipped": [
       "ALT: Save to Drive",
+      "ALT: Take each file",
       "List the saved files",
       "MAIN: Save the file",
       "MAIN: Take each file",
@@ -1876,9 +1904,9 @@
        "value": ""
       },
       {
-       "field": "_alert.html",
+       "field": "_alert.head",
        "how": "new",
-       "value": "\"<b>SUP-4</b> Approval needed\\nTo: s40@example.com (email)\\nWhy: photo request, Order KH1039, Ceramic table lamp, Rs 1899, Decides: Asha\\n\\nHi Priya,\\n\\nSorry about the problem with your Ceramic table lamp. Please add a clear photo of it here, so we can sort it out quickly:\\nhttps://n8n.example.com/ ...(cut)"
+       "value": "<b>SUP-4</b> Approval needed"
       },
       {
        "field": "_alert.plain",
@@ -1902,6 +1930,7 @@
      "ran": true,
      "steps_that_ran": [
       "Which alert channel?",
+      "Make parts that fit",
       "MAIN: Post to Telegram",
       "Return result"
      ],
@@ -2010,7 +2039,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2111,6 +2140,139 @@
   },
   {
    "run": 9,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 1,
+   "called_by": "SUP4_SUB_10 > Tell the money team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.head",
+       "how": "new",
+       "value": "<b>SUP-4</b> "
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "SUP-4 \n"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "SUP-4: info"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: no alert",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "MAIN: Post to Telegram",
+      "Make parts that fit",
+      "Which alert channel?"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-20T08:27:01.000Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 10,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
@@ -2187,6 +2349,11 @@
        "field": "_send.text",
        "how": "new",
        "value": "Hi Priya,\n\nSorry about the problem with your Ceramic table lamp. Please add a clear photo of it here, so we can sort it out quickly:\nhttps://n8n.example.com/form/sup4-photos?token=4032789a7931e6baca913d51ce8751c8\n\nTeam Kaveri Home Store"
+      },
+      {
+       "field": "_send.html",
+       "how": "new",
+       "value": "Hi Priya,\n\nSorry about the problem with your Ceramic table lamp. Please add a clear photo of it here, so we can sort it out quickly:\nhttps://n8n.example.com/form/sup4-photos?token=4032789a7931e6baca913d51ce8751c8\n\nTeam Kaveri Home Store"
       }
      ],
      "rows_added": [],
@@ -2238,7 +2405,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-03-20T08:27:01.000Z"
+       "value": "2027-03-20T08:27:01.250Z"
       }
      ],
      "rows_added": [],
@@ -2254,7 +2421,7 @@
    ]
   },
   {
-   "run": 10,
+   "run": 11,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 3,
@@ -2405,7 +2572,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2510,7 +2677,7 @@
    ]
   },
   {
-   "run": 11,
+   "run": 12,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 4,
@@ -2566,7 +2733,7 @@
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2666,7 +2833,7 @@
    ]
   },
   {
-   "run": 12,
+   "run": 13,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -2693,7 +2860,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n1g6o6po7dd"
+       "record_key": "R-n1g6o6wm7dd"
       }
      ],
      "rows_updated": [],
@@ -2703,7 +2870,7 @@
    ]
   },
   {
-   "run": 13,
+   "run": 14,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 5,
@@ -2749,7 +2916,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "R-n1g6o6po7dd"
+       "value": "R-n1g6o6wm7dd"
       },
       {
        "field": "_store.data.system",
@@ -2784,7 +2951,7 @@
       {
        "field": "_store.data.ms",
        "how": "new",
-       "value": 1500
+       "value": 1750
       },
       {
        "field": "_store.data.used_fallback",
@@ -2804,12 +2971,12 @@
       {
        "field": "_store.data.at",
        "how": "new",
-       "value": "2027-03-20T08:27:02.000Z"
+       "value": "2027-03-20T08:27:02.250Z"
       },
       {
        "field": "_store.limit",
        "how": "new",
-       "value": 500
+       "value": 0
       },
       {
        "field": "_store.sheet_doc",
@@ -2859,7 +3026,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":3,\"record_key\":\"R-n1g6o6po7dd\",\"system\":\"SUP-4\",\"record_id\":\"s40@example.com\",\"path\":\"return:ask_proof\",\"status\":\"\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1500,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-20T08:27:02.000Z\",\"createdAt\":\"2027-03-20T08:27:02.250Z\",\"updated ...(cut)"
+       "value": "[{\"id\":3,\"record_key\":\"R-n1g6o6wm7dd\",\"system\":\"SUP-4\",\"record_id\":\"s40@example.com\",\"path\":\"return:ask_proof\",\"status\":\"\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1750,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-20T08:27:02.250Z\",\"createdAt\":\"2027-03-20T08:27:02.500Z\",\"updated ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -2880,7 +3047,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n1g6o6po7dd"
+       "record_key": "R-n1g6o6wm7dd"
       }
      ],
      "rows_updated": [],
@@ -2953,8 +3120,8 @@
     "status": "waiting_proof",
     "created_at": "2027-03-20T08:27:00.000Z",
     "updated_at": "2027-03-20T08:27:00.000Z",
-    "createdAt": "2027-03-20T08:27:01.250Z",
-    "updatedAt": "2027-03-20T08:27:01.250Z"
+    "createdAt": "2027-03-20T08:27:01.500Z",
+    "updatedAt": "2027-03-20T08:27:01.500Z"
    }
   ],
   "fin_refund_requests": [],
@@ -2962,20 +3129,20 @@
   "core_run_log": [
    {
     "id": 3,
-    "record_key": "R-n1g6o6po7dd",
+    "record_key": "R-n1g6o6wm7dd",
     "system": "SUP-4",
     "record_id": "s40@example.com",
     "path": "return:ask_proof",
     "status": "",
     "settings_version": "1",
     "model_used": "",
-    "ms": 1500,
+    "ms": 1750,
     "used_fallback": false,
     "dry_run": false,
     "error": "",
-    "at": "2027-03-20T08:27:02.000Z",
-    "createdAt": "2027-03-20T08:27:02.250Z",
-    "updatedAt": "2027-03-20T08:27:02.250Z"
+    "at": "2027-03-20T08:27:02.250Z",
+    "createdAt": "2027-03-20T08:27:02.500Z",
+    "updatedAt": "2027-03-20T08:27:02.500Z"
    }
   ]
  },

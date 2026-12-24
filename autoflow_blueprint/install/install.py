@@ -348,7 +348,7 @@ def main():
     use_folders = not a.no_folders
     strict_folders = bool(a.project_id) and use_folders
     blocked = []   # published on this n8n, could not be saved yet (see below)
-    later = []     # created before CORE MAIN 01 existed: the error workflow is added in a second pass
+    later = []     # created before a workflow that its settings name (the error workflow, the callers of a SUB): finished in a second pass
     to_place = []  # created before the folders existed
 
     def ensure_folders():
@@ -405,10 +405,24 @@ def main():
     attached = set()
     live = {}      # key -> is it published on this n8n
 
-    def body_for(r, with_error_workflow=True):
+    def named(r):
+        """The workflows that this one's settings name: its error workflow, and the workflows that may call it."""
+        return set(re.findall(r"@@WF:([A-Z0-9_]+)@@", json.dumps(load(r["file"])["settings"])))
+
+    def body_for(r, with_error_workflow=True, last=False):
         wf = load(r["file"])
         part = {k: wf[k] for k in ("name", "nodes", "connections", "settings")}
         part["settings"] = dict(part["settings"])
+        if part["settings"].get("callerIds"):
+            # Callers that are not on this n8n yet are added in the second pass (last=True), which leaves out a caller of a system
+            # that is not installed (--only). Until then any workflow of the owner may call.
+            want = re.findall(r"@@WF:([A-Z0-9_]+)@@", part["settings"]["callerIds"])
+            here = [k for k in want if k in ids]
+            if here and (last or len(here) == len(want)):
+                part["settings"]["callerIds"] = ",".join(f"@@WF:{k}@@" for k in here)
+            else:
+                part["settings"].pop("callerIds")
+                part["settings"]["callerPolicy"] = "workflowsFromSameOwner"
         if not with_error_workflow:
             part["settings"].pop("errorWorkflow", None)
         if "errorWorkflow" not in part["settings"] and r["key"] in ids and with_error_workflow:
@@ -444,13 +458,18 @@ def main():
                     attached.add(want[1])
             if old and n["name"] == "Config" and not a.reset_config:
                 n["parameters"] = keep_config(n["parameters"], old.get("parameters") or {})
+            if n["name"] == "Config" and body["settings"].get("timezone"):
+                # A workflow with a clock runs in the time zone of the business, as the Config on this n8n says it.
+                try:
+                    body["settings"]["timezone"] = json.loads(n["parameters"]["jsonOutput"])["settings"]["business"]["timezone"] or body["settings"]["timezone"]
+                except (KeyError, TypeError, ValueError):
+                    pass
         return body
 
     for r in reg:
         has_err = "CORE_MAIN_01" in ids or r["key"] == "CORE_MAIN_01"
-        needs_err = bool(load(r["file"])["settings"].get("errorWorkflow"))
         body = body_for(r, with_error_workflow=has_err)
-        if needs_err and not has_err:
+        if [k for k in named(r) if k not in ids and k != r["key"]]:
             later.append(r)
         fkey = FOLDER_OF.get(r["folder"])
         if use_folders and project_id and state["folders"].get(fkey):
@@ -494,11 +513,11 @@ def main():
             except ApiError as e:
                 print(f"  tags not set on {r['name']} ({e.code})")
 
-    # 5. Second pass: error workflow, and the folder for the workflows created before the folders
+    # 5. Second pass: error workflow, who may call a SUB, and the folder for the workflows created before the folders
     for r in reg:
         if r not in later and r not in to_place:
             continue
-        body = {**body_for(r), "description": r["description"]}
+        body = {**body_for(r, last=True), "description": r["description"]}
         fkey = FOLDER_OF.get(r["folder"])
         if use_folders and state["folders"].get(fkey):
             body["parentFolderId"] = state["folders"][fkey]
@@ -507,7 +526,7 @@ def main():
         except ApiError as e:
             print(f"  could not finish {r['name']}: {e}")
             continue
-        print(f"finished {r['name']}" + (" (error workflow set)" if r in later else "") + (" (moved to its folder)" if r in to_place and "parentFolderId" in body else ""))
+        print(f"finished {r['name']}" + (" (error workflow and callers set)" if r in later else "") + (" (moved to its folder)" if r in to_place and "parentFolderId" in body else ""))
     save()
     if attached:
         print("credentials attached by name: " + ", ".join(sorted(attached)))
@@ -549,7 +568,7 @@ def main():
         for name, why in failed:
             print(f"  NOT published: {name}: {why}")
     for r in blocked:
-        body = {**body_for(r), "description": r["description"]}
+        body = {**body_for(r, last=True), "description": r["description"]}
         fkey = FOLDER_OF.get(r["folder"])
         if use_folders and state["folders"].get(fkey):
             body["parentFolderId"] = state["folders"][fkey]

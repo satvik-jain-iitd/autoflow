@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 START EACH MORNING\n**Like a person:** You begin this job at the same time each morning, before the day gets busy.\n**What happens:**\n- A clock starts this workflow once a day, in the morning.\n- It uses the time zone of the n8n server, not of the business.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n\n**For the builder:** Schedule Trigger, cron 0 9 * * * (instance time zone). Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 START EACH MORNING\n**Like a person:** You begin this job at the same time each morning, before the day gets busy.\n**What happens:**\n- A clock starts this workflow once a day, in the morning.\n- It goes by the clock of the business, not of the server.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n\n**For the builder:** Schedule Trigger, cron 0 9 * * * (time zone of the business, in the workflow settings). Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
         "height": 720,
         "color": 4
@@ -59,7 +59,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 COUNT AND TELL THE TEAM\n**Like a person:** You count yesterday's enquiries and tell the team the numbers.\n**What happens:**\n- We read every enquiry row and keep those of the last day.\n- We count them by status and by kind of message.\n- We count the ones still waiting for a yes.\n- We work out the usual time to a first reply.\n- The numbers go to the team as one short post.\n\n**For the builder:** CORE SUB 63 (list enquiries, limit 5000), CORE SUB 61 (alert). Counts rows whose received_at is in the last 24 hours.",
+        "content": "## STEP 2 OF 2 \u00b7 COUNT AND TELL THE TEAM\n**Like a person:** You count yesterday's enquiries and tell the team the numbers.\n**What happens:**\n- We read every enquiry row and keep those of the last day.\n- We count them by status and by kind of message.\n- We count the ones still waiting for a yes.\n- We work out the usual time to a first reply.\n- The numbers go to the team as one short post.\n\n**For the builder:** CORE SUB 63 (list all enquiries), CORE SUB 61 (alert). Counts rows whose received_at is in the last 24 hours.",
         "width": 800,
         "height": 720,
         "color": 3
@@ -188,7 +188,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const j = $input.first().json; return [{ json: { system: 'SAL-1', settings: j.settings, store_request: { action: 'list', table: 'enquiries', limit: 5000 } } }];\n"
+        "jsCode": "const j = $input.first().json; return [{ json: { system: 'SAL-1', settings: j.settings, store_request: { action: 'list', table: 'enquiries' } } }];\n"
       },
       "id": "dde926fa-4de7-4128-6e3a-eab59b62b7c2",
       "name": "Ask for enquiries",
@@ -343,7 +343,8 @@
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
     "callerPolicy": "workflowsFromSameOwner",
-    "errorWorkflow": "@@WF:CORE_MAIN_01@@"
+    "errorWorkflow": "@@WF:CORE_MAIN_01@@",
+    "timezone": "Asia/Kolkata"
   },
   "pinData": {},
   "meta": {

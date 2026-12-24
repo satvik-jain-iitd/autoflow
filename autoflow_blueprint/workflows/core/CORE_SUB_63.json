@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** Any workflow that needs something from a list hands over one small request.\n**The job here:** We find, add, update or list rows in whichever list the request names.\n**What goes back:** The note goes back together with the rows that were found or written.\n**Our example:** The request to add Arjun as a new lead to the leads list.",
         "width": 560,
-        "height": 1460,
+        "height": 1480,
         "color": 5
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## STEP 1 OF 3 \u00b7 READ THE REQUEST\n**Like a person:** You read the request slip, which names a list and the job to do.\n**What happens:**\n- Every request names one list and one of four possible jobs.\n- The four jobs are to find, add, update, or list rows.\n- We check the request carefully, so a bad one fails here with a clear message.\n- After that, we work out where this business keeps its lists.\n\n**For the builder:** ctx.store_request {action: find | insert | update | list, table, where: [{field, value}], data, limit}. settings.store {type: datatable | supabase | google_sheets | http_api, tables: {name: id}}. insert and update need data.record_key.",
         "width": 620,
-        "height": 1460,
+        "height": 1480,
         "color": 1
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 USE N8N'S OWN TABLES\n**Like a person:** You open the right drawer and do the one job on the slip.\n**What happens:**\n- Each of the four jobs has its own row here, and only one row runs.\n- Finding looks for the rows that match, one condition at a time.\n- Add writes a new row, and update changes the row with the same key.\n- List gives back every row of the list that was named.\n- The top row only carries a request past this box to the next one.\n\n**For the builder:** n8n Data Tables created by `install.py` (ids in settings.store.tables). Every table has a record_key column. This is the way shown in the demo.",
+        "content": "## STEP 2 OF 3 \u00b7 USE N8N'S OWN TABLES\n**Like a person:** You open the right drawer and do the one job on the slip.\n**What happens:**\n- Each of the four jobs has its own row here, and only one row runs.\n- Finding looks for the rows that match, one condition at a time.\n- Add writes a new row, and update changes the row with the same key.\n- If that row is not there, the run stops with a clear error.\n- List gives back every row of the list that was named.\n- The top row only carries a request past this box to the next one.\n\n**For the builder:** n8n Data Tables created by `install.py` (ids in settings.store.tables). Every table has a record_key column. This is the way shown in the demo.",
         "width": 1140,
-        "height": 1460,
+        "height": 1480,
         "color": 3
       }
     },
@@ -59,9 +59,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 USE ANOTHER STORE INSTEAD\n**Like a person:** You do the very same job inside the client's own filing system.\n**What happens:**\n- Some clients keep their lists in Supabase, in Google Sheets, or in another tool.\n- This box can do the same four jobs in any of those places.\n- It is already built, but someone must set it up and test it first.\n\n**For the builder:** ALT credentials: Header Auth 'AutoFlow Supabase Key', Google Sheets OAuth2, Header Auth 'AutoFlow Store API Key'. settings.store.supabase.url, google_sheets.document_id, http_api.base_url.",
+        "content": "## STEP 3 OF 3 \u00b7 USE ANOTHER STORE INSTEAD\n**Like a person:** You do the very same job inside the client's own filing system.\n**What happens:**\n- Some clients keep their lists in Supabase, in Google Sheets, or in another tool.\n- This box can do the same four jobs in any of those places.\n- It is already built, but someone must set it up and test it first.\n- If its step is still switched off, the run stops with an error.\n\n**For the builder:** ALT credentials: Header Auth 'AutoFlow Supabase Key', Google Sheets OAuth2, Header Auth 'AutoFlow Store API Key'. settings.store.supabase.url, google_sheets.document_id, http_api.base_url.",
         "width": 1140,
-        "height": 1460,
+        "height": 1480,
         "color": 3
       }
     },
@@ -72,7 +72,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        1680
+        1700
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A request to **add a row**, in the **leads** list.\n- The row is for **Arjun Reddy**.\n\n**After this step:**\n- The lists are kept in **n8n's own tables**.\n- Job to do: **add**.",
@@ -88,7 +88,7 @@
       "typeVersion": 1,
       "position": [
         1640,
-        1680
+        1700
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- A row is added to **sal_leads**: **Arjun Reddy**, **arjun.reddy50@example.com**.\n- Rows handed back: **1**.",
@@ -104,7 +104,7 @@
       "typeVersion": 1,
       "position": [
         2980,
-        1680
+        1700
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- This box did not run for our example. The demo keeps its lists in n8n's own tables.",
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        401.5
+        426.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -132,7 +132,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ctx.store_request = { action: find|insert|update|list, table, where: [{field, value}], data: {}, limit }\n// 'find' tries each condition in order and returns the first rows found.\nreturn $input.all().map((item) => {\n  const ctx = item.json; const r = ctx.store_request || {};\n  const st = Object.assign({ type: 'datatable', tables: {} }, (ctx.settings || {}).store || {});\n  if (!['find', 'insert', 'update', 'list'].includes(r.action)) throw new Error('CORE SUB 63: unknown action ' + r.action);\n  if (!r.table) throw new Error('CORE SUB 63: store_request.table is empty');\n  const id = st.tables[r.table] || '';\n  if (st.type === 'datatable' && (!id || String(id).startsWith('@@'))) throw new Error(`CORE SUB 63: table \"${r.table}\" has no Data Table id in settings.store.tables. Run install/install.py.`);\n  if ((r.action === 'insert' || r.action === 'update') && !(r.data || {}).record_key) throw new Error('CORE SUB 63: data.record_key is required');\n  ctx._store = { type: st.type, action: r.action, table: r.table, table_id: id, where: r.where || [], data: r.data || {}, limit: r.limit || 500,\n    sheet_doc: (st.google_sheets || {}).document_id || '', supabase_url: (st.supabase || {}).url || '', api_url: (st.http_api || {}).base_url || '' };\n  return { json: ctx };\n});\n"
+        "jsCode": "// ctx.store_request = { action: find|insert|update|list, table, where: [{field, value}], data: {}, limit }\n// 'find' tries each condition in order and returns the first rows found.\nreturn $input.all().map((item) => {\n  const ctx = item.json; const r = ctx.store_request || {};\n  const st = Object.assign({ type: 'datatable', tables: {} }, (ctx.settings || {}).store || {});\n  if (!['find', 'insert', 'update', 'list'].includes(r.action)) throw new Error('CORE SUB 63: unknown action ' + r.action);\n  if (!r.table) throw new Error('CORE SUB 63: store_request.table is empty');\n  if (!['datatable', 'supabase', 'http_api', 'google_sheets'].includes(st.type)) throw new Error(`CORE SUB 63: settings.store.type is \"${st.type}\"; use datatable, supabase, google_sheets or http_api.`);\n  const id = st.tables[r.table] || '';\n  if (st.type === 'datatable' && (!id || String(id).startsWith('@@'))) throw new Error(`CORE SUB 63: table \"${r.table}\" has no Data Table id in settings.store.tables. Run install/install.py.`);\n  if ((r.action === 'insert' || r.action === 'update') && !(r.data || {}).record_key) throw new Error('CORE SUB 63: data.record_key is required');\n  // No limit asked for means every row. A cut list keeps the oldest rows and drops the newest, so nobody would see it.\n  ctx._store = { type: st.type, action: r.action, table: r.table, table_id: id, where: (r.where || []).filter(c => c && c.field && c.value !== '' && c.value != null), data: r.data || {}, limit: r.limit || 0,\n    sheet_doc: (st.google_sheets || {}).document_id || '', supabase_url: (st.supabase || {}).url || '', api_url: (st.http_api || {}).base_url || '' };\n  return { json: ctx };\n});\n"
       },
       "id": "3d1c1b58-6c8e-cee9-5129-be171a171157",
       "name": "Read request",
@@ -140,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        401.5
+        426.5
       ]
     },
     {
@@ -175,7 +175,7 @@
       "typeVersion": 2.2,
       "position": [
         1260,
-        401.5
+        426.5
       ],
       "notes": "True = an ALT store (Supabase, Google Sheets or your own API). False = n8n Data Tables, the default.",
       "notesInFlow": false
@@ -188,7 +188,7 @@
       "typeVersion": 1,
       "position": [
         1720,
-        401.5
+        426.5
       ],
       "notes": "Carries the ALT path past the Data Tables box.",
       "notesInFlow": false
@@ -279,7 +279,7 @@
       "typeVersion": 3.2,
       "position": [
         3060,
-        401.5
+        426.5
       ]
     },
     {
@@ -392,14 +392,14 @@
       "typeVersion": 3.2,
       "position": [
         1720,
-        585.5
+        610.5
       ]
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = $input.first().json._store;\nreturn s.where.filter(c => c && c.field && c.value !== '' && c.value != null).map(c => ({ json: { field: c.field, value: String(c.value) } }));\n"
+        "jsCode": "const s = $input.first().json._store;\n// Nothing to look for (no email and no phone, say) must still give an answer, \"no rows\". Without one the caller would stop with no word.\nif (!s.where.length) return [{ json: { field: 'record_key', value: '(nothing to look for)' } }];\nreturn s.where.map(c => ({ json: { field: c.field, value: String(c.value) } }));\n"
       },
       "id": "43b2284d-a301-04a6-12c7-da4a9a08dd70",
       "name": "MAIN: Take each condition",
@@ -407,7 +407,7 @@
       "typeVersion": 2,
       "position": [
         1940,
-        585.5
+        610.5
       ]
     },
     {
@@ -438,7 +438,7 @@
       "typeVersion": 1,
       "position": [
         2160,
-        585.5
+        610.5
       ],
       "notes": "n8n Data Table. Table id comes from settings.store.tables.",
       "notesInFlow": false,
@@ -456,7 +456,7 @@
       "typeVersion": 2,
       "position": [
         1940,
-        769.5
+        794.5
       ]
     },
     {
@@ -484,7 +484,7 @@
       "typeVersion": 1,
       "position": [
         2380,
-        769.5
+        794.5
       ],
       "notes": "n8n Data Table. Every table has a record_key column.",
       "notesInFlow": false
@@ -524,10 +524,11 @@
       "typeVersion": 1,
       "position": [
         2380,
-        953.5
+        978.5
       ],
       "notes": "n8n Data Table. Every table has a record_key column.",
-      "notesInFlow": false
+      "notesInFlow": false,
+      "alwaysOutputData": true
     },
     {
       "parameters": {
@@ -541,7 +542,7 @@
       "typeVersion": 2,
       "position": [
         1940,
-        1137.5
+        1162.5
       ]
     },
     {
@@ -562,7 +563,7 @@
       "typeVersion": 1,
       "position": [
         2380,
-        1137.5
+        1162.5
       ],
       "notes": "n8n Data Table. Table id comes from settings.store.tables.",
       "notesInFlow": false,
@@ -572,7 +573,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// PostgREST: /rest/v1/<table>. Table names in Supabase = settings.store.tables keys.\nreturn $input.all().map((item) => {\n  const s = item.json._store; const base = s.supabase_url.replace(/\\/$/, '') + '/rest/v1/' + encodeURIComponent(s.table);\n  let method = 'GET', url = base + '?select=*&limit=' + s.limit, body = null;\n  if (s.action === 'find' && s.where[0]) url = base + `?select=*&${encodeURIComponent(s.where[0].field)}=eq.${encodeURIComponent(s.where[0].value)}`;\n  if (s.action === 'insert') { method = 'POST'; url = base; body = s.data; }\n  if (s.action === 'update') { method = 'PATCH'; url = base + '?record_key=eq.' + encodeURIComponent(s.data.record_key); body = s.data; }\n  return { json: { method, url, body: body ? JSON.stringify(body) : '' } };\n});\n"
+        "jsCode": "// PostgREST: /rest/v1/<table>. Table names in Supabase = settings.store.tables keys.\nreturn $input.all().map((item) => {\n  const s = item.json._store; const base = s.supabase_url.replace(/\\/$/, '') + '/rest/v1/' + encodeURIComponent(s.table);\n  // Supabase hands out 1,000 rows at a time. The next step asks again until a page is not full; order keeps the pages apart.\n  let method = 'GET', url = base + '?select=*&order=record_key&limit=1000', body = null;\n  // 'find' takes a row that fits any one of the conditions, as the main way does.\n  if (s.action === 'find') { const any = s.where.length ? s.where : [{ field: 'record_key', value: '(nothing to look for)' }];\n    url += '&or=' + encodeURIComponent('(' + any.map(c => `${c.field}.eq.\"${String(c.value).replace(/([\"\\\\\\\\])/g, '\\\\\\\\$1')}\"`).join(',') + ')'); }\n  if (s.action === 'insert') { method = 'POST'; url = base; body = s.data; }\n  if (s.action === 'update') { method = 'PATCH'; url = base + '?record_key=eq.' + encodeURIComponent(s.data.record_key); body = s.data; }\n  return { json: { method, url, body: body ? JSON.stringify(body) : '' } };\n});\n"
       },
       "id": "156d3bd8-b06b-9113-403f-7dd591c2c2bb",
       "name": "ALT: Build Supabase request",
@@ -580,7 +581,7 @@
       "typeVersion": 2,
       "position": [
         3280,
-        401.5
+        426.5
       ]
     },
     {
@@ -602,12 +603,30 @@
             }
           ]
         },
-        "sendBody": true,
+        "sendBody": "={{ $json.method !== 'GET' }}",
         "contentType": "raw",
         "rawContentType": "application/json",
         "body": "={{ $json.body }}",
         "options": {
-          "timeout": 30000
+          "timeout": 30000,
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "offset",
+                    "value": "={{ $pageCount * 1000 }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ $json.method !== 'GET' || !Array.isArray($response.body) || $response.body.length < 1000 }}",
+              "limitPagesFetched": true,
+              "maxRequests": 200
+            }
+          }
         }
       },
       "id": "0774da03-6767-3295-b32f-d7aec2e291ff",
@@ -616,7 +635,7 @@
       "typeVersion": 4.2,
       "position": [
         3500,
-        401.5
+        426.5
       ],
       "notes": "ALT. Credential: Header Auth 'AutoFlow Supabase Key' (apikey). Also set Authorization: Bearer <same key> if RLS needs it.",
       "notesInFlow": false,
@@ -629,7 +648,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const s = $input.first().json._store; const c = s.where[0] || {};\nconst base = { _action: s.action, field: c.field || 'record_key', value: String(c.value || '') };\nreturn [{ json: s.action === 'insert' || s.action === 'update' ? Object.assign({ _action: s.action }, s.data) : base }];\n"
+        "jsCode": "// One item per condition: the sheet is searched once for each, and the rows are put together at the end.\nconst s = $input.first().json._store;\nif (s.action === 'insert' || s.action === 'update') return [{ json: Object.assign({ _action: s.action }, s.data) }];\nif (s.action === 'list') return [{ json: { _action: 'list' } }];\nreturn (s.where.length ? s.where : [{ field: 'record_key', value: '(nothing to look for)' }]).map(c => ({ json: { _action: 'find', field: c.field, value: String(c.value) } }));\n"
       },
       "id": "2ab272be-ee42-8148-9c93-ccca3ead897d",
       "name": "ALT: Build Sheets request",
@@ -637,7 +656,7 @@
       "typeVersion": 2,
       "position": [
         3280,
-        769.5
+        794.5
       ]
     },
     {
@@ -750,7 +769,7 @@
       "typeVersion": 3.2,
       "position": [
         3500,
-        769.5
+        794.5
       ]
     },
     {
@@ -782,7 +801,7 @@
       "typeVersion": 4.5,
       "position": [
         3720,
-        769.5
+        794.5
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
       "notesInFlow": false,
@@ -818,7 +837,7 @@
       "typeVersion": 4.5,
       "position": [
         3720,
-        953.5
+        978.5
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
       "notesInFlow": false,
@@ -856,7 +875,7 @@
       "typeVersion": 4.5,
       "position": [
         3720,
-        1321.5
+        1346.5
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
       "notesInFlow": false,
@@ -884,7 +903,7 @@
       "typeVersion": 4.5,
       "position": [
         3720,
-        1137.5
+        1162.5
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Google Sheets. Sheet name = table name.",
       "notesInFlow": false,
@@ -910,7 +929,7 @@
       "typeVersion": 4.2,
       "position": [
         3280,
-        585.5
+        610.5
       ],
       "notes": "ALT. Any API that takes {action, table, where, data} and returns {rows: [...]}. Use for a CRM bridge.",
       "notesInFlow": false,
@@ -922,7 +941,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Puts the rows back on the original context: ctx.store_result = { rows, count, action, table }.\nconst ctx = $('Read request').first().json;\nlet rows = [];\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  if (Array.isArray(j.rows)) rows = rows.concat(j.rows);\n  else if (Array.isArray(j)) rows = rows.concat(j);\n  else if (Object.keys(j).length && !j.list && !j.method && !j._action && !(Object.keys(j).length === 2 && 'field' in j && 'value' in j)) rows.push(j);\n}\nconst s = ctx._store;\nif (s.action === 'list' && s.where.length) rows = rows.filter(r => s.where.every(c => String(r[c.field] ?? '') === String(c.value)));\nif (s.action === 'find') { const seen = new Set(); rows = rows.filter(r => { const k = r.record_key || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; }); }\ndelete ctx._store;\nctx.store_result = { rows: rows.slice(0, s.limit), count: rows.length, action: s.action, table: s.table };\nreturn [{ json: ctx }];\n"
+        "jsCode": "// Puts the rows back on the original context: ctx.store_result = { rows, count, action, table }.\nconst ctx = $('Read request').first().json;\n// A step that is switched off hands on the request itself. That is not a row, and \"no rows\" would be a wrong answer.\nif (ctx._store.type !== 'datatable' && $input.all().some((it) => { const j = it.json || {}; return j._store || j._action || (j.method && j.url && 'body' in j); }))\n  throw new Error(`CORE SUB 63: the step that reads and writes in ${ctx._store.type} is switched off. Add its credential and switch it on, or set settings.store.type back to datatable.`);\nlet rows = [];\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  if (Array.isArray(j.rows)) rows = rows.concat(j.rows);\n  else if (Array.isArray(j)) rows = rows.concat(j);\n  else if (Object.keys(j).length && !j.list && !j.method && !j._action && !(Object.keys(j).length === 2 && 'field' in j && 'value' in j)) rows.push(j);\n}\nconst s = ctx._store;\nif (s.action === 'list' && s.where.length) rows = rows.filter(r => s.where.every(c => String(r[c.field] ?? '') === String(c.value)));\nif (s.action === 'find') { const seen = new Set(); rows = rows.filter(r => { const k = r.record_key || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; }); }\n// A change to a row that is not there must be seen. Before, the rest of the work stopped with no word.\nif (s.action === 'update' && s.type === 'datatable' && !rows.length) throw new Error(`CORE SUB 63: the list \"${s.table}\" has no row \"${s.data.record_key}\", so nothing was changed.`);\ndelete ctx._store;\nctx.store_result = { rows: s.limit ? rows.slice(0, s.limit) : rows, count: rows.length, action: s.action, table: s.table };\nreturn [{ json: ctx }];\n"
       },
       "id": "9b195efa-df09-d59f-843a-121e14203bae",
       "name": "MAIN: Collect rows",
@@ -930,7 +949,7 @@
       "typeVersion": 2,
       "position": [
         2600,
-        585.5
+        610.5
       ],
       "notes": "Ending. Puts the rows on ctx.store_result.",
       "notesInFlow": false
@@ -939,7 +958,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Puts the rows back on the original context: ctx.store_result = { rows, count, action, table }.\nconst ctx = $('Read request').first().json;\nlet rows = [];\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  if (Array.isArray(j.rows)) rows = rows.concat(j.rows);\n  else if (Array.isArray(j)) rows = rows.concat(j);\n  else if (Object.keys(j).length && !j.list && !j.method && !j._action && !(Object.keys(j).length === 2 && 'field' in j && 'value' in j)) rows.push(j);\n}\nconst s = ctx._store;\nif (s.action === 'list' && s.where.length) rows = rows.filter(r => s.where.every(c => String(r[c.field] ?? '') === String(c.value)));\nif (s.action === 'find') { const seen = new Set(); rows = rows.filter(r => { const k = r.record_key || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; }); }\ndelete ctx._store;\nctx.store_result = { rows: rows.slice(0, s.limit), count: rows.length, action: s.action, table: s.table };\nreturn [{ json: ctx }];\n"
+        "jsCode": "// Puts the rows back on the original context: ctx.store_result = { rows, count, action, table }.\nconst ctx = $('Read request').first().json;\n// A step that is switched off hands on the request itself. That is not a row, and \"no rows\" would be a wrong answer.\nif (ctx._store.type !== 'datatable' && $input.all().some((it) => { const j = it.json || {}; return j._store || j._action || (j.method && j.url && 'body' in j); }))\n  throw new Error(`CORE SUB 63: the step that reads and writes in ${ctx._store.type} is switched off. Add its credential and switch it on, or set settings.store.type back to datatable.`);\nlet rows = [];\nfor (const it of $input.all()) {\n  const j = it.json || {};\n  if (Array.isArray(j.rows)) rows = rows.concat(j.rows);\n  else if (Array.isArray(j)) rows = rows.concat(j);\n  else if (Object.keys(j).length && !j.list && !j.method && !j._action && !(Object.keys(j).length === 2 && 'field' in j && 'value' in j)) rows.push(j);\n}\nconst s = ctx._store;\nif (s.action === 'list' && s.where.length) rows = rows.filter(r => s.where.every(c => String(r[c.field] ?? '') === String(c.value)));\nif (s.action === 'find') { const seen = new Set(); rows = rows.filter(r => { const k = r.record_key || JSON.stringify(r); if (seen.has(k)) return false; seen.add(k); return true; }); }\n// A change to a row that is not there must be seen. Before, the rest of the work stopped with no word.\nif (s.action === 'update' && s.type === 'datatable' && !rows.length) throw new Error(`CORE SUB 63: the list \"${s.table}\" has no row \"${s.data.record_key}\", so nothing was changed.`);\ndelete ctx._store;\nctx.store_result = { rows: s.limit ? rows.slice(0, s.limit) : rows, count: rows.length, action: s.action, table: s.table };\nreturn [{ json: ctx }];\n"
       },
       "id": "c37283f2-c39e-8620-3c34-a419c11432fd",
       "name": "ALT: Collect rows",
@@ -947,7 +966,7 @@
       "typeVersion": 2,
       "position": [
         3940,
-        401.5
+        426.5
       ],
       "notes": "Ending. Puts the rows on ctx.store_result.",
       "notesInFlow": false
@@ -1014,7 +1033,7 @@
       "typeVersion": 3.2,
       "position": [
         2160,
-        769.5
+        794.5
       ]
     }
   ],
@@ -1347,7 +1366,8 @@
     "executionOrder": "v1",
     "saveManualExecutions": true,
     "saveDataErrorExecution": "all",
-    "callerPolicy": "workflowsFromSameOwner"
+    "callerPolicy": "workflowsFromAList",
+    "callerIds": "@@WF:CORE_SUB_52@@,@@WF:CORE_SUB_58@@,@@WF:CORE_SUB_62@@,@@WF:FIN1_SUB_10@@,@@WF:FIN1_SUB_11@@,@@WF:FIN1_SUB_12@@,@@WF:FIN2_SUB_11@@,@@WF:FIN2_SUB_12@@,@@WF:FIN3_SUB_10@@,@@WF:FIN3_SUB_11@@,@@WF:FIN3_SUB_12@@,@@WF:FIN3_SUB_13@@,@@WF:FIN3_SUB_14@@,@@WF:FIN4_SUB_10@@,@@WF:FIN4_SUB_11@@,@@WF:FIN5_SUB_10@@,@@WF:FIN5_SUB_11@@,@@WF:FIN5_SUB_12@@,@@WF:MKT1_SUB_10@@,@@WF:MKT1_SUB_11@@,@@WF:MKT2_SUB_10@@,@@WF:MKT3_SUB_10@@,@@WF:MKT4_SUB_10@@,@@WF:MKT4_SUB_11@@,@@WF:MKT5_SUB_10@@,@@WF:OPS1_SUB_10@@,@@WF:OPS2_SUB_10@@,@@WF:OPS2_SUB_11@@,@@WF:OPS2_SUB_12@@,@@WF:OPS2_SUB_13@@,@@WF:OPS2_SUB_14@@,@@WF:OPS2_SUB_15@@,@@WF:OPS3_SUB_10@@,@@WF:OPS3_SUB_11@@,@@WF:OPS3_SUB_12@@,@@WF:OPS4_SUB_10@@,@@WF:OPS4_SUB_11@@,@@WF:OPS5_SUB_10@@,@@WF:OPS5_SUB_11@@,@@WF:OPS5_SUB_12@@,@@WF:OPS5_SUB_13@@,@@WF:OPS5_SUB_14@@,@@WF:SAL1_MAIN_03@@,@@WF:SAL1_SUB_10@@,@@WF:SAL2_SUB_10@@,@@WF:SAL2_SUB_11@@,@@WF:SAL3_SUB_10@@,@@WF:SAL3_SUB_11@@,@@WF:SAL4_SUB_10@@,@@WF:SAL4_SUB_11@@,@@WF:SAL4_SUB_12@@,@@WF:SAL5_SUB_10@@,@@WF:SAL5_SUB_11@@,@@WF:SAL5_SUB_12@@,@@WF:SAL5_SUB_13@@,@@WF:SUP1_SUB_10@@,@@WF:SUP2_SUB_10@@,@@WF:SUP2_SUB_11@@,@@WF:SUP2_SUB_12@@,@@WF:SUP3_SUB_10@@,@@WF:SUP3_SUB_11@@,@@WF:SUP3_SUB_12@@,@@WF:SUP3_SUB_13@@,@@WF:SUP4_SUB_10@@,@@WF:SUP4_SUB_11@@,@@WF:SUP5_SUB_10@@,@@WF:SUP5_SUB_11@@,@@WF:SUP5_SUB_12@@,@@WF:SUP5_SUB_13@@"
   },
   "pinData": {},
   "meta": {

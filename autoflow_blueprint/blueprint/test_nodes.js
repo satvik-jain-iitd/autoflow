@@ -207,6 +207,26 @@ const W01 = JSON.parse(fs.readFileSync(path.join(dir, 'CORE_MAIN_01.json'), 'utf
 check('wiring: Alert the team -> Check the team knows', JSON.stringify(((W01.connections['Alert the team'] || {}).main || [[]])[0].map((x) => x.node)) === '["Check the team knows"]', W01.connections['Alert the team']);
 check('CORE MAIN 01 has no error workflow of its own (it cannot call itself)', !(W01.settings || {}).errorWorkflow, W01.settings);
 
+// ---- CORE SUB 56 Send Message > Check switches, Record result (24 Dec 2026: WhatsApp goes through n8n's own WhatsApp step)
+const send56 = (settings, outbound, answer) => { const ctx = run(code('CORE_SUB_56.json', 'Check switches'), { settings, outbound });
+  const back = answer === 'passed through' ? { json: JSON.parse(JSON.stringify(ctx)) } : { json: answer };
+  return new Function('$input', '$', code('CORE_SUB_56.json', 'Record result'))({ all: () => [back], first: () => back }, () => ({ all: () => [{ json: JSON.parse(JSON.stringify(ctx)) }] }))[0].json.sent; };
+const LIVE = { dry_run: false, send: { whatsapp: { phone_number_id: '1055' } } }; const TO = { channel: 'whatsapp', to: '919812345678', text: 'Hi' };
+let snt = send56(LIVE, TO, { messages: [{ id: 'wamid.1' }] });
+check('send: WhatsApp gave an answer, so the reply is noted as sent', snt.status === 'sent' && snt.channel === 'whatsapp', snt);
+snt = send56(LIVE, TO, 'passed through');
+check('send: the WhatsApp step is switched off, so the reply is noted as blocked, never as sent', snt.status === 'blocked' && /switched off/.test(snt.reason), snt);
+snt = send56(LIVE, Object.assign({}, TO, { channel: 'telegram' }), 'passed through');
+check('send: the same for a Telegram step that is switched off', snt.status === 'blocked', snt);
+snt = send56({ dry_run: true }, TO, 'passed through');
+check('send: a test run is still noted as a test run', snt.status === 'dry_run', snt);
+snt = send56({ dry_run: false, kill_switch: true }, TO, 'passed through');
+check('send: the stop switch still blocks', snt.status === 'blocked' && snt.reason === 'kill switch', snt);
+const W56 = JSON.parse(fs.readFileSync(path.join(dir, 'CORE_SUB_56.json'), 'utf8')); const wa56 = W56.nodes.find((n) => n.name === 'ALT: Send by WhatsApp');
+check('send: WhatsApp is n8n\'s own step and arrives switched off (or a stub on the server copy)', wa56.disabled === true && /\.(whatsApp|code)$/.test(wa56.type), wa56.type);
+check('send: the only way to the send steps is past "Send for real?"', Object.entries(W56.connections).filter(([, c]) => (c.main || []).flat().some((x) => x && x.node === 'ALT: Send by WhatsApp')).map(([a]) => a).join() === 'Which channel?'
+  && Object.entries(W56.connections).filter(([, c]) => (c.main || []).flat().some((x) => x && x.node === 'Which channel?')).map(([a]) => a).join() === 'Send for real?', W56.connections);
+
 // ---- SAL1 MAIN 03 Daily Scorecard > Count the day
 const m03 = path.join(dir, '..', 'sal1', 'main', 'SAL1_MAIN_03.json');
 if (fs.existsSync(m03)) {
@@ -233,6 +253,8 @@ check('email reader: an HTML-only mail becomes plain text', /Do you offer\s+whit
 m = finish(reader('ALT: Read Telegram', { channel: 'telegram', raw: { message: { message_id: 55, date: 1796928600, text: 'Do you offer teeth cleaning?', from: { id: 777, first_name: 'Ravi', last_name: 'K' }, chat: { id: 777 } } } })).message;
 check('Telegram reader: name, chat id as handle, text, message id', m.channel === 'telegram' && m.sender.name === 'Ravi K' && m.sender.handle === '777' && m.text === 'Do you offer teeth cleaning?' && m.external_id === '55' && m.problems.length === 0, m);
 m = finish(reader('ALT: Read WhatsApp', { channel: 'whatsapp', raw: { entry: [{ changes: [{ value: { contacts: [{ profile: { name: 'Kiran Rao' } }], messages: [{ from: '919812345678', id: 'wamid.1', timestamp: '1796928600', text: { body: 'Hi' } }] } }] }] } })).message;
+const inner = finish(reader('ALT: Read WhatsApp', { channel: 'whatsapp', raw: { messaging_product: 'whatsapp', field: 'messages', contacts: [{ profile: { name: 'Kiran Rao' } }], messages: [{ from: '919812345678', id: 'wamid.1', timestamp: '1796928600', text: { body: 'x' } }] } })).message;
+check('WhatsApp reader: the shape of n8n\'s own WhatsApp step reads the same', inner.sender.name === 'Kiran Rao' && inner.sender.phone === '919812345678' && inner.external_id === 'wamid.1' && inner.text === 'x', inner);
 check('WhatsApp reader: name, phone, last 10 digits', m.sender.name === 'Kiran Rao' && m.sender.phone === '919812345678' && m.sender.phone_digits === '9812345678' && m.external_id === 'wamid.1', m);
 m = finish(reader('MAIN: Read form', { channel: 'form', raw: { Name: 'Tanvi K', Email: ' Tanvi@Example.com ', Phone: '98190 44 321', Service: 'Dental implant', Message: 'Two teeth.', submittedAt: '2026-12-10T10:00:00Z' } })).message;
 check('form reader: fields by label, email cleaned, service picked', m.sender.email === 'tanvi@example.com' && m.sender.phone_digits === '9819044321' && m.service_selected === 'Dental implant' && m.text === 'Two teeth.', m);

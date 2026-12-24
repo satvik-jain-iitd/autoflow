@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "c718bc7c-b6d7-6b06-a5ef-0a6177571468",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When a WhatsApp message comes in, we reply fast, save the lead and tell the team.\n**If a person did this job, they would:**\n1. Pick up each new WhatsApp message that reaches the business number.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the message to the enquiry desk, which does the work.\n4. The desk saves the lead, writes a reply and tells the team.\n**Our example:** Sneha must move in within three weeks and asks for a fast start.\n**People stay in charge:** The owner approves each reply that the AI writes before it is sent.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** ALT intake. WhatsApp messages from the Cloud API go through the same steps; replies go back on WhatsApp.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. Set send.whatsapp.phone_number_id.\n**Test:** POST a dataset row to the test webhook sal1-main04-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 800,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![WhatsApp](https://autoflow.satvik-jain.com/assets/tools/whatsapp.svg) | **WhatsApp** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It brings each message in, and takes the reply back. | &emsp;&emsp; | [Make a business account](https://www.facebook.com/business/help/1710077379203657?id=180505742745347), [Set up WhatsApp](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started), [Pick a phone number](https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/phone-numbers) | &emsp;&emsp; | [Add your account](https://docs.n8n.io/integrations/builtin/credentials/whatsapp), [Read new messages](https://docs.n8n.io/integrations/builtin/trigger-nodes/n8n-nodes-base.whatsapptrigger), [Send a message](https://docs.n8n.io/integrations/builtin/app-nodes/n8n-nodes-base.whatsapp) | &emsp;&emsp; | No other way yet |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Groq&nbsp;AI** | &emsp;&emsp; | Pick&nbsp;one&nbsp;AI | &emsp;&emsp; | It reads each message and writes the reply. | &emsp;&emsp; | [Make a Groq key](https://console.groq.com/keys) | &emsp;&emsp; | [Add a key in n8n](https://docs.n8n.io/integrations/builtin/credentials/httprequest) | &emsp;&emsp; | [OpenAI](https://developers.openai.com/api/docs/guides/api-keys), [Claude](https://platform.claude.com/docs/en/get-api-key), [OpenRouter](https://openrouter.ai/docs/api_reference/authentication) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks the team for a yes, and tells them the news. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the leads and the messages. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **WhatsApp:** Use a phone number that is not on WhatsApp now.\n- **WhatsApp:** Meta may check your business before you can go live.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: WhatsApp, Telegram, Slack, email alerts, Google Sheets, Supabase. WhatsApp: the key on Meta's API Setup page ends after 24 hours, so make a system user token. A reply goes to the 10-digit number: add the country code first.",
+        "width": 1400,
+        "height": 820,
+        "color": 7
       }
     },
     {
       "id": "04db3a78-7a86-0eaa-4606-f7411502ce9f",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE WHATSAPP MESSAGE",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE WHATSAPP MESSAGE\n**Like a person:** You watch the business phone and pick up each new chat message.\n**What happens:**\n- WhatsApp sends each new message to a web link of this workflow.\n- Each message that arrives starts one run of this workflow.\n- The message comes with the sender's name, phone number and text.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Meta app, WhatsApp number, webhook verify step (see SETUP). Meta must be pointed at the path sal1-whatsapp. Test webhook sal1-main04-test: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 800,
-        "color": 4
+        "content": "## START HERE\n![WhatsApp](https://autoflow.satvik-jain.com/assets/tools/whatsapp.svg) ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with WhatsApp, Groq AI, Telegram and n8n's own tables.\n**The job:** When a WhatsApp message comes in, we reply fast, save the lead and tell the team.\n**If a person did this job, they would:**\n1. Pick up each new WhatsApp message that reaches the business number.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the message to the enquiry desk, which does the work.\n4. The desk saves the lead, writes a reply and tells the team.\n\n**Our example:** Sneha must move in within three weeks and asks for a fast start.\n**People stay in charge:** The owner approves each reply that the AI writes before it is sent.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** ALT intake. WhatsApp messages from the Cloud API go through the same steps; replies go back on WhatsApp.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. Set send.whatsapp.phone_number_id.\n**Test:** POST a dataset row to the test webhook sal1-main04-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 820,
+        "color": 5
       }
     },
     {
       "id": "56257786-65e0-4cea-49f6-bce1e37c5e2e",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE WHATSAPP MESSAGE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK\n**Like a person:** You write a cover note and pass the message to the desk that does the work.\n**What happens:**\n- We start a note for this message, with the channel and the raw message.\n- We pass the note to the enquiry desk, which does all the work.\n- The desk reads, labels, answers and saves the message.\n- Its short result comes back here when the desk is done.\n**For the builder:** Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (install.py fills its id). A run from the test webhook gets the result back.",
-        "width": 480,
-        "height": 800,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE WHATSAPP MESSAGE\n**Like a person:** You watch the business phone and pick up each new chat message.\n**What happens:**\n- WhatsApp hands each new message to this workflow at once.\n- Each message that arrives starts one run of this workflow.\n- The message comes with the sender's name, phone number and text.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** WhatsApp credential 'AutoFlow WhatsApp App' (client id and secret of the Meta app). The node signs up with Meta by itself. One such node per Meta app. Test webhook sal1-main04-test: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 820,
+        "color": 4
       }
     },
     {
       "id": "efdd44b8-89d3-51c4-e680-20da1faf2031",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        1020
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A WhatsApp message from **Sneha Iyer**.\n- It says: \"**We have to move in within three weeks. Can you start right away? Thanks Sneha**\"\n**After this step:**\n- The message goes on as it came, from **Sneha Iyer**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK\n**Like a person:** You write a cover note and pass the message to the desk that does the work.\n**What happens:**\n- We start a note for this message, with the channel and the raw message.\n- We pass the note to the enquiry desk, which does all the work.\n- The desk reads, labels, answers and saves the message.\n- Its short result comes back here when the desk is done.\n\n**For the builder:** Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (the installer fills its id). A run from the test webhook gets the result back.",
+        "width": 480,
+        "height": 820,
+        "color": 1
+      }
+    },
+    {
+      "id": "1c1ed9b1-85dc-5b10-ec89-6686ce15b435",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        1040
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A WhatsApp message from **Sneha Iyer**.\n- It says: \"**We have to move in within three weeks. Can you start right away? Thanks Sneha**\"\n\n**After this step:**\n- The message goes on as it came, from **Sneha Iyer**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
         "height": 340,
         "color": 7
       }
     },
     {
-      "id": "1c1ed9b1-85dc-5b10-ec89-6686ce15b435",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "71c6d936-e855-a8c2-6027-52edd67002c3",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        1020
+        3540,
+        1040
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: kind **new enquiry**, urgent **yes**.\n- The path it took: **a new enquiry**.\n- The reply: written, but not sent in a test run.\n- Rows added to our lists: **4**. Team messages: **2**.\n- The AI's labels here are a stand-in from the demo data's answer sheet. No AI was called.\n- The AI's two sentences here are a stand-in. No AI was called.\n- The owner's yes here is a stand-in. No person was asked.",
@@ -83,20 +99,22 @@
     },
     {
       "parameters": {
-        "httpMethod": "POST",
-        "path": "sal1-whatsapp",
-        "responseMode": "onReceived",
-        "options": {}
+        "updates": [
+          "messages"
+        ],
+        "options": {
+          "messageStatusUpdates": []
+        }
       },
       "id": "aa091999-7226-af17-6d97-7fa100d95a2c",
       "name": "New WhatsApp message",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
       "position": [
-        900,
-        484
+        2500,
+        494.5
       ],
-      "notes": "Path: sal1-whatsapp",
+      "notes": "Credential: WhatsApp app (client id and secret of the Meta app). One of these steps per Meta app.",
       "notesInFlow": false,
       "webhookId": "0ca2f545-b002-55ac-412e-71f155025391"
     },
@@ -114,8 +132,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        668
+        2500,
+        678.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal1-main04-test",
       "notesInFlow": false,
@@ -134,8 +152,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        484
+        2720,
+        494.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -171,8 +189,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        484
+        2940,
+        494.5
       ]
     },
     {
@@ -182,8 +200,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        668
+        3160,
+        678.5
       ]
     },
     {
@@ -197,8 +215,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        484
+        3620,
+        494.5
       ]
     },
     {
@@ -219,8 +237,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        484
+        3800,
+        494.5
       ],
       "notes": "Calls SAL1_SUB_10. The installer fills in its id.",
       "notesInFlow": false
@@ -305,7 +323,8 @@
       "system": "SAL-1",
       "description": "ALT intake. WhatsApp messages from the Cloud API go through the same steps; replies go back on WhatsApp.",
       "credentials": [
-        "Header Auth 'AutoFlow Test Key' on the test webhook"
+        "Header Auth 'AutoFlow Test Key' on the test webhook",
+        "WhatsApp app 'AutoFlow WhatsApp App'"
       ],
       "tables": [],
       "calls": [

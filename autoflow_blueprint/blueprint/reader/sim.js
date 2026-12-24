@@ -111,7 +111,7 @@ function execNode(world, run, node, items) {
   const t = typeOf(node); const p = node.parameters || {};
   const wrap = (arr) => (arr || []).map((x) => (x && typeof x === 'object' && 'json' in x ? x : { json: x }));
   switch (t) {
-    case 'executeWorkflowTrigger': case 'manualTrigger': case 'errorTrigger': case 'webhook': case 'formTrigger': case 'emailReadImap': case 'scheduleTrigger':
+    case 'executeWorkflowTrigger': case 'manualTrigger': case 'errorTrigger': case 'webhook': case 'formTrigger': case 'emailReadImap': case 'gmailTrigger': case 'whatsAppTrigger': case 'scheduleTrigger':
     case 'noOp': case 'respondToWebhook':
       return [items];
     case 'crypto': // a random token per item, from the fixed random numbers of the case
@@ -150,6 +150,9 @@ function execNode(world, run, node, items) {
         const text = expr(world, run, p.text, it, node); const subject = t === 'emailSend' ? expr(world, run, p.subject, it, node) : '';
         world.event({ kind: 'post', by: t === 'emailSend' ? 'email' : t, at: `${run.key}/${node.name}`, to, subject, text });
         return { json: { ok: true, stand_in: 'nothing was really sent' } }; })];
+    case 'whatsApp':
+      return [items.map((it) => { world.event({ kind: 'post', by: 'whatsapp', at: `${run.key}/${node.name}`, to: expr(world, run, p.recipientPhoneNumber, it, node), subject: '', text: expr(world, run, p.textBody, it, node) });
+        return { json: { messaging_product: 'whatsapp', messages: [{ id: 'stand-in' }], stand_in: 'nothing was really sent' } }; })];
     case 'httpRequest':
       return [items.map((it) => { const url = expr(world, run, p.url, it, node); const body = p.sendBody ? expr(world, run, p.jsonBody !== undefined ? p.jsonBody : p.body, it, node) : '';
         return { json: world.standin(run.key, node.name, { url, body }) }; })];

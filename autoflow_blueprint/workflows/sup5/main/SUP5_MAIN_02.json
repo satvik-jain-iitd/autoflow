@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "bf8fd88b-d73f-56f9-9e9f-ec3e74879ec8",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** A customer gives us a score, and we act fast if it is low.\n**If a person did this job, they would:**\n1. Take the short form from the customer.\n2. Pass it to the score desk, which saves it and tells the owner.\n**Our example:** A customer of the dental clinic gives a low score.\n**People stay in charge:** A person calls each unhappy customer. This workflow does not answer them.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Saves a customer's rating; a low score opens a ticket and tells the owner.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup5-main02-test. Body: {token, score, comment, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 700,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It tells the owner about each low score. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the scores and what people said. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- You need no other account for this workflow.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Telegram, Slack, email alerts, Google Sheets, Supabase.",
+        "width": 1400,
+        "height": 720,
+        "color": 7
       }
     },
     {
       "id": "a522eef8-eb66-2f41-7856-276cc0428dc7",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE SCORE",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE SCORE\n**Like a person:** You take the card back from the customer.\n**What happens:**\n- Our message has a link to a very short form.\n- The customer picks a score and can add a few words.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sup5-rating, with the hidden field token. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 700,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Telegram and n8n's own tables.\n**The job:** A customer gives us a score, and we act fast if it is low.\n**If a person did this job, they would:**\n1. Take the short form from the customer.\n2. Pass it to the score desk, which saves it and tells the owner.\n\n**Our example:** A customer of the dental clinic gives a low score.\n**People stay in charge:** A person calls each unhappy customer. This workflow does not answer them.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Saves a customer's rating; a low score opens a ticket and tells the owner.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup5-main02-test. Body: {token, score, comment, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 720,
+        "color": 5
       }
     },
     {
       "id": "5664529e-d9c1-14eb-52b2-99eb7e30bd6e",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE SCORE DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE SCORE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE SCORE DESK\n**Like a person:** You pass the card to the person who keeps the scores.\n**What happens:**\n- We start a note with the form and all the settings.\n- The desk saves the score, and tells the owner if it is low.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 700,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE SCORE\n**Like a person:** You take the card back from the customer.\n**What happens:**\n- Our message has a link to a very short form.\n- The customer picks a score and can add a few words.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path sup5-rating, with the hidden field token. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 720,
+        "color": 4
       }
     },
     {
       "id": "dae1abcc-e61c-9c20-3307-984781d1b3b5",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE SCORE DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        920
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The score **2**: \"**Waited 40 minutes and nobody updated me**\"\n**After this step:**\n- The form goes on as it came, with the score **2**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE SCORE DESK\n**Like a person:** You pass the card to the person who keeps the scores.\n**What happens:**\n- We start a note with the form and all the settings.\n- The desk saves the score, and tells the owner if it is low.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 720,
+        "color": 1
+      }
+    },
+    {
+      "id": "c4af436c-b49d-93b9-5b01-0ef5cc9cca60",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        940
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The score **2**: \"**Waited 40 minutes and nobody updated me**\"\n\n**After this step:**\n- The form goes on as it came, with the score **2**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "c4af436c-b49d-93b9-5b01-0ef5cc9cca60",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "741eb1b5-18eb-f0b2-9948-e5fa0f0796df",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        920
+        3540,
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **saved**, a score of **2**.\n- Was it low? **yes**. The words are about **waiting time**.",
@@ -132,8 +148,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        391
+        2500,
+        401.5
       ],
       "notes": "Public form. Path: sup5-rating",
       "notesInFlow": false,
@@ -153,8 +169,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        575
+        2500,
+        585.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup5-main02-test",
       "notesInFlow": false,
@@ -173,8 +189,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        391
+        2720,
+        401.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -210,8 +226,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        391
+        2940,
+        401.5
       ]
     },
     {
@@ -221,8 +237,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        575
+        3160,
+        585.5
       ]
     },
     {
@@ -236,8 +252,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        391
+        3620,
+        401.5
       ]
     },
     {
@@ -258,8 +274,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        391
+        3800,
+        401.5
       ],
       "notes": "Calls SUP5 SUB 12 Save Rating. The installer fills in its id.",
       "notesInFlow": false

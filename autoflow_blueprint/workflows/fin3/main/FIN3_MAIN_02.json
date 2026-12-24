@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "4c0f9296-0bf5-f1a8-bba4-366f0e4e8ca6",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,67 +11,83 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When a client uploads papers, we check them and say what is missing.\n**If a person did this job, they would:**\n1. Take the files from the client.\n2. Ask the checking desk to look at each one.\n**Our example:** Khan Logistics uploads four files, but one is for May.\n**People stay in charge:** A person looks at each file we are not sure about, and approves each email.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Runs when a client uploads documents: checks each file (which document, right period, readable, not locked), updates the checklist and sends a receipt.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin3-main02-test. Body: {token, files: [{name, text, locked}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It tells the client what came and what is missing. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks for a yes, and tells the team about unclear files. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Folder&nbsp;for&nbsp;files** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It keeps the papers that clients upload. | &emsp;&emsp; | [Put n8n on your server](https://docs.n8n.io/deploy/host-n8n) | &emsp;&emsp; | [Read and write files](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.readwritefile) | &emsp;&emsp; | No other way yet |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the clients and the papers we wait for. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n- **Folder for files:** n8n Cloud may lose saved files. Use your own server here.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built). Files: settings.intake.files_root, inside N8N_RESTRICT_FILE_ACCESS_TO.",
+        "width": 1400,
+        "height": 720,
+        "color": 7
+      }
+    },
+    {
+      "id": "e92c8396-4953-17c8-6be8-97aaaa9a899e",
+      "name": "Note 2: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Gmail, Telegram and n8n's own tables.\n**The job:** When a client uploads papers, we check them and say what is missing.\n**If a person did this job, they would:**\n1. Take the files from the client.\n2. Ask the checking desk to look at each one.\n\n**Our example:** Khan Logistics uploads four files, but one is for May.\n**People stay in charge:** A person looks at each file we are not sure about, and approves each email.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Runs when a client uploads documents: checks each file (which document, right period, readable, not locked), updates the checklist and sends a receipt.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin3-main02-test. Body: {token, files: [{name, text, locked}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
         "height": 720,
         "color": 5
       }
     },
     {
-      "id": "e92c8396-4953-17c8-6be8-97aaaa9a899e",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE PAPERS",
+      "id": "1112db6c-8569-15d4-ad63-eeabfacc98fe",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE PAPERS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE PAPERS\n**Like a person:** You take an envelope from the client.\n**What happens:**\n- Our email has a private link to a simple upload form.\n- The client can add files all at once, or one by one.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path fin3-upload, with the hidden field token. settings.intake. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE PAPERS\n**Like a person:** You take an envelope from the client.\n**What happens:**\n- Our email has a private link to a simple upload form.\n- The client can add files all at once, or one by one.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path fin3-upload, with the hidden field token. settings.intake. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
         "height": 720,
         "color": 4
       }
     },
     {
-      "id": "1112db6c-8569-15d4-ad63-eeabfacc98fe",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE CHECKING DESK",
+      "id": "92d92d7c-a64d-e6b9-318b-39bc8352b358",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE CHECKING DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE CHECKING DESK\n**Like a person:** You pass the envelope to the person with the list.\n**What happens:**\n- We start a note with the files and all the settings.\n- The desk checks each file and writes to the client.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE CHECKING DESK\n**Like a person:** You pass the envelope to the person with the list.\n**What happens:**\n- We start a note with the files and all the settings.\n- The desk checks each file and writes to the client.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
         "width": 480,
         "height": 720,
         "color": 1
       }
     },
     {
-      "id": "92d92d7c-a64d-e6b9-318b-39bc8352b358",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "id": "174c3b5e-69a2-aa35-54e9-2550cd75d3c0",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         940
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- An upload with **4** files.\n**After this step:**\n- The files go on as they came. The first is **bank statement.pdf**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- An upload with **4** files.\n\n**After this step:**\n- The files go on as they came. The first is **bank statement.pdf**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "174c3b5e-69a2-aa35-54e9-2550cd75d3c0",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "8ef543f1-527d-40a0-7ee2-7cd7c32a401d",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         940
       ],
       "parameters": {
@@ -111,8 +127,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        396
+        2500,
+        406.5
       ],
       "notes": "Public form. Path: fin3-upload",
       "notesInFlow": false,
@@ -132,8 +148,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        580
+        2500,
+        590.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin3-main02-test",
       "notesInFlow": false,
@@ -152,8 +168,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        396
+        2720,
+        406.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -189,8 +205,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        396
+        2940,
+        406.5
       ]
     },
     {
@@ -200,8 +216,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        580
+        3160,
+        590.5
       ]
     },
     {
@@ -215,8 +231,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        396
+        3620,
+        406.5
       ]
     },
     {
@@ -237,8 +253,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        396
+        3800,
+        406.5
       ],
       "notes": "Calls FIN3 SUB 12 Receive Upload. The installer fills in its id.",
       "notesInFlow": false

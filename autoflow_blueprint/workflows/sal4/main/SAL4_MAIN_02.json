@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "87e4e45d-973c-99ab-d81d-71709ab415e7",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,67 +11,83 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When a customer accepts a quotation, we record it and get the work started.\n**If a person did this job, they would:**\n1. Take the form that the customer sent from the email.\n2. Read the house rules, and stop if the owner said stop.\n3. Ask the acceptance desk to check that the quote is still good.\n4. The desk prepares the bill and starts the welcome steps.\n**Our example:** Kiran Rao accepts the quote for six posts.\n**People stay in charge:** The owner is told each time a quote is accepted.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** When the customer accepts the latest valid quote: quote accepted, invoice row for Finance, the lead becomes a customer and OPS-2 onboarding starts.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal4-main02-test. Body: {token, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It sends the welcome letter to the customer. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It tells the owner, and asks for a yes on the letter. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the quotes, the bills and the customers. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built).",
+        "width": 1400,
+        "height": 780,
+        "color": 7
+      }
+    },
+    {
+      "id": "a034a079-4bd5-fbc4-a349-1afd7e635869",
+      "name": "Note 2: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Gmail, Telegram and n8n's own tables.\n**The job:** When a customer accepts a quotation, we record it and get the work started.\n**If a person did this job, they would:**\n1. Take the form that the customer sent from the email.\n2. Read the house rules, and stop if the owner said stop.\n3. Ask the acceptance desk to check that the quote is still good.\n4. The desk prepares the bill and starts the welcome steps.\n\n**Our example:** Kiran Rao accepts the quote for six posts.\n**People stay in charge:** The owner is told each time a quote is accepted.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** When the customer accepts the latest valid quote: quote accepted, invoice row for Finance, the lead becomes a customer and OPS-2 onboarding starts.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal4-main02-test. Body: {token, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
         "height": 780,
         "color": 5
       }
     },
     {
-      "id": "a034a079-4bd5-fbc4-a349-1afd7e635869",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE CUSTOMER'S YES",
+      "id": "5749ca18-2217-1416-c66a-bab20eee41a9",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE CUSTOMER'S YES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE CUSTOMER'S YES\n**Like a person:** You take the signed quote from the customer.\n**What happens:**\n- The quote email has a link to a very short form.\n- The customer presses one button there to accept the quote.\n- The link carries a private code that belongs to one quote.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sal4-accept, with the hidden field token. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE CUSTOMER'S YES\n**Like a person:** You take the signed quote from the customer.\n**What happens:**\n- The quote email has a link to a very short form.\n- The customer presses one button there to accept the quote.\n- The link carries a private code that belongs to one quote.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path sal4-accept, with the hidden field token. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
         "height": 780,
         "color": 4
       }
     },
     {
-      "id": "5749ca18-2217-1416-c66a-bab20eee41a9",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE ACCEPTANCE DESK",
+      "id": "aa5a8fd9-2a7c-5367-b1d6-42d7d5302a66",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE ACCEPTANCE DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ACCEPTANCE DESK\n**Like a person:** You pass the signed quote to the person who starts the work.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The desk checks the quotation and then records the acceptance.\n- The result returns to this workflow after the desk has finished.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ACCEPTANCE DESK\n**Like a person:** You pass the signed quote to the person who starts the work.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The desk checks the quotation and then records the acceptance.\n- The result returns to this workflow after the desk has finished.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
         "width": 480,
         "height": 780,
         "color": 1
       }
     },
     {
-      "id": "aa5a8fd9-2a7c-5367-b1d6-42d7d5302a66",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "id": "d22c0012-2d61-a8ea-cb76-36049000b7b3",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         1000
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The short form, with the private code **4032789a7931 ...**.\n**After this step:**\n- The form goes on as it came, with its private code.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The short form, with the private code **4032789a7931 ...**.\n\n**After this step:**\n- The form goes on as it came, with its private code.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "d22c0012-2d61-a8ea-cb76-36049000b7b3",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "39ea332f-3c90-3818-22d8-cd8e39321731",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         1000
       ],
       "parameters": {
@@ -104,8 +120,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        459
+        2500,
+        469.5
       ],
       "notes": "Public form. Path: sal4-accept",
       "notesInFlow": false,
@@ -125,8 +141,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        643
+        2500,
+        653.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal4-main02-test",
       "notesInFlow": false,
@@ -145,8 +161,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        459
+        2720,
+        469.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -182,8 +198,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        459
+        2940,
+        469.5
       ]
     },
     {
@@ -193,8 +209,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        643
+        3160,
+        653.5
       ]
     },
     {
@@ -208,8 +224,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        459
+        3620,
+        469.5
       ]
     },
     {
@@ -230,8 +246,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        459
+        3800,
+        469.5
       ],
       "notes": "Calls SAL4 SUB 11 Accept Quote. The installer fills in its id.",
       "notesInFlow": false

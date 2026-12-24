@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "e7c14807-5a66-941f-8d6f-a4597b2f2aa5",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When a customer pays with the pay link, we find the invoice right away.\n**If a person did this job, they would:**\n1. Take the message from the pay link company.\n2. Ask the matching desk to find the invoice.\n**Our example:** A customer pays one invoice with the pay link.\n**People stay in charge:** A person decides on each payment we are not sure about. No money moves in this workflow.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** ALT: a payment gateway event (Razorpay payment.captured) is matched like a statement line.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin4-main03-test. Body: {payload: {payment: {entity}}, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 700,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Razorpay** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It sends a message for each payment. | &emsp;&emsp; | [Set up its messages](https://razorpay.com/docs/webhooks) | &emsp;&emsp; | [Get a web link](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook), [Add a secret key](https://docs.n8n.io/integrations/builtin/credentials/webhook) | &emsp;&emsp; | No other way yet |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It tells the team which payments need a look. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the bills and the payments. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Razorpay:** This way in is not tested yet. Its key check may need a change.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Razorpay, Telegram, Slack, email alerts, Google Sheets, Supabase. Razorpay signs its calls (X-Razorpay-Signature), and its docs name no header of your own. The step here asks for Header Auth, so a direct call may be refused.",
+        "width": 1400,
+        "height": 720,
+        "color": 7
       }
     },
     {
       "id": "a44b90b1-b8f1-d165-72a5-18dac8991efc",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE PAYMENT NEWS",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE PAYMENT NEWS\n**Like a person:** You see on your phone that a payment came in.\n**What happens:**\n- This is a second way in, for payments with the pay link.\n- The pay link company sends us a message for each payment.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** ALT: Webhook POST fin4-gateway (Razorpay payment.captured), Header Auth 'AutoFlow Intake Key'. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 700,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Razorpay, Telegram and n8n's own tables.\n**The job:** When a customer pays with the pay link, we find the invoice right away.\n**If a person did this job, they would:**\n1. Take the message from the pay link company.\n2. Ask the matching desk to find the invoice.\n\n**Our example:** A customer pays one invoice with the pay link.\n**People stay in charge:** A person decides on each payment we are not sure about. No money moves in this workflow.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** ALT: a payment gateway event (Razorpay payment.captured) is matched like a statement line.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin4-main03-test. Body: {payload: {payment: {entity}}, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 720,
+        "color": 5
       }
     },
     {
       "id": "3bc19723-dc96-fd97-7205-787e1c92db7f",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE MATCHING DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE PAYMENT NEWS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE MATCHING DESK\n**Like a person:** You pass it to the person with the invoices.\n**What happens:**\n- We start a note with the message and all the settings.\n- The desk finds the invoice and marks it.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 700,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE PAYMENT NEWS\n**Like a person:** You see on your phone that a payment came in.\n**What happens:**\n- This is a second way in, for payments with the pay link.\n- The pay link company sends us a message for each payment.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** ALT: Webhook POST fin4-gateway (Razorpay payment.captured), Header Auth 'AutoFlow Intake Key'. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 720,
+        "color": 4
       }
     },
     {
       "id": "1ef0ab2b-270f-ff5e-598e-c739f5fa90f7",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE MATCHING DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        920
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A message about payment **pay_DEMO2806**.\n**After this step:**\n- The message goes on as it came, for invoice **INV-2806**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE MATCHING DESK\n**Like a person:** You pass it to the person with the invoices.\n**What happens:**\n- We start a note with the message and all the settings.\n- The desk finds the invoice and marks it.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 720,
+        "color": 1
+      }
+    },
+    {
+      "id": "e497765e-ce93-55cd-7795-88d60b4d066d",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        940
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A message about payment **pay_DEMO2806**.\n\n**After this step:**\n- The message goes on as it came, for invoice **INV-2806**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "e497765e-ce93-55cd-7795-88d60b4d066d",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "b6ea2240-df1e-3db2-ebe9-6dcd5cb7f251",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        920
+        3540,
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Payments read: **1**. Invoices changed: **1**.",
@@ -94,8 +110,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        391
+        2500,
+        401.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin4-gateway",
       "notesInFlow": false,
@@ -115,8 +131,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        575
+        2500,
+        585.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin4-main03-test",
       "notesInFlow": false,
@@ -135,8 +151,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        391
+        2720,
+        401.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -172,8 +188,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        391
+        2940,
+        401.5
       ]
     },
     {
@@ -183,8 +199,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        575
+        3160,
+        585.5
       ]
     },
     {
@@ -198,8 +214,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        391
+        3620,
+        401.5
       ]
     },
     {
@@ -220,8 +236,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        391
+        3800,
+        401.5
       ],
       "notes": "Calls FIN4 SUB 10 Match Statement. The installer fills in its id.",
       "notesInFlow": false

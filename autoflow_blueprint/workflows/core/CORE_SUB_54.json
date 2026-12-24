@@ -27,7 +27,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 3 \u00b7 BRIEF THE AI\n**Like a person:** You tell a new helper what to write and what never to say.\n**What happens:**\n- We tell the AI who the business is and how it speaks.\n- We ban prices, advice and promised dates in the reply.\n- The AI is asked for two short sentences and a subject line.\n- A price or advice question skips the AI and gets a fixed reply.\n**For the builder:** ctx.draft_request {purpose, to_name, ask_for, context, template_only | template_key + fields}, settings.business (name, industry, city, tone, facts).",
+        "content": "## STEP 1 OF 3 \u00b7 BRIEF THE AI\n**Like a person:** You tell a new helper what to write and what never to say.\n**What happens:**\n- We tell the AI who the business is and how it speaks.\n- We ban prices, advice and promised dates in the reply.\n- The AI is asked for two short sentences and a subject line.\n- A price or advice question skips the AI and gets a fixed reply.\n\n**For the builder:** ctx.draft_request {purpose, to_name, ask_for, context, template_only | template_key + fields}, settings.business (name, industry, city, tone, facts).",
         "width": 620,
         "height": 820,
         "color": 1
@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI\n**Like a person:** You hand over the brief and wait for the two sentences.\n**What happens:**\n- The top row sends the brief to the AI and asks for the two sentences.\n- The bottom row is the short way, used when a fixed reply is enough.\n**For the builder:** CORE SUB 50 (settings.ai). Skipped for template-only replies.",
+        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI\n**Like a person:** You hand over the brief and wait for the two sentences.\n**What happens:**\n- The top row sends the brief to the AI and asks for the two sentences.\n- The bottom row is the short way, used when a fixed reply is enough.\n\n**For the builder:** CORE SUB 50 (`settings.ai`). Skipped for template-only replies.",
         "width": 480,
         "height": 820,
         "color": 6
@@ -59,7 +59,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 BUILD AND CHECK THE REPLY\n**Like a person:** You add the greeting and the sign-off, then check every word.\n**What happens:**\n- We add the greeting, the question for missing details and the sign-off.\n- We check the reply for prices, advice and promises.\n- A reply that fails a check is thrown away, and a fixed reply is used.\n- A fixed reply is also used when the AI did not answer.\n- So a reply always exists, even on a bad day.\n**For the builder:** settings.templates (default, price_reply, advice_reply, subject; all optional), settings.business.signature. Sets ctx.draft {subject, text, risk_flags, needs_approval, used_fallback, source, replaced_for}.",
+        "content": "## STEP 3 OF 3 \u00b7 BUILD AND CHECK THE REPLY\n**Like a person:** You add the greeting and the sign-off, then check every word.\n**What happens:**\n- We add the greeting, the question for missing details and the sign-off.\n- We check the reply for prices, advice and promises.\n- A reply that fails a check is thrown away, and a fixed reply is used.\n- A fixed reply is also used when the AI did not answer.\n- So a reply always exists, even on a bad day.\n\n**For the builder:** settings.templates (default, price_reply, advice_reply, subject; all optional), settings.business.signature. Sets ctx.draft {subject, text, risk_flags, needs_approval, used_fallback, source, replaced_for}.",
         "width": 480,
         "height": 820,
         "color": 1
@@ -75,9 +75,9 @@
         1040
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A request for a reply to **Arjun Reddy**.\n- The reply must ask for: **timeline**.\n**After this step:**\n- The brief for the AI starts: \"**You are the front desk of Studio Northlight, a Interior design or architecture studio in Pune.**\"\n- Is a fixed reply enough here? **no**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A request for a reply to **Arjun Reddy**.\n- The reply must ask for: **timeline**.\n\n**After this step:**\n- The brief for the AI starts: \"**You are the front desk of Studio Northlight, a Interior design or architecture studio in Pune.**\"\n- Is a fixed reply enough here? **no**.",
         "width": 620,
-        "height": 280,
+        "height": 300,
         "color": 7
       }
     },
@@ -93,7 +93,7 @@
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The thank-you line from the AI: \"**Thank you for your message about full home interiors for your new duplex in Pune.**\"\n- Its next-step line: \"**A member of our team will contact you soon.**\"\n- The AI's two sentences here are a stand-in. No AI was called.",
         "width": 480,
-        "height": 280,
+        "height": 300,
         "color": 7
       }
     },
@@ -109,7 +109,7 @@
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- The reply opens: \"**Hi Arjun,**\"\n- It asks: \"**To help us prepare, could you share: timeline?**\"\n- It signs off: \"**Team Studio Northlight**\"\n- Written by the AI, and then checked. Risky words found: **nothing**.",
         "width": 480,
-        "height": 280,
+        "height": 300,
         "color": 7
       }
     },
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        496
+        506.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -140,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        496
+        506.5
       ]
     },
     {
@@ -175,7 +175,7 @@
       "typeVersion": 2.2,
       "position": [
         1260,
-        496
+        506.5
       ],
       "notes": "True for a price or advice question: the fixed template writes the reply, so the model is not called.",
       "notesInFlow": false
@@ -188,7 +188,7 @@
       "typeVersion": 1,
       "position": [
         1720,
-        680
+        690.5
       ],
       "notes": "Lane node: template-only replies go straight to the check step.",
       "notesInFlow": false
@@ -212,7 +212,7 @@
       "typeVersion": 1.2,
       "position": [
         1720,
-        496
+        506.5
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -229,7 +229,7 @@
       "typeVersion": 2,
       "position": [
         2400,
-        496
+        506.5
       ]
     }
   ],

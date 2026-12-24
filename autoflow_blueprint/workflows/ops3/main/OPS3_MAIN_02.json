@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "d6e35569-03c9-93a6-b9d3-3cee2436117a",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When a parcel leaves, we mark the order as sent.\n**If a person did this job, they would:**\n1. Take the short form from the store room.\n2. Ask the parcel desk to mark the order.\n**Our example:** The three curtains leave the store room.\n**People stay in charge:** A person packs the box and fills in the form.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** The warehouse marks an order shipped with courier and tracking; stock goes down.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops3-main02-test. Body: {order_no, courier, tracking_link, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 680,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the orders and what is on the shelf. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- You need no other account for this workflow.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Google Sheets, Supabase.",
+        "width": 1400,
+        "height": 700,
+        "color": 7
       }
     },
     {
       "id": "b557b325-f8ba-9aa7-9151-47dfa9df1bb0",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE FORM",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE FORM\n**Like a person:** You hear from the store room that a parcel is gone.\n**What happens:**\n- The store room fills in a form for each parcel.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path ops3-shipped. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 680,
-        "color": 4
+        "content": "## START HERE\n**Tools used here:** This workflow works with n8n's own tables.\n**The job:** When a parcel leaves, we mark the order as sent.\n**If a person did this job, they would:**\n1. Take the short form from the store room.\n2. Ask the parcel desk to mark the order.\n\n**Our example:** The three curtains leave the store room.\n**People stay in charge:** A person packs the box and fills in the form.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** The warehouse marks an order shipped with courier and tracking; stock goes down.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops3-main02-test. Body: {order_no, courier, tracking_link, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
+        "color": 5
       }
     },
     {
       "id": "5398742d-ba86-8a58-bef6-b7ca483f3981",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE PARCEL DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE FORM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE PARCEL DESK\n**Like a person:** You ask someone to cross it off the list.\n**What happens:**\n- We start a note with the form and all the settings.\n- The desk marks the order and the shelf list.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 680,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE FORM\n**Like a person:** You hear from the store room that a parcel is gone.\n**What happens:**\n- The store room fills in a form for each parcel.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path ops3-shipped. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
+        "color": 4
       }
     },
     {
       "id": "26f55e21-35b8-0058-9ef9-cc28f89fefbf",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE PARCEL DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        900
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about order **KH1007**.\n**After this step:**\n- The form goes on as it came: sent with **Demo Couriers**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE PARCEL DESK\n**Like a person:** You ask someone to cross it off the list.\n**What happens:**\n- We start a note with the form and all the settings.\n- The desk marks the order and the shelf list.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 700,
+        "color": 1
+      }
+    },
+    {
+      "id": "2666091f-07ea-b7fc-f566-ce4b168e6a3f",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about order **KH1007**.\n\n**After this step:**\n- The form goes on as it came: sent with **Demo Couriers**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "2666091f-07ea-b7fc-f566-ce4b168e6a3f",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "72395143-30c3-8006-36d6-8604bf00d751",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        900
+        3540,
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Order **KH1007** is **shipped**.",
@@ -115,8 +131,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        366
+        2500,
+        376.5
       ],
       "notes": "Public form. Path: ops3-shipped",
       "notesInFlow": false,
@@ -136,8 +152,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        550
+        2500,
+        560.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops3-main02-test",
       "notesInFlow": false,
@@ -156,8 +172,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        366
+        2720,
+        376.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -193,8 +209,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        366
+        2940,
+        376.5
       ]
     },
     {
@@ -204,8 +220,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        550
+        3160,
+        560.5
       ]
     },
     {
@@ -219,8 +235,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        366
+        3620,
+        376.5
       ]
     },
     {
@@ -241,8 +257,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        366
+        3800,
+        376.5
       ],
       "notes": "Calls OPS3 SUB 11 Shipped. The installer fills in its id.",
       "notesInFlow": false

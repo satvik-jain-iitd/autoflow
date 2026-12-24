@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "1b0849fb-d14b-ed44-7d33-fc13d5a8dc5f",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,67 +11,83 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** Each new order is checked, and good ones go to the store room.\n**If a person did this job, they would:**\n1. Take the order from the shop.\n2. Ask the order desk to check it and put the goods aside.\n**Our example:** An order for three curtains comes in, and the shelf is getting empty.\n**People stay in charge:** A person decides about each order on hold. The owner says yes before we buy.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Checks each new order (payment or cash-on-delivery risk, stock), places it with a packing task or holds it for a person, and drafts a purchase order for the owner when a SKU reaches its reorder point.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops3-main01-test. Body: {order_no, name, email, phone, address, pin, payment, payment_status, items, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Your&nbsp;web&nbsp;shop** | &emsp;&emsp; | If&nbsp;you&nbsp;sell&nbsp;online | &emsp;&emsp; | It sends each new order to this workflow. | &emsp;&emsp; | Use the one you have | &emsp;&emsp; | [Get a web link](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook), [Add a secret key](https://docs.n8n.io/integrations/builtin/credentials/webhook) | &emsp;&emsp; | Our order form |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks for a yes before we buy more, and tells the team about held orders. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Folder&nbsp;for&nbsp;files** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It keeps each order to a supplier. | &emsp;&emsp; | [Put n8n on your server](https://docs.n8n.io/deploy/host-n8n) | &emsp;&emsp; | [Read and write files](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.readwritefile) | &emsp;&emsp; | No other way yet |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gotenberg** | &emsp;&emsp; | If&nbsp;you&nbsp;want&nbsp;a&nbsp;PDF | &emsp;&emsp; | It turns the order to a supplier into a PDF file. | &emsp;&emsp; | [Put it on your server](https://gotenberg.dev/docs/getting-started/installation) | &emsp;&emsp; | [Call a web tool](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest) | &emsp;&emsp; | A simple web page |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the orders and what is on the shelf. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Your web shop:** Give it the web link and the secret key of this workflow.\n- **Folder for files:** n8n Cloud may lose saved files. Use your own server here.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Telegram, Slack, email alerts, Gotenberg, Google Sheets, Supabase. Files: settings.intake.files_root, inside N8N_RESTRICT_FILE_ACCESS_TO. Gotenberg: settings.documents.pdf_url. It is empty now, so the paper stays a web page.",
+        "width": 1400,
+        "height": 900,
+        "color": 7
+      }
+    },
+    {
+      "id": "f09e9bb8-4ffe-b87a-fce0-aea5682bf27a",
+      "name": "Note 2: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with your web shop, Telegram and n8n's own tables.\n**The job:** Each new order is checked, and good ones go to the store room.\n**If a person did this job, they would:**\n1. Take the order from the shop.\n2. Ask the order desk to check it and put the goods aside.\n\n**Our example:** An order for three curtains comes in, and the shelf is getting empty.\n**People stay in charge:** A person decides about each order on hold. The owner says yes before we buy.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Checks each new order (payment or cash-on-delivery risk, stock), places it with a packing task or holds it for a person, and drafts a purchase order for the owner when a SKU reaches its reorder point.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops3-main01-test. Body: {order_no, name, email, phone, address, pin, payment, payment_status, items, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
         "height": 900,
         "color": 5
       }
     },
     {
-      "id": "f09e9bb8-4ffe-b87a-fce0-aea5682bf27a",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE ORDER",
+      "id": "24df4190-6f39-e85a-2d5b-7b4ca03f3ffb",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE ORDER",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE ORDER\n**Like a person:** You take the order from the customer.\n**What happens:**\n- The web shop sends each new order to us.\n- For orders by phone, someone fills in a form.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Webhook POST ops3-order, Header Auth 'AutoFlow Intake Key'. Form Trigger, path ops3-order-form. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE ORDER\n**Like a person:** You take the order from the customer.\n**What happens:**\n- The web shop sends each new order to us.\n- For orders by phone, someone fills in a form.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Webhook POST ops3-order, Header Auth 'AutoFlow Intake Key'. Form Trigger, path ops3-order-form. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
         "height": 900,
         "color": 4
       }
     },
     {
-      "id": "24df4190-6f39-e85a-2d5b-7b4ca03f3ffb",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE ORDER DESK",
+      "id": "6c833579-d0af-ece4-2f9a-ccf8f2035059",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE ORDER DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ORDER DESK\n**Like a person:** You pass the order to the person at the shelf.\n**What happens:**\n- We start a note with the order and all the settings.\n- The desk checks the order and puts the goods aside.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ORDER DESK\n**Like a person:** You pass the order to the person at the shelf.\n**What happens:**\n- We start a note with the order and all the settings.\n- The desk checks the order and puts the goods aside.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
         "width": 480,
         "height": 900,
         "color": 1
       }
     },
     {
-      "id": "6c833579-d0af-ece4-2f9a-ccf8f2035059",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "id": "fe43aa41-fdca-42c6-69ac-8b8d8a7ed1a1",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         1120
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Order **KH1007** for Rs **6597**.\n**After this step:**\n- The order goes on as it came, with **1** item.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Order **KH1007** for Rs **6597**.\n\n**After this step:**\n- The order goes on as it came, with **1** item.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "fe43aa41-fdca-42c6-69ac-8b8d8a7ed1a1",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "6346853d-66dd-4ff5-2cd2-4dcbb5507248",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         1120
       ],
       "parameters": {
@@ -94,8 +110,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        391
+        2500,
+        401.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops3-order",
       "notesInFlow": false,
@@ -144,8 +160,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        575
+        2500,
+        585.5
       ],
       "notes": "Public form. Path: ops3-order-form",
       "notesInFlow": false,
@@ -165,8 +181,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        759
+        2500,
+        769.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops3-main01-test",
       "notesInFlow": false,
@@ -185,8 +201,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        391
+        2720,
+        401.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -222,8 +238,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        391
+        2940,
+        401.5
       ]
     },
     {
@@ -233,8 +249,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        575
+        3160,
+        585.5
       ]
     },
     {
@@ -248,8 +264,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        391
+        3620,
+        401.5
       ]
     },
     {
@@ -270,8 +286,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        391
+        3800,
+        401.5
       ],
       "notes": "Calls OPS3 SUB 10 Check Order. The installer fills in its id.",
       "notesInFlow": false

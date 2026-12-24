@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "597c7d4e-0cb4-f82c-58be-514cdb0d8b92",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,67 +11,83 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When someone gives us a bank statement, we find out which invoices are paid.\n**If a person did this job, they would:**\n1. Take the statement from the upload form.\n2. Ask the matching desk to match each payment to an invoice.\n**Our example:** Wadia Plastics pays Rs 6,490 and names the invoice.\n**People stay in charge:** A person decides on each payment we are not sure about. No money moves in this workflow.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** When a bank statement is uploaded, matches the money in to open invoices (sure, maybe or not matched, each with a reason), marks sure matches paid, and sends a person one list of the rest. No money moves.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin4-main01-test. Body: {lines: [{date, narration, amount, ref}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Your&nbsp;bank&nbsp;statement** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It lists each payment that came in. | &emsp;&emsp; | Get it as a CSV or Excel file | &emsp;&emsp; | [Read a CSV file](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.extractfromfile) | &emsp;&emsp; | No other way yet |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It tells the team which payments need a look. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the bills and the payments. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- You need no other account for this workflow.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Telegram, Slack, email alerts, Google Sheets, Supabase.",
+        "width": 1400,
+        "height": 720,
+        "color": 7
+      }
+    },
+    {
+      "id": "4210926e-5f2c-f249-e6b1-6214224de5d1",
+      "name": "Note 2: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with your bank statement, Telegram and n8n's own tables.\n**The job:** When someone gives us a bank statement, we find out which invoices are paid.\n**If a person did this job, they would:**\n1. Take the statement from the upload form.\n2. Ask the matching desk to match each payment to an invoice.\n\n**Our example:** Wadia Plastics pays Rs 6,490 and names the invoice.\n**People stay in charge:** A person decides on each payment we are not sure about. No money moves in this workflow.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** When a bank statement is uploaded, matches the money in to open invoices (sure, maybe or not matched, each with a reason), marks sure matches paid, and sends a person one list of the rest. No money moves.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin4-main01-test. Body: {lines: [{date, narration, amount, ref}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
         "height": 720,
         "color": 5
       }
     },
     {
-      "id": "4210926e-5f2c-f249-e6b1-6214224de5d1",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE STATEMENT",
+      "id": "3b8f4ecc-c369-09d4-c73d-2d2fdeb20dc2",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE STATEMENT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE STATEMENT\n**Like a person:** You get the statement from the bank.\n**What happens:**\n- Someone in the office uploads the statement in a form.\n- The same statement can come twice, and nothing is counted twice.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path fin4-statement (csv, xls, xlsx). Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE STATEMENT\n**Like a person:** You get the statement from the bank.\n**What happens:**\n- Someone in the office uploads the statement in a form.\n- The same statement can come twice, and nothing is counted twice.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path fin4-statement (csv, xls, xlsx). Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
         "height": 720,
         "color": 4
       }
     },
     {
-      "id": "3b8f4ecc-c369-09d4-c73d-2d2fdeb20dc2",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE MATCHING DESK",
+      "id": "87b6fb08-7459-ac73-01f4-b334e3cbf320",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE MATCHING DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE MATCHING DESK\n**Like a person:** You pass the statement to the person with the invoices.\n**What happens:**\n- We start a note with the file and all the settings.\n- The desk matches the payments and marks the invoices.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE MATCHING DESK\n**Like a person:** You pass the statement to the person with the invoices.\n**What happens:**\n- We start a note with the file and all the settings.\n- The desk matches the payments and marks the invoices.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
         "width": 480,
         "height": 720,
         "color": 1
       }
     },
     {
-      "id": "87b6fb08-7459-ac73-01f4-b334e3cbf320",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "id": "a5a1fa20-01f7-6eba-4d49-d0986af47f6a",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         940
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The file **march-statement.csv**.\n**After this step:**\n- The file goes on as it came: **march-statement.csv**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The file **march-statement.csv**.\n\n**After this step:**\n- The file goes on as it came: **march-statement.csv**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "a5a1fa20-01f7-6eba-4d49-d0986af47f6a",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "981d7692-5c3f-3aa1-eee4-2da3eda64122",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         940
       ],
       "parameters": {
@@ -106,8 +122,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        396
+        2500,
+        406.5
       ],
       "notes": "Public form. Path: fin4-statement",
       "notesInFlow": false,
@@ -127,8 +143,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        580
+        2500,
+        590.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin4-main01-test",
       "notesInFlow": false,
@@ -147,8 +163,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        396
+        2720,
+        406.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -184,8 +200,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        396
+        2940,
+        406.5
       ]
     },
     {
@@ -195,8 +211,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        580
+        3160,
+        590.5
       ]
     },
     {
@@ -210,8 +226,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        396
+        3620,
+        406.5
       ]
     },
     {
@@ -232,8 +248,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        396
+        3800,
+        406.5
       ],
       "notes": "Calls FIN4 SUB 10 Match Statement. The installer fills in its id.",
       "notesInFlow": false

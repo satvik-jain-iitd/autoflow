@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "320480f6-27d3-ffe3-6ff9-265594c0e0ac",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** We turn a recorded talk into a few short posts.\n**If a person did this job, they would:**\n1. Take the recording from the owner.\n2. Ask the talk desk to find the best lines and make posts.\n**Our example:** Meera gives a talk about starting a home store.\n**People stay in charge:** The owner says yes or no to each post. Nothing goes out from here.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Turns an uploaded talk, podcast or video into draft posts: the best moments in the speaker's exact words with the time, each brand-checked and sent to the owner to approve. Nothing is posted.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook mkt1-main01-test. Body: {recording_key, title, speaker, segments: [{start, end, text}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 700,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Whisper** | &emsp;&emsp; | Pick&nbsp;one | &emsp;&emsp; | It turns the talk into written words. | &emsp;&emsp; | [Put it on your server](https://github.com/ggml-org/whisper.cpp) | &emsp;&emsp; | [Add a key in n8n](https://docs.n8n.io/integrations/builtin/credentials/httprequest) | &emsp;&emsp; | [Groq](https://console.groq.com/docs/speech-to-text) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Groq&nbsp;AI** | &emsp;&emsp; | Pick&nbsp;one&nbsp;AI | &emsp;&emsp; | It picks the best parts of the talk. | &emsp;&emsp; | [Make a Groq key](https://console.groq.com/keys) | &emsp;&emsp; | [Add a key in n8n](https://docs.n8n.io/integrations/builtin/credentials/httprequest) | &emsp;&emsp; | [OpenAI](https://developers.openai.com/api/docs/guides/api-keys), [Claude](https://platform.claude.com/docs/en/get-api-key), [OpenRouter](https://openrouter.ai/docs/api_reference/authentication) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks the owner for a yes on each post. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the posts and your brand rules. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Whisper:** Groq takes sound files up to 25 MB on its free plan.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Whisper, Telegram, Slack, email alerts, Google Sheets, Supabase. Whisper: settings.transcribe.url is empty now, and without one of the two ways the run stops. OpenAI's whisper-1 ends on 26 Feb 2027, so it is not offered.",
+        "width": 1400,
+        "height": 720,
+        "color": 7
       }
     },
     {
       "id": "dae473c5-4608-5a5a-77ad-188834448a73",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE RECORDING",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE RECORDING\n**Like a person:** You get a recording from your boss.\n**What happens:**\n- The owner fills in a form and adds the sound or video file.\n- The form also asks for a title and the name of the speaker.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path mkt1-recording. settings.transcribe.url (a local Whisper). Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 700,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Whisper, Groq AI, Telegram and n8n's own tables.\n**The job:** We turn a recorded talk into a few short posts.\n**If a person did this job, they would:**\n1. Take the recording from the owner.\n2. Ask the talk desk to find the best lines and make posts.\n\n**Our example:** Meera gives a talk about starting a home store.\n**People stay in charge:** The owner says yes or no to each post. Nothing goes out from here.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Turns an uploaded talk, podcast or video into draft posts: the best moments in the speaker's exact words with the time, each brand-checked and sent to the owner to approve. Nothing is posted.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook mkt1-main01-test. Body: {recording_key, title, speaker, segments: [{start, end, text}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 720,
+        "color": 5
       }
     },
     {
       "id": "8b4878c5-51d8-de09-bbc3-14378c930abd",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE TALK DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE RECORDING",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE TALK DESK\n**Like a person:** You pass the recording to the person who writes posts.\n**What happens:**\n- We start a note with the file and all the settings.\n- The desk picks the best lines and makes the posts.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 700,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE RECORDING\n**Like a person:** You get a recording from your boss.\n**What happens:**\n- The owner fills in a form and adds the sound or video file.\n- The form also asks for a title and the name of the speaker.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path mkt1-recording. settings.transcribe.url (a local Whisper). Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 720,
+        "color": 4
       }
     },
     {
       "id": "6c883157-4d51-e0fc-d3b7-5d44e7b3d8ab",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE TALK DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        920
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form with the title \"**Starting a home store**\".\n**After this step:**\n- The form goes on as it came, with the file **talk.mp3**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE TALK DESK\n**Like a person:** You pass the recording to the person who writes posts.\n**What happens:**\n- We start a note with the file and all the settings.\n- The desk picks the best lines and makes the posts.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 720,
+        "color": 1
+      }
+    },
+    {
+      "id": "55c40980-cd8d-2459-d93c-467dc927db80",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        940
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form with the title \"**Starting a home store**\".\n\n**After this step:**\n- The form goes on as it came, with the file **talk.mp3**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 260,
         "color": 7
       }
     },
     {
-      "id": "55c40980-cd8d-2459-d93c-467dc927db80",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "e2213b34-e7ef-72ba-89c0-b4a2e6108b66",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        920
+        3540,
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Posts made: **4**. The first one: **Wash linen cold and it lasts longer**.\n- The words here come from the demo data. No sound was played.\n- The AI's answer here is a stand-in. No AI was called.\n- The owner's yes here is a stand-in. No person was asked.",
@@ -114,8 +130,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        391
+        2500,
+        401.5
       ],
       "notes": "Public form. Path: mkt1-recording",
       "notesInFlow": false,
@@ -135,8 +151,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        575
+        2500,
+        585.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: mkt1-main01-test",
       "notesInFlow": false,
@@ -155,8 +171,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        391
+        2720,
+        401.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -192,8 +208,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        391
+        2940,
+        401.5
       ]
     },
     {
@@ -203,8 +219,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        575
+        3160,
+        585.5
       ]
     },
     {
@@ -218,8 +234,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        391
+        3620,
+        401.5
       ]
     },
     {
@@ -240,8 +256,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        391
+        3800,
+        401.5
       ],
       "notes": "Calls MKT1_SUB_10. The installer fills in its id.",
       "notesInFlow": false

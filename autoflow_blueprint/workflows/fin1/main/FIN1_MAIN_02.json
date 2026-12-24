@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "8e370151-776c-1600-d622-5ddb6127df37",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When a customer answers a reminder, we change how we follow up.\n**If a person did this job, they would:**\n1. Take the reply from the customer.\n2. Ask the reply desk to read it and change the invoice.\n**Our example:** Sunita Kumar writes that the money will come on 10 October.\n**People stay in charge:** The owner checks each payment. If the words are not clear, a person takes over.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Reads a customer's reply to an invoice note: a dispute stops the chase, 'paid' goes to the owner to check, a promise with a date pauses the chase until then.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin1-main02-test. Body: {from, text, invoice_no, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 700,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Your&nbsp;mail&nbsp;tool** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It sends each customer answer to this workflow. | &emsp;&emsp; | Use the one you have | &emsp;&emsp; | [Get a web link](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook), [Add a secret key](https://docs.n8n.io/integrations/builtin/credentials/webhook) | &emsp;&emsp; | No other way yet |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It tells the owner what the customer wrote. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the bills and each new date. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Your mail tool:** Give it the web link and the secret key of this workflow.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Telegram, Slack, email alerts, Google Sheets, Supabase.",
+        "width": 1400,
+        "height": 720,
+        "color": 7
       }
     },
     {
       "id": "88b1275e-55e1-025c-eb8b-d2bc4d6eaaf8",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE REPLY",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE REPLY\n**Like a person:** You open the letter that came back.\n**What happens:**\n- Another tool reads the mailbox and passes the reply to us.\n- It sends the address, the words and maybe the invoice number.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Webhook POST fin1-reply, Header Auth 'AutoFlow Intake Key'. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 700,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with your mail tool, Telegram and n8n's own tables.\n**The job:** When a customer answers a reminder, we change how we follow up.\n**If a person did this job, they would:**\n1. Take the reply from the customer.\n2. Ask the reply desk to read it and change the invoice.\n\n**Our example:** Sunita Kumar writes that the money will come on 10 October.\n**People stay in charge:** The owner checks each payment. If the words are not clear, a person takes over.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Reads a customer's reply to an invoice note: a dispute stops the chase, 'paid' goes to the owner to check, a promise with a date pauses the chase until then.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin1-main02-test. Body: {from, text, invoice_no, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 720,
+        "color": 5
       }
     },
     {
       "id": "b10fbb52-cfea-5a8f-aac1-4236a6aa6a2a",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE REPLY DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE REPLY",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE REPLY DESK\n**Like a person:** You pass the letter to the person who keeps the invoices.\n**What happens:**\n- We start a note with the reply and all the settings.\n- The desk reads it and changes the invoice.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 700,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE REPLY\n**Like a person:** You open the letter that came back.\n**What happens:**\n- Another tool reads the mailbox and passes the reply to us.\n- It sends the address, the words and maybe the invoice number.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Webhook POST fin1-reply, Header Auth 'AutoFlow Intake Key'. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 720,
+        "color": 4
       }
     },
     {
       "id": "6cb29bb8-f953-e75a-8e50-d931a803592b",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE REPLY DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        920
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A reply from **accounts.13@example.com**.\n**After this step:**\n- The reply goes on as it came: \"**Will transfer the amount by 10 October**\"\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE REPLY DESK\n**Like a person:** You pass the letter to the person who keeps the invoices.\n**What happens:**\n- We start a note with the reply and all the settings.\n- The desk reads it and changes the invoice.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 720,
+        "color": 1
+      }
+    },
+    {
+      "id": "5c4d829f-f567-24bb-9219-2d7c2da327d1",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        940
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A reply from **accounts.13@example.com**.\n\n**After this step:**\n- The reply goes on as it came: \"**Will transfer the amount by 10 October**\"\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "5c4d829f-f567-24bb-9219-2d7c2da327d1",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "3ad1f352-ff98-f8e0-2ea7-39666b65e224",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        920
+        3540,
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- It is about invoice **BSD/27-28/113**.\n- The day they named: **10 Oct 2027**. We wait until then.",
@@ -94,8 +110,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        391
+        2500,
+        401.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin1-reply",
       "notesInFlow": false,
@@ -115,8 +131,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        575
+        2500,
+        585.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin1-main02-test",
       "notesInFlow": false,
@@ -135,8 +151,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        391
+        2720,
+        401.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -172,8 +188,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        391
+        2940,
+        401.5
       ]
     },
     {
@@ -183,8 +199,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        575
+        3160,
+        585.5
       ]
     },
     {
@@ -198,8 +214,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        391
+        3620,
+        401.5
       ]
     },
     {
@@ -220,8 +236,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        391
+        3800,
+        401.5
       ],
       "notes": "Calls FIN1 SUB 12 Read Reply. The installer fills in its id.",
       "notesInFlow": false

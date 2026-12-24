@@ -10,9 +10,11 @@ canvas skill's placer, checks it with the canvas checker, and writes:
 Run:  python3 blueprint/build.py                  (from the repo root)
       python3 blueprint/build.py --target oracle  (the copy for the Oracle server, written to dist/oracle/)
 
-The Oracle copy is the same build with every call to Facebook, Instagram or LinkedIn taken out (house rule A12:
-a datacenter server never talks to those sites). Every file of it must pass the session guard
-(blueprint/guards/target_guard.js deploy <file> oracle), or the build fails.
+The Oracle copy is the same build, but a step that calls Facebook, Instagram or LinkedIn by hand (HTTP Request, Code) is
+switched off in it. House rule A12, as Satvik changed it on 24 Dec 2026: n8n's own app nodes, such as WhatsApp, may run on a
+server too. They use the site's official API with a key that the site gave out for servers, so there is no login of a person
+that could get blocked. Every file must pass the session guard (blueprint/guards/target_guard.js deploy <file> oracle), or
+the build fails.
 """
 import json
 import os
@@ -31,25 +33,33 @@ if "--target" in sys.argv:
     TARGET = sys.argv[sys.argv.index("--target") + 1]
 if TARGET not in ("", "oracle"):
     raise SystemExit("--target must be oracle (or left out)")
-if TARGET:
-    os.environ["AUTOFLOW_TARGET"] = TARGET   # read by core.py before it builds
 OUT = os.path.join(ROOT, "dist", TARGET) if TARGET else ROOT
 SESSION_HOSTS = re.compile(r"linkedin\.com|(^|[/.])x\.com|twitter\.com|instagram\.com|reddit\.com|facebook\.com|medium\.com|substack\.com|threads\.net", re.I)
 GUARD = os.path.join(HERE, "guards", "target_guard.js")
 TARGETS = os.path.join(HERE, "guards", "targets.json")
 
 
+BY_HAND = {"httpRequest", "code", "function", "functionItem", "executeCommand", "ssh"}  # steps that can call any site
+
+
+def calls_session_site(n):
+    """True for a step that calls such a site by hand. n8n's own app nodes are allowed (house rule A12, 24 Dec 2026)."""
+    kind = n["type"].split(".")[-1]
+    return (kind in BY_HAND or not n["type"].startswith("n8n-nodes-base.")) and bool(SESSION_HOSTS.search(json.dumps(n.get("parameters", {}))))
+
+
 def server_safe(n):
-    """Oracle copy: a node that would call Facebook, Instagram or LinkedIn becomes a switched-off stub with the same
-    name and place, so the canvas and the links stay the same and nothing on the server can reach those sites."""
+    """Oracle copy: a step that calls Facebook, Instagram or LinkedIn by hand becomes a switched-off stub with the same
+    name and place, so the canvas and the links stay the same and nothing on the server calls those sites by hand."""
     return {"id": n["id"], "name": n["name"], "type": "n8n-nodes-base.code", "typeVersion": 2, "position": n["position"],
-            "disabled": True, "parameters": {"jsCode": "// Not on this server (house rule A12: a datacenter server never calls this site).\n"
+            "disabled": True, "parameters": {"jsCode": "// Not on this server (house rule A12: a server never calls this site by hand, only through n8n's own app node).\n"
                                                "// This step runs only on the laptop n8n.\n"
                                                "return $input.all().map((item) => ({ json: Object.assign({}, item.json, "
                                                "{ error: { message: 'this step runs only on the laptop n8n' } }) }));"},
-            "notes": "Not on the Oracle server: posting to this site runs only from the laptop n8n (house rule A12, session guard)."}
+            "notes": "Not on the Oracle server: this call by hand runs only from the laptop n8n (house rule A12, session guard). n8n's own app node for this site may run here."}
 
 import core  # noqa: E402
+import tools  # noqa: E402
 import sal1  # noqa: E402
 from settings import BASE_SETTINGS, DATATABLES  # noqa: E402
 
@@ -132,7 +142,7 @@ def folder_for(system):
     return {"CORE": "core"}.get(system, system.lower().replace("-", ""))
 
 
-ALT_NEEDS_CREDENTIAL = {"telegram", "slack", "emailSend", "googleSheets", "googleCalendar", "googleDrive", "emailReadImap"}
+ALT_NEEDS_CREDENTIAL = {"telegram", "slack", "emailSend", "googleSheets", "googleCalendar", "googleDrive", "emailReadImap", "whatsApp"}
 
 
 def main():
@@ -140,14 +150,18 @@ def main():
     if systems:
         wfs += systems.build_all(BASE_SETTINGS)
     registry, fails, reader_fails, reader_checked = [], [], [], 0
+    wrong = tools.check(wfs, BASE_SETTINGS)
+    if wrong:
+        raise SystemExit("known tools on the canvas:\n  " + "\n  ".join(wrong))
+    for w in wfs:
+        w.need = tools.need(w, wfs, server=TARGET == "oracle")
     cards = data_cards(wfs)
     for w in wfs:
         data = w.placed(cards.get(w.key))
         # n8n 2.x refuses to publish a workflow while an enabled node lacks its credential.
         # So every ALT node that needs one arrives switched off. To use it: add the credential, then enable the node.
         if TARGET == "oracle":
-            data["nodes"] = [server_safe(n) if n["type"] != "n8n-nodes-base.stickyNote" and SESSION_HOSTS.search(json.dumps(n.get("parameters", {})))
-                             else n for n in data["nodes"]]
+            data["nodes"] = [server_safe(n) if calls_session_site(n) else n for n in data["nodes"]]
         for n in data["nodes"]:
             if (n["name"].startswith("ALT:") and n["type"].split(".")[-1] in ALT_NEEDS_CREDENTIAL) or n["name"].startswith("LIVE:"):
                 n["disabled"] = True

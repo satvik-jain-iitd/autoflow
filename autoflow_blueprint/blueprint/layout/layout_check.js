@@ -54,6 +54,8 @@ const C = {
   STICKY_LIST_INDENT: 24,  // a list line starts this far in (reader format)
   STICKY_LIST_ITEM_GAP: 4, // space above each list line
   STICKY_BLOCK_GAP: 8,     // space between a text line and a list
+  TABLE_CHAR_W: 8.2, TABLE_LINE_H: 16, // a table in a note: 16px text, lines close together, no space between rows
+  LOGO_W: 60, LOGO_H: 60,  // one logo in a note: a 40 px picture with n8n's own space around it
   MIN_GAP: 160,           // rule B12.3 (we use 200 in builds)
   NODE_EDGE_PAD: 20,      // node (incl. label) must sit this far inside the box
   NODE_MIN_GAP_X: 40,     // horizontal clear space between two node hit boxes
@@ -117,12 +119,24 @@ function nodeHit(n) { // body + label, the thing that must not touch anything
   const b = nodeBody(n), l = labelRect(n);
   return { x1: Math.min(b.x1, l.x1), y1: b.y1, x2: Math.max(b.x2, l.x2), y2: l.y2 };
 }
+// A bare word that n8n's Markdown turns into a link, because it ends like a web address: install.py (Paraguay), settings.ai.
+// The endings are the ones of linkify-it, the library n8n uses. An example.com address and a mail address are left alone.
+const AUTO_LINK = /(^|[\s("'*])((?!(?:[\w-]+\.)*example\.com)(?:[\w-]+\.)+(?:biz|com|edu|gov|net|org|pro|web|xxx|aero|asia|coop|info|museum|name|shop|a[cdefgilmnoqrstuwxz]|b[abdefghijmnorstvwyz]|c[acdfghiklmnoruvwxyz]|d[ejkmoz]|e[cegrstu]|f[ijkmor]|g[abdefghilmnpqrstuwy]|h[kmnrtu]|i[delmnoqrst]|j[emop]|k[eghimnprwyz]|l[abcikrstuvy]|m[acdeghklmnopqrstuvwxyz]|n[acefgilopruz]|om|p[aefghklmnrstwy]|qa|r[eosuw]|s[abcdeghijklmnortuvxyz]|t[cdfghjklmnortvwz]|u[agksyz]|v[aceginu]|w[fs]|y[et]|z[amw]))(?=$|[\s),;:"'*?!]|\.(?:\s|$))/g;
 // Notes that hold no nodes (reader format): the overview boxes and the data cards.
 function isDataCard(t) { return /^DATA AFTER STEP \d+$/.test(t || ''); }
-function noteOnly(t) { return t === 'START HERE' || t === 'YOU ARE HERE' || isDataCard(t); }
+function noteOnly(t) { return t === 'BEFORE YOU START' || t === 'START HERE' || t === 'YOU ARE HERE' || isDataCard(t); }
 function stickyTitle(n) {
   const m = /^##\s+(.+)$/m.exec((n.parameters && n.parameters.content) || '');
   return m ? m[1].trim() : null;
+}
+// How tall a Markdown table renders: n8n gives each column a share of the width by its longest cell.
+function tableHeight(lines, w) {
+  const rows = lines.filter((l) => !/^\|[\s:|-]+\|$/.test(l)).map((l) => l.slice(1, -1).split(' | ').map((c) => ({ logo: /!\[/.test(c),
+    text: c.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/&emsp;/g, '  ').replace(/&nbsp;/g, ' ').replace(/\*\*/g, '').trim() })));
+  if (!rows.length) return 0;
+  const longest = rows[0].map((_, i) => Math.max(...rows.map((r) => (((r[i] || {}).text || '').length * C.TABLE_CHAR_W))));
+  const fixed = rows[0].length * C.TABLE_LINE_H; const share = Math.min(1, (w - fixed) / Math.max(1, longest.reduce((a, b) => a + b, 0)));
+  return rows.reduce((h, r) => h + Math.max(...r.map((c, i) => Math.max(C.TABLE_LINE_H * Math.max(1, Math.ceil((c.text.length * C.TABLE_CHAR_W) / Math.max(40, longest[i] * share * 0.9))), c.logo ? C.LOGO_H : 0))), 0);
 }
 // Estimate how tall the note text renders inside the box width.
 function stickyTextHeight(n) {
@@ -130,9 +144,12 @@ function stickyTextHeight(n) {
   const w = ((n.parameters && n.parameters.width) || 240) - 2 * C.STICKY_PAD;
   let h = C.STICKY_PAD;
   let wasList = null; // null = no body line yet
-  for (const raw of content.split('\n')) {
+  h += tableHeight(content.split('\n').filter((l) => l.startsWith('|')), w);
+  for (const raw of content.split('\n').filter((l) => !l.startsWith('|'))) {
     const line = raw.replace(/\*\*/g, '');
     if (!line.trim()) { h += C.STICKY_LINE_H * 0.5; continue; }
+    // A line of logos: ![WhatsApp](https://...) ![Gmail](https://...). n8n shows the pictures side by side.
+    if (/^(!\[[^\]]*\]\([^)\s]+\)\s*)+$/.test(line)) { h += C.LOGO_H * Math.max(1, Math.ceil((line.match(/!\[/g).length * C.LOGO_W) / w)); continue; }
     if (/^##\s/.test(line)) {
       const chars = line.replace(/^##\s+/, '').length;
       h += C.STICKY_H2_H * Math.max(1, Math.ceil((chars * C.STICKY_H2_CHAR_W) / w));
@@ -302,7 +319,7 @@ function check(wf, opts = {}) {
     const start = titles.get('START HERE');
     if (!start) F('START', 'MAIN workflow has no "## START HERE" box');
     else {
-      const minX = Math.min(...stickies.map(s => s.position[0]));
+      const minX = Math.min(...stickies.filter(s => stickyTitle(s) !== 'BEFORE YOU START').map(s => s.position[0])); // only the table of tools may sit left of it
       if (start.position[0] !== minX) F('START', '"START HERE" box is not the leftmost box');
       const c = start.parameters.content;
       for (const need of ['**Does:**', '**Target:**', '**Test:**', '**Stop:**', '**Config:**']) {
@@ -341,4 +358,4 @@ if (require.main === module) {
   process.exit(res.pass ? 0 : 1);
 }
 
-module.exports = { check, C, stickyTextHeight, labelRect, nodeHit, noteOnly, isDataCard };
+module.exports = { check, C, stickyTextHeight, labelRect, nodeHit, noteOnly, isDataCard, AUTO_LINK };

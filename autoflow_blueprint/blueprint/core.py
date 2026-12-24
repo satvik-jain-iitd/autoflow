@@ -6,12 +6,7 @@ Number rule: CORE SUB 50 + the shared sub-workflow number from the blueprint
 MAIN path = the option shown in the demo. ALT path = built, off until its
 credential is added. Every adapter Switch lists the MAIN option first.
 """
-import os
-
-# AUTOFLOW_TARGET=oracle builds the copy for the Oracle server: no calls to Facebook, Instagram or LinkedIn.
-ORACLE = os.environ.get("AUTOFLOW_TARGET", "") == "oracle"
-
-from lib import (WF, code, config, if_, switch, run_sub, start, noop, http, telegram,
+from lib import (whatsapp_send, WF, code, config, if_, switch, run_sub, start, noop, http, telegram,
                  email_send, slack, dt_get, dt_write, sheets, wait_form, extract_pdf, gcal)
 
 CORE_KEYS = {}
@@ -1372,10 +1367,12 @@ def send():
     w = core("CORE_SUB_56", 56, "Send Message",
              "Sends ctx.outbound on its channel. Checks the kill switch, dry run, test mode and blocked domains itself, so "
              "no caller can skip them. MAIN: email (SMTP). ALT: WhatsApp Cloud API, SMS API, Telegram, webhook.",
-             credentials=["MAIN SMTP", "ALT Header Auth 'AutoFlow WhatsApp Token' (Authorization: Bearer)",
+             tools=[("Gmail", "sends the reply by email."),
+                    ("WhatsApp", "sends the reply to people who wrote there.")],
+             credentials=["MAIN SMTP", "ALT WhatsApp 'AutoFlow WhatsApp' (access token, business account id)",
                           "ALT Header Auth 'AutoFlow SMS Key'", "ALT Telegram bot", "ALT Header Auth 'AutoFlow Send Webhook'"])
     start(w)
-    code(w, "Check switches", (r"""
+    code(w, "Check switches", r"""
 // ctx.outbound = { channel, to, subject, text, cancelled }
 return $input.all().map((item) => {
   const ctx = item.json; const s = ctx.settings || {}; const o = Object.assign({}, ctx.outbound || {}); const cfg = s.send || {};
@@ -1390,23 +1387,19 @@ return $input.all().map((item) => {
   else if (o.channel === 'email' && blocked.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'blocked domain ' + dom; }
   else if (o.channel === 'email' && allowed.length && !allowed.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'domain not on allow list'; }
   ctx._send = Object.assign({ status, reason, from: cfg.from_email || '', from_name: cfg.from_name || '', reply_to: cfg.reply_to || cfg.from_email || '',
-    wa_url: @@WA_URL@@,
-    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);@@WA_BLOCK@@
+    wa_from: (cfg.whatsapp || {}).phone_number_id || '',
+    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);
   return { json: ctx };
 });
-""").replace("@@WA_URL@@", "''" if ORACLE else "`https://graph.facebook.com/${(cfg.whatsapp || {}).api_version || 'v21.0'}/${(cfg.whatsapp || {}).phone_number_id || ''}/messages`")
-     .replace("@@WA_BLOCK@@", "\n  // Built for a datacenter server: WhatsApp is sent only from the laptop n8n (house rule A12, session guard).\n"
-              "  if (ctx._send.channel === 'whatsapp' && ctx._send.status === 'go') { ctx._send.status = 'blocked'; ctx._send.reason = 'WhatsApp is sent only from the laptop n8n'; }" if ORACLE else ""))
+""")
     if_(w, "Send for real?", "={{ $json._send.status }}", op="equals", right="go", typ="string")
     switch(w, "Which channel?", "={{ $json._send.channel }}", ["email", "whatsapp", "sms", "telegram", "webhook"], fallback=False,
            labels={"email": "By email", "whatsapp": "By WhatsApp", "sms": "By text message", "telegram": "By Telegram", "webhook": "By web link"})
     email_send(w, "MAIN: Send by email", "={{ $json._send.from_name ? $json._send.from_name + ' <' + $json._send.from + '>' : $json._send.from }}",
                "={{ $json._send.to }}", "={{ $json._send.subject }}", "={{ $json._send.text }}",
                reply_to="={{ $json._send.reply_to }}")
-    http(w, "ALT: Send by WhatsApp", "POST", "={{ $json._send.wa_url }}",
-         "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json._send.to, type: 'text', text: { body: $json._send.text } }) }}",
-         auth="httpHeaderAuth", on_error=None,
-         notes="ALT. WhatsApp Cloud API. Free text only inside 24 hours of the customer's last message; otherwise use an approved template.")
+    whatsapp_send(w, "ALT: Send by WhatsApp", "={{ $json._send.wa_from }}", "={{ $json._send.to }}", "={{ $json._send.text }}",
+                  notes="ALT. Credential: WhatsApp (access token and business account id). Free text only inside 24 hours of the customer's last message; otherwise use an approved template.")
     http(w, "ALT: Send by text", "POST", "={{ $json._send.sms_url }}",
          "={{ JSON.stringify({ to: $json._send.to, text: $json._send.text }) }}", auth="httpHeaderAuth", on_error=None,
          notes="ALT. Any SMS API that takes {to, text}. Twilio needs a form body: change this node when you pick Twilio.")
@@ -1415,7 +1408,10 @@ return $input.all().map((item) => {
          auth="httpHeaderAuth", on_error=None)
     code(w, "Record result", r"""
 const starts = $('Check switches').all();
+// A step that is switched off lets the message through unsent, with our own _send still on it. Never note that as sent.
+const off = (sd) => sd.status === 'go' && $input.all().some((x) => ((x.json || {})._send || {}).status === 'go' && x.json._send.channel === sd.channel);
 return starts.map((st, i) => { const ctx = st.json; const sd = ctx._send;
+  if (off(sd)) { sd.status = 'blocked'; sd.reason = `the step that sends by ${sd.channel} is switched off`; }
   ctx.sent = { status: sd.status === 'go' ? 'sent' : sd.status, reason: sd.reason, channel: sd.channel, to: sd.to, at: new Date().toISOString() };
   delete ctx._send; return { json: ctx }; });
 """)
@@ -1451,7 +1447,7 @@ return starts.map((st, i) => { const ctx = st.json; const sd = ctx._send;
             "The other rows send by WhatsApp, text message, Telegram or web link.",
             "The last row is for a reply that must not be sent.",
             "At the end we note if it was really sent, to whom and when."],
-           "MAIN: SMTP credential. ALT: Header Auth 'AutoFlow WhatsApp Token', 'AutoFlow SMS Key', Telegram bot, 'AutoFlow Send Webhook'. An ALT row needs its credential before it can send; the Telegram node is also switched off. Sets ctx.sent {status: sent | dry_run | blocked | cancelled, reason, channel, to, at}.",
+           "MAIN: SMTP credential (a Gmail inbox needs an app password). ALT: WhatsApp 'AutoFlow WhatsApp', settings.send.whatsapp.phone_number_id; Header Auth 'AutoFlow SMS Key', 'AutoFlow Send Webhook'; Telegram bot. An ALT row needs its credential before it can send; the WhatsApp and Telegram nodes are also switched off, and a message for them is noted as blocked. Sets ctx.sent {status: sent | dry_run | blocked | cancelled, reason, channel, to, at}.",
            "write",
            [["Which channel?", None, "MAIN: Send by email", None, "Record result"], [None, None, "ALT: Send by WhatsApp", None, None], [None, None, "ALT: Send by text", None, None],
             [None, None, "ALT: Send by Telegram", None, None], [None, None, "ALT: Send by web link", None, None], [None, None, "Skip: not sending", None, None]],

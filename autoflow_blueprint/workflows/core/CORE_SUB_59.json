@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow hands over a paper, as a file or as plain text.\n**The job here:** We ask the AI to copy out the facts we name, then we check them.\n**What goes back:** The note goes back with the facts and a mark if a person must look.\n**Our example:** A supplier's bill, from which we need the number, date and total.",
         "width": 560,
-        "height": 780,
+        "height": 800,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 3 \u00b7 GET THE TEXT\n**Like a person:** You take the paper out of its envelope so it can be read.\n**What happens:**\n- If a file came with the request, we take the written text out of the file.\n- If plain text came instead, we use that text exactly as it is.\n**For the builder:** A PDF in binary 'data' (document_request.binary_field), or document_request.text. Extract from File node (PDF).",
+        "content": "## STEP 1 OF 3 \u00b7 GET THE TEXT\n**Like a person:** You take the paper out of its envelope so it can be read.\n**What happens:**\n- If a file came with the request, we take the written text out of the file.\n- If plain text came instead, we use that text exactly as it is.\n\n**For the builder:** A PDF in binary 'data' (document_request.binary_field), or document_request.text. Extract from File node (PDF).",
         "width": 700,
-        "height": 780,
+        "height": 800,
         "color": 4
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI TO COPY FACTS\n**Like a person:** You ask a helper to copy the named facts, and never to guess.\n**What happens:**\n- We list the facts that we need, and explain what each one means.\n- The AI must copy every fact from the paper, in the form that we ask for.\n- A fact that is missing from the paper must stay empty, never guessed.\n**For the builder:** CORE SUB 50 (settings.ai). ctx.document_request {kind, fields: [{name, description, required}], text}. The text is cut at 12,000 characters.",
+        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI TO COPY FACTS\n**Like a person:** You ask a helper to copy the named facts, and never to guess.\n**What happens:**\n- We list the facts that we need, and explain what each one means.\n- The AI must copy every fact from the paper, in the form that we ask for.\n- A fact that is missing from the paper must stay empty, never guessed.\n\n**For the builder:** CORE SUB 50 (`settings.ai`). ctx.document_request {kind, fields: [{name, description, required}], text}. The text is cut at 12,000 characters.",
         "width": 480,
-        "height": 780,
+        "height": 800,
         "color": 6
       }
     },
@@ -59,9 +59,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 CHECK THE FACTS\n**Like a person:** You check that nothing is missing and the sums add up.\n**What happens:**\n- We list every needed fact that is still empty.\n- We check that the separate lines add up to the total amount.\n- A paper with any problem is marked, so that a person will look at it.\n- A paper that the AI was not sure about is marked the same way.\n**For the builder:** Sets ctx.document {fields, line_items, confidence, missing, problems, needs_review}. needs_review when a problem is found or confidence is under 0.7.",
+        "content": "## STEP 3 OF 3 \u00b7 CHECK THE FACTS\n**Like a person:** You check that nothing is missing and the sums add up.\n**What happens:**\n- We list every needed fact that is still empty.\n- We check that the separate lines add up to the total amount.\n- A paper with any problem is marked, so that a person will look at it.\n- A paper that the AI was not sure about is marked the same way.\n\n**For the builder:** Sets ctx.document {fields, line_items, confidence, missing, problems, needs_review}. needs_review when a problem is found or confidence is under 0.7.",
         "width": 480,
-        "height": 780,
+        "height": 800,
         "color": 1
       }
     },
@@ -72,12 +72,12 @@
       "typeVersion": 1,
       "position": [
         820,
-        1000
+        1020
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A paper of the kind \"**supplier bill (tax invoice)**\".\n- Facts wanted from it: **3**.\n**After this step:**\n- Plain text came, so no file had to be opened.\n- The text starts: \"**Patil and Associates**\"",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A paper of the kind \"**supplier bill (tax invoice)**\".\n- Facts wanted from it: **3**.\n\n**After this step:**\n- Plain text came, so no file had to be opened.\n- The text starts: \"**Patil and Associates**\"",
         "width": 700,
-        "height": 260,
+        "height": 280,
         "color": 7
       }
     },
@@ -88,12 +88,12 @@
       "typeVersion": 1,
       "position": [
         1720,
-        1000
+        1020
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The AI copied: bill number **PA/27-28/267**, date **1 Mar 2027**, total Rs **5605**.\n- How sure the AI says it is: **0.9** out of 1.\n- The AI's answer here is a stand-in from the demo data's answer sheet. No AI was called.",
         "width": 480,
-        "height": 260,
+        "height": 280,
         "color": 7
       }
     },
@@ -104,12 +104,12 @@
       "typeVersion": 1,
       "position": [
         2400,
-        1000
+        1020
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- Facts missing: **nothing**. Problems: **nothing**.\n- Must a person look at it? **no**.",
         "width": 480,
-        "height": 260,
+        "height": 280,
         "color": 7
       }
     },
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        471
+        481.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -160,7 +160,7 @@
       "typeVersion": 2.2,
       "position": [
         1120,
-        471
+        481.5
       ]
     },
     {
@@ -175,7 +175,7 @@
       "typeVersion": 1,
       "position": [
         1340,
-        655
+        665.5
       ],
       "onError": "continueRegularOutput"
     },
@@ -191,7 +191,7 @@
       "typeVersion": 2,
       "position": [
         1800,
-        471
+        481.5
       ]
     },
     {
@@ -213,7 +213,7 @@
       "typeVersion": 1.2,
       "position": [
         1980,
-        471
+        481.5
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -230,7 +230,7 @@
       "typeVersion": 2,
       "position": [
         2480,
-        471
+        481.5
       ]
     }
   ],

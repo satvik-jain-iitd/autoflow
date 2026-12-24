@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "e78c24d4-fd55-0a22-c2dd-e7f11c6fb402",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When someone uploads a bill, we read it, check it and put it in our list.\n**If a person did this job, they would:**\n1. Take the bills from the upload form.\n2. Ask the bill desk to enter each one.\n**Our example:** Deccan Cotton Mills sends a bill for Rs 63,158.\n**People stay in charge:** A person says yes to big bills, and looks at each bill that has a problem. No money is paid out here.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** When someone uploads supplier bills, reads and checks each one (GSTIN, sums, duplicate, date), codes it and saves it as a draft with a pay date; above the limit the approver decides; a failed check goes to a person.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin2-main01-test. Body: {files: [{name, text}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 700,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Groq&nbsp;AI** | &emsp;&emsp; | Pick&nbsp;one&nbsp;AI | &emsp;&emsp; | It reads a bill when our simple rules cannot. | &emsp;&emsp; | [Make a Groq key](https://console.groq.com/keys) | &emsp;&emsp; | [Add a key in n8n](https://docs.n8n.io/integrations/builtin/credentials/httprequest) | &emsp;&emsp; | [OpenAI](https://developers.openai.com/api/docs/guides/api-keys), [Claude](https://platform.claude.com/docs/en/get-api-key), [OpenRouter](https://openrouter.ai/docs/api_reference/authentication) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks for a yes on big bills, and tells the team about problems. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Folder&nbsp;for&nbsp;files** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It keeps the bills that people upload. | &emsp;&emsp; | [Put n8n on your server](https://docs.n8n.io/deploy/host-n8n) | &emsp;&emsp; | [Read and write files](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.readwritefile) | &emsp;&emsp; | No other way yet |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the bills and the suppliers. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Folder for files:** n8n Cloud may lose saved files. Use your own server here.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Telegram, Slack, email alerts, Google Sheets, Supabase. Files: settings.intake.files_root, inside N8N_RESTRICT_FILE_ACCESS_TO.",
+        "width": 1400,
+        "height": 720,
+        "color": 7
       }
     },
     {
       "id": "e3769dc7-0ccd-702f-b16c-f8af1ccf4bfb",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE BILLS",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE BILLS\n**Like a person:** You pick up the bills from the tray.\n**What happens:**\n- Someone in the office uploads one or more bills in a form.\n- A bill can be a file or a photo.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path fin2-bills. settings.intake. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 700,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Groq AI, Telegram and n8n's own tables.\n**The job:** When someone uploads a bill, we read it, check it and put it in our list.\n**If a person did this job, they would:**\n1. Take the bills from the upload form.\n2. Ask the bill desk to enter each one.\n\n**Our example:** Deccan Cotton Mills sends a bill for Rs 63,158.\n**People stay in charge:** A person says yes to big bills, and looks at each bill that has a problem. No money is paid out here.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** When someone uploads supplier bills, reads and checks each one (GSTIN, sums, duplicate, date), codes it and saves it as a draft with a pay date; above the limit the approver decides; a failed check goes to a person.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook fin2-main01-test. Body: {files: [{name, text}], now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 720,
+        "color": 5
       }
     },
     {
       "id": "5922a384-0482-ada2-43b8-faf2b01b7534",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE BILL DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE BILLS",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE BILL DESK\n**Like a person:** You pass the bills to the person who enters them.\n**What happens:**\n- We start a note with the files and all the settings.\n- The desk reads, checks and saves each bill.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 700,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE BILLS\n**Like a person:** You pick up the bills from the tray.\n**What happens:**\n- Someone in the office uploads one or more bills in a form.\n- A bill can be a file or a photo.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path fin2-bills. settings.intake. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 720,
+        "color": 4
       }
     },
     {
       "id": "f68e8434-f6a5-d564-19b0-fe0d93e1f909",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE BILL DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        920
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The file **bill_011.pdf**.\n**After this step:**\n- The file goes on as it came: **bill_011.pdf**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE BILL DESK\n**Like a person:** You pass the bills to the person who enters them.\n**What happens:**\n- We start a note with the files and all the settings.\n- The desk reads, checks and saves each bill.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 720,
+        "color": 1
+      }
+    },
+    {
+      "id": "c2047335-1653-e5c2-d897-1f1b1eae7308",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        940
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The file **bill_011.pdf**.\n\n**After this step:**\n- The file goes on as it came: **bill_011.pdf**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "c2047335-1653-e5c2-d897-1f1b1eae7308",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "e7ce240f-fcea-991b-eda1-b63977736eb3",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        920
+        3540,
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Bills entered: **1**. The first is from **Deccan Cotton Mills**.\n- Its state now: **approved**. We should pay by **30 Mar 2027**.\n- The owner's yes here is a stand-in. No person was asked.",
@@ -107,8 +123,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        391
+        2500,
+        401.5
       ],
       "notes": "Public form. Path: fin2-bills",
       "notesInFlow": false,
@@ -128,8 +144,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        575
+        2500,
+        585.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: fin2-main01-test",
       "notesInFlow": false,
@@ -148,8 +164,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        391
+        2720,
+        401.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -185,8 +201,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        391
+        2940,
+        401.5
       ]
     },
     {
@@ -196,8 +212,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        575
+        3160,
+        585.5
       ]
     },
     {
@@ -211,8 +227,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        391
+        3620,
+        401.5
       ]
     },
     {
@@ -233,8 +249,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        391
+        3800,
+        401.5
       ],
       "notes": "Calls FIN2 SUB 10 Receive Bills. The installer fills in its id.",
       "notesInFlow": false

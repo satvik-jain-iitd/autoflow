@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "703899a2-feab-b0b0-09ea-e0c65dfde5c2",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** We put the posts out at the right time, so nobody has to remember.\n**If a person did this job, they would:**\n1. Look at the clock all day long.\n2. Ask the posting desk if something should go out now.\n**Our example:** One morning in April, two posts wait for LinkedIn.\n**People stay in charge:** A post only goes out if a person said yes to it before.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Every 15 minutes posts the next approved post per channel inside its window (gap, daily cap and no near copies kept), saves its link and serial, and alerts the owner about any failure or held post.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook mkt2-main01-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 700,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **LinkedIn&nbsp;page** | &emsp;&emsp; | Pick&nbsp;one&nbsp;place | &emsp;&emsp; | It shows your posts to people at work. | &emsp;&emsp; | [Make a page](https://business.linkedin.com/advertise/linkedin-pages) | &emsp;&emsp; | [Add LinkedIn](https://docs.n8n.io/integrations/builtin/credentials/linkedin) | &emsp;&emsp; | One of the other two |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Facebook&nbsp;page** | &emsp;&emsp; | Pick&nbsp;one&nbsp;place | &emsp;&emsp; | It shows your posts to people who follow you. | &emsp;&emsp; | [Make a page](https://www.facebook.com/business/tools/facebook-pages) | &emsp;&emsp; | [Add Facebook](https://docs.n8n.io/integrations/builtin/credentials/facebookgraph) | &emsp;&emsp; | One of the other two |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Google&nbsp;Business&nbsp;Profile** | &emsp;&emsp; | Pick&nbsp;one&nbsp;place | &emsp;&emsp; | It shows your news next to your shop on Google. | &emsp;&emsp; | [Make a profile](https://support.google.com/business/answer/2911778?hl=en), [Ask Google for access](https://developers.google.com/my-business/content/prereqs) | &emsp;&emsp; | [Sign in with Google](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service) | &emsp;&emsp; | One of the other two |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It tells the owner when a post fails or waits. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the posts that have a yes. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- Posting to all three places is built, but it is switched off now.\n- **LinkedIn page:** LinkedIn checks your app before it can post for a company.\n- Instagram is not ready yet, because we only prepare the post there.\n- **Google Business Profile:** Your profile must be 60 days old before Google gives you access.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: LinkedIn page, Facebook page, Google Business Profile, Telegram, Slack, email alerts, Google Sheets, Supabase. The three posting steps are switched off in CORE SUB 69. Instagram is only prepared, never posted, so it is not in the table.",
+        "width": 1400,
+        "height": 720,
+        "color": 7
       }
     },
     {
       "id": "55aba033-de8a-2bfa-6cd1-c9d9aadba0a4",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 LOOK AT THE CLOCK",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 LOOK AT THE CLOCK\n**Like a person:** You look at the clock now and then.\n**What happens:**\n- A clock starts this workflow many times a day.\n- Most times nothing is due, and the run ends soon.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Schedule Trigger, cron */15 * * * *. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 700,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Telegram and n8n's own tables.\n**The job:** We put the posts out at the right time, so nobody has to remember.\n**If a person did this job, they would:**\n1. Look at the clock all day long.\n2. Ask the posting desk if something should go out now.\n\n**Our example:** One morning in April, two posts wait for LinkedIn.\n**People stay in charge:** A post only goes out if a person said yes to it before.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Every 15 minutes posts the next approved post per channel inside its window (gap, daily cap and no near copies kept), saves its link and serial, and alerts the owner about any failure or held post.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook mkt2-main01-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 720,
+        "color": 5
       }
     },
     {
       "id": "30311431-c2eb-43a9-7462-d17fa26cd756",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE POSTING DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 LOOK AT THE CLOCK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE POSTING DESK\n**Like a person:** You ask someone to look at the calendar.\n**What happens:**\n- We start a note with the time and all the settings.\n- The desk posts what is due.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 700,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 LOOK AT THE CLOCK\n**Like a person:** You look at the clock now and then.\n**What happens:**\n- A clock starts this workflow many times a day.\n- Most times nothing is due, and the run ends soon.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Schedule Trigger, cron */15 * * * *. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 720,
+        "color": 4
       }
     },
     {
       "id": "b257b2f7-cc7c-0fca-520a-9cf0225da406",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE POSTING DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        920
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n**After this step:**\n- The run started on **14 Apr at 9:45 am**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE POSTING DESK\n**Like a person:** You ask someone to look at the calendar.\n**What happens:**\n- We start a note with the time and all the settings.\n- The desk posts what is due.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 720,
+        "color": 1
+      }
+    },
+    {
+      "id": "bebd2235-ada2-6a0f-22b7-cd0bfe249e07",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        940
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n\n**After this step:**\n- The run started on **14 Apr at 9:45 am**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "bebd2235-ada2-6a0f-22b7-cd0bfe249e07",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "cd77cdfc-2dfd-d083-f9d6-de029193e2a3",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        920
+        3540,
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Went out: **1**. Failed: **0**. Held back: **1**.",
@@ -97,8 +113,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        900,
-        391
+        2500,
+        401.5
       ],
       "notes": "Every 15 minutes; it only posts inside a channel's window.",
       "notesInFlow": false
@@ -117,8 +133,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        575
+        2500,
+        585.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: mkt2-main01-test",
       "notesInFlow": false,
@@ -137,8 +153,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        391
+        2720,
+        401.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -174,8 +190,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        391
+        2940,
+        401.5
       ]
     },
     {
@@ -185,8 +201,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        575
+        3160,
+        585.5
       ]
     },
     {
@@ -200,8 +216,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        391
+        3620,
+        401.5
       ]
     },
     {
@@ -222,8 +238,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        391
+        3800,
+        401.5
       ],
       "notes": "Calls MKT2_SUB_10. The installer fills in its id.",
       "notesInFlow": false

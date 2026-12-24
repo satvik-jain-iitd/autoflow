@@ -9,6 +9,10 @@ These files make a workflow easy to read for someone who has never seen it.
 
 The facts on a card (in bold) come from a run of the real step code. Nobody types them.
 
+4. **BEFORE YOU START** (every MAIN, left of START HERE): the table of tools a client gets ready, with links and other
+   choices. `tools.py` makes it from the steps. The one line per tool is in `tools_here.py`. The build stops when a workflow
+   uses a tool that the table does not name, or names a tool that it does not use.
+
 ## Files
 | File | Job |
 |---|---|
@@ -17,7 +21,7 @@ The facts on a card (in bold) come from a run of the real step code. Nobody type
 | `sim.js`, `snapshot.js` | Run the built workflows outside n8n and save what each step changed |
 | `cards.py` | Fills the data cards from the saved run |
 | `plain_words.json` | Builder's words that a reader must not meet, and the verbs a step name may start with |
-| `reader_check.js` | The gate (same file as in the n8n-operator plugin 0.17.0): grade 5 or below, plain words, plain names, no box for machine steps |
+| `reader_check.js` | The gate (from the n8n-operator plugin 0.17.0, with the rules NEED, LOGO and LINK added here): grade 5 or below, plain words, plain names, no box for machine steps |
 | `test_reader.js` | Proves the gate catches each mistake |
 | `renamed.json` | New step name to old step name, so ids and credentials stay |
 | `same_work.py` | Proves a round changed only what a person reads |

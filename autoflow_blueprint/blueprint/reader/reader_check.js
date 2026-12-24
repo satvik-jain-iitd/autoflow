@@ -33,9 +33,16 @@
  *   EXAMPLE  every data card shows at least one fact from the run (in bold), or says the box did not run
  *   NAMES    a step name is a verb and a thing in 4 words or fewer; a question ends in "?"; a branch label is a phrase
  *   BUILDER  the builder's facts sit in one line, last in the box, marked "For the builder"
+ *   NEED     the table BEFORE YOU START (a MAIN only): every tool has all its cells, every link is an https address, and
+ *            what the tool does is a sentence that reads like the rest
+ *   LINK     no word that n8n turns into a link to a stranger's site by itself (install.py, settings.ai): put it in a code
+ *            mark, and an empty line after a list, or n8n pulls the next line into the last bullet. Under a table comes a list,
+ *            or n8n makes the next line one more row of the table
+ *   LOGO     a logo has a name and an https address (n8n shows no other picture), and the first box says what each tool does
  */
 'use strict';
 const fs = require('fs');
+const { AUTO_LINK } = require('../layout/layout_check');
 const path = require('path');
 
 const STICKY = 'n8n-nodes-base.stickyNote';
@@ -93,6 +100,9 @@ function parseNote(content) {
     const line = raw.trim();
     if (!line) continue;
     let m;
+    // A line of logos. The names in it are checked below (LOGO); the web addresses are not words to read.
+    if (/^(!\[[^\]]*\]\([^)\s]+\)\s*)+$/.test(line)) { out.lines.push({ kind: 'logos', logos: [...line.matchAll(/!\[([^\]]*)\]\(([^)\s]+)\)/g)].map((x) => ({ name: x[1], url: x[2] })) }); continue; }
+    if (line.startsWith('|')) { if (!/^\|[\s:|-]+\|$/.test(line)) { const cells = line.slice(1, -1).split(' | ').map((c) => c.replace(/&nbsp;/g, ' ').trim()).filter((c) => c !== '&emsp;&emsp;'); if (cells.some((c) => c)) out.lines.push({ kind: 'row', cells }); } continue; }
     if ((m = /^##\s+(.+)$/.exec(line))) { if (!out.title) out.title = m[1].trim(); else out.lines.push({ kind: 'text', text: line }); continue; }
     if ((m = /^\*\*([^*]+?):\*\*\s*(.*)$/.exec(line))) { out.lines.push({ kind: 'label', label: m[1].trim(), text: m[2].trim() }); continue; }
     if ((m = /^-\s+(.*)$/.exec(line))) { out.lines.push({ kind: 'bullet', text: m[1].trim() }); continue; }
@@ -102,6 +112,7 @@ function parseNote(content) {
   return out;
 }
 function kindOf(title) {
+  if (title === 'BEFORE YOU START') return 'need';
   if (title === 'START HERE') return 'start';
   if (title === 'YOU ARE HERE') return 'here';
   if (/^DATA AFTER STEP \d+$/.test(title)) return 'card';
@@ -168,6 +179,42 @@ function check(wf, opts = {}) {
     for (const lab of need) if (!hasLabel(o, lab)) F('PARTS', where, `no "**${lab}:**" line`);
     if (k === 'start' && hasLabel(o, 'If a person did this job, they would') && sectionBullets(o, 'If a person did this job, they would').length < 2) F('PARTS', where, 'the person\'s steps need at least 2 numbered lines');
     grades.push({ where, grade: readText(where, o).grade });
+  }
+
+  // NEED: the table of what a client gets ready
+  const needs = notes.filter((n) => kindOf(n.title) === 'need'); const needTools = [];
+  if (needs.length > 1 || (needs.length && kind !== 'MAIN')) F('NEED', 'canvas', 'one table "## BEFORE YOU START", on a MAIN only');
+  for (const n of needs) {
+    const rows = n.lines.filter((l) => l.kind === 'row'); const head = rows.shift(); const does = [];
+    if (!head || !rows.length) { F('NEED', n.title, 'no table of tools'); continue; }
+    for (const r of rows) {
+      const [logo, tool, , what, account, guide, other] = r.cells; const name = plain(tool);
+      if (r.cells.length !== head.cells.length || r.cells.slice(1).some((c) => !c)) F('NEED', n.title, `the row of ${name || '?'} has an empty cell`);
+      needTools.push(name); does.push({ kind: 'text', text: what || '' });
+      const pic = /^!\[([^\]]*)\]\(([^)]*)\)$/.exec(logo || ''); if (pic) n.lines.push({ kind: 'logos', logos: [{ name: pic[1], url: pic[2] }] });
+      if (pic && pic[1] !== name) F('NEED', n.title, `the row of ${name} shows the logo of ${pic[1]}`);
+      for (const m of [account, guide, other].join(' ').matchAll(/\[([^\]]*)\]\(([^)]*)\)/g)) if (!m[1] || !/^https:\/\/[a-z0-9.-]+\//.test(m[2])) F('NEED', n.title, `the link "${m[1]}" of ${name} has the address "${m[2].slice(0, 60)}"`);
+      if (guide !== 'Nothing to add' && !/\]\(https:\/\/docs\.n8n\.io\//.test(guide || '')) F('NEED', n.title, `${name} has no page from docs.n8n.io`);
+    }
+    const words = { title: n.title, lines: does.concat(n.lines.filter((l) => !['row', 'logos'].includes(l.kind))) };
+    if (!hasLabel(n, 'For the builder')) F('NEED', n.title, 'no "**For the builder:**" line');
+    grades.push({ where: n.title, grade: readText(n.title, words).grade });
+  }
+
+  // LINK: what n8n's Markdown does by itself with a note
+  for (const n of nodes.filter((x) => x.type === STICKY)) {
+    const text = String((n.parameters || {}).content || ''); const title = parseNote(text).title;
+    for (const m of text.matchAll(AUTO_LINK)) F('LINK', title, `n8n turns "${m[2]}" into a link to a site of that name: put it in a code mark`);
+    if (/^\|.*\n\n(?!- |\n)./m.test(text) || /^\|.*\n(?!\||\n)./m.test(text)) F('LINK', title, 'a plain line under a table: n8n makes it one more row, so put a list between them');
+    if (/^(?:- |\d+\. ).*\n(?!- |\d+\. |\n)./m.test(text)) F('LINK', title, 'a line right after a list: n8n pulls it into the last bullet, so leave an empty line');
+  }
+
+  // LOGO: every picture has a name and an address n8n can show, and the first box says in words what the tool does
+  const told = overview.flatMap((o) => sectionBullets(o, 'What each tool does').map((b) => (/^\*\*([^*]+)\*\*/.exec(b.text) || [])[1]).filter(Boolean)).concat(needTools);
+  for (const note of notes) for (const l of note.lines.filter((x) => x.kind === 'logos')) for (const g of l.logos) {
+    if (!g.name) F('LOGO', note.title, 'a logo has no name, so nothing shows when the picture cannot load');
+    if (!/^https:\/\//.test(g.url)) F('LOGO', note.title, `the logo ${g.name || ''} has the address "${g.url.slice(0, 40)}": n8n shows a picture only from an https address`);
+    if (g.name && !told.includes(g.name)) F('LOGO', note.title, `shows the logo of ${g.name}, but neither the first box ("**What each tool does:**") nor the table says what ${g.name} does`);
   }
 
   // PARTS: step boxes

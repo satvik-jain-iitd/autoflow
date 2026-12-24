@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The enquiry desk hands over one tidy message with the sender's details.\n**The job here:** We find the sender in the people list, or add them, and save the message.\n**What goes back:** The note goes back and says if the person is new or known.\n**Our example:** Arjun writes for the first time, so a new row is made.",
         "width": 560,
-        "height": 600,
+        "height": 620,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 3 \u00b7 FIND THE PERSON\n**Like a person:** You look in the people list to see if this person wrote before.\n**What happens:**\n- We search by email address first, then by phone number, then by chat name.\n- The first match wins, and one person is never listed twice.\n**For the builder:** ctx.message.sender, ctx.match_request {people_table, messages_table, follow_up_days}. Calls CORE SUB 63 (find).",
+        "content": "## STEP 1 OF 3 \u00b7 FIND THE PERSON\n**Like a person:** You look in the people list to see if this person wrote before.\n**What happens:**\n- We search by email address first, then by phone number, then by chat name.\n- The first match wins, and one person is never listed twice.\n\n**For the builder:** ctx.message.sender, ctx.match_request {people_table, messages_table, follow_up_days}. Calls CORE SUB 63 (find).",
         "width": 620,
-        "height": 600,
+        "height": 620,
         "color": 1
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 SAVE THE PERSON\n**Like a person:** You add a new person, or update the row of a person you know.\n**What happens:**\n- A new person gets a new row with their name and contact details.\n- A known person keeps the row, and we update the last contact date.\n- We note if this is a customer, or someone who wrote again soon.\n**For the builder:** Table ctx.match_request.people_table (SAL-1: sal_leads). Sets ctx.person {record_key, is_new, is_customer, is_follow_up, service_interest, status, owner, earlier_messages}. Calls CORE SUB 63 (insert or update).",
+        "content": "## STEP 2 OF 3 \u00b7 SAVE THE PERSON\n**Like a person:** You add a new person, or update the row of a person you know.\n**What happens:**\n- A new person gets a new row with their name and contact details.\n- A known person keeps the row, and we update the last contact date.\n- We note if this is a customer, or someone who wrote again soon.\n\n**For the builder:** Table ctx.match_request.people_table (SAL-1: sal_leads). Sets ctx.person {record_key, is_new, is_customer, is_follow_up, service_interest, status, owner, earlier_messages}. Calls CORE SUB 63 (insert or update).",
         "width": 480,
-        "height": 600,
+        "height": 620,
         "color": 3
       }
     },
@@ -59,9 +59,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 SAVE THE MESSAGE\n**Like a person:** You file the message under the person's name, so nothing gets lost.\n**What happens:**\n- The message gets its own row, linked to the person's row.\n- The row starts with the status received, and later steps fill in the rest.\n**For the builder:** Table ctx.match_request.messages_table (SAL-1: sal1_enquiries), key = ctx.record_id. Calls CORE SUB 63 (insert). Removes store_request and store_result.",
+        "content": "## STEP 3 OF 3 \u00b7 SAVE THE MESSAGE\n**Like a person:** You file the message under the person's name, so nothing gets lost.\n**What happens:**\n- The message gets its own row, linked to the person's row.\n- The row starts with the status received, and later steps fill in the rest.\n\n**For the builder:** Table ctx.match_request.messages_table (SAL-1: sal1_enquiries), key = ctx.record_id. Calls CORE SUB 63 (insert). Removes store_request and store_result.",
         "width": 620,
-        "height": 600,
+        "height": 620,
         "color": 3
       }
     },
@@ -72,10 +72,10 @@
       "typeVersion": 1,
       "position": [
         820,
-        820
+        840
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A tidy message from **Arjun Reddy**, **arjun.reddy50@example.com**.\n**After this step:**\n- We searched the **leads** list for **arjun.reddy50@example.com**.\n- Rows found: **0**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A tidy message from **Arjun Reddy**, **arjun.reddy50@example.com**.\n\n**After this step:**\n- We searched the **leads** list for **arjun.reddy50@example.com**.\n- Rows found: **0**.",
         "width": 620,
         "height": 240,
         "color": 7
@@ -88,7 +88,7 @@
       "typeVersion": 1,
       "position": [
         1640,
-        820
+        840
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Is **Arjun** new to us? **yes**.\n- Already a customer? **no**. Wrote again soon? **no**.\n- A row is written for **Arjun Reddy**, with the status **new**.",
@@ -104,7 +104,7 @@
       "typeVersion": 1,
       "position": [
         2320,
-        820
+        840
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- A row is added for the message, with the status **received**.\n- It is linked to the person's row, **P-261202-28AQ2**.",
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        467
+        477.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -140,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        467
+        477.5
       ]
     },
     {
@@ -162,7 +162,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        467
+        477.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -179,7 +179,7 @@
       "typeVersion": 2,
       "position": [
         1720,
-        467
+        477.5
       ]
     },
     {
@@ -201,7 +201,7 @@
       "typeVersion": 1.2,
       "position": [
         1900,
-        467
+        477.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -218,7 +218,7 @@
       "typeVersion": 2,
       "position": [
         2400,
-        467
+        477.5
       ]
     },
     {
@@ -240,7 +240,7 @@
       "typeVersion": 1.2,
       "position": [
         2580,
-        467
+        477.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -257,7 +257,7 @@
       "typeVersion": 2,
       "position": [
         2760,
-        467
+        477.5
       ]
     }
   ],

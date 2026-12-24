@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "597b44d9-da23-4468-4980-ed2e40a4bf59",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** Each night we look for old CVs that we may no longer keep.\n**If a person did this job, they would:**\n1. Start each night, at the same time.\n2. Ask the cleaning desk to look for old data.\n**Our example:** Half a year has passed since two people applied.\n**People stay in charge:** A person must say yes before any data is cleaned out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Nightly: asks a person to approve erasing candidates past their delete date.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops5-main04-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 700,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks for a yes before old data goes. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the people and the last day for their data. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- You need no other account for this workflow.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Telegram, Slack, email alerts, Google Sheets, Supabase.",
+        "width": 1400,
+        "height": 720,
+        "color": 7
       }
     },
     {
       "id": "655ff06a-d424-c20a-256e-27c239bf5742",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 START EACH NIGHT",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 START EACH NIGHT\n**Like a person:** You do this job when the office is quiet.\n**What happens:**\n- A clock starts this workflow each night.\n- It uses the time zone of the n8n server, not of the business.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Schedule Trigger, cron 25 2 * * *. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 700,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Telegram and n8n's own tables.\n**The job:** Each night we look for old CVs that we may no longer keep.\n**If a person did this job, they would:**\n1. Start each night, at the same time.\n2. Ask the cleaning desk to look for old data.\n\n**Our example:** Half a year has passed since two people applied.\n**People stay in charge:** A person must say yes before any data is cleaned out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Nightly: asks a person to approve erasing candidates past their delete date.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops5-main04-test. Body: {now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 720,
+        "color": 5
       }
     },
     {
       "id": "ea99aee1-7db0-e1e6-11e7-dd7aeb07b523",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE CLEANING DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 START EACH NIGHT",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE CLEANING DESK\n**Like a person:** You ask someone to look in the old drawer.\n**What happens:**\n- We start a note with the time and all the settings.\n- The desk finds old data and asks for a yes.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 700,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 START EACH NIGHT\n**Like a person:** You do this job when the office is quiet.\n**What happens:**\n- A clock starts this workflow each night.\n- It uses the time zone of the n8n server, not of the business.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Schedule Trigger, cron 25 2 * * *. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 720,
+        "color": 4
       }
     },
     {
       "id": "0f1c59f1-61ec-2034-a299-312c44b276d1",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE CLEANING DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        920
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n**After this step:**\n- The run started on **1 Sep at 2:25 am**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE CLEANING DESK\n**Like a person:** You ask someone to look in the old drawer.\n**What happens:**\n- We start a note with the time and all the settings.\n- The desk finds old data and asks for a yes.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 720,
+        "color": 1
+      }
+    },
+    {
+      "id": "523b0d95-2c45-fcaf-c305-a6a04755ff71",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        940
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- Nothing comes in. The clock starts the run by itself.\n\n**After this step:**\n- The run started on **1 Sep at 2:25 am**.\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "523b0d95-2c45-fcaf-c305-a6a04755ff71",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "aee90a61-7c59-03f4-c0dd-d9f7e490c7e4",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        920
+        3540,
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The result: **erased**. People cleaned out: **2**.\n- The owner's yes here is a stand-in. No person was asked.",
@@ -97,8 +113,8 @@
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        900,
-        391
+        2500,
+        401.5
       ],
       "notes": "02:25 every night.",
       "notesInFlow": false
@@ -117,8 +133,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        575
+        2500,
+        585.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops5-main04-test",
       "notesInFlow": false,
@@ -137,8 +153,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        391
+        2720,
+        401.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -174,8 +190,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        391
+        2940,
+        401.5
       ]
     },
     {
@@ -185,8 +201,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        575
+        3160,
+        585.5
       ]
     },
     {
@@ -200,8 +216,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        391
+        3620,
+        401.5
       ]
     },
     {
@@ -222,8 +238,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        391
+        3800,
+        401.5
       ],
       "notes": "Calls OPS5 SUB 13 Retention. The installer fills in its id.",
       "notesInFlow": false

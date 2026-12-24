@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "aa0da012-a954-e019-5cd0-2c6ba31ce695",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When the web form comes in, we reply fast, save the lead and tell the team.\n**If a person did this job, they would:**\n1. Take the form that the visitor filled in.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the message to the enquiry desk, which does the work.\n4. The desk saves the lead, writes a reply and tells the team.\n**Our example:** Aditya asks for an office fit-out through the web form.\n**People stay in charge:** The owner approves each reply that the AI writes before it is sent.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** MAIN intake for the demo. A web form enquiry gets a reply, a lead record and a team alert.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** POST a dataset row to the test webhook sal1-main01-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 800,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Groq&nbsp;AI** | &emsp;&emsp; | Pick&nbsp;one&nbsp;AI | &emsp;&emsp; | It reads each message and writes the reply. | &emsp;&emsp; | [Make a Groq key](https://console.groq.com/keys) | &emsp;&emsp; | [Add a key in n8n](https://docs.n8n.io/integrations/builtin/credentials/httprequest) | &emsp;&emsp; | [OpenAI](https://developers.openai.com/api/docs/guides/api-keys), [Claude](https://platform.claude.com/docs/en/get-api-key), [OpenRouter](https://openrouter.ai/docs/api_reference/authentication) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It sends the reply by email. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks the team for a yes, and tells them the news. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the leads and the messages. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built).",
+        "width": 1400,
+        "height": 820,
+        "color": 7
       }
     },
     {
       "id": "d0c1169f-e0dd-b5d9-1f47-697bd993273a",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE FORM",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE FORM\n**Like a person:** You sit at the front desk and take each form that comes in.\n**What happens:**\n- A visitor fills in the enquiry form on the website and presses send.\n- The form asks for a name, an email, a service and a message.\n- Each form that is sent starts one run of this workflow.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sal1-enquiry: nothing to set, the form is built into n8n. Put its link on any website. Test webhook sal1-main01-test: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 800,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Groq AI, Gmail, Telegram and n8n's own tables.\n**The job:** When the web form comes in, we reply fast, save the lead and tell the team.\n**If a person did this job, they would:**\n1. Take the form that the visitor filled in.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the message to the enquiry desk, which does the work.\n4. The desk saves the lead, writes a reply and tells the team.\n\n**Our example:** Aditya asks for an office fit-out through the web form.\n**People stay in charge:** The owner approves each reply that the AI writes before it is sent.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** MAIN intake for the demo. A web form enquiry gets a reply, a lead record and a team alert.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** POST a dataset row to the test webhook sal1-main01-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 820,
+        "color": 5
       }
     },
     {
       "id": "357f1068-d28b-e20c-a2cd-4a45380220f7",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE FORM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK\n**Like a person:** You write a cover note and pass the message to the desk that does the work.\n**What happens:**\n- We start a note for this message, with the channel and the raw message.\n- We pass the note to the enquiry desk, which does all the work.\n- The desk reads, labels, answers and saves the message.\n- Its short result comes back here when the desk is done.\n**For the builder:** Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (install.py fills its id). A run from the test webhook gets the result back.",
-        "width": 480,
-        "height": 800,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE FORM\n**Like a person:** You sit at the front desk and take each form that comes in.\n**What happens:**\n- A visitor fills in the enquiry form on the website and presses send.\n- The form asks for a name, an email, a service and a message.\n- Each form that is sent starts one run of this workflow.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path sal1-enquiry: nothing to set, the form is built into n8n. Put its link on any website. Test webhook sal1-main01-test: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 820,
+        "color": 4
       }
     },
     {
       "id": "877848ee-d1ae-2125-f268-202fbd7331f7",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        1020
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form filled in by **Aditya Iyer**, about **Office fit-out**.\n- The message says: \"**We are moving to a new office and need the fit-out designed. The site ...**\"\n**After this step:**\n- The form goes on as it came, from **Aditya Iyer**, **aditya.iyer80@example.com**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK\n**Like a person:** You write a cover note and pass the message to the desk that does the work.\n**What happens:**\n- We start a note for this message, with the channel and the raw message.\n- We pass the note to the enquiry desk, which does all the work.\n- The desk reads, labels, answers and saves the message.\n- Its short result comes back here when the desk is done.\n\n**For the builder:** Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (the installer fills its id). A run from the test webhook gets the result back.",
+        "width": 480,
+        "height": 820,
+        "color": 1
+      }
+    },
+    {
+      "id": "d05e44ce-a6a9-7201-fb1a-b7a7822ab2ba",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        1040
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form filled in by **Aditya Iyer**, about **Office fit-out**.\n- The message says: \"**We are moving to a new office and need the fit-out designed. The site ...**\"\n\n**After this step:**\n- The form goes on as it came, from **Aditya Iyer**, **aditya.iyer80@example.com**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
         "height": 340,
         "color": 7
       }
     },
     {
-      "id": "d05e44ce-a6a9-7201-fb1a-b7a7822ab2ba",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "4bab33db-9457-1a74-12e9-e7db36580733",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        1020
+        3540,
+        1040
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: kind **new enquiry**, urgent **no**.\n- The path it took: **a new enquiry**.\n- The reply: written, but not sent in a test run.\n- Rows added to our lists: **4**. Team messages: **2**.\n- The AI's labels here are a stand-in from the demo data's answer sheet. No AI was called.\n- The AI's two sentences here are a stand-in. No AI was called.\n- The owner's yes here is a stand-in. No person was asked.",
@@ -140,8 +156,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        484
+        2500,
+        494.5
       ],
       "notes": "Public form. Path: sal1-enquiry",
       "notesInFlow": false,
@@ -161,8 +177,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        668
+        2500,
+        678.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal1-main01-test",
       "notesInFlow": false,
@@ -181,8 +197,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        484
+        2720,
+        494.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -218,8 +234,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        484
+        2940,
+        494.5
       ]
     },
     {
@@ -229,8 +245,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        668
+        3160,
+        678.5
       ]
     },
     {
@@ -244,8 +260,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        484
+        3620,
+        494.5
       ]
     },
     {
@@ -266,8 +282,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        484
+        3800,
+        494.5
       ],
       "notes": "Calls SAL1_SUB_10. The installer fills in its id.",
       "notesInFlow": false

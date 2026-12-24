@@ -45,6 +45,26 @@ const sub10 = JSON.parse(fs.readFileSync(path.join(ROOT, 'workflows', 'sal1', 'S
 breaks('a branch label that is a key', 'NAMES', (wf) => { wf.nodes.find((n) => n.name === 'Which path?').parameters.rules.values[0].outputKey = 'log_only'; }, sub10);
 breaks('a question with no question mark', 'NAMES', (wf) => { wf.nodes.find((n) => n.name === 'Which path?').name = 'Pick path'; }, sub10);
 
+// The logos of known tools
+const wa04 = JSON.parse(fs.readFileSync(path.join(ROOT, 'workflows', 'sal1', 'alt', 'SAL1_MAIN_04.json'), 'utf8'));
+test('a canvas with logos passes', check(wa04).pass && /!\[WhatsApp\]\(https:/.test(note(wa04, 'START HERE').parameters.content), check(wa04).fails);
+breaks('a logo with no name', 'LOGO', edit('START HERE', '![WhatsApp]', '![]'), wa04);
+breaks('a logo from an address n8n does not show', 'LOGO', edit('START HERE', '](https://', '](/icons/'), wa04);
+breaks('a logo of a tool that no line explains', 'LOGO', edit('BEFORE YOU START', /\| !\[Telegram\].*\n/, ''), wa04);
+
+// The table of what a client gets ready
+const need04 = note(wa04, 'BEFORE YOU START').parameters.content;
+test('the table names every tool of the whole chain', ['n8n', 'WhatsApp', 'Groq&nbsp;AI', 'Telegram', 'n8n&nbsp;tables'].every((t) => need04.includes(`**${t}**`)) && !need04.includes('Gmail'), need04);
+breaks('a table row with an empty cell', 'NEED', edit('BEFORE YOU START', '[Make a Groq key](https://console.groq.com/keys)', '&nbsp;'), wa04);
+breaks('a table link that is not https', 'NEED', edit('BEFORE YOU START', '(https://telegram.org/apps)', '(telegram.org/apps)'), wa04);
+breaks('a table row with the logo of another tool', 'NEED', edit('BEFORE YOU START', '| ![Telegram]', '| ![WhatsApp]'), wa04);
+breaks('a tool with no n8n page', 'NEED', edit('BEFORE YOU START', /\[Add your bot\]\([^)]*\)/, 'Ask us'), wa04);
+
+// What n8n's Markdown does by itself with a note
+breaks('a file name that n8n turns into a link', 'LINK', edit('START HERE', '**Owner:** Satvik', '**Owner:** see install.py'), wa04);
+breaks('a line right after a list', 'LINK', edit('START HERE', /(\n\d\. [^\n]*)\n\n\*\*/, '$1\n**'), wa04);
+breaks('a plain line under the table', 'LINK', edit('BEFORE YOU START', /\n\n(- [^\n]*\n)+\n\*\*For the builder/, '\n\n**For the builder'), wa04);
+
 // The simulator: like n8n, every step gets its own copy of the data, so a later step cannot change what an earlier step gave.
 const { runWorkflow } = require('./sim');
 const step = (name, jsCode) => ({ name, type: 'n8n-nodes-base.code', parameters: { jsCode } }); const link = (to) => ({ main: [[{ node: to }]] });

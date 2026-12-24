@@ -16,12 +16,18 @@
  * }
  * A target with class "datacenter" can never get allow_session true; this script refuses to read such a file.
  *
+ * The one thing that is free on every target (owner decision, 24 Dec 2026): a built-in n8n app step or app trigger for one named
+ * service, with its own credential type: WhatsApp, Facebook Graph, Facebook Lead Ads, LinkedIn, X, Reddit and the rest. It calls the
+ * service's own API with a credential made for an app, never a person's logged-in session. The full reason stands in
+ * references/session-guard.md. Everything else stays as it was, and a cookie or session marker counts in every step.
+ *
  * How a workflow is classified as session-bound (any one is enough):
  *   - workflow.meta.target === "laptop-only" or tags include "session-bound"
  *   - a node parameter, header, credential name or sticky mentions a cookie/session marker
  *     (li_at, JSESSIONID, Cookie:, sessionid, csrf-token, auth_token, cookies.txt, browser profile, playwright, puppeteer)
- *   - an HTTP Request / webhook URL targets a logged-in consumer site (linkedin.com, x.com, twitter.com,
+ *   - a step that can call anything (HTTP Request, Code, settings, a community node, ...) names a logged-in consumer site (linkedin.com, x.com, twitter.com,
  *     instagram.com, reddit.com, facebook.com, medium.com, substack.com, youtube.com/studio)
+ *   - a community node is made for such a site (the site's name is in its type)
  *   - an Execute Command / SSH / Playwright community node is present (it can hold a session on the box)
  *   - the workflow calls a SUB whose registry entry is session-bound (pass --registry=registry.json)
  *
@@ -38,12 +44,22 @@ const SESSION_MARKERS = [
   /\bpuppeteer\b/i, /\bli-gateway\b/i, /x-li-/i, /\bvoyager\b/i, /logged[\s_-]?in/i,
 ];
 const SESSION_HOSTS = [
-  /linkedin\.com/i, /(^|\.)x\.com/i, /twitter\.com/i, /instagram\.com/i, /reddit\.com/i, /facebook\.com/i,
+  /linkedin\.com/i, /(^|\.|\/\/)x\.com/i, /twitter\.com/i, /instagram\.com/i, /reddit\.com/i, /facebook\.com/i,
   /medium\.com/i, /substack\.com/i, /youtube\.com\/studio/i, /threads\.net/i,
 ];
 const SESSION_NODE_TYPES = [
   /executeCommand/i, /\bssh\b/i, /playwright/i, /puppeteer/i, /browserless/i, /n8n-nodes-base\.localFileTrigger/i,
 ];
+// Built-in steps that belong to no single service, or that drive a browser or a login elsewhere (airtop, phantombuster). They get no
+// exemption: what they name is what they may call. Every other n8n-nodes-base step is the app step of one service.
+const GENERAL_STEPS = new Set(('activationTrigger aggregate aiTransform airtop code compareDatasets compression convertToFile cron crypto dateTime debugHelper editImage emailReadImap '
+  + 'emailSend errorTrigger evaluation evaluationTrigger executeCommand executeWorkflow executeWorkflowTrigger executionData extractFromFile filter form formTrigger ftp function '
+  + 'functionItem git graphql html htmlExtract httpRequest iCal if interval itemLists jwt ldap limit localFileTrigger manualTrigger markdown merge moveBinaryData mqtt mqttTrigger n8n n8nTrigger '
+  + 'noOp phantombuster readBinaryFile readBinaryFiles readPDF readWriteFile removeDuplicates renameKeys respondToWebhook rssFeedRead rssFeedReadTrigger scheduleTrigger set simulate '
+  + 'simulateTrigger sort splitInBatches splitOut spreadsheetFile sseTrigger ssh start stopAndError summarize switch totp uproc wait webhook workflowTrigger writeBinaryFile xml').split(' '));
+const isOfficialApp = (type) => { const m = /^n8n-nodes-base\.([A-Za-z0-9]+)$/.exec(type || ''); return !!m && !GENERAL_STEPS.has(m[1]) && !GENERAL_STEPS.has(m[1].replace(/Tool$/, '')) && m[1] !== 'stickyNote'; };
+const isBuiltIn = (type) => /^(n8n-nodes-base|@n8n\/[\w-]+)\./.test(type || '');
+const SITE_IN_TYPE = /linkedin|twitter|instagram|reddit|facebook|medium|substack|threads|(^|[-_./@])x([-_.]|$)/i;
 const SAFE_HOSTS_EXEMPT = [/api\.openrouter\.ai/i, /api\.telegram\.org/i, /googleapis\.com/i];
 
 function loadTargets(file) {
@@ -69,7 +85,9 @@ function classify(wf, opts = {}) {
     const blob = JSON.stringify({ p: n.parameters, c: n.credentials, name: n.name, notes: n.notes });
     if (SESSION_NODE_TYPES.some(r => r.test(n.type || ''))) reasons.push(`node "${n.name}" type ${n.type} can hold a session on the box`);
     for (const r of SESSION_MARKERS) if (r.test(blob)) { reasons.push(`node "${n.name}" mentions ${r.source}`); break; }
-    const urls = blob.match(/https?:\/\/[^\s"'\\)]+/g) || [];
+    if (!isBuiltIn(n.type) && SITE_IN_TYPE.test(n.type || '')) reasons.push(`node "${n.name}" is a community node for a logged-in site (${n.type})`);
+    // An official app step calls its own service, and a note calls nothing: a web address in them is only text.
+    const urls = isOfficialApp(n.type) || n.type === 'n8n-nodes-base.stickyNote' ? [] : blob.match(/https?:\/\/[^\s"'\\)]+/g) || [];
     for (const u of urls) {
       if (SAFE_HOSTS_EXEMPT.some(r => r.test(u))) continue;
       if (SESSION_HOSTS.some(r => r.test(u))) { reasons.push(`node "${n.name}" calls ${u.split('/').slice(0, 3).join('/')}`); break; }
@@ -142,4 +160,4 @@ if (require.main === module) {
   } catch (e) { console.error('ERROR: ' + e.message); process.exit(2); }
 }
 
-module.exports = { classify, deployAllowed, checkRegistry, loadTargets };
+module.exports = { isOfficialApp, classify, deployAllowed, checkRegistry, loadTargets };

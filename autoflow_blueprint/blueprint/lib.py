@@ -19,6 +19,8 @@ import os
 import subprocess
 import tempfile
 
+from tools import logos, names_line, first_box
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 LAYOUT = os.path.join(HERE, "layout")
 
@@ -30,6 +32,7 @@ V = {
     "wait": 1.1, "webhook": 2, "execWf": 1.2, "execTrigger": 1.1,
     "dataTable": 1, "telegram": 1.2, "email": 2.1, "form": 2.2, "noOp": 1,
     "sheets": 4.5, "slack": 2.3, "gcal": 1.3, "crypto": 2, "respondWh": 1.1,
+    "whatsapp": 1.1, "whatsappTrigger": 1, "gmailTrigger": 1.4,
 }
 
 NAMES = {}  # workflow key -> full name, filled by register()
@@ -53,16 +56,25 @@ def uid(*parts):
     return f"{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:32]}"
 
 
+CONNECT_LINE = "Each tool starts to work once you connect your own account."   # a logo is a promise, so the note says what it needs
+
+
 class WF:
     def __init__(self, key, name, kind, system, description, start=None,
                  credentials=None, tables=None, calls=None, folder=None, settings=None,
-                 story=None, here=None, example=None):
+                 story=None, here=None, example=None, tools=None, also=None):
         """Reader notes (rule B12.1, reader format; see docs/readable/README.md):
         story   (MAIN) = {"job", "person": [...], "example", "people"}: the job in plain words, put first in START HERE.
         here    (SUB)  = {"from", "job", "back", "example", "person": [...]}: the "YOU ARE HERE" box, leftmost.
         example        = {"case": "<case id>", "call": 0}: the demo case, and which call of this workflow in that case,
-                         whose data fills the data cards (blueprint/reader/cases.json)."""
+                         whose data fills the data cards (blueprint/reader/cases.json).
+        tools   (SUB)  = [("WhatsApp", "brings each message in")]: the known tools this helper uses, with what each one
+                         does. These lines close the first box (blueprint/tools.py has the rules). A MAIN has its lines in
+                         blueprint/tools_here.py, for the table BEFORE YOU START.
+        also    (SUB)  = ["Slack"]: tools a setting can pick instead. Named in one line."""
         register(key, name)
+        self.tools, self.also = list(tools or []), list(also or [])
+        self.need = ""  # the table BEFORE YOU START: build.py makes it with tools.need()
         self.extra_settings = settings or {}
         self.key, self.name, self.kind, self.system = key, name, kind, system
         self.description = description
@@ -102,7 +114,7 @@ class WF:
             self.link(a, b)
 
     def step(self, title, what, needs, colour, rows, stack=False, grid=False, like=None, cases=None, card=None,
-             comes_in=None, card_skipped=None):
+             comes_in=None, card_skipped=None, tools=None):
         """stack=True: every row starts in the first column (a fan-out from a
         Switch in the box before), so no link runs through a sibling.
         grid=True: rows are a grid. Every row starts in column 0 and None is
@@ -115,9 +127,12 @@ class WF:
                    the demo case (see blueprint/reader/README.md); it is never typed by hand;
         comes_in = lines for "What comes in" on the first card;
         card_skipped = one sentence for the card when the box does not run in the demo case (why it was skipped).
+        tools        = ["Gmail", "WhatsApp"]: the known tools at work in this box. Their logos stand under its title.
         `needs` stays: it is the last line of the box, "For the builder"."""
         st = {"title": title, "what": what, "needs": needs,
               "colour": colour, "rows": rows, "stack": stack, "grid": grid}
+        if tools:
+            st["tools"] = list(tools)
         if isinstance(what, (list, tuple)):
             if not like:
                 raise ValueError(f"{self.key}: step {title!r} is in the reader format and needs like=")
@@ -157,15 +172,29 @@ class WF:
             st = {k: v for k, v in st.items() if k not in ("card_spec", "card_skipped")}
             if cards and i in cards:
                 st["card"] = cards[i]
+            if st.pop("tools", None):
+                st["logos"], st["names"] = logos(self.steps[i]["tools"]), names_line(self.steps[i]["tools"], "This step works with")
             steps.append(st)
         p = {"main": self.kind == "MAIN", "steps": steps, "loops": []}
         if not self.reader():
             p["old_notes"] = True  # not converted yet (blueprint/reader/rounds.json)
         if self.kind == "MAIN":
-            p["start"] = self.start
+            p["start"] = dict(self.start, **first_box(self))  # the table says what each tool does, START HERE only names them
+            p["need"] = self.need
         elif self.here:
-            p["here"] = self.here
+            p["here"] = dict(self.here, **self.tool_lines())
         return p
+
+    def tool_lines(self):
+        """The known tools for the first box: their logos, one line each on what the tool does, and the ones a setting can pick."""
+        if not self.tools:
+            return {}
+        out = {"logos": logos([t for t, _ in self.tools]), "tools": [f"**{t}** {does}" for t, does in self.tools]}
+        out["connect"] = CONNECT_LINE
+        if self.also:
+            a = self.also
+            out["also"] = "It can also work with " + (a[0] if len(a) == 1 else ", ".join(a[:-1]) + " or " + a[-1]) + "."
+        return out
 
     def placed(self, cards=None):
         """Run the skill's placer (layout_place.js) and return the workflow."""
@@ -180,7 +209,7 @@ class WF:
             data = json.loads(out.stdout)
         # Stacked steps: move every row back to the first column of its box.
         stickies = [n for n in data["nodes"] if n["type"] == "n8n-nodes-base.stickyNote"]
-        boxes = stickies[1:] if (self.kind == "MAIN" or self.here) else stickies
+        boxes = [n for n in stickies if not n["parameters"]["content"].startswith(("## BEFORE YOU START", "## START HERE", "## YOU ARE HERE"))]
         by = {n["name"]: n for n in data["nodes"]}
         for st, box in zip(self.steps, boxes):
             if not st.get("stack"):
@@ -309,6 +338,32 @@ def imap(wf, name):
                   {"mailbox": "INBOX", "postProcessAction": "read", "format": "resolved",
                    "downloadAttachments": True, "options": {}},
                   notes="Credential: IMAP for the inbox this system watches.")
+
+
+def gmail_trigger(wf, name):
+    """A new mail in a Gmail inbox. With simple off it hands over the same shape as the IMAP step (sender, subject, text, headers).
+    Version 1.4 skips mail that the account itself sent; "-from:me" says it once more, so a reply never starts a new run."""
+    return wf.add(name, "n8n-nodes-base.gmailTrigger", V["gmailTrigger"],
+                  {"pollTimes": {"item": [{"mode": "everyMinute"}]}, "simple": False, "filters": {"q": "-from:me"},
+                   "options": {"downloadAttachments": True}},
+                  notes="Credential: Gmail (sign in with Google) for the inbox this system watches. Looks once a minute.")
+
+
+def whatsapp_trigger(wf, name):
+    """A new WhatsApp message (Meta Cloud API). The step answers Meta's check by itself and refuses a message that Meta did not
+    sign. The empty list means: delivery notices (sent, read) do not start a run. Meta allows one such step per Meta app."""
+    return wf.add(name, "n8n-nodes-base.whatsAppTrigger", V["whatsappTrigger"],
+                  {"updates": ["messages"], "options": {"messageStatusUpdates": []}},
+                  notes="Credential: WhatsApp app (client id and secret of the Meta app). One of these steps per Meta app.",
+                  webhookId=uid(wf.key, first_name(wf.key, name), "webhook"))
+
+
+def whatsapp_send(wf, name, sender, to, text, notes=None):
+    return wf.add(name, "n8n-nodes-base.whatsApp", V["whatsapp"],
+                  {"resource": "message", "operation": "send", "phoneNumberId": sender, "recipientPhoneNumber": to,
+                   "messageType": "text", "textBody": text, "additionalFields": {}},
+                  notes=notes or "Credential: WhatsApp (access token and business account id).",
+                  retryOnFail=True, maxTries=3, waitBetweenTries=3000)
 
 
 def schedule(wf, name, cron, notes=None):

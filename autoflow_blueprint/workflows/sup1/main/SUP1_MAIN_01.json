@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "529ba0ae-2cce-7383-ebb3-d29775d09763",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,67 +11,83 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When a customer asks where something is, we answer from the record.\n**If a person did this job, they would:**\n1. Take the question from the support ticket.\n2. Pass it to the desk that looks things up.\n3. The desk answers after a yes, or tells the owner.\n**Our example:** A customer of an online store asks where an order is.\n**People stay in charge:** A person says yes before each answer goes out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Answers a 'where is my order / booking / project' question from the record, asks which one when there are several, and passes it to the owner when the record has no answer.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup1-main01-test. Body: {name, email, text, ticket_key, owner, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Your&nbsp;help&nbsp;desk&nbsp;tool** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It sends each question to this workflow. | &emsp;&emsp; | Use the one you have | &emsp;&emsp; | [Get a web link](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.webhook), [Add a secret key](https://docs.n8n.io/integrations/builtin/credentials/webhook) | &emsp;&emsp; | Our support inbox |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It sends the answer to the customer. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks for a yes, and tells the owner when we find no answer. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the orders, the visits and the projects. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Your help desk tool:** Give it the web link and the secret key of this workflow.\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built).",
+        "width": 1400,
+        "height": 720,
+        "color": 7
+      }
+    },
+    {
+      "id": "86dd669e-4507-ca1f-d928-2c856dde3844",
+      "name": "Note 2: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with your help desk tool, Gmail, Telegram and n8n's own tables.\n**The job:** When a customer asks where something is, we answer from the record.\n**If a person did this job, they would:**\n1. Take the question from the support ticket.\n2. Pass it to the desk that looks things up.\n3. The desk answers after a yes, or tells the owner.\n\n**Our example:** A customer of an online store asks where an order is.\n**People stay in charge:** A person says yes before each answer goes out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Answers a 'where is my order / booking / project' question from the record, asks which one when there are several, and passes it to the owner when the record has no answer.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sup1-main01-test. Body: {name, email, text, ticket_key, owner, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
         "height": 720,
         "color": 5
       }
     },
     {
-      "id": "86dd669e-4507-ca1f-d928-2c856dde3844",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE QUESTION",
+      "id": "fa104e1a-b1b4-1df8-83db-b050d1d98110",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE QUESTION",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE QUESTION\n**Like a person:** You take a question from the support counter.\n**What happens:**\n- Another tool sends us a ticket with the question.\n- Our own support inbox does not need this door. It goes to the desk directly.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Webhook POST sup1-status, Header Auth 'AutoFlow Intake Key'. SUP2 calls SUP1 SUB 10 directly. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE QUESTION\n**Like a person:** You take a question from the support counter.\n**What happens:**\n- Another tool sends us a ticket with the question.\n- Our own support inbox does not need this door. It goes to the desk directly.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Webhook POST sup1-status, Header Auth 'AutoFlow Intake Key'. SUP2 calls SUP1 SUB 10 directly. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
         "height": 720,
         "color": 4
       }
     },
     {
-      "id": "fa104e1a-b1b4-1df8-83db-b050d1d98110",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE LOOK-UP DESK",
+      "id": "d551fdb0-c58b-93dc-6e76-732eb7a5175f",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE LOOK-UP DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE LOOK-UP DESK\n**Like a person:** You pass the question to the person with the order book.\n**What happens:**\n- We start a note with the question and all the settings.\n- The desk finds the order and writes the answer.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE LOOK-UP DESK\n**Like a person:** You pass the question to the person with the order book.\n**What happens:**\n- We start a note with the question and all the settings.\n- The desk finds the order and writes the answer.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
         "width": 480,
         "height": 720,
         "color": 1
       }
     },
     {
-      "id": "d551fdb0-c58b-93dc-6e76-732eb7a5175f",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "id": "b08b2b80-1586-8eea-ac96-0d633108f4ab",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         940
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A ticket from **buyer004@example.com**: \"**Any update on order #K1057?**\"\n**After this step:**\n- The ticket goes on as it came, with number **T-DEMO-004**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A ticket from **buyer004@example.com**: \"**Any update on order #K1057?**\"\n\n**After this step:**\n- The ticket goes on as it came, with number **T-DEMO-004**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "b08b2b80-1586-8eea-ac96-0d633108f4ab",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "11f8bbd8-c2e7-fbe1-5459-18855d062bee",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         940
       ],
       "parameters": {
@@ -94,8 +110,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        396
+        2500,
+        406.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup1-status",
       "notesInFlow": false,
@@ -115,8 +131,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        580
+        2500,
+        590.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sup1-main01-test",
       "notesInFlow": false,
@@ -135,8 +151,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        396
+        2720,
+        406.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -172,8 +188,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        396
+        2940,
+        406.5
       ]
     },
     {
@@ -183,8 +199,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        580
+        3160,
+        590.5
       ]
     },
     {
@@ -198,8 +214,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        396
+        3620,
+        406.5
       ]
     },
     {
@@ -220,8 +236,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        396
+        3800,
+        406.5
       ],
       "notes": "Calls SUP1 SUB 10 Answer Status. The installer fills in its id.",
       "notesInFlow": false

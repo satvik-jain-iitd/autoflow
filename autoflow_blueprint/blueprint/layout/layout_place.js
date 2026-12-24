@@ -9,6 +9,11 @@
  *   start: { job, person: [...], example, people,             // the reader's part
  *            does, target, config, test, stop, owner },       // the builder's part
  *   here:  { from, job, person: [...], back, example },       // a SUB (main: false) gets a YOU ARE HERE box instead
+ *                                     // start, here and a step also take: logos (one line of pictures, shown first) and
+ *                                     // names (one sentence with the known tools). here also takes: tools (one line per
+ *                                     // known tool: what it does), also (one line: tools a setting can pick), connect
+ *                                     // (one line: what a tool needs before it works)
+ *   need: '## BEFORE YOU START ...',   // optional, a MAIN only: the whole note with the table of tools a client gets ready
  *   steps: [                          // one entry = one step a PERSON would take. As many as the lines in person.
  *     { title: 'FIND WHAT IS DUE',    // a verb and a thing
  *       like: 'You look down the list and mark the orders that are late.',      // one sentence, starts with "You"
@@ -37,10 +42,10 @@
  */
 'use strict';
 const fs = require('fs');
-const { C, stickyTextHeight } = require('./layout_check');
+const { C, stickyTextHeight, AUTO_LINK } = require('./layout_check');
 
 const STICKY_TYPE = 'n8n-nodes-base.stickyNote';
-const COLOUR = { input: 4, logic: 1, model: 6, write: 3, error: 2, start: 5, card: 7 }; // n8n sticky colour ids
+const COLOUR = { input: 4, logic: 1, model: 6, write: 3, error: 2, start: 5, card: 7, need: 7 }; // n8n sticky colour ids
 const STEP_X = 60, STEP_Y = 60;     // x,y of the first box
 const COL_GAP = 200;                // gap between boxes (B12.3 says >= 160)
 const NODE_DX = C.NODE_W + 80;      // node pitch across (leaves room for labels)
@@ -48,12 +53,15 @@ const NODE_DY = C.NODE_H + C.LABEL_H + 60; // node pitch down
 const PAD = 40;                     // box inner padding around nodes
 const READER_MIN_W = 480;           // a box with reader text is at least this wide, so a sentence wraps little
 const OVERVIEW_W = 560;             // width of START HERE / YOU ARE HERE when it tells the job
+const NEED_W = 1400;                // width of BEFORE YOU START, the table of what a client gets ready
 const CARD_GAP = 160;               // gap between the step row and the data card row (B12.3: >= 160)
 
 const isReader = (step) => Array.isArray(step.what);
+// The known tools of a box: their logos (only where the brand allows it), and all of them by name.
+const toolLines = (s) => (s.logos ? [s.logos] : []).concat(s.names ? [`**Tools used here:** ${s.names}`] : []);
 function stickyContent(step, i, n) {
   if (!isReader(step)) return `## ${step.title}\n**What:** ${step.what}\n**Needs:** ${step.needs}`;
-  const L = [`## STEP ${i + 1} OF ${n} · ${step.title}`, `**Like a person:** ${step.like}`, '**What happens:**'];
+  const L = [`## STEP ${i + 1} OF ${n} · ${step.title}`].concat(toolLines(step), [`**Like a person:** ${step.like}`, '**What happens:**']);
   for (const x of step.what) L.push(`- ${x}`);
   for (const c of step.cases || []) {
     if (c.lines.length === 1) L.push(`**${c.label}:** ${c.lines[0]}`);
@@ -71,8 +79,14 @@ function jobLines(s) {
   if (s.back) L.push(`**What goes back:** ${s.back}`);
   if (s.example) L.push(`**Our example:** ${s.example}`);
   if (s.people) L.push(`**People stay in charge:** ${s.people}`);
-  return L;
+  if ((s.tools || []).length) { L.push('**What each tool does:**'); for (const x of s.tools) L.push(`- ${x}`); for (const x of [s.also, s.connect]) if (x) L.push(`- ${x}`); }
+  return toolLines(s).concat(L);
 }
+// n8n pulls a line that follows a list into the last bullet of that list. An empty line keeps it apart.
+function airAfterLists(content) { return content.replace(/^((?:- |\d+\. ).*)\n(?=\*\*)/gm, '$1\n\n'); }
+// n8n turns a word such as install.py or settings.ai into a link to a site of that name. A code mark stops it.
+function noAutoLinks(content) { return content.split('\n').map((l) => l.replace(AUTO_LINK, (m, before, word) => `${before}\`${word}\``)).join('\n'); }
+const forN8n = (content) => noAutoLinks(airAfterLists(content)); // before a note is measured, so its box has room for it
 function hereContent(h) { return ['## YOU ARE HERE'].concat(jobLines(h)).join('\n'); }
 function cardContent(i, card) {
   const L = [`## DATA AFTER STEP ${i + 1}`];
@@ -106,9 +120,14 @@ function place(plan, wf) {
   let x = STEP_X;
 
   const boxes = [];
+  if (plan.need) { // the table of tools, left of START HERE
+    const content = forN8n(plan.need); const fake = { parameters: { content, width: NEED_W } };
+    boxes.push({ x, y: STEP_Y, w: NEED_W, h: Math.ceil(stickyTextHeight(fake) / 20) * 20 + 20, content, colour: COLOUR.need });
+    x += NEED_W + COL_GAP;
+  }
   if (plan.main || plan.here) {
     const told = plan.main ? !!(plan.start || {}).job : true;
-    const content = plan.main ? startContent(plan.start || {}) : hereContent(plan.here);
+    const content = forN8n(plan.main ? startContent(plan.start || {}) : hereContent(plan.here));
     const w = told ? OVERVIEW_W : 360;
     const fake = { parameters: { content, width: w } };
     const h = Math.max(C.SCALE_MIN_H, Math.ceil(stickyTextHeight(fake) / 20) * 20 + 20);
@@ -134,7 +153,7 @@ function place(plan, wf) {
     let col = 0;
     rows.forEach((row, ri) => { startCol[ri] = grid ? 0 : col; col = col + Math.max(0, row.length - 1) + 1; });
     const cols = Math.max(1, ...rows.map((r, ri) => startCol[ri] + r.length));
-    const content = stickyContent(step, si, plan.steps.length);
+    const content = forN8n(stickyContent(step, si, plan.steps.length));
     const w = Math.max(isReader(step) ? READER_MIN_W : C.SCALE_MIN_W, PAD * 2 + (cols - 1) * DX + Math.max(C.NODE_W, C.LABEL_MAX_W));
     return { rows, DX, startCol, content, w, band: stickyTextHeight({ parameters: { content, width: w } }) };
   });
@@ -154,7 +173,7 @@ function place(plan, wf) {
     }));
     boxes.push({ x, y: STEP_Y, w, h, content, colour: COLOUR[step.colour] || COLOUR.logic });
     if (step.card) {
-      const cc = cardContent(si, step.card);
+      const cc = forN8n(cardContent(si, step.card));
       cards.push({ x, w, content: cc, colour: COLOUR.card,
         h: Math.max(C.SCALE_MIN_H, Math.ceil((stickyTextHeight({ parameters: { content: cc, width: w } }) + 20) / 20) * 20) });
     }

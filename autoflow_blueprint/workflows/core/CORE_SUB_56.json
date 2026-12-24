@@ -11,9 +11,9 @@
         60
       ],
       "parameters": {
-        "content": "## YOU ARE HERE\n**Who hands over the work:** A workflow hands over one finished reply and where it should go.\n**The job here:** We check the safety switches, send the reply and note what happened.\n**What goes back:** The note goes back and says sent, not sent or blocked, with the reason.\n**Our example:** The reply to Arjun in a test run, so nothing is really sent.",
+        "content": "## YOU ARE HERE\n![WhatsApp](https://autoflow.satvik-jain.com/assets/tools/whatsapp.svg)\n**Who hands over the work:** A workflow hands over one finished reply and where it should go.\n**The job here:** We check the safety switches, send the reply and note what happened.\n**What goes back:** The note goes back and says sent, not sent or blocked, with the reason.\n**Our example:** The reply to Arjun in a test run, so nothing is really sent.\n**What each tool does:**\n- **Gmail** sends the reply by email.\n- **WhatsApp** sends the reply to people who wrote there.\n- Each tool starts to work once you connect your own account.",
         "width": 560,
-        "height": 1460,
+        "height": 1480,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 CHECK THE SAFETY SWITCHES\n**Like a person:** You check the house rules one last time before you post a letter.\n**What happens:**\n- A cancelled reply, a stop switch or a missing address stops the send.\n- In a test run nothing is sent, and the reply is only noted.\n- Email to a blocked address is stopped too.\n- Only a reply that passes every check goes on to be sent.\n**For the builder:** settings.kill_switch, settings.dry_run, test_mode, settings.send (blocked_domains, default example.com; allowed_domains; from_email; from_name; reply_to). ctx.outbound {channel, to, subject, text, cancelled}.",
+        "content": "## STEP 1 OF 2 \u00b7 CHECK THE SAFETY SWITCHES\n**Like a person:** You check the house rules one last time before you post a letter.\n**What happens:**\n- A cancelled reply, a stop switch or a missing address stops the send.\n- In a test run nothing is sent, and the reply is only noted.\n- Email to a blocked address is stopped too.\n- Only a reply that passes every check goes on to be sent.\n\n**For the builder:** settings.kill_switch, settings.dry_run, test_mode, settings.send (blocked_domains, default example.com; allowed_domains; from_email; from_name; reply_to). ctx.outbound {channel, to, subject, text, cancelled}.",
         "width": 620,
-        "height": 1460,
+        "height": 1480,
         "color": 1
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 SEND IT AND NOTE IT\n**Like a person:** You post the letter by the right service, and note it in the post book.\n**What happens:**\n- Each row sends on one channel, and only one row runs.\n- The top row sends email, the way used in the demo.\n- The other rows send by WhatsApp, text message, Telegram or web link.\n- The last row is for a reply that must not be sent.\n- At the end we note if it was really sent, to whom and when.\n**For the builder:** MAIN: SMTP credential. ALT: Header Auth 'AutoFlow WhatsApp Token', 'AutoFlow SMS Key', Telegram bot, 'AutoFlow Send Webhook'. An ALT row needs its credential before it can send; the Telegram node is also switched off. Sets ctx.sent {status: sent | dry_run | blocked | cancelled, reason, channel, to, at}.",
+        "content": "## STEP 2 OF 2 \u00b7 SEND IT AND NOTE IT\n**Like a person:** You post the letter by the right service, and note it in the post book.\n**What happens:**\n- Each row sends on one channel, and only one row runs.\n- The top row sends email, the way used in the demo.\n- The other rows send by WhatsApp, text message, Telegram or web link.\n- The last row is for a reply that must not be sent.\n- At the end we note if it was really sent, to whom and when.\n\n**For the builder:** MAIN: SMTP credential (a Gmail inbox needs an app password). ALT: WhatsApp 'AutoFlow WhatsApp', settings.send.whatsapp.phone_number_id; Header Auth 'AutoFlow SMS Key', 'AutoFlow Send Webhook'; Telegram bot. An ALT row needs its credential before it can send; the WhatsApp and Telegram nodes are also switched off, and a message for them is noted as blocked. Sets ctx.sent {status: sent | dry_run | blocked | cancelled, reason, channel, to, at}.",
         "width": 1140,
-        "height": 1460,
+        "height": 1480,
         "color": 3
       }
     },
@@ -56,10 +56,10 @@
       "typeVersion": 1,
       "position": [
         820,
-        1680
+        1700
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A reply for **arjun.reddy50@example.com**, to go by **email**.\n**After this step:**\n- Result of the checks: **do not send**.\n- Reason: this is a test run.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A reply for **arjun.reddy50@example.com**, to go by **email**.\n\n**After this step:**\n- Result of the checks: **do not send**.\n- Reason: this is a test run.",
         "width": 620,
         "height": 240,
         "color": 7
@@ -72,7 +72,7 @@
       "typeVersion": 1,
       "position": [
         1640,
-        1680
+        1700
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Noted: not sent, because this is a test run.\n- It was for **arjun.reddy50@example.com**, by **email**.",
@@ -91,7 +91,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        412
+        422.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -100,7 +100,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// ctx.outbound = { channel, to, subject, text, cancelled }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const o = Object.assign({}, ctx.outbound || {}); const cfg = s.send || {};\n  const blocked = (cfg.blocked_domains || ['example.com']).map(d => d.toLowerCase());\n  const allowed = (cfg.allowed_domains || []).map(d => d.toLowerCase());\n  const dom = String(o.to || '').split('@')[1] || '';\n  let status = 'go', reason = '';\n  if (o.cancelled) { status = 'cancelled'; reason = o.cancel_reason || 'cancelled'; }\n  else if (s.kill_switch) { status = 'blocked'; reason = 'kill switch'; }\n  else if (!o.to) { status = 'blocked'; reason = 'no recipient'; }\n  else if (s.dry_run || ctx.test_mode || s.test_mode) { status = 'dry_run'; reason = 'dry run'; }\n  else if (o.channel === 'email' && blocked.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'blocked domain ' + dom; }\n  else if (o.channel === 'email' && allowed.length && !allowed.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'domain not on allow list'; }\n  ctx._send = Object.assign({ status, reason, from: cfg.from_email || '', from_name: cfg.from_name || '', reply_to: cfg.reply_to || cfg.from_email || '',\n    wa_url: `https://graph.facebook.com/${(cfg.whatsapp || {}).api_version || 'v21.0'}/${(cfg.whatsapp || {}).phone_number_id || ''}/messages`,\n    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);\n  return { json: ctx };\n});\n"
+        "jsCode": "// ctx.outbound = { channel, to, subject, text, cancelled }\nreturn $input.all().map((item) => {\n  const ctx = item.json; const s = ctx.settings || {}; const o = Object.assign({}, ctx.outbound || {}); const cfg = s.send || {};\n  const blocked = (cfg.blocked_domains || ['example.com']).map(d => d.toLowerCase());\n  const allowed = (cfg.allowed_domains || []).map(d => d.toLowerCase());\n  const dom = String(o.to || '').split('@')[1] || '';\n  let status = 'go', reason = '';\n  if (o.cancelled) { status = 'cancelled'; reason = o.cancel_reason || 'cancelled'; }\n  else if (s.kill_switch) { status = 'blocked'; reason = 'kill switch'; }\n  else if (!o.to) { status = 'blocked'; reason = 'no recipient'; }\n  else if (s.dry_run || ctx.test_mode || s.test_mode) { status = 'dry_run'; reason = 'dry run'; }\n  else if (o.channel === 'email' && blocked.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'blocked domain ' + dom; }\n  else if (o.channel === 'email' && allowed.length && !allowed.includes(dom.toLowerCase())) { status = 'blocked'; reason = 'domain not on allow list'; }\n  ctx._send = Object.assign({ status, reason, from: cfg.from_email || '', from_name: cfg.from_name || '', reply_to: cfg.reply_to || cfg.from_email || '',\n    wa_from: (cfg.whatsapp || {}).phone_number_id || '',\n    sms_url: (cfg.sms || {}).url || '', webhook_url: cfg.webhook_url || '' }, o);\n  return { json: ctx };\n});\n"
       },
       "id": "21ae3b26-6da5-5573-ce78-f7d84cbdc15e",
       "name": "Check switches",
@@ -108,7 +108,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        412
+        422.5
       ]
     },
     {
@@ -142,7 +142,7 @@
       "typeVersion": 2.2,
       "position": [
         1260,
-        412
+        422.5
       ]
     },
     {
@@ -279,7 +279,7 @@
       "typeVersion": 3.2,
       "position": [
         1720,
-        412
+        422.5
       ]
     },
     {
@@ -300,7 +300,7 @@
       "typeVersion": 2.1,
       "position": [
         2160,
-        412
+        422.5
       ],
       "notes": "Credential: SMTP for the sending mailbox.",
       "notesInFlow": false,
@@ -310,30 +310,28 @@
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "={{ $json._send.wa_url }}",
-        "options": {
-          "timeout": "={{ $json.timeout || 60000 }}"
-        },
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $json._send.to, type: 'text', text: { body: $json._send.text } }) }}"
+        "resource": "message",
+        "operation": "send",
+        "phoneNumberId": "={{ $json._send.wa_from }}",
+        "recipientPhoneNumber": "={{ $json._send.to }}",
+        "messageType": "text",
+        "textBody": "={{ $json._send.text }}",
+        "additionalFields": {}
       },
       "id": "958e4909-7cf3-cc02-ac07-b5cf7eb9459e",
       "name": "ALT: Send by WhatsApp",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
       "position": [
         2160,
-        596
+        606.5
       ],
-      "notes": "ALT. WhatsApp Cloud API. Free text only inside 24 hours of the customer's last message; otherwise use an approved template.",
+      "notes": "Switched off until you use it. Add the credential, then enable this node. ALT. Credential: WhatsApp (access token and business account id). Free text only inside 24 hours of the customer's last message; otherwise use an approved template.",
       "notesInFlow": false,
       "retryOnFail": true,
       "maxTries": 3,
-      "waitBetweenTries": 3000
+      "waitBetweenTries": 3000,
+      "disabled": true
     },
     {
       "parameters": {
@@ -354,7 +352,7 @@
       "typeVersion": 4.2,
       "position": [
         2160,
-        780
+        790.5
       ],
       "notes": "ALT. Any SMS API that takes {to, text}. Twilio needs a form body: change this node when you pick Twilio.",
       "notesInFlow": false,
@@ -380,7 +378,7 @@
       "typeVersion": 1.2,
       "position": [
         2160,
-        964
+        974.5
       ],
       "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: Telegram bot for this client (never Aurora's bot).",
       "notesInFlow": false,
@@ -408,7 +406,7 @@
       "typeVersion": 4.2,
       "position": [
         2160,
-        1148
+        1158.5
       ],
       "retryOnFail": true,
       "maxTries": 3,
@@ -418,7 +416,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const starts = $('Check switches').all();\nreturn starts.map((st, i) => { const ctx = st.json; const sd = ctx._send;\n  ctx.sent = { status: sd.status === 'go' ? 'sent' : sd.status, reason: sd.reason, channel: sd.channel, to: sd.to, at: new Date().toISOString() };\n  delete ctx._send; return { json: ctx }; });\n"
+        "jsCode": "const starts = $('Check switches').all();\n// A step that is switched off lets the message through unsent, with our own _send still on it. Never note that as sent.\nconst off = (sd) => sd.status === 'go' && $input.all().some((x) => ((x.json || {})._send || {}).status === 'go' && x.json._send.channel === sd.channel);\nreturn starts.map((st, i) => { const ctx = st.json; const sd = ctx._send;\n  if (off(sd)) { sd.status = 'blocked'; sd.reason = `the step that sends by ${sd.channel} is switched off`; }\n  ctx.sent = { status: sd.status === 'go' ? 'sent' : sd.status, reason: sd.reason, channel: sd.channel, to: sd.to, at: new Date().toISOString() };\n  delete ctx._send; return { json: ctx }; });\n"
       },
       "id": "ead9f815-e2d1-7ff6-c1e0-8612e3c9adab",
       "name": "Record result",
@@ -426,7 +424,7 @@
       "typeVersion": 2,
       "position": [
         2600,
-        412
+        422.5
       ]
     },
     {
@@ -437,7 +435,7 @@
       "typeVersion": 1,
       "position": [
         2160,
-        1332
+        1342.5
       ],
       "notes": "Lane node: dry run, blocked or cancelled messages go straight to the record step.",
       "notesInFlow": false
@@ -605,7 +603,7 @@
       "description": "Sends ctx.outbound on its channel. Checks the kill switch, dry run, test mode and blocked domains itself, so no caller can skip them. MAIN: email (SMTP). ALT: WhatsApp Cloud API, SMS API, Telegram, webhook.",
       "credentials": [
         "MAIN SMTP",
-        "ALT Header Auth 'AutoFlow WhatsApp Token' (Authorization: Bearer)",
+        "ALT WhatsApp 'AutoFlow WhatsApp' (access token, business account id)",
         "ALT Header Auth 'AutoFlow SMS Key'",
         "ALT Telegram bot",
         "ALT Header Auth 'AutoFlow Send Webhook'"

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "80f8b2e4-e3c5-6388-5442-bdc39b53e90f",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When an email reaches the inbox, we reply fast, save the lead and tell the team.\n**If a person did this job, they would:**\n1. Pick up each new email from the enquiry inbox.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the message to the enquiry desk, which does the work.\n4. The desk saves the lead, writes a reply and tells the team.\n**Our example:** Arjun writes an email about full home interiors.\n**People stay in charge:** The owner approves each reply that the AI writes before it is sent.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** ALT intake. New emails in the enquiry inbox go through the same steps. Auto-replies are logged, not answered.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** POST a dataset row to the test webhook sal1-main02-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 800,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Groq&nbsp;AI** | &emsp;&emsp; | Pick&nbsp;one&nbsp;AI | &emsp;&emsp; | It reads each message and writes the reply. | &emsp;&emsp; | [Make a Groq key](https://console.groq.com/keys) | &emsp;&emsp; | [Add a key in n8n](https://docs.n8n.io/integrations/builtin/credentials/httprequest) | &emsp;&emsp; | [OpenAI](https://developers.openai.com/api/docs/guides/api-keys), [Claude](https://platform.claude.com/docs/en/get-api-key), [OpenRouter](https://openrouter.ai/docs/api_reference/authentication) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It brings each new email in, and sends the reply. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Sign in with Google](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Read new mail](https://docs.n8n.io/integrations/builtin/trigger-nodes/n8n-nodes-base.gmailtrigger), [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks the team for a yes, and tells them the news. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the leads and the messages. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built).",
+        "width": 1400,
+        "height": 1000,
+        "color": 7
       }
     },
     {
       "id": "6347ef1d-5a5a-af74-db79-a9410e3e27dd",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE EMAIL",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE EMAIL\n**Like a person:** You open the shared inbox and pick up each new email.\n**What happens:**\n- This workflow watches the enquiry inbox of the business.\n- Each new email in that inbox starts one run of this workflow.\n- The email comes with its sender, its subject line and its text.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** IMAP credential 'AutoFlow Enquiry Inbox' for the inbox. Test webhook sal1-main02-test: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 800,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Groq AI, Gmail, Telegram and n8n's own tables.\n**The job:** When an email reaches the inbox, we reply fast, save the lead and tell the team.\n**If a person did this job, they would:**\n1. Pick up each new email from the enquiry inbox.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the message to the enquiry desk, which does the work.\n4. The desk saves the lead, writes a reply and tells the team.\n\n**Our example:** Arjun writes an email about full home interiors.\n**People stay in charge:** The owner approves each reply that the AI writes before it is sent.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** ALT intake. New emails in the enquiry inbox go through the same steps. Auto-replies are logged, not answered.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, services, owners, ai, store, alert, approval, send, switches. \n**Test:** POST a dataset row to the test webhook sal1-main02-test (see demo_data/README). Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 1000,
+        "color": 5
       }
     },
     {
       "id": "aa3febb0-85d8-3ff5-5c84-5a989f2964a8",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE EMAIL",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK\n**Like a person:** You write a cover note and pass the message to the desk that does the work.\n**What happens:**\n- We start a note for this message, with the channel and the raw message.\n- We pass the note to the enquiry desk, which does all the work.\n- The desk reads, labels, answers and saves the message.\n- Its short result comes back here when the desk is done.\n**For the builder:** Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (install.py fills its id). A run from the test webhook gets the result back.",
-        "width": 480,
-        "height": 800,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE EMAIL\n**Like a person:** You open the shared inbox and pick up each new email.\n**What happens:**\n- This workflow looks into the Gmail inbox of the business once a minute.\n- Each new email in that inbox starts one run of this workflow.\n- The email comes with its sender, its subject line and its text.\n- The second door is for a business that uses Yahoo Mail.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Gmail credential 'AutoFlow Gmail' (sign in with Google). Any other mailbox: IMAP credential 'AutoFlow Enquiry Inbox', then switch that node on and the Gmail node off. Test webhook sal1-main02-test: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 1000,
+        "color": 4
       }
     },
     {
       "id": "ee52a89c-1ed6-cbff-3078-acdb6b17f9b5",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        1020
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- An email from **Arjun Reddy**, **arjun.reddy50@example.com**.\n- Its subject line is \"**Enquiry: Full home interiors**\".\n**After this step:**\n- The email goes on as it came, with the subject \"**Enquiry: Full home interiors**\".\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ENQUIRY DESK\n**Like a person:** You write a cover note and pass the message to the desk that does the work.\n**What happens:**\n- We start a note for this message, with the channel and the raw message.\n- We pass the note to the enquiry desk, which does all the work.\n- The desk reads, labels, answers and saves the message.\n- Its short result comes back here when the desk is done.\n\n**For the builder:** Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (the installer fills its id). A run from the test webhook gets the result back.",
+        "width": 480,
+        "height": 1000,
+        "color": 1
+      }
+    },
+    {
+      "id": "f080499b-427d-53b8-85e1-098abb21b63c",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        1220
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- An email from **Arjun Reddy**, **arjun.reddy50@example.com**.\n- Its subject line is \"**Enquiry: Full home interiors**\".\n\n**After this step:**\n- The email goes on as it came, with the subject \"**Enquiry: Full home interiors**\".\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
         "height": 340,
         "color": 7
       }
     },
     {
-      "id": "f080499b-427d-53b8-85e1-098abb21b63c",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "5076cade-675a-bc1c-ddd4-b97f011383e1",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        1020
+        3540,
+        1220
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: kind **new enquiry**, urgent **no**.\n- The path it took: **a new enquiry**.\n- The reply: written, but not sent in a test run.\n- Rows added to our lists: **4**. Team messages: **2**.\n- The AI's labels here are a stand-in from the demo data's answer sheet. No AI was called.\n- The AI's two sentences here are a stand-in. No AI was called.\n- The owner's yes here is a stand-in. No person was asked.",
@@ -83,6 +99,34 @@
     },
     {
       "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "q": "-from:me"
+        },
+        "options": {
+          "downloadAttachments": true
+        }
+      },
+      "id": "ddbbe0cc-b40f-33f7-70d8-f851ffec983e",
+      "name": "New Gmail message",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        2500,
+        494.5
+      ],
+      "notes": "Credential: Gmail (sign in with Google) for the inbox this system watches. Looks once a minute.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
         "mailbox": "INBOX",
         "postProcessAction": "read",
         "format": "resolved",
@@ -90,15 +134,16 @@
         "options": {}
       },
       "id": "6709ff52-6d2b-497f-40ed-6ea486fae323",
-      "name": "New email",
+      "name": "ALT: New email",
       "type": "n8n-nodes-base.emailReadImap",
       "typeVersion": 2,
       "position": [
-        900,
-        484
+        2500,
+        678.5
       ],
-      "notes": "Credential: IMAP for the inbox this system watches.",
-      "notesInFlow": false
+      "notes": "Switched off until you use it. Add the credential, then enable this node. Credential: IMAP for the inbox this system watches.",
+      "notesInFlow": false,
+      "disabled": true
     },
     {
       "parameters": {
@@ -114,8 +159,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        668
+        2500,
+        862.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal1-main02-test",
       "notesInFlow": false,
@@ -134,8 +179,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        484
+        2720,
+        494.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -171,8 +216,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        484
+        2940,
+        494.5
       ]
     },
     {
@@ -182,8 +227,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        668
+        3160,
+        678.5
       ]
     },
     {
@@ -197,8 +242,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        484
+        3620,
+        494.5
       ]
     },
     {
@@ -219,15 +264,26 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        484
+        3800,
+        494.5
       ],
       "notes": "Calls SAL1_SUB_10. The installer fills in its id.",
       "notesInFlow": false
     }
   ],
   "connections": {
-    "New email": {
+    "New Gmail message": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ALT: New email": {
       "main": [
         [
           {
@@ -306,7 +362,8 @@
       "description": "ALT intake. New emails in the enquiry inbox go through the same steps. Auto-replies are logged, not answered.",
       "credentials": [
         "Header Auth 'AutoFlow Test Key' on the test webhook",
-        "IMAP 'AutoFlow Enquiry Inbox'"
+        "Gmail OAuth2 'AutoFlow Gmail'",
+        "ALT IMAP 'AutoFlow Enquiry Inbox'"
       ],
       "tables": [],
       "calls": [

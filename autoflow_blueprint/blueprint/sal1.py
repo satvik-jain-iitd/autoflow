@@ -6,10 +6,13 @@ ALT intake paths: SAL1 MAIN 02 Email Enquiry, SAL1 MAIN 04 WhatsApp Enquiry, SAL
 Every intake MAIN hands the same context to SAL1 SUB 10 Process Enquiry.
 """
 import copy
-from lib import WF, code, config, if_, switch, run_sub, start, noop, webhook, form_trigger, imap, schedule
+from lib import WF, code, config, if_, switch, run_sub, start, noop, webhook, form_trigger, imap, schedule, gmail_trigger, whatsapp_trigger
 from lib import SETTINGS_WHAT, SETTINGS_NEEDS, SETTINGS_CARD, TEST_DOOR, first_rows
 
 SYSTEM = "SAL-1"
+# The known tools (blueprint/tools.py): what each one does here, and what a setting can pick instead.
+ASKS_AND_TELLS = ("Telegram", "asks the owner for a yes, and tells the team.")
+OTHER_TOOLS = ["Slack", "Google Sheets", "Supabase"]
 
 TABLES = {"leads": "@@TABLE:sal_leads@@", "enquiries": "@@TABLE:sal1_enquiries@@",
           "run_log": "@@TABLE:core_run_log@@", "decision_log": "@@TABLE:core_decision_log@@",
@@ -57,13 +60,15 @@ def intake_main(key, num, title, demo, desc, trig_builder, channel, base_setting
            folder=f"Blueprint / SAL-1 Enquiry Desk / {'MAIN' if demo else 'ALT'} intake",
            credentials=["Header Auth 'AutoFlow Test Key' on the test webhook"] + trig_builder.get("creds", []))
     trig = trig_builder["make"](w)
+    doors = [trig] + ([trig_builder["other_door"](w)] if trig_builder.get("other_door") else [])
     webhook(w, "Test link", f"sal1-main{num:02d}-test")
     config(w, "Config", settings_for(base_settings))
     if_(w, "Stop switch on?", "={{ $json.settings.kill_switch }}")
     noop(w, "Stop: switch is on")
     code(w, "Start the note", HAND_OVER_JS.replace("__CHANNEL__", channel))
     run_sub(w, "Run the enquiry desk", "SAL1_SUB_10")
-    w.link(trig, "Config")
+    for d in doors:
+        w.link(d, "Config")
     w.link("Test link", "Config")
     w.chain("Config", "Stop switch on?")
     w.link("Stop switch on?", "Stop: switch is on", 0)
@@ -74,14 +79,14 @@ def intake_main(key, num, title, demo, desc, trig_builder, channel, base_setting
     w.example = {"case": trig_builder["case"], "call": 0}
     w.step(trig_builder["title"], trig_builder["what"] + SETTINGS_WHAT + [TEST_DOOR],
            trig_builder["needs"] + f" Test webhook sal1-main{num:02d}-test: Header Auth 'AutoFlow Test Key'." + SETTINGS_NEEDS, "input",
-           first_rows([trig], "Stop switch on?", "Stop: switch is on", "Test link"), grid=True,
+           first_rows(doors, "Stop switch on?", "Stop: switch is on", "Test link"), grid=True,
            like=trig_builder["like"], comes_in=trig_builder["comes_in"], card=trig_builder["card"] + SETTINGS_CARD)
     w.step("HAND OVER TO THE ENQUIRY DESK",
            ["We start a note for this message, with the channel and the raw message.",
             "We pass the note to the enquiry desk, which does all the work.",
             "The desk reads, labels, answers and saves the message.",
             "Its short result comes back here when the desk is done."],
-           "Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (install.py fills its id). "
+           "Code node sets ctx {system, channel, raw, settings, test_mode, started_at}. Calls SAL1 SUB 10 (the installer fills its id). "
            "A run from the test webhook gets the result back.", "logic", [["Start the note", "Run the enquiry desk"]],
            like="You write a cover note and pass the message to the desk that does the work.",
            card=["The desk's result: kind {out.result.intent|words}, urgent {out.result.urgency|say:high=yes;*=no}.",
@@ -106,6 +111,8 @@ def sub10(base):
            "Runs the enquiry through every step: read, record, classify, choose a path, draft, approve, send, alert, log. "
            "Returns ctx.result for scoring.", folder="Blueprint / SAL-1 Enquiry Desk",
            tables=["sal_leads", "sal1_enquiries", "core_run_log", "core_decision_log"],
+           tools=[("Gmail", "sends the reply by email."),
+                  ("WhatsApp", "takes the reply back to people who wrote there."), ASKS_AND_TELLS], also=OTHER_TOOLS,
            example={"case": "sal1_arjun_email", "call": 0},
            here={"from": "One of the four entry workflows passes one new message to this one.",
                  "job": "We save the message, read it and get a reply ready for the owner.",
@@ -181,7 +188,7 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
   else { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'approval ' + (a.decision || 'missing'); }
   return { json: ctx }; });
 """)
-    run_sub(w, "Send reply", "CORE_SUB_56")
+    run_sub(w, "Send email or WhatsApp", "CORE_SUB_56")
     code(w, "Prepare support alert", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = (ctx.classification || {}).risk;
   // 17 Dec 2026: a price cue in an existing customer's message is named, so the right person answers it.
@@ -235,10 +242,10 @@ return $input.all().map((item) => { const j = item.json; const al = j.alerted ||
     w.link("Which path?", "Draft reply", 3)
     w.chain("Draft reply", "Prepare the reply", "Needs approval?")
     w.link("Needs approval?", "Ask approver", 0)
-    w.link("Needs approval?", "Send reply", 1)
-    w.chain("Ask approver", "Apply decision", "Send reply")
-    w.link("Use the fixed reply", "Send reply")
-    for n in ("Send reply", "Prepare support alert", "Skip: no reply needed"):
+    w.link("Needs approval?", "Send email or WhatsApp", 1)
+    w.chain("Ask approver", "Apply decision", "Send email or WhatsApp")
+    w.link("Use the fixed reply", "Send email or WhatsApp")
+    for n in ("Send email or WhatsApp", "Prepare support alert", "Skip: no reply needed"):
         w.link(n, "Finish record")
     w.chain("Finish record", "Update enquiry", "Build team alert", "Alert team", "Write run log", "Return result")
     w.step("TAKE THE MESSAGE",
@@ -281,10 +288,10 @@ return $input.all().map((item) => { const j = item.json; const al = j.alerted ||
            "CORE SUB 54, 55, 56. settings.rules: auto_send_simple_ack, price_needs_approval, advice_needs_approval. settings.dry_run.", "write",
            [["Skip: no reply needed", None, None, None, None, None],
             ["Prepare support alert", None, None, None, None, None],
-            ["Use the fixed reply", None, None, None, None, "Send reply"],
+            ["Use the fixed reply", None, None, None, None, "Send email or WhatsApp"],
             ["Draft reply", "Prepare the reply", "Needs approval?", None, None, None],
             [None, None, None, "Ask approver", "Apply decision", None]], grid=True,
-           like="You write a short reply, show it to the owner and send it after a yes.",
+           like="You write a short reply, show it to the owner and send it after a yes.", tools=["Gmail", "WhatsApp", "Telegram"],
            cases=[("The four paths, from the top row down",
                    ["Spam or not a sales message: we note it down, and send no reply.",
                     "A customer we know: we tell the support person, and send no sales reply.",
@@ -306,7 +313,7 @@ return $input.all().map((item) => { const j = item.json; const al = j.alerted ||
             "The result goes back to the workflow that handed the message over."],
            "CORE SUB 63, 61, 62. Returns ctx.result (used for scoring a demo run).", "write",
            [["Finish record", "Update enquiry", "Build team alert", "Alert team", "Write run log", "Return result"]],
-           like="You update the message row, tell the team and write one line in the log book.",
+           like="You update the message row, tell the team and write one line in the log book.", tools=["Telegram"],
            card=["The message row is updated: {rows_updated.0.changed.status|say:dry_run=the reply was written in a test run, not sent;sent=the reply was sent;blocked=the reply was blocked;cancelled=the reply was cancelled}.",
                  "The team alert starts: \"{would_send.-1.text|plain|line:1}\"",
                  "It names the sender: \"{would_send.-1.text|plain|line:2}\"",
@@ -399,13 +406,15 @@ def build_sal1(base):
                        "Pass the message to the enquiry desk, which does the work.",
                        "The desk saves the lead, writes a reply and tells the team."],
             "example": "Aditya asks for an office fit-out through the web form.", "case": "sal1_aditya_form", "creds": []}
-    email = {"make": lambda w: imap(w, "New email"),
+    email = {"make": lambda w: gmail_trigger(w, "New Gmail message"),
+             "other_door": lambda w: imap(w, "ALT: New email"),
              "title": "TAKE THE EMAIL",
              "like": "You open the shared inbox and pick up each new email.",
-             "what": ["This workflow watches the enquiry inbox of the business.",
+             "what": ["This workflow looks into the Gmail inbox of the business once a minute.",
                       "Each new email in that inbox starts one run of this workflow.",
-                      "The email comes with its sender, its subject line and its text."],
-             "needs": "IMAP credential 'AutoFlow Enquiry Inbox' for the inbox.",
+                      "The email comes with its sender, its subject line and its text.",
+                      "The second door is for a business that uses Yahoo Mail."],
+             "needs": "Gmail credential 'AutoFlow Gmail' (sign in with Google). Any other mailbox: IMAP credential 'AutoFlow Enquiry Inbox', then switch that node on and the Gmail node off.",
              "comes_in": ["An email from {in.from.value.0.name}, {in.from.value.0.address}.",
                           "Its subject line is \"{in.subject}\"."],
              "card": ["The email goes on as it came, with the subject \"{out.subject}\"."],
@@ -414,22 +423,22 @@ def build_sal1(base):
                         "Pass the message to the enquiry desk, which does the work.",
                         "The desk saves the lead, writes a reply and tells the team."],
              "example": "Arjun writes an email about full home interiors.", "case": "sal1_arjun_email",
-             "creds": ["IMAP 'AutoFlow Enquiry Inbox'"]}
-    wa = {"make": lambda w: webhook(w, "New WhatsApp message", "sal1-whatsapp", respond="onReceived", auth=False),
+             "creds": ["Gmail OAuth2 'AutoFlow Gmail'", "ALT IMAP 'AutoFlow Enquiry Inbox'"]}
+    wa = {"make": lambda w: whatsapp_trigger(w, "New WhatsApp message"),
           "title": "TAKE THE WHATSAPP MESSAGE",
           "like": "You watch the business phone and pick up each new chat message.",
-          "what": ["WhatsApp sends each new message to a web link of this workflow.",
+          "what": ["WhatsApp hands each new message to this workflow at once.",
                    "Each message that arrives starts one run of this workflow.",
                    "The message comes with the sender's name, phone number and text."],
-          "needs": "Meta app, WhatsApp number, webhook verify step (see SETUP). Meta must be pointed at the path sal1-whatsapp.",
-          "comes_in": ["A WhatsApp message from {in.body.entry.0.changes.0.value.contacts.0.profile.name}.",
-                       "It says: \"{in.body.entry.0.changes.0.value.messages.0.text.body|clip:80}\""],
-          "card": ["The message goes on as it came, from {out.body.entry.0.changes.0.value.contacts.0.profile.name}."],
+          "needs": "WhatsApp credential 'AutoFlow WhatsApp App' (client id and secret of the Meta app). The node signs up with Meta by itself. One such node per Meta app.",
+          "comes_in": ["A WhatsApp message from {in.contacts.0.profile.name}.",
+                       "It says: \"{in.messages.0.text.body|clip:80}\""],
+          "card": ["The message goes on as it came, from {out.contacts.0.profile.name}."],
           "job": "When a WhatsApp message comes in, we reply fast, save the lead and tell the team.",
           "person": ["Pick up each new WhatsApp message that reaches the business number.", "Read the house rules, and stop if the owner said stop.",
                      "Pass the message to the enquiry desk, which does the work.",
                      "The desk saves the lead, writes a reply and tells the team."],
-          "example": "Sneha must move in within three weeks and asks for a fast start.", "case": "sal1_sneha_whatsapp", "creds": []}
+          "example": "Sneha must move in within three weeks and asks for a fast start.", "case": "sal1_sneha_whatsapp", "creds": ["WhatsApp app 'AutoFlow WhatsApp App'"]}
     hook = {"make": lambda w: webhook(w, "Enquiry from another tool", "sal1-enquiry-in", respond="onReceived"),
             "title": "TAKE THE ENQUIRY FROM ANOTHER TOOL",
             "like": "You take the enquiries that other tools pass on to you.",

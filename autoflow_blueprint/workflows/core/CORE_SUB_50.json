@@ -27,7 +27,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 3 \u00b7 GET THE QUESTION READY\n**Like a person:** You pick which AI to ask and write the question in its form.\n**What happens:**\n- We read which AI service the business has chosen in its settings.\n- When we need sorted facts, we also tell the AI to answer with those facts only.\n- Then we pick one of three ways to reach that AI.\n**For the builder:** settings.ai (provider, base_url, model, json_mode, use_local, local), ctx.llm_request {system, user, json, max_tokens, temperature}. Throws if llm_request.user is empty.",
+        "content": "## STEP 1 OF 3 \u00b7 GET THE QUESTION READY\n**Like a person:** You pick which AI to ask and write the question in its form.\n**What happens:**\n- We read which AI service the business has chosen in its settings.\n- When we need sorted facts, we also tell the AI to answer with those facts only.\n- Then we pick one of three ways to reach that AI.\n\n**For the builder:** `settings.ai` (provider, base_url, model, json_mode, use_local, local), ctx.llm_request {system, user, json, max_tokens, temperature}. Throws if llm_request.user is empty.",
         "width": 620,
         "height": 960,
         "color": 1
@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI\n**Like a person:** You send the question and wait for the answer to come back.\n**What happens:**\n- Only one of the three rows runs, the one that was picked in the step before.\n- The top row asks an AI that runs on our own computer, without a private key.\n- The other two rows ask an outside AI service that needs a private key.\n- If the AI does not answer, we try again two more times before giving up.\n**For the builder:** MAIN: no credential. ALT: Header Auth 'AutoFlow AI Key' or 'AutoFlow Anthropic Key'. 3 tries, 3 seconds apart. A failed call goes on as an error item, it does not stop the run.",
+        "content": "## STEP 2 OF 3 \u00b7 ASK THE AI\n**Like a person:** You send the question and wait for the answer to come back.\n**What happens:**\n- Only one of the three rows runs, the one that was picked in the step before.\n- The top row asks an AI that runs on our own computer, without a private key.\n- The other two rows ask an outside AI service that needs a private key.\n- If the AI does not answer, we try again two more times before giving up.\n\n**For the builder:** MAIN: no credential. ALT: Header Auth 'AutoFlow AI Key' or 'AutoFlow Anthropic Key'. 3 tries, 3 seconds apart. A failed call goes on as an error item, it does not stop the run.",
         "width": 620,
         "height": 960,
         "color": 6
@@ -59,7 +59,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 READ THE ANSWER\n**Like a person:** You read the answer and copy the facts onto the note.\n**What happens:**\n- Each AI service answers in its own form, so we turn it into one form.\n- We cut away any thinking text and keep only the answer.\n- If we asked for sorted facts, we check that they can be read.\n- A bad or empty answer is marked as failed, so the caller can use a back-up.\n**For the builder:** Sets ctx.llm = {ok, text, data, error, provider, model_used, usage, cost, ms}. Nothing to set.",
+        "content": "## STEP 3 OF 3 \u00b7 READ THE ANSWER\n**Like a person:** You read the answer and copy the facts onto the note.\n**What happens:**\n- Each AI service answers in its own form, so we turn it into one form.\n- We cut away any thinking text and keep only the answer.\n- If we asked for sorted facts, we check that they can be read.\n- A bad or empty answer is marked as failed, so the caller can use a back-up.\n\n**For the builder:** Sets ctx.llm = {ok, text, data, error, provider, model_used, usage, cost, ms}. Nothing to set.",
         "width": 480,
         "height": 960,
         "color": 1
@@ -75,9 +75,9 @@
         1180
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A question for the AI. It starts: \"**You sort incoming messages for Studio Northlight (Interior design or architecture studio).**\"\n- It is about the message from **Arjun Reddy**.\n**After this step:**\n- The AI to ask: **openai/gpt-oss-20b**, at **groq**.\n- Way to reach it: an AI service that needs a key.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A question for the AI. It starts: \"**You sort incoming messages for Studio Northlight (Interior design or architecture studio).**\"\n- It is about the message from **Arjun Reddy**.\n\n**After this step:**\n- The AI to ask: **openai/gpt-oss-20b**, at **groq**.\n- Way to reach it: an AI service that needs a key.",
         "width": 620,
-        "height": 280,
+        "height": 300,
         "color": 7
       }
     },
@@ -93,7 +93,7 @@
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The raw answer starts: \"**{\"intent\": \"new_enquiry\", \"urgency\": \"normal\", \"service\": \"Full home ...**\"\n- The AI's labels here are a stand-in from the demo data's answer sheet. No AI was called.",
         "width": 620,
-        "height": 280,
+        "height": 300,
         "color": 7
       }
     },
@@ -109,7 +109,7 @@
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- Did the AI answer well? **yes**.\n- Facts read from the answer: kind **new enquiry**, service **Full home interiors**.\n- They go back on the note for the message from **Arjun Reddy**.",
         "width": 480,
-        "height": 280,
+        "height": 300,
         "color": 7
       }
     },
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        450
+        460.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -140,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        450
+        460.5
       ]
     },
     {
@@ -232,7 +232,7 @@
       "typeVersion": 3.2,
       "position": [
         1260,
-        450
+        460.5
       ]
     },
     {
@@ -252,7 +252,7 @@
       "typeVersion": 4.2,
       "position": [
         1720,
-        450
+        460.5
       ],
       "notes": "MAIN. OpenAI-compatible endpoint with no key, for example Ollama at http://<host>:11434/v1.",
       "notesInFlow": false,
@@ -280,7 +280,7 @@
       "typeVersion": 4.2,
       "position": [
         1720,
-        634
+        644.5
       ],
       "notes": "ALT. Credential: Header Auth 'AutoFlow AI Key' = Authorization: Bearer <key>. OpenRouter, OpenAI, Groq.",
       "notesInFlow": false,
@@ -317,7 +317,7 @@
       "typeVersion": 4.2,
       "position": [
         1720,
-        818
+        828.5
       ],
       "notes": "ALT. Credential: Header Auth 'AutoFlow Anthropic Key' = x-api-key: <key>.",
       "notesInFlow": false,
@@ -338,7 +338,7 @@
       "typeVersion": 2,
       "position": [
         2540,
-        450
+        460.5
       ]
     }
   ],

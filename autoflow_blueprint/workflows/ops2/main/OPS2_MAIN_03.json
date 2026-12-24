@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "84284aa9-a20a-0aa6-f54c-12f1186f0fca",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,68 +11,84 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** The owner tells us that the contract is signed, or that the first payment is in.\n**If a person did this job, they would:**\n1. Take the short form from the owner.\n2. Ask the file desk to put the tick in the file.\n**Our example:** The first payment of Arjun Nair is in.\n**People stay in charge:** Only the owner can say that a contract is signed or a payment is in.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** The owner ticks contract signed or advance paid; when every input and check is in, the customer is ready to start.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops2-main03-test. Body: {customer_key, check, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 680,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It sends free times for the first call. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks for a yes, and tells the owner when work can start. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Bookings&nbsp;list** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It knows your free times and the booked visits. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Calendar](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the answers and the project. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, Google Calendar, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built).",
+        "width": 1400,
+        "height": 700,
+        "color": 7
       }
     },
     {
       "id": "8d957c62-078b-1d7f-ce0d-7df7f5f5ffb7",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE TICK",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE TICK\n**Like a person:** You hear from your boss that the money is in.\n**What happens:**\n- The owner picks the customer and one point in a form.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path ops2-check. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 680,
-        "color": 4
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Gmail, Telegram and n8n's own tables.\n**The job:** The owner tells us that the contract is signed, or that the first payment is in.\n**If a person did this job, they would:**\n1. Take the short form from the owner.\n2. Ask the file desk to put the tick in the file.\n\n**Our example:** The first payment of Arjun Nair is in.\n**People stay in charge:** Only the owner can say that a contract is signed or a payment is in.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** The owner ticks contract signed or advance paid; when every input and check is in, the customer is ready to start.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook ops2-main03-test. Body: {customer_key, check, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 700,
+        "color": 5
       }
     },
     {
       "id": "01af6440-e673-2b4b-3cde-0579b5429d5b",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE FILE DESK",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE TICK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE FILE DESK\n**Like a person:** You ask someone to tick the box in the file.\n**What happens:**\n- We start a note with the tick and all the settings.\n- The desk saves it, and sees if the work can start.\n- Its result comes back here at the end.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 680,
-        "color": 1
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE TICK\n**Like a person:** You hear from your boss that the money is in.\n**What happens:**\n- The owner picks the customer and one point in a form.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path ops2-check. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 700,
+        "color": 4
       }
     },
     {
       "id": "6b9c7ff0-1fe0-3aac-6c11-6feb3bd7fc8f",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE FILE DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        900
+        3540,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about customer **CU-demo004@example.com**.\n**After this step:**\n- The form goes on as it came: \"**Advance paid**\"\n- Is the stop switch on? **no**. Is this a test run? **no**.",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE FILE DESK\n**Like a person:** You ask someone to tick the box in the file.\n**What happens:**\n- We start a note with the tick and all the settings.\n- The desk saves it, and sees if the work can start.\n- Its result comes back here at the end.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 700,
+        "color": 1
+      }
+    },
+    {
+      "id": "524b30ac-d5f2-583a-69e2-4d229348875a",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        920
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about customer **CU-demo004@example.com**.\n\n**After this step:**\n- The form goes on as it came: \"**Advance paid**\"\n- Is the stop switch on? **no**. Is this a test run? **no**.",
         "width": 920,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "524b30ac-d5f2-583a-69e2-4d229348875a",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "7de124a7-af5a-484e-9945-f4aec736b4b6",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        900
+        3540,
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Still missing from the owner: **0**.\n- Where we are: all is in, and the work can start.",
@@ -120,8 +136,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        366
+        2500,
+        376.5
       ],
       "notes": "Public form. Path: ops2-check",
       "notesInFlow": false,
@@ -141,8 +157,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        550
+        2500,
+        560.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: ops2-main03-test",
       "notesInFlow": false,
@@ -161,8 +177,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        366
+        2720,
+        376.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -198,8 +214,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        366
+        2940,
+        376.5
       ]
     },
     {
@@ -209,8 +225,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        550
+        3160,
+        560.5
       ]
     },
     {
@@ -224,8 +240,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        366
+        3620,
+        376.5
       ]
     },
     {
@@ -246,8 +262,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        366
+        3800,
+        376.5
       ],
       "notes": "Calls OPS2 SUB 12 Owner Check. The installer fills in its id.",
       "notesInFlow": false

@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "ea464550-fe3b-1f55-ee8a-9378e24d19ba",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,73 +11,89 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** When any workflow fails, we tell the team at once which one and where.\n**If a person did this job, they would:**\n1. Notice that a workflow has stopped because of an error.\n2. Write down its name, the step that failed and the error message.\n3. Send that message to the team, together with a link to the failed run.\n4. Check that the alert really reached a person on the team.\n**Our example:** A pretend failure: the email workflow could not reach the inbox.\n**People stay in charge:** A person on the team must read the alert and repair the cause.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Catches failures from every AutoFlow workflow and alerts the team.\n**Target:** Same n8n as the systems (Render, laptop or Oracle).\n**Config:** Config node: settings.alert (channel, chat id).\n**Test:** Open any workflow, add a node that throws, run it once.\n**Stop:** Set kill_switch = true in Config.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 580,
-        "color": 5
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It tells the team at once when a workflow stops. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- You need no other account for this workflow.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Telegram, Slack, email alerts.",
+        "width": 1400,
+        "height": 620,
+        "color": 7
       }
     },
     {
       "id": "dfa4665e-dfbe-97c4-df6a-2a8cb5a8f754",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 CATCH THE FAILURE",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        1660,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 CATCH THE FAILURE\n**Like a person:** You are the night guard who hears every alarm in the building.\n**What happens:**\n- n8n calls this workflow by itself when another workflow fails.\n- It hands over the name of that workflow and the failed step.\n- The settings say where the team's alerts should go.\n**For the builder:** Error Trigger: set as errorWorkflow on every AutoFlow MAIN by install.py, never on a SUB. Config: settings.alert (channel, telegram_chat_id). Set the chat id HERE too, not only in the intake workflows.",
-        "width": 480,
-        "height": 580,
-        "color": 2
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Telegram.\n**The job:** When any workflow fails, we tell the team at once which one and where.\n**If a person did this job, they would:**\n1. Notice that a workflow has stopped because of an error.\n2. Write down its name, the step that failed and the error message.\n3. Send that message to the team, together with a link to the failed run.\n4. Check that the alert really reached a person on the team.\n\n**Our example:** A pretend failure: the email workflow could not reach the inbox.\n**People stay in charge:** A person on the team must read the alert and repair the cause.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Catches failures from every AutoFlow workflow and alerts the team.\n**Target:** Same n8n as the systems (Render, laptop or Oracle).\n**Config:** Config node: settings.alert (channel, chat id).\n**Test:** Open any workflow, add a node that throws, run it once.\n**Stop:** Set kill_switch = true in Config.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 620,
+        "color": 5
       }
     },
     {
       "id": "266905a8-a210-ea58-5df2-c2f2f0e4aaef",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 TELL THE TEAM",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 CATCH THE FAILURE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1500,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 TELL THE TEAM\n**Like a person:** You write a short alarm note and send it to the team.\n**What happens:**\n- We write the workflow's name, the failed step and the error text.\n- We add a link that opens the failed run in n8n.\n- A failure of the alert steps is not reported, so alerts never loop.\n- If the alert reached nobody, this run ends in red.\n**For the builder:** CORE SUB 61, settings.alert. Ignores failures of CORE MAIN 01 and CORE SUB 61. Throws when the alert was skipped because no destination is set.",
-        "width": 620,
-        "height": 580,
+        "content": "## STEP 1 OF 2 \u00b7 CATCH THE FAILURE\n**Like a person:** You are the night guard who hears every alarm in the building.\n**What happens:**\n- n8n calls this workflow by itself when another workflow fails.\n- It hands over the name of that workflow and the failed step.\n- The settings say where the team's alerts should go.\n\n**For the builder:** Error Trigger: set as errorWorkflow on every AutoFlow MAIN by `install.py`, never on a SUB. Config: settings.alert (channel, telegram_chat_id). Set the chat id HERE too, not only in the intake workflows.",
+        "width": 480,
+        "height": 620,
         "color": 2
       }
     },
     {
       "id": "10a7ea51-d866-6c0f-8465-29adef255b67",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 TELL THE TEAM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
-        800
+        3100,
+        60
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A failure report for the workflow **SAL1 MAIN 02 Email Enquiry**.\n- The step that failed: **New email**.\n- The error: \"**The email inbox did not answer in time.**\"\n**After this step:**\n- The report goes on as it is, with the alert settings added.\n- Alerts go out by **telegram**.",
-        "width": 480,
-        "height": 320,
-        "color": 7
+        "content": "## STEP 2 OF 2 \u00b7 TELL THE TEAM\n**Like a person:** You write a short alarm note and send it to the team.\n**What happens:**\n- We write the workflow's name, the failed step and the error text.\n- We add a link that opens the failed run in n8n.\n- A failure of the alert steps is not reported, so alerts never loop.\n- If the alert reached nobody, this run ends in red.\n\n**For the builder:** CORE SUB 61, settings.alert. Ignores failures of CORE MAIN 01 and CORE SUB 61. Throws when the alert was skipped because no destination is set.",
+        "width": 620,
+        "height": 620,
+        "color": 2
       }
     },
     {
       "id": "79f6d372-485e-77ff-adc4-5ec4399390bc",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1500,
-        800
+        2420,
+        840
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A failure report for the workflow **SAL1 MAIN 02 Email Enquiry**.\n- The step that failed: **New email**.\n- The error: \"**The email inbox did not answer in time.**\"\n\n**After this step:**\n- The report goes on as it is, with the alert settings added.\n- Alerts go out by **telegram**.",
+        "width": 480,
+        "height": 340,
+        "color": 7
+      }
+    },
+    {
+      "id": "2a74599c-9a20-2011-b658-704764bb4fa5",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3100,
+        840
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The alert starts: \"**URGENT CORE Workflow failed**\"\n- It names the workflow: \"**SAL1 MAIN 02 Email Enquiry**\"\n- It names the step: \"**Step: New email**\"\n- It went out by **telegram**, to the chat **demo-team-chat**.",
         "width": 620,
-        "height": 320,
+        "height": 340,
         "color": 7
       }
     },
@@ -88,8 +104,8 @@
       "type": "n8n-nodes-base.errorTrigger",
       "typeVersion": 1,
       "position": [
-        900,
-        446
+        2500,
+        456.5
       ],
       "notes": "Set as the error workflow on every AutoFlow MAIN (install.py does this). Never on a SUB.",
       "notesInFlow": false
@@ -107,8 +123,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1080,
-        446
+        2680,
+        456.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -124,8 +140,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1580,
-        446
+        3180,
+        456.5
       ]
     },
     {
@@ -146,8 +162,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1760,
-        446
+        3360,
+        456.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -163,8 +179,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1940,
-        446
+        3540,
+        456.5
       ]
     }
   ],

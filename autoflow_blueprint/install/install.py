@@ -80,6 +80,9 @@ CRED_BY_TYPE = {            # node type -> (credential type, name)
     "slack": ("slackApi", "AutoFlow Slack"),
     "googleSheets": ("googleSheetsOAuth2Api", "AutoFlow Google Sheets"),
     "googleCalendar": ("googleCalendarOAuth2Api", "AutoFlow Google Calendar"),
+    "gmailTrigger": ("gmailOAuth2", "AutoFlow Gmail"),
+    "whatsAppTrigger": ("whatsAppTriggerApi", "AutoFlow WhatsApp App"),   # client id and secret of the Meta app
+    "whatsApp": ("whatsAppApi", "AutoFlow WhatsApp"),                     # access token and business account id
 }
 CRED_BY_NODE = {            # node name -> (credential type, name)
     "Test webhook": TEST_KEY,
@@ -87,14 +90,13 @@ CRED_BY_NODE = {            # node name -> (credential type, name)
     "Reply in words": ("httpHeaderAuth", "AutoFlow Intake Key"),   # SUP-3, FIN-1: the same forwarder that posts enquiries
     "Another system": ("httpHeaderAuth", "AutoFlow Intake Key"),   # OPS-2: SAL-4, a won deal or a payment
     "Forwarded message": ("httpHeaderAuth", "AutoFlow Intake Key"),   # SUP-2: a WhatsApp router or chat widget
-    "New email": ("imap", "AutoFlow Enquiry Inbox"),
+    "ALT: New email": ("imap", "AutoFlow Enquiry Inbox"),
     "Enquiry from another tool": ("httpHeaderAuth", "AutoFlow Intake Key"),
     "ALT: Ask AI with key": ("httpHeaderAuth", "AutoFlow AI Key"),
     "ALT: Call Anthropic": ("httpHeaderAuth", "AutoFlow Anthropic Key"),
     "ALT: Ask with key": ("httpHeaderAuth", "AutoFlow Decision Key"),   # CORE SUB 71, settings.decision.route "api"
     "ALT: Call Supabase": ("httpHeaderAuth", "AutoFlow Supabase Key"),
     "ALT: Ask other tool": ("httpHeaderAuth", "AutoFlow Store API Key"),
-    "ALT: Send by WhatsApp": ("httpHeaderAuth", "AutoFlow WhatsApp Token"),
     "ALT: Send by text": ("httpHeaderAuth", "AutoFlow SMS Key"),
 }
 # Steps that got a plain name: {workflow key: {new name: old name}}. Keep it in step with CRED_BY_NODE.

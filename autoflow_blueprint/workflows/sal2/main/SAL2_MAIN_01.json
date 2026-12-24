@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "1cb779c6-ee4b-0bff-2e0d-7d42300be50a",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,73 +11,89 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** The owner names a lead, and we email that person several meeting times to pick from.\n**If a person did this job, they would:**\n1. Take the form with the lead's name, email address and service.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the request to the booking desk, which finds the times.\n4. The desk writes the offer and sends it after a yes.\n**Our example:** The clinic offers Asha three times for a teeth cleaning.\n**People stay in charge:** The owner says yes before the offer goes out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Sends a lead two or three free meeting times, each with its own booking link, after a person approves the message.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal2-main01-test. Body: {name, email, service, now}. The result lists the offered times and, in test mode, their tokens. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It sends the free times to the lead. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks for a yes before each email goes out. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Bookings&nbsp;list** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It knows your free times and the booked visits. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Calendar](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the times that we offered. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, Google Calendar, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built).",
+        "width": 1400,
+        "height": 740,
+        "color": 7
+      }
+    },
+    {
+      "id": "ec4f8646-c9a7-1c01-6191-83fee975fe6d",
+      "name": "Note 2: START HERE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1660,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Gmail, Telegram and n8n's own tables.\n**The job:** The owner names a lead, and we email that person several meeting times to pick from.\n**If a person did this job, they would:**\n1. Take the form with the lead's name, email address and service.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the request to the booking desk, which finds the times.\n4. The desk writes the offer and sends it after a yes.\n\n**Our example:** The clinic offers Asha three times for a teeth cleaning.\n**People stay in charge:** The owner says yes before the offer goes out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Sends a lead two or three free meeting times, each with its own booking link, after a person approves the message.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal2-main01-test. Body: {name, email, service, now}. The result lists the offered times and, in test mode, their tokens. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
         "height": 740,
         "color": 5
       }
     },
     {
-      "id": "ec4f8646-c9a7-1c01-6191-83fee975fe6d",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE REQUEST",
+      "id": "31edca5d-5864-a316-b637-d1baa0412154",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE REQUEST",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE REQUEST\n**Like a person:** You take a slip that says who wants a meeting.\n**What happens:**\n- The owner fills in a short form about one lead.\n- The form asks for the name, the email, the phone and the service.\n- Another workflow can hand over the same request.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sal2-offer. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE REQUEST\n**Like a person:** You take a slip that says who wants a meeting.\n**What happens:**\n- The owner fills in a short form about one lead.\n- The form asks for the name, the email, the phone and the service.\n- Another workflow can hand over the same request.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path sal2-offer. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
         "height": 740,
         "color": 4
       }
     },
     {
-      "id": "31edca5d-5864-a316-b637-d1baa0412154",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE OFFER DESK",
+      "id": "e153cfe9-0b91-32e2-8f7f-62fdf3375b34",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE OFFER DESK",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE OFFER DESK\n**Like a person:** You pass the slip to the person who keeps the diary.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The offer desk finds the available times and writes the email.\n- Its result comes back here after the desk has finished.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE OFFER DESK\n**Like a person:** You pass the slip to the person who keeps the diary.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The offer desk finds the available times and writes the email.\n- Its result comes back here after the desk has finished.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
         "width": 480,
         "height": 740,
         "color": 1
       }
     },
     {
-      "id": "e153cfe9-0b91-32e2-8f7f-62fdf3375b34",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "id": "7304e0a0-965f-c57d-cc18-203fc8624ccf",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        820,
+        2420,
         960
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about **Asha Shah**, **asha.34@example.com**.\n- The service: **Teeth cleaning**.\n**After this step:**\n- The form goes on as it came, for **Asha Shah**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about **Asha Shah**, **asha.34@example.com**.\n- The service: **Teeth cleaning**.\n\n**After this step:**\n- The form goes on as it came, for **Asha Shah**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
         "width": 920,
-        "height": 260,
+        "height": 280,
         "color": 7
       }
     },
     {
-      "id": "7304e0a0-965f-c57d-cc18-203fc8624ccf",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "2f115ebd-9037-fb27-3e75-b5fb2071b6f8",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
+        3540,
         960
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **offered**, with **3** times.\n- The first time offered: **1 Mar at 12:30 pm**.\n- The reply: written, but not sent in a test run.\n- The owner's yes here is a stand-in. No person was asked.",
         "width": 480,
-        "height": 260,
+        "height": 280,
         "color": 7
       }
     },
@@ -116,8 +132,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        416
+        2500,
+        426.5
       ],
       "notes": "Public form. Path: sal2-offer",
       "notesInFlow": false,
@@ -137,8 +153,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        600
+        2500,
+        610.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal2-main01-test",
       "notesInFlow": false,
@@ -157,8 +173,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        416
+        2720,
+        426.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -194,8 +210,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        416
+        2940,
+        426.5
       ]
     },
     {
@@ -205,8 +221,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        600
+        3160,
+        610.5
       ]
     },
     {
@@ -220,8 +236,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        416
+        3620,
+        426.5
       ]
     },
     {
@@ -242,8 +258,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        416
+        3800,
+        426.5
       ],
       "notes": "Calls SAL2 SUB 10 Offer Slots. The installer fills in its id.",
       "notesInFlow": false

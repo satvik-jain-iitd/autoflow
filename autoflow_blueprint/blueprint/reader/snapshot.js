@@ -60,15 +60,14 @@ function diff(a, b, pre = '') {
 function startItems(c, row, world) {
   const s = c.start; const at = row && row.received_at ? row.received_at + (c.zone || '+05:30') : c.now;
   switch (s.shape) {
-    case 'email':      // what n8n's email inbox step hands over for one new email
+    case 'email':      // what n8n's Gmail step hands over for one new email (simple off: the same shape as the IMAP step)
       return [{ from: { value: [{ address: row.email, name: row.name }], text: `${row.name} <${row.email}>` }, subject: row.subject || '', text: row.message, date: at,
         messageId: `<${row.enquiry_id}@mail.example.com>`, headers: {} }];
     case 'form':       // what n8n's form step hands over: one field per form label
       return [{ Name: row.name, Email: row.email, Phone: row.phone || '', Service: row.service_selected || 'Not sure yet', Message: row.message, submittedAt: at, formMode: 'production' }];
-    case 'whatsapp':   // what Meta's WhatsApp Cloud API posts to the web link
-      return [{ headers: { 'content-type': 'application/json' }, params: {}, query: {}, body: { object: 'whatsapp_business_account', entry: [{ id: 'demo-account', changes: [{ field: 'messages', value: {
-        messaging_product: 'whatsapp', contacts: [{ profile: { name: row.name }, wa_id: String(row.phone || '').replace(/\D/g, '') }],
-        messages: [{ from: String(row.phone || '').replace(/\D/g, ''), id: `wamid.${row.enquiry_id}`, timestamp: String(Math.floor(Date.parse(at) / 1000)), type: 'text', text: { body: row.message } }] } }] }] } }];
+    case 'whatsapp':   // what n8n's WhatsApp step hands over: the inner part of what Meta sends, one item per change
+      return [{ messaging_product: 'whatsapp', field: 'messages', contacts: [{ profile: { name: row.name }, wa_id: String(row.phone || '').replace(/\D/g, '') }],
+        messages: [{ from: String(row.phone || '').replace(/\D/g, ''), id: `wamid.${row.enquiry_id}`, timestamp: String(Math.floor(Date.parse(at) / 1000)), type: 'text', text: { body: row.message } }] }];
     case 'webhook':    // any system that posts the enquiry as JSON
       return [{ headers: { 'content-type': 'application/json' }, params: {}, query: {}, body: Object.assign({}, row) }];
     case 'raw': {      // the case file gives the item itself (a helper workflow called directly, or a pretend event)
@@ -96,7 +95,7 @@ function stepBoxes(wf) {
   if (STEPS && STEPS[key]) return STEPS[key].map((b, i) => ({ n: i + 1, title: b.title, nodes: b.nodes }));
   const notes = wf.nodes.filter((n) => n.type === STICKY).map((n) => ({ title: (/^##\s+(.+)$/m.exec(n.parameters.content) || [])[1] || '',
     x1: n.position[0], y1: n.position[1], x2: n.position[0] + n.parameters.width, y2: n.position[1] + n.parameters.height }));
-  const boxes = notes.filter((b) => !['START HERE', 'YOU ARE HERE'].includes(b.title) && !/^DATA AFTER STEP/.test(b.title)).sort((a, b) => a.x1 - b.x1);
+  const boxes = notes.filter((b) => !['BEFORE YOU START', 'START HERE', 'YOU ARE HERE'].includes(b.title) && !/^DATA AFTER STEP/.test(b.title)).sort((a, b) => a.x1 - b.x1);
   const real = wf.nodes.filter((n) => n.type !== STICKY);
   return boxes.map((b, i) => ({ n: i + 1, title: b.title.replace(/^STEP \d+ OF \d+ · /, ''),
     nodes: real.filter((n) => n.position[0] >= b.x1 && n.position[0] <= b.x2 && n.position[1] >= b.y1 && n.position[1] <= b.y2).map((n) => n.name) }));

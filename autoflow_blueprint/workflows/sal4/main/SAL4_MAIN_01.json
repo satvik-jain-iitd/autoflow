@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "a4e10682-fc0c-e94f-72af-eefbd4adc103",
-      "name": "Note 1: START HERE",
+      "name": "Note 1: BEFORE YOU START",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -11,73 +11,89 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**The job:** The owner fills in a short form, and we send that customer a clear quote.\n**If a person did this job, they would:**\n1. Take the form with the customer, the items and any discount.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the form to the quote desk, which works out the price.\n4. After a person approves it, the desk sends the quote to the customer.\n**Our example:** Kiran Rao wants six posts for social media.\n**People stay in charge:** A person says yes before each quote goes out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Prices a quote from the price list only, lays it out on the letterhead with a version number, and sends it with an accept link after a person approves; a discount over the limit waits for the owner; an item not on the list stops it.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal4-main01-test. Body: {name, email, service, items: [{item, qty}], discount_pct, rush, travel_km, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
-        "width": 560,
-        "height": 740,
-        "color": 5
-      }
-    },
-    {
-      "id": "c4f6b2eb-dff2-80b0-ef8b-3e343c973df2",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 TAKE THE FORM",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        820,
-        60
-      ],
-      "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE FORM\n**Like a person:** You take an order slip from the owner.\n**What happens:**\n- The owner fills in a form after talking to a customer.\n- Each item goes on its own line, with the number needed.\n- The form also asks about a discount, a rush and travel.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n**For the builder:** Form Trigger, path sal4-quote-make. Table sal_price_list must hold the prices. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
-        "width": 920,
-        "height": 740,
-        "color": 4
-      }
-    },
-    {
-      "id": "40646aa4-6fc4-4ec1-b571-f933de3291c1",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 HAND OVER TO THE QUOTE DESK",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        1940,
-        60
-      ],
-      "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE QUOTE DESK\n**Like a person:** You pass the slip to the person who makes the quotes.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The quote desk works out the price and prepares the quotation.\n- The result returns to this workflow after the desk has finished.\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (install.py fills its id).",
-        "width": 480,
-        "height": 740,
-        "color": 1
-      }
-    },
-    {
-      "id": "ff65d5e1-250d-a132-52ad-3710d31594e8",
-      "name": "Note 4: DATA AFTER STEP 1",
-      "type": "n8n-nodes-base.stickyNote",
-      "typeVersion": 1,
-      "position": [
-        820,
-        960
-      ],
-      "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about **Kiran Rao**, **s04@example.com**.\n- Items: **Social media post x 6**.\n**After this step:**\n- The form goes on as it came, for **Social media management**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
-        "width": 920,
-        "height": 260,
+        "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It sends the quote with a private link. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It asks for a yes before each quote goes out. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **UPI** | &emsp;&emsp; | Pick&nbsp;one&nbsp;way&nbsp;to&nbsp;pay | &emsp;&emsp; | It adds a link to pay a part first. | &emsp;&emsp; | [See what a UPI ID is](https://www.bhimupi.org.in/faq-s.html) | &emsp;&emsp; | Nothing to add | &emsp;&emsp; | [Razorpay](https://razorpay.com/docs/payments/dashboard/account-settings/api-keys) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Folder&nbsp;for&nbsp;files** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It keeps each quote as a file. | &emsp;&emsp; | [Put n8n on your server](https://docs.n8n.io/deploy/host-n8n) | &emsp;&emsp; | [Read and write files](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.readwritefile) | &emsp;&emsp; | No other way yet |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gotenberg** | &emsp;&emsp; | If&nbsp;you&nbsp;want&nbsp;a&nbsp;PDF | &emsp;&emsp; | It turns the quote into a PDF file. | &emsp;&emsp; | [Put it on your server](https://gotenberg.dev/docs/getting-started/installation) | &emsp;&emsp; | [Call a web tool](https://docs.n8n.io/integrations/builtin/core-nodes/n8n-nodes-base.httprequest) | &emsp;&emsp; | A simple web page |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the price list and the quotes. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n- **UPI:** Put your own UPI address in the settings. If not, no link to pay is added.\n- **Folder for files:** n8n Cloud may lose saved files. Use your own server here.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, UPI, Razorpay, Gotenberg, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built). Razorpay: test keys work at once, live keys need your website checked by Razorpay first. Files: settings.intake.files_root, inside N8N_RESTRICT_FILE_ACCESS_TO. Gotenberg: settings.documents.pdf_url. It is empty now, so the paper stays a web page.",
+        "width": 1400,
+        "height": 760,
         "color": 7
       }
     },
     {
-      "id": "7aa1929c-ceea-a224-beea-a35020b018df",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "c4f6b2eb-dff2-80b0-ef8b-3e343c973df2",
+      "name": "Note 2: START HERE",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1940,
-        960
+        1660,
+        60
+      ],
+      "parameters": {
+        "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Gmail, Telegram, UPI and n8n's own tables.\n**The job:** The owner fills in a short form, and we send that customer a clear quote.\n**If a person did this job, they would:**\n1. Take the form with the customer, the items and any discount.\n2. Read the house rules, and stop if the owner said stop.\n3. Pass the form to the quote desk, which works out the price.\n4. After a person approves it, the desk sends the quote to the customer.\n\n**Our example:** Kiran Rao wants six posts for social media.\n**People stay in charge:** A person says yes before each quote goes out.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Prices a quote from the price list only, lays it out on the letterhead with a version number, and sends it with an accept link after a person approves; a discount over the limit waits for the owner; an item not on the list stops it.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal4-main01-test. Body: {name, email, service, items: [{item, qty}], discount_pct, rush, travel_km, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "width": 560,
+        "height": 760,
+        "color": 5
+      }
+    },
+    {
+      "id": "40646aa4-6fc4-4ec1-b571-f933de3291c1",
+      "name": "Note 3: STEP 1 OF 2 \u00b7 TAKE THE FORM",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE FORM\n**Like a person:** You take an order slip from the owner.\n**What happens:**\n- The owner fills in a form after talking to a customer.\n- Each item goes on its own line, with the number needed.\n- The form also asks about a discount, a rush and travel.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path sal4-quote-make. Table sal_price_list must hold the prices. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "width": 920,
+        "height": 760,
+        "color": 4
+      }
+    },
+    {
+      "id": "ff65d5e1-250d-a132-52ad-3710d31594e8",
+      "name": "Note 4: STEP 2 OF 2 \u00b7 HAND OVER TO THE QUOTE DESK",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3540,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE QUOTE DESK\n**Like a person:** You pass the slip to the person who makes the quotes.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The quote desk works out the price and prepares the quotation.\n- The result returns to this workflow after the desk has finished.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
+        "width": 480,
+        "height": 760,
+        "color": 1
+      }
+    },
+    {
+      "id": "7aa1929c-ceea-a224-beea-a35020b018df",
+      "name": "Note 5: DATA AFTER STEP 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2420,
+        980
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about **Kiran Rao**, **s04@example.com**.\n- Items: **Social media post x 6**.\n\n**After this step:**\n- The form goes on as it came, for **Social media management**.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
+        "width": 920,
+        "height": 280,
+        "color": 7
+      }
+    },
+    {
+      "id": "f5e34374-f9b5-87fd-1f57-d501f85eeda9",
+      "name": "Note 6: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3540,
+        980
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **done**, quote **Q-2703-0001-v1**.\n- The total is Rs **10616.00**, with the tax inside it.\n- The owner's yes here is a stand-in. No person was asked.",
         "width": 480,
-        "height": 260,
+        "height": 280,
         "color": 7
       }
     },
@@ -131,8 +147,8 @@
       "type": "n8n-nodes-base.formTrigger",
       "typeVersion": 2.2,
       "position": [
-        900,
-        425
+        2500,
+        435.5
       ],
       "notes": "Public form. Path: sal4-quote-make",
       "notesInFlow": false,
@@ -152,8 +168,8 @@
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        900,
-        609
+        2500,
+        619.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal4-main01-test",
       "notesInFlow": false,
@@ -172,8 +188,8 @@
       "type": "n8n-nodes-base.set",
       "typeVersion": 3.4,
       "position": [
-        1120,
-        425
+        2720,
+        435.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -209,8 +225,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1340,
-        425
+        2940,
+        435.5
       ]
     },
     {
@@ -220,8 +236,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        1560,
-        609
+        3160,
+        619.5
       ]
     },
     {
@@ -235,8 +251,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2020,
-        425
+        3620,
+        435.5
       ]
     },
     {
@@ -257,8 +273,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2200,
-        425
+        3800,
+        435.5
       ],
       "notes": "Calls SAL4 SUB 10 Make Quote. The installer fills in its id.",
       "notesInFlow": false

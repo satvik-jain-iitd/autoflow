@@ -8,7 +8,8 @@
  },
  "clock": "2027-03-02T10:05:00+05:30",
  "stand_ins": [
-  "The two chat names stand in the Config values. The rest is the built demo of Miraya AutoFlow.",
+  "The two chat names stand in the Config values, and the safe test switch is off, so the demo list is really changed. The rest is the built demo of Miraya AutoFlow.",
+  "No mail left the simulator: the mail step only notes what it would send.",
   "SAL5_SUB_12/Read the website: The website page is a stand-in, taken from the demo pages.",
   "CORE_SUB_55/Wait for decision: The owner's answer on the approval form is a stand-in: Approve, with no edit."
  ],
@@ -20,7 +21,7 @@
   "settings": {
    "system": "SAL-5",
    "stop_switch_on": false,
-   "test_run_on": true,
+   "test_run_on": false,
    "test_mode_on": false,
    "business": "Miraya AutoFlow",
    "alert_by": "telegram"
@@ -28,6 +29,7 @@
   "test_mode": false,
   "now": "2027-03-02T04:35:00.000Z",
   "started_at": 1803962100250,
+  "answered": [],
   "day": {
    "date": "2027-03-02",
    "cap": 15,
@@ -36,7 +38,8 @@
     "omlotusdentala.example.com"
    ],
    "follow_ups": 0,
-   "fresh": 1
+   "fresh": 1,
+   "answered": []
   },
   "is_follow_up": false,
   "_fetch": true,
@@ -44,8 +47,8 @@
   "message": "Hi Meera,\n\nI was reading your website and saw this: \"Our Viman Nagar clinic won the city wellness award in 2025.\"\n\nClinics that are growing often lose new-patient enquiries that arrive after hours or on busy mornings.\n\nWe set up a small enquiry desk that answers within a minute and books the visit, and your team approves every reply.\n\nWould a 15-minute call next week be useful?\n\nSatvik Jain, Miraya AutoFlow, Pune\n\nIf you would rather not hear from us, reply stop and we will not write again.",
   "has_message": true,
   "sent": {
-   "status": "dry_run",
-   "reason": "dry run",
+   "status": "sent",
+   "reason": "",
    "channel": "email",
    "to": "meera@omlotusdentala.example.com",
    "at": "2027-03-02T04:35:01.000Z"
@@ -60,7 +63,8 @@
      "omlotusdentala.example.com"
     ],
     "follow_ups": 0,
-    "fresh": 1
+    "fresh": 1,
+    "answered": []
    },
    "touches": [
     {
@@ -113,7 +117,7 @@
       {
        "field": "settings.test_run_on",
        "how": "new",
-       "value": true
+       "value": false
       },
       {
        "field": "settings.test_mode_on",
@@ -177,6 +181,11 @@
        "value": 1803962100250
       },
       {
+       "field": "answered",
+       "how": "new",
+       "value": []
+      },
+      {
        "field": "day.date",
        "how": "new",
        "value": "2027-03-02"
@@ -209,6 +218,11 @@
        "value": 1
       },
       {
+       "field": "day.answered",
+       "how": "new",
+       "value": []
+      },
+      {
        "field": "is_follow_up",
        "how": "new",
        "value": false
@@ -236,12 +250,12 @@
       {
        "field": "sent.status",
        "how": "new",
-       "value": "dry_run"
+       "value": "sent"
       },
       {
        "field": "sent.reason",
        "how": "new",
-       "value": "dry run"
+       "value": ""
       },
       {
        "field": "sent.channel",
@@ -296,6 +310,11 @@
        "value": 1
       },
       {
+       "field": "result.day.answered",
+       "how": "new",
+       "value": []
+      },
+      {
        "field": "result.touches",
        "how": "new",
        "value": "[{\"key\":\"omlotusdentala.example.com\",\"status\":\"sent\",\"follow_up\":false,\"fact\":\"Our Viman Nagar clinic won the city wellness award in 2025\",\"to\":\"meera@omlotusdentala.example.com\",\"text\":\"Hi Meera,\\n\\nI was reading your website and saw this: \\\"Our Viman Nagar clinic won the city wellness award in 202 ...(cut)"
@@ -342,6 +361,10 @@
       {
        "by": "telegram",
        "to": "demo-owner-chat"
+      },
+      {
+       "by": "email",
+       "to": "meera@omlotusdentala.example.com"
       }
      ],
      "stand_ins": [
@@ -361,7 +384,7 @@
    "steps": [
     {
      "step": 1,
-     "title": "PICK TODAY'S COMPANIES",
+     "title": "SEE WHO ANSWERED",
      "ran": true,
      "steps_that_ran": [
       "Start",
@@ -369,10 +392,108 @@
       "List the companies",
       "Ask who said stop",
       "List who said stop",
+      "Ask who wrote in",
+      "List who wrote in",
+      "Find who answered",
+      "Mark who answered"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "store_request.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "store_request.table",
+       "how": "new",
+       "value": "prospects"
+      },
+      {
+       "field": "store_request.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "record_key",
+         "value": "__none__"
+        }
+       ]
+      },
+      {
+       "field": "_prospects",
+       "how": "new",
+       "value": "[{\"id\":3,\"record_key\":\"omlotusdentala.example.com\",\"company\":\"Om Lotus Dental\",\"website\":\"https://omlotusdentala.example.com\",\"email\":\"meera@omlotusdentala.example.com\",\"first_name\":\"Meera\",\"city\":\"pune\",\"industry\":\"dental clinic\",\"employees\":\"39\",\"status\":\"new\",\"skip_reason\":\"\",\"touches\":\"0\",\"sourc ...(cut)"
+      },
+      {
+       "field": "_optouts",
+       "how": "new",
+       "value": [
+        {
+         "id": 2,
+         "record_key": "visionhopedentala.example.com",
+         "email": "",
+         "domain": "visionhopedentala.example.com",
+         "reason": "asked last year",
+         "at": "2026-06-01T00:00:00.000Z"
+        }
+       ]
+      },
+      {
+       "field": "answered",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "prospects"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "PICK TODAY'S COMPANIES",
+     "ran": true,
+     "steps_that_ran": [
       "Pick today's list"
      ],
      "steps_skipped": [],
      "changed": [
+      {
+       "field": "store_request",
+       "how": "gone"
+      },
+      {
+       "field": "_prospects",
+       "how": "gone"
+      },
+      {
+       "field": "_optouts",
+       "how": "gone"
+      },
+      {
+       "field": "store_result",
+       "how": "gone"
+      },
       {
        "field": "day.date",
        "how": "new",
@@ -404,6 +525,11 @@
        "field": "day.fresh",
        "how": "new",
        "value": 1
+      },
+      {
+       "field": "day.answered",
+       "how": "new",
+       "value": []
       },
       {
        "field": "prospect.id",
@@ -497,7 +623,7 @@
      "stand_ins": []
     },
     {
-     "step": 2,
+     "step": 3,
      "title": "WRITE TO EACH ONE",
      "ran": true,
      "steps_that_ran": [
@@ -543,12 +669,12 @@
       {
        "field": "sent.status",
        "how": "new",
-       "value": "dry_run"
+       "value": "sent"
       },
       {
        "field": "sent.reason",
        "how": "new",
-       "value": "dry run"
+       "value": ""
       },
       {
        "field": "sent.channel",
@@ -603,6 +729,11 @@
        "value": 1
       },
       {
+       "field": "result.day.answered",
+       "how": "new",
+       "value": []
+      },
+      {
        "field": "result.touches",
        "how": "new",
        "value": "[{\"key\":\"omlotusdentala.example.com\",\"status\":\"sent\",\"follow_up\":false,\"fact\":\"Our Viman Nagar clinic won the city wellness award in 2025\",\"to\":\"meera@omlotusdentala.example.com\",\"text\":\"Hi Meera,\\n\\nI was reading your website and saw this: \\\"Our Viman Nagar clinic won the city wellness award in 202 ...(cut)"
@@ -649,6 +780,10 @@
       {
        "by": "telegram",
        "to": "demo-owner-chat"
+      },
+      {
+       "by": "email",
+       "to": "meera@omlotusdentala.example.com"
       }
      ],
      "stand_ins": [
@@ -966,6 +1101,312 @@
   },
   {
    "run": 4,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 2,
+   "called_by": "SAL5_SUB_11 > List who wrote in",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "list"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "leads"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:sal_leads"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 100000
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Pick the list",
+      "MAIN: List rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: Find rows",
+      "MAIN: Take each condition",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "store_result.rows",
+       "how": "changed",
+       "value": [
+        {
+         "id": 1,
+         "record_key": "La5",
+         "name": "Rahul",
+         "email": "rahul@primeomskina.example.com",
+         "status": "customer",
+         "source_channel": "website"
+        }
+       ]
+      },
+      {
+       "field": "store_result.table",
+       "how": "changed",
+       "value": "leads"
+      },
+      {
+       "field": "_store",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 5,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 3,
+   "called_by": "SAL5_SUB_11 > Mark who answered",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "prospects"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:sal_prospects"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "record_key",
+         "value": "__none__"
+        }
+       ]
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Take each condition",
+      "MAIN: Find rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 0
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "prospects"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 6,
    "workflow": "SAL5_SUB_12",
    "name": "SAL5 SUB 12 Write One Message",
    "call": 0,
@@ -1110,12 +1551,12 @@
       {
        "field": "sent.status",
        "how": "new",
-       "value": "dry_run"
+       "value": "sent"
       },
       {
        "field": "sent.reason",
        "how": "new",
-       "value": "dry run"
+       "value": ""
       },
       {
        "field": "sent.channel",
@@ -1184,6 +1625,10 @@
       {
        "by": "telegram",
        "to": "demo-owner-chat"
+      },
+      {
+       "by": "email",
+       "to": "meera@omlotusdentala.example.com"
       }
      ],
      "stand_ins": [
@@ -1193,7 +1638,7 @@
    ]
   },
   {
-   "run": 5,
+   "run": 7,
    "workflow": "CORE_SUB_55",
    "name": "CORE SUB 55 Approve",
    "call": 0,
@@ -1283,7 +1728,7 @@
    ]
   },
   {
-   "run": 6,
+   "run": 8,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
    "call": 0,
@@ -1344,17 +1789,17 @@
       {
        "field": "_alert.html",
        "how": "new",
-       "value": "\"<b>[DRY RUN] SAL-5</b> Approval needed\\nTo: meera@omlotusdentala.example.com (email)\\nWhy: outbound email, Om Lotus Dental, dental clinic, pune, first note\\n\\nHi Meera,\\n\\nI was reading your website and saw this: \\\"Our Viman Nagar clinic won the city wellness award in 2025.\\\"\\n\\nClinics that are gr ...(cut)"
+       "value": "\"<b>SAL-5</b> Approval needed\\nTo: meera@omlotusdentala.example.com (email)\\nWhy: outbound email, Om Lotus Dental, dental clinic, pune, first note\\n\\nHi Meera,\\n\\nI was reading your website and saw this: \\\"Our Viman Nagar clinic won the city wellness award in 2025.\\\"\\n\\nClinics that are growing ofte ...(cut)"
       },
       {
        "field": "_alert.plain",
        "how": "new",
-       "value": "\"[DRY RUN] SAL-5 Approval needed\\nTo: meera@omlotusdentala.example.com (email)\\nWhy: outbound email, Om Lotus Dental, dental clinic, pune, first note\\n\\nHi Meera,\\n\\nI was reading your website and saw this: \\\"Our Viman Nagar clinic won the city wellness award in 2025.\\\"\\n\\nClinics that are growing o ...(cut)"
+       "value": "\"SAL-5 Approval needed\\nTo: meera@omlotusdentala.example.com (email)\\nWhy: outbound email, Om Lotus Dental, dental clinic, pune, first note\\n\\nHi Meera,\\n\\nI was reading your website and saw this: \\\"Our Viman Nagar clinic won the city wellness award in 2025.\\\"\\n\\nClinics that are growing often lose  ...(cut)"
       },
       {
        "field": "_alert.subject",
        "how": "new",
-       "value": "[DRY RUN] SAL-5: Approval needed"
+       "value": "SAL-5: Approval needed"
       }
      ],
      "rows_added": [],
@@ -1420,7 +1865,7 @@
    ]
   },
   {
-   "run": 7,
+   "run": 9,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
@@ -1441,12 +1886,12 @@
       {
        "field": "_send.status",
        "how": "new",
-       "value": "dry_run"
+       "value": "go"
       },
       {
        "field": "_send.reason",
        "how": "new",
-       "value": "dry run"
+       "value": ""
       },
       {
        "field": "_send.from",
@@ -1509,7 +1954,8 @@
      "title": "SEND IT AND NOTE IT",
      "ran": true,
      "steps_that_ran": [
-      "Skip: not sending",
+      "Which channel?",
+      "MAIN: Send by email",
       "Record result"
      ],
      "steps_skipped": [
@@ -1517,8 +1963,7 @@
       "ALT: Send by WhatsApp",
       "ALT: Send by text",
       "ALT: Send by web link",
-      "MAIN: Send by email",
-      "Which channel?"
+      "Skip: not sending"
      ],
      "changed": [
       {
@@ -1528,12 +1973,12 @@
       {
        "field": "sent.status",
        "how": "new",
-       "value": "dry_run"
+       "value": "sent"
       },
       {
        "field": "sent.reason",
        "how": "new",
-       "value": "dry run"
+       "value": ""
       },
       {
        "field": "sent.channel",
@@ -1553,16 +1998,21 @@
      ],
      "rows_added": [],
      "rows_updated": [],
-     "would_send": [],
+     "would_send": [
+      {
+       "by": "email",
+       "to": "meera@omlotusdentala.example.com"
+      }
+     ],
      "stand_ins": []
     }
    ]
   },
   {
-   "run": 8,
+   "run": 10,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 2,
+   "call": 4,
    "called_by": "SAL5_SUB_12 > Save the company",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -1770,7 +2220,7 @@
    ]
   },
   {
-   "run": 9,
+   "run": 11,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -1807,10 +2257,10 @@
    ]
   },
   {
-   "run": 10,
+   "run": 12,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 3,
+   "call": 5,
    "called_by": "CORE_SUB_62 > Save run log",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -1898,7 +2348,7 @@
       {
        "field": "_store.data.dry_run",
        "how": "new",
-       "value": true
+       "value": false
       },
       {
        "field": "_store.data.error",
@@ -1963,7 +2413,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":8,\"record_key\":\"R-n0q8ghz00f6\",\"system\":\"SAL-5\",\"record_id\":\"2027-03-02\",\"path\":\"outreach\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1500,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-02T04:35:02.000Z\",\"createdAt\":\"2027-03-02T04:35:02.250Z\",\"updatedAt\":\"2027- ...(cut)"
+       "value": "[{\"id\":8,\"record_key\":\"R-n0q8ghz00f6\",\"system\":\"SAL-5\",\"record_id\":\"2027-03-02\",\"path\":\"outreach\",\"status\":\"done\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1500,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-02T04:35:02.000Z\",\"createdAt\":\"2027-03-02T04:35:02.250Z\",\"updatedAt\":\"2027 ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -2151,7 +2601,7 @@
     "model_used": "",
     "ms": 1500,
     "used_fallback": false,
-    "dry_run": true,
+    "dry_run": false,
     "error": "",
     "at": "2027-03-02T04:35:02.000Z",
     "createdAt": "2027-03-02T04:35:02.250Z",
@@ -2164,7 +2614,13 @@
    "by": "telegram",
    "to": "demo-owner-chat",
    "subject": "",
-   "text": "<b>[DRY RUN] SAL-5</b> Approval needed\nTo: meera@omlotusdentala.example.com (email)\nWhy: outbound email, Om Lotus Dental, dental clinic, pune, first note\n\nHi Meera,\n\nI was reading your website and saw this: \"Our Viman Nagar clinic won the city wellness award in 2025.\"\n\nClinics that are growing often lose new-patient enquiries that arrive after hours or on busy mornings.\n\nWe set up a small enquiry desk that answers within a minute and books the visit, and your team approves every reply.\n\nWould a 15-minute call next week be useful?\n\nSatvik Jain, Miraya AutoFlow, Pune\n\nIf you would rather not hear from us, reply stop and we will not write again.\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
+   "text": "<b>SAL-5</b> Approval needed\nTo: meera@omlotusdentala.example.com (email)\nWhy: outbound email, Om Lotus Dental, dental clinic, pune, first note\n\nHi Meera,\n\nI was reading your website and saw this: \"Our Viman Nagar clinic won the city wellness award in 2025.\"\n\nClinics that are growing often lose new-patient enquiries that arrive after hours or on busy mornings.\n\nWe set up a small enquiry desk that answers within a minute and books the visit, and your team approves every reply.\n\nWould a 15-minute call next week be useful?\n\nSatvik Jain, Miraya AutoFlow, Pune\n\nIf you would rather not hear from us, reply stop and we will not write again.\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
+  },
+  {
+   "by": "email",
+   "to": "meera@omlotusdentala.example.com",
+   "subject": "A question for Om Lotus Dental",
+   "text": "Hi Meera,\n\nI was reading your website and saw this: \"Our Viman Nagar clinic won the city wellness award in 2025.\"\n\nClinics that are growing often lose new-patient enquiries that arrive after hours or on busy mornings.\n\nWe set up a small enquiry desk that answers within a minute and books the visit, and your team approves every reply.\n\nWould a 15-minute call next week be useful?\n\nSatvik Jain, Miraya AutoFlow, Pune\n\nIf you would rather not hear from us, reply stop and we will not write again."
   }
  ]
 }

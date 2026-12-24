@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** Someone applies for a job, and we get the CV.\n**The job here:** We read one CV, and note what it shows, with proof.\n**If a person did this job, they would:**\n1. Read the CV, and check the things that we must have.\n2. Give points for the things that are nice to have.\n3. Thank the person, and save the result.\n\n**What goes back:** The result goes back: the points, the proof and the reason.\n**Our example:** Aditi Jadhav applies for a job as an accountant.\n**People stay in charge:** A person approves the message, and a person picks who we meet. This workflow never picks anyone.",
         "width": 560,
-        "height": 700,
+        "height": 720,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 3 \u00b7 CHECK THE MUST-HAVES\n**Like a person:** You read the CV with a list next to you.\n**What happens:**\n- We take the words out of the CV, and do not keep the file.\n- Name, age, gender and college are taken out, so they do not count.\n- Then we check the things that we must have, such as the city.\n- If the CV does not say, a person checks it.\n- With no consent or no words, the bottom row ends the run.\n\n**For the builder:** settings.hiring.roles.must (location, notice_max_days, years_min, certificate). PDF words only; onError continues.",
-        "width": 2240,
-        "height": 700,
+        "content": "## STEP 1 OF 3 \u00b7 CHECK THE MUST-HAVES\n**Like a person:** You read the CV with a list next to you.\n**What happens:**\n- We take the words out of the CV, and do not keep the file.\n- Name, age, gender and college are taken out, so they do not count.\n- Then we check the things that we must have, such as the city.\n- If the CV does not say, a person checks it.\n- With no consent, no words or no such job, the bottom row ends the run.\n- Then the team hears about it, so nobody is lost.\n\n**For the builder:** settings.hiring.roles.must (location, notice_max_days, years_min, certificate). PDF words only; onError continues.",
+        "width": 2460,
+        "height": 720,
         "color": 4
       }
     },
@@ -39,13 +39,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3260,
+        3480,
         60
       ],
       "parameters": {
         "content": "## STEP 2 OF 3 \u00b7 SCORE THE REST\n**Like a person:** You put a small mark next to each good point.\n**What happens:**\n- We look for the nice things to have, and each has its points.\n- Fixed words find most of them.\n- For the rest, the AI looks for a line in the CV that proves it.\n- If the line is not really in the CV, it does not count.\n\n**For the builder:** settings.hiring.roles.nice (weight, words). CORE SUB 50 (JSON answer with quotes, checked against the CV).",
         "width": 700,
-        "height": 700,
+        "height": 720,
         "color": 6
       }
     },
@@ -55,13 +55,13 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4160,
+        4380,
         60
       ],
       "parameters": {
         "content": "## STEP 3 OF 3 \u00b7 THANK THEM AND SAVE IT\n**Like a person:** You write a short thank-you card, and file the CV.\n**What happens:**\n- Each person gets a short thank-you note.\n- A person reads the note first.\n- We save the points, the proof and the day to delete it all.\n\n**For the builder:** settings.templates.ops5_received (CORE SUB 54), CORE SUB 55, CORE SUB 56, CORE SUB 62. Table ops_candidates: delete_after.",
         "width": 1880,
-        "height": 700,
+        "height": 720,
         "color": 3
       }
     },
@@ -72,11 +72,11 @@
       "typeVersion": 1,
       "position": [
         820,
-        920
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A CV for the job: **Accountant**.\n\n**After this step:**\n- The first must-have: **Lives in or near Pune**. Is it there? **Yes**.\n- Lines taken out, such as age: **3**.",
-        "width": 2240,
+        "width": 2460,
         "height": 240,
         "color": 7
       }
@@ -87,8 +87,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        3260,
-        920
+        3480,
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Points: **5**. Lines of proof that did not count: **0**.\n- Why: \"**5 points: Files GST returns, Advanced Excel, Runs payroll**\"\n- The AI's answer here is a stand-in from the demo data's answer sheet. No AI was called.",
@@ -103,8 +103,8 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4160,
-        920
+        4380,
+        940
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- Saved, with **5** points. We must delete it after **28 Aug 2027**.\n- The owner's yes here is a stand-in. No person was asked.",
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        380.5
+        405.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -140,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1120,
-        380.5
+        405.5
       ]
     },
     {
@@ -175,7 +175,7 @@
       "typeVersion": 2.2,
       "position": [
         1340,
-        380.5
+        405.5
       ]
     },
     {
@@ -190,9 +190,9 @@
       "typeVersion": 1,
       "position": [
         1560,
-        380.5
+        405.5
       ],
-      "notes": "PDF text. A scan gives no text: the application is refused as 'no readable CV text' and a person looks.",
+      "notes": "PDF text. A scan gives no text: the application stops as 'no readable CV text' and the team is told.",
       "notesInFlow": false,
       "onError": "continueRegularOutput"
     },
@@ -208,7 +208,7 @@
       "typeVersion": 2,
       "position": [
         1780,
-        380.5
+        405.5
       ]
     },
     {
@@ -219,7 +219,7 @@
       "typeVersion": 1,
       "position": [
         1560,
-        564.5
+        589.5
       ],
       "notes": "Lane node: test mode or another tool sends cv_text.",
       "notesInFlow": false
@@ -228,7 +228,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Identity out, must-haves by rules, nice-to-haves by the rubric's words with the line that proves each one.\nconst lines = (t) => String(t || '').split(/\\r?\\n|(?<=[.;])\\s+(?=[A-Z])/).map(l => l.trim()).filter(Boolean);\nconst redact = (text, name) => { const out = [], removed = [];\n  for (const l of String(text || '').split(/\\r?\\n/)) { const low = l.toLowerCase();\n    if (/\\b(gender|sex|date of birth|dob|age|marital status|nationality|religion|photo)\\b\\s*[:\\-]/i.test(l) || /\\b(university|college|institute|school)\\b/i.test(l)) { removed.push(l.trim()); continue; }\n    let x = l.replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]').replace(/(\\+?91[\\s-]?)?[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[phone]');\n    for (const part of String(name || '').split(/\\s+/).filter(p => p.length > 2)) x = x.replace(new RegExp('\\\\b' + part.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '\\\\b', 'gi'), '[name]');\n    out.push(x); }\n  return { text: out.join('\\n'), removed }; };\nconst W2N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };\nconst noticeDays = (t) => { const low = t.toLowerCase(); const m = low.match(/notice(?: period)?\\s*(?:of|is|:|-)?\\s*(immediate(?:ly)?|serving[^\\n.]*|\\d+|one|two|three|four|six)\\s*(days?|weeks?|months?)?/);\n  if (!m) return null; if (/^immediate/.test(m[1])) return 0; if (/^serving/.test(m[1])) { const d = m[1].match(/(\\d+)\\s*days?/); return d ? Number(d[1]) : null; }\n  const n = Number(m[1]) || W2N[m[1]] || 0; const u = m[2] || 'days'; return /month/.test(u) ? n * 30 : /week/.test(u) ? n * 7 : n; };\nconst yearsOf = (t, nowYear) => { const low = t.toLowerCase(); const m = low.match(/(\\d+(?:\\.\\d+)?)\\+?\\s*(?:years?|yrs?)\\s*(?:of\\s*)?(?:experience|exp|in)/);\n  if (m) return Number(m[1]);\n  let total = 0; for (const r of low.matchAll(/\\b(20\\d{2}|19\\d{2})\\s*(?:-|to|\u2013)\\s*(20\\d{2}|present|current|now|date)\\b/g)) total += (/\\d/.test(r[2]) ? Number(r[2]) : nowYear) - Number(r[1]);\n  return total || null; };\nconst quoteFor = (text, words) => { for (const l of lines(text)) { const low = l.toLowerCase(); if (words.some(w => low.includes(w))) return l.slice(0, 240); } return ''; };\nconst screen = (cvText, name, role, nowYear) => {\n  const red = redact(cvText, name); const t = red.text; const low = t.toLowerCase(); const must = [];\n  for (const m of role.must) { let status = 'unknown', evidence = '';\n    if (m.type === 'location') { const l = lines(t).find(x => /\\b(location|address|based in|lives in|city)\\b/i.test(x)) || '';\n      if (l) { status = m.values.some(v => l.toLowerCase().includes(v)) ? 'pass' : 'fail'; evidence = l; } }\n    else if (m.type === 'notice_max_days') { const d = noticeDays(t); if (d != null) { status = d <= m.value ? 'pass' : 'fail'; evidence = (lines(t).find(x => /notice/i.test(x)) || '').slice(0, 200); } }\n    else if (m.type === 'years_min') { const y = yearsOf(t, nowYear); if (y != null) { status = y >= m.value ? 'pass' : 'fail'; evidence = `${y} years`; } }\n    else if (m.type === 'certificate') { const q = quoteFor(t, m.words); status = q ? 'pass' : 'fail'; evidence = q; }\n    must.push({ key: m.key, label: m.label, status, evidence }); }\n  const nice = role.nice.map(n => ({ key: n.key, label: n.label, weight: n.weight, quote: quoteFor(t, n.words), by: 'words' }));\n  return { text: t, removed: red.removed, must, nice };\n};\nconst inCv = (quote, text) => { const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim(); const q = norm(quote); return q.length >= 12 && norm(text).includes(q); };\n\n// raw = { name, email, phone, role, consent, cv_text } (test) or the form's fields with the CV text from MAIN.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const H = ctx.settings.hiring || {};\n  const a = { name: String(r.name || r.Name || ''), email: String(r.email || r.Email || '').toLowerCase().trim(), phone: String(r.phone || r.Phone || ''),\n    role: String(r.role || r.Role || '').trim(), consent: /^(y|yes|true|1|on|i agree)/i.test(String(r.consent ?? r.Consent ?? '')), cv: String(r.cv_text || r.text || '') };\n  const role = (H.roles || {})[a.role];\n  ctx.app = a; ctx.stop = !a.consent ? 'no consent' : !role ? 'unknown role' : a.cv.replace(/\\s+/g, '').length < 80 ? 'no readable CV text' : '';\n  if (!ctx.stop) { ctx.scr = screen(a.cv, a.name, role, Number(String(ctx.now).slice(0, 4)));\n    const open = ctx.scr.nice.filter(n => !n.quote);\n    ctx.need_model = open.length > 0;\n    // Measured 11 Dec: asking for line numbers instead found more points but more wrong ones (0 of 2 roles vs 1 of 2), so the model copies sentences and an unproven one is dropped.\n    if (ctx.need_model) ctx.llm_request = { json: true, max_tokens: 500, temperature: 0,\n      system: 'You check a CV against a list of points. You only copy sentences that are in the CV, word for word. You never guess.',\n      user: `Points:\\n${open.map(n => `- ${n.key}: ${n.label}`).join('\\n')}\\n\\nCV:\\n'''${ctx.scr.text.slice(0, 5000)}'''\\n\\n` +\n        `For each point the CV clearly shows, copy the one sentence from the CV that proves it. Leave out points the CV does not show.\\nReturn JSON {\"points\": [{\"key\": \"...\", \"quote\": \"exact sentence\"}]}` }; }\n  ctx.record_id = 'CAND-' + (a.email || 'x'); return { json: ctx }; });\n"
+        "jsCode": "// Identity out, must-haves by rules, nice-to-haves by the rubric's words with the line that proves each one.\nconst lines = (t) => String(t || '').split(/\\r?\\n|(?<=[.;])\\s+(?=[A-Z])/).map(l => l.trim()).filter(Boolean);\nconst redact = (text, name) => { const out = [], removed = [];\n  for (const l of String(text || '').split(/\\r?\\n/)) { const low = l.toLowerCase();\n    if (/\\b(gender|sex|date of birth|dob|age|marital status|nationality|religion|photo)\\b\\s*[:\\-]/i.test(l) || /\\b(university|college|institute|school)\\b/i.test(l)) { removed.push(l.trim()); continue; }\n    let x = l.replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]').replace(/(\\+?91[\\s-]?)?[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[phone]');\n    for (const part of String(name || '').split(/\\s+/).filter(p => p.length > 2)) x = x.replace(new RegExp('\\\\b' + part.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '\\\\b', 'gi'), '[name]');\n    out.push(x); }\n  return { text: out.join('\\n'), removed }; };\nconst W2N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };\nconst noticeDays = (t) => { const low = t.toLowerCase(); const m = low.match(/notice(?: period)?\\s*(?:of|is|:|-)?\\s*(immediate(?:ly)?|serving[^\\n.]*|\\d+|one|two|three|four|six)\\s*(days?|weeks?|months?)?/);\n  if (!m) return null; if (/^immediate/.test(m[1])) return 0; if (/^serving/.test(m[1])) { const d = m[1].match(/(\\d+)\\s*days?/); return d ? Number(d[1]) : null; }\n  const n = Number(m[1]) || W2N[m[1]] || 0; const u = m[2] || 'days'; return /month/.test(u) ? n * 30 : /week/.test(u) ? n * 7 : n; };\n// A CV can name several numbers of years, one per kind of work. The one in our field counts (the last word of the label, such as\n// accounts). When none names our field and they do not all point the same way, a person looks: { years, sure }.\nconst yearsIn = (t, nowYear, label, need) => { const low = t.toLowerCase(); const stem = (String(label || '').toLowerCase().match(/[a-z]+$/) || [''])[0].slice(0, 6);\n  const all = [...low.matchAll(/(\\d+(?:\\.\\d+)?)\\+?\\s*(?:years?|yrs?)\\s*(?:of\\s*)?(?:experience|exp|in)([^\\d\\n.;,]{0,60})/g)].map(m => ({ n: Number(m[1]), ours: !!stem && m[2].includes(stem) }));\n  if (!all.length) { const y = yearsOf(t, nowYear); return { years: y, sure: y != null }; }\n  const ours = all.filter(x => x.ours); if (ours.length) return { years: Math.max(...ours.map(x => x.n)), sure: true };\n  const sum = all.reduce((a, x) => a + x.n, 0); const max = Math.max(...all.map(x => x.n)), min = Math.min(...all.map(x => x.n));\n  return { years: all.length === 1 ? all[0].n : max, sure: all.length === 1 || min >= need || sum < need }; };\nconst yearsOf = (t, nowYear) => { const low = t.toLowerCase();\n  let total = 0; for (const r of low.matchAll(/\\b(20\\d{2}|19\\d{2})\\s*(?:-|to|\u2013)\\s*(20\\d{2}|present|current|now|date)\\b/g)) total += (/\\d/.test(r[2]) ? Number(r[2]) : nowYear) - Number(r[1]);\n  return total || null; };\nconst quoteFor = (text, words) => { for (const l of lines(text)) { const low = l.toLowerCase(); if (words.some(w => low.includes(w))) return l.slice(0, 240); } return ''; };\nconst screen = (cvText, name, role, nowYear) => {\n  const red = redact(cvText, name); const t = red.text; const low = t.toLowerCase(); const must = [];\n  for (const m of role.must) { let status = 'unknown', evidence = '';\n    if (m.type === 'location') { const l = lines(t).find(x => /\\b(location|address|based in|lives in|city)\\b/i.test(x)) || '';\n      if (l) { status = m.values.some(v => l.toLowerCase().includes(v)) ? 'pass' : 'fail'; evidence = l; } }\n    else if (m.type === 'notice_max_days') { const d = noticeDays(t); if (d != null) { status = d <= m.value ? 'pass' : 'fail'; evidence = (lines(t).find(x => /notice/i.test(x)) || '').slice(0, 200); } }\n    else if (m.type === 'years_min') { const y = yearsIn(t, nowYear, m.label, m.value); if (y.years != null) { status = !y.sure ? 'unknown' : y.years >= m.value ? 'pass' : 'fail'; evidence = `${y.years} years`; } }\n    else if (m.type === 'certificate') { const q = quoteFor(t, m.words); status = q ? 'pass' : 'fail'; evidence = q; }\n    must.push({ key: m.key, label: m.label, status, evidence }); }\n  const nice = role.nice.map(n => ({ key: n.key, label: n.label, weight: n.weight, quote: quoteFor(t, n.words), by: 'words' }));\n  return { text: t, removed: red.removed, must, nice };\n};\nconst inCv = (quote, text) => { const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim(); const q = norm(quote); return q.length >= 12 && norm(text).includes(q); };\n\n// raw = { name, email, phone, role, consent, cv_text } (test) or the form's fields with the CV text from MAIN.\nreturn $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const H = ctx.settings.hiring || {};\n  const a = { name: String(r.name || r.Name || ''), email: String(r.email || r.Email || '').toLowerCase().trim(), phone: String(r.phone || r.Phone || ''),\n    role: String(r.role || r.Role || '').trim(), consent: /^(y|yes|true|1|on|i agree)/i.test(String(r.consent ?? r.Consent ?? '')), cv: String(r.cv_text || r.text || '') };\n  // The role may be typed in small letters or with a word more (\"Senior accountant\"): it counts when it points to one role only.\n  const words = (x) => String(x || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean); const typed = words(a.role); const names = Object.keys(H.roles || {});\n  const has = (big, small) => small.length > 0 && small.every(x => big.includes(x));\n  const near = names.filter(n => words(n).join(' ') === typed.join(' ')); const wide = near.length ? near : names.filter(n => has(typed, words(n)) || has(words(n), typed));\n  if (!(H.roles || {})[a.role] && wide.length === 1) a.role = wide[0];\n  const role = (H.roles || {})[a.role];\n  ctx.app = a; ctx.stop = !a.consent ? 'no consent' : !role ? 'unknown role' : a.cv.replace(/\\s+/g, '').length < 80 ? 'no readable CV text' : '';\n  if (!ctx.stop) { ctx.scr = screen(a.cv, a.name, role, Number(String(ctx.now).slice(0, 4)));\n    const open = ctx.scr.nice.filter(n => !n.quote);\n    ctx.need_model = open.length > 0;\n    // Measured 11 Dec: asking for line numbers instead found more points but more wrong ones (0 of 2 roles vs 1 of 2), so the model copies sentences and an unproven one is dropped.\n    if (ctx.need_model) ctx.llm_request = { json: true, max_tokens: 500, temperature: 0,\n      system: 'You check a CV against a list of points. You only copy sentences that are in the CV, word for word. You never guess.',\n      user: `Points:\\n${open.map(n => `- ${n.key}: ${n.label}`).join('\\n')}\\n\\nCV:\\n'''${ctx.scr.text.slice(0, 5000)}'''\\n\\n` +\n        `For each point the CV clearly shows, copy the one sentence from the CV that proves it. Leave out points the CV does not show.\\nReturn JSON {\"points\": [{\"key\": \"...\", \"quote\": \"exact sentence\"}]}` }; }\n  // The row's code says nothing about the person: it stays in the list and in the log book after the data is cleaned out.\n  const LET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; ctx.record_id = 'CAND-' + Array.from({ length: 7 }, () => LET[Math.floor(Math.random() * LET.length)]).join('');\n  return { json: ctx }; });\n"
       },
       "id": "f6aac577-60ee-3945-bd60-1896efa47210",
       "name": "Check the must-haves",
@@ -236,7 +236,7 @@
       "typeVersion": 2,
       "position": [
         2220,
-        380.5
+        405.5
       ]
     },
     {
@@ -271,7 +271,7 @@
       "typeVersion": 2.2,
       "position": [
         2440,
-        380.5
+        405.5
       ]
     },
     {
@@ -305,8 +305,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3340,
-        380.5
+        3560,
+        405.5
       ]
     },
     {
@@ -316,8 +316,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        3560,
-        564.5
+        3780,
+        589.5
       ],
       "notes": "Lane node: the rubric's words found every nice-to-have, or none are left to ask about.",
       "notesInFlow": false
@@ -340,8 +340,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3560,
-        380.5
+        3780,
+        405.5
       ],
       "notes": "Calls CORE SUB 50 LLM Call. The installer fills in its id.",
       "notesInFlow": false
@@ -350,15 +350,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Identity out, must-haves by rules, nice-to-haves by the rubric's words with the line that proves each one.\nconst lines = (t) => String(t || '').split(/\\r?\\n|(?<=[.;])\\s+(?=[A-Z])/).map(l => l.trim()).filter(Boolean);\nconst redact = (text, name) => { const out = [], removed = [];\n  for (const l of String(text || '').split(/\\r?\\n/)) { const low = l.toLowerCase();\n    if (/\\b(gender|sex|date of birth|dob|age|marital status|nationality|religion|photo)\\b\\s*[:\\-]/i.test(l) || /\\b(university|college|institute|school)\\b/i.test(l)) { removed.push(l.trim()); continue; }\n    let x = l.replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]').replace(/(\\+?91[\\s-]?)?[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[phone]');\n    for (const part of String(name || '').split(/\\s+/).filter(p => p.length > 2)) x = x.replace(new RegExp('\\\\b' + part.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '\\\\b', 'gi'), '[name]');\n    out.push(x); }\n  return { text: out.join('\\n'), removed }; };\nconst W2N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };\nconst noticeDays = (t) => { const low = t.toLowerCase(); const m = low.match(/notice(?: period)?\\s*(?:of|is|:|-)?\\s*(immediate(?:ly)?|serving[^\\n.]*|\\d+|one|two|three|four|six)\\s*(days?|weeks?|months?)?/);\n  if (!m) return null; if (/^immediate/.test(m[1])) return 0; if (/^serving/.test(m[1])) { const d = m[1].match(/(\\d+)\\s*days?/); return d ? Number(d[1]) : null; }\n  const n = Number(m[1]) || W2N[m[1]] || 0; const u = m[2] || 'days'; return /month/.test(u) ? n * 30 : /week/.test(u) ? n * 7 : n; };\nconst yearsOf = (t, nowYear) => { const low = t.toLowerCase(); const m = low.match(/(\\d+(?:\\.\\d+)?)\\+?\\s*(?:years?|yrs?)\\s*(?:of\\s*)?(?:experience|exp|in)/);\n  if (m) return Number(m[1]);\n  let total = 0; for (const r of low.matchAll(/\\b(20\\d{2}|19\\d{2})\\s*(?:-|to|\u2013)\\s*(20\\d{2}|present|current|now|date)\\b/g)) total += (/\\d/.test(r[2]) ? Number(r[2]) : nowYear) - Number(r[1]);\n  return total || null; };\nconst quoteFor = (text, words) => { for (const l of lines(text)) { const low = l.toLowerCase(); if (words.some(w => low.includes(w))) return l.slice(0, 240); } return ''; };\nconst screen = (cvText, name, role, nowYear) => {\n  const red = redact(cvText, name); const t = red.text; const low = t.toLowerCase(); const must = [];\n  for (const m of role.must) { let status = 'unknown', evidence = '';\n    if (m.type === 'location') { const l = lines(t).find(x => /\\b(location|address|based in|lives in|city)\\b/i.test(x)) || '';\n      if (l) { status = m.values.some(v => l.toLowerCase().includes(v)) ? 'pass' : 'fail'; evidence = l; } }\n    else if (m.type === 'notice_max_days') { const d = noticeDays(t); if (d != null) { status = d <= m.value ? 'pass' : 'fail'; evidence = (lines(t).find(x => /notice/i.test(x)) || '').slice(0, 200); } }\n    else if (m.type === 'years_min') { const y = yearsOf(t, nowYear); if (y != null) { status = y >= m.value ? 'pass' : 'fail'; evidence = `${y} years`; } }\n    else if (m.type === 'certificate') { const q = quoteFor(t, m.words); status = q ? 'pass' : 'fail'; evidence = q; }\n    must.push({ key: m.key, label: m.label, status, evidence }); }\n  const nice = role.nice.map(n => ({ key: n.key, label: n.label, weight: n.weight, quote: quoteFor(t, n.words), by: 'words' }));\n  return { text: t, removed: red.removed, must, nice };\n};\nconst inCv = (quote, text) => { const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim(); const q = norm(quote); return q.length >= 12 && norm(text).includes(q); };\n\n// A model point counts only with a quote that is really in the (redacted) CV. Must-haves: fail = knocked out; unknown = a person checks.\nreturn $input.all().map((item) => { const ctx = item.json; const H = ctx.settings.hiring || {}; const s = ctx.scr;\n  const got = ((((ctx.llm || {}).data) || {}).points) || []; let dropped = 0;\n  const nq = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();\n  const used = s.nice.filter(n => n.quote).map(n => nq(n.quote));\n  for (const p of got) { const n = s.nice.find(x => x.key === p.key && !x.quote); if (!n) continue;\n    // The quote must really be in the CV and must not be (part of) a line that already proves another point.\n    const q = nq(p.quote); const twice = used.some(u => u.includes(q) || q.includes(u));\n    if (inCv(p.quote, s.text) && !twice) { n.quote = String(p.quote).slice(0, 240); n.by = 'model'; used.push(q); } else dropped++; }\n  const score = s.nice.filter(n => n.quote).reduce((a, n) => a + Number(n.weight || 1), 0);\n  const knock = s.must.filter(m => m.status === 'fail').map(m => m.label); const unknown = s.must.filter(m => m.status === 'unknown').map(m => m.label);\n  const reason = knock.length ? 'not a fit: ' + knock.join('; ') : `${score} points: ` + (s.nice.filter(n => n.quote).map(n => n.label).join(', ') || 'no nice-to-haves shown') + (unknown.length ? ` (check: ${unknown.join('; ')})` : '');\n  const a = ctx.app; const del = new Date(Date.parse(ctx.now) + Number(H.retention_days || 180) * 864e5).toISOString().slice(0, 10);\n  ctx.cand = { record_key: ctx.record_id + '-' + a.role.toLowerCase().replace(/[^a-z]+/g, '-'), role: a.role, name: a.name, email: a.email, phone: a.phone, consent_at: ctx.now,\n    fields: JSON.stringify(s.must), knockouts: knock.join('; '), unknown: unknown.join('; '), score: String(score), reason, model_dropped: String(dropped),\n    evidence: JSON.stringify(s.nice.filter(n => n.quote).map(n => ({ key: n.key, label: n.label, quote: n.quote, by: n.by }))), cv_text: s.text.slice(0, 8000),\n    status: knock.length ? 'not_a_fit' : unknown.length ? 'to_check' : 'ranked', delete_after: del, created_at: ctx.now };\n  ctx.draft_request = { template_key: 'ops5_received', to_name: a.name, fields: { role: a.role } };\n  delete ctx.llm; delete ctx.llm_request; return { json: ctx }; });\n"
+        "jsCode": "// Identity out, must-haves by rules, nice-to-haves by the rubric's words with the line that proves each one.\nconst lines = (t) => String(t || '').split(/\\r?\\n|(?<=[.;])\\s+(?=[A-Z])/).map(l => l.trim()).filter(Boolean);\nconst redact = (text, name) => { const out = [], removed = [];\n  for (const l of String(text || '').split(/\\r?\\n/)) { const low = l.toLowerCase();\n    if (/\\b(gender|sex|date of birth|dob|age|marital status|nationality|religion|photo)\\b\\s*[:\\-]/i.test(l) || /\\b(university|college|institute|school)\\b/i.test(l)) { removed.push(l.trim()); continue; }\n    let x = l.replace(/[\\w.+-]+@[\\w-]+\\.[\\w.]+/g, '[email]').replace(/(\\+?91[\\s-]?)?[6-9]\\d{4}[\\s-]?\\d{5}\\b/g, '[phone]');\n    for (const part of String(name || '').split(/\\s+/).filter(p => p.length > 2)) x = x.replace(new RegExp('\\\\b' + part.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&') + '\\\\b', 'gi'), '[name]');\n    out.push(x); }\n  return { text: out.join('\\n'), removed }; };\nconst W2N = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };\nconst noticeDays = (t) => { const low = t.toLowerCase(); const m = low.match(/notice(?: period)?\\s*(?:of|is|:|-)?\\s*(immediate(?:ly)?|serving[^\\n.]*|\\d+|one|two|three|four|six)\\s*(days?|weeks?|months?)?/);\n  if (!m) return null; if (/^immediate/.test(m[1])) return 0; if (/^serving/.test(m[1])) { const d = m[1].match(/(\\d+)\\s*days?/); return d ? Number(d[1]) : null; }\n  const n = Number(m[1]) || W2N[m[1]] || 0; const u = m[2] || 'days'; return /month/.test(u) ? n * 30 : /week/.test(u) ? n * 7 : n; };\n// A CV can name several numbers of years, one per kind of work. The one in our field counts (the last word of the label, such as\n// accounts). When none names our field and they do not all point the same way, a person looks: { years, sure }.\nconst yearsIn = (t, nowYear, label, need) => { const low = t.toLowerCase(); const stem = (String(label || '').toLowerCase().match(/[a-z]+$/) || [''])[0].slice(0, 6);\n  const all = [...low.matchAll(/(\\d+(?:\\.\\d+)?)\\+?\\s*(?:years?|yrs?)\\s*(?:of\\s*)?(?:experience|exp|in)([^\\d\\n.;,]{0,60})/g)].map(m => ({ n: Number(m[1]), ours: !!stem && m[2].includes(stem) }));\n  if (!all.length) { const y = yearsOf(t, nowYear); return { years: y, sure: y != null }; }\n  const ours = all.filter(x => x.ours); if (ours.length) return { years: Math.max(...ours.map(x => x.n)), sure: true };\n  const sum = all.reduce((a, x) => a + x.n, 0); const max = Math.max(...all.map(x => x.n)), min = Math.min(...all.map(x => x.n));\n  return { years: all.length === 1 ? all[0].n : max, sure: all.length === 1 || min >= need || sum < need }; };\nconst yearsOf = (t, nowYear) => { const low = t.toLowerCase();\n  let total = 0; for (const r of low.matchAll(/\\b(20\\d{2}|19\\d{2})\\s*(?:-|to|\u2013)\\s*(20\\d{2}|present|current|now|date)\\b/g)) total += (/\\d/.test(r[2]) ? Number(r[2]) : nowYear) - Number(r[1]);\n  return total || null; };\nconst quoteFor = (text, words) => { for (const l of lines(text)) { const low = l.toLowerCase(); if (words.some(w => low.includes(w))) return l.slice(0, 240); } return ''; };\nconst screen = (cvText, name, role, nowYear) => {\n  const red = redact(cvText, name); const t = red.text; const low = t.toLowerCase(); const must = [];\n  for (const m of role.must) { let status = 'unknown', evidence = '';\n    if (m.type === 'location') { const l = lines(t).find(x => /\\b(location|address|based in|lives in|city)\\b/i.test(x)) || '';\n      if (l) { status = m.values.some(v => l.toLowerCase().includes(v)) ? 'pass' : 'fail'; evidence = l; } }\n    else if (m.type === 'notice_max_days') { const d = noticeDays(t); if (d != null) { status = d <= m.value ? 'pass' : 'fail'; evidence = (lines(t).find(x => /notice/i.test(x)) || '').slice(0, 200); } }\n    else if (m.type === 'years_min') { const y = yearsIn(t, nowYear, m.label, m.value); if (y.years != null) { status = !y.sure ? 'unknown' : y.years >= m.value ? 'pass' : 'fail'; evidence = `${y.years} years`; } }\n    else if (m.type === 'certificate') { const q = quoteFor(t, m.words); status = q ? 'pass' : 'fail'; evidence = q; }\n    must.push({ key: m.key, label: m.label, status, evidence }); }\n  const nice = role.nice.map(n => ({ key: n.key, label: n.label, weight: n.weight, quote: quoteFor(t, n.words), by: 'words' }));\n  return { text: t, removed: red.removed, must, nice };\n};\nconst inCv = (quote, text) => { const norm = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim(); const q = norm(quote); return q.length >= 12 && norm(text).includes(q); };\n\n// A model point counts only with a quote that is really in the (redacted) CV. Must-haves: fail = knocked out; unknown = a person checks.\nreturn $input.all().map((item) => { const ctx = item.json; const H = ctx.settings.hiring || {}; const s = ctx.scr;\n  const got = ((((ctx.llm || {}).data) || {}).points) || []; let dropped = 0;\n  const nq = (x) => String(x || '').toLowerCase().replace(/[^a-z0-9%]+/g, ' ').trim();\n  const used = s.nice.filter(n => n.quote).map(n => nq(n.quote));\n  for (const p of got) { const n = s.nice.find(x => x.key === p.key && !x.quote); if (!n) continue;\n    // The quote must really be in the CV and must not be (part of) a line that already proves another point.\n    const q = nq(p.quote); const twice = used.some(u => u.includes(q) || q.includes(u));\n    if (inCv(p.quote, s.text) && !twice) { n.quote = String(p.quote).slice(0, 240); n.by = 'model'; used.push(q); } else dropped++; }\n  const score = s.nice.filter(n => n.quote).reduce((a, n) => a + Number(n.weight || 1), 0);\n  const knock = s.must.filter(m => m.status === 'fail').map(m => m.label); const unknown = s.must.filter(m => m.status === 'unknown').map(m => m.label);\n  const reason = knock.length ? 'not a fit: ' + knock.join('; ') : `${score} points: ` + (s.nice.filter(n => n.quote).map(n => n.label).join(', ') || 'no nice-to-haves shown') + (unknown.length ? ` (check: ${unknown.join('; ')})` : '');\n  const a = ctx.app; const del = new Date(Date.parse(ctx.now) + Number(H.retention_days || 180) * 864e5).toISOString().slice(0, 10);\n  ctx.cand = { record_key: ctx.record_id, role: a.role, name: a.name, email: a.email, phone: a.phone, consent_at: ctx.now,\n    fields: JSON.stringify(s.must), knockouts: knock.join('; '), unknown: unknown.join('; '), score: String(score), reason, model_dropped: String(dropped),\n    evidence: JSON.stringify(s.nice.filter(n => n.quote).map(n => ({ key: n.key, label: n.label, quote: n.quote, by: n.by }))), cv_text: s.text.slice(0, 8000),\n    status: knock.length ? 'not_a_fit' : unknown.length ? 'to_check' : 'ranked', delete_after: del, created_at: ctx.now };\n  ctx.draft_request = { template_key: 'ops5_received', to_name: a.name, fields: { role: a.role } };\n  delete ctx.llm; delete ctx.llm_request; return { json: ctx }; });\n"
       },
       "id": "9635ff5b-2a46-d225-ee9d-03819523d855",
       "name": "Score the points",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3780,
-        380.5
+        4000,
+        405.5
       ]
     },
     {
@@ -379,8 +379,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4240,
-        380.5
+        4460,
+        405.5
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -396,8 +396,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4420,
-        380.5
+        4640,
+        405.5
       ]
     },
     {
@@ -418,8 +418,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4600,
-        380.5
+        4820,
+        405.5
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -435,8 +435,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4780,
-        380.5
+        5000,
+        405.5
       ]
     },
     {
@@ -457,8 +457,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4960,
-        380.5
+        5180,
+        405.5
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -474,8 +474,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5140,
-        380.5
+        5360,
+        405.5
       ]
     },
     {
@@ -496,8 +496,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5320,
-        380.5
+        5540,
+        405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -513,8 +513,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5500,
-        380.5
+        5720,
+        405.5
       ]
     },
     {
@@ -535,8 +535,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5680,
-        380.5
+        5900,
+        405.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -552,8 +552,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5860,
-        380.5
+        6080,
+        405.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -562,7 +562,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; const a = ctx.app || {}; const tip = ctx.stop === 'unknown role' ? `They typed the role \"${a.role}\". Ask which job they mean.` : 'The CV has no words we can read (a scan or a photo). Ask for a PDF with text.'; ctx.alert = ctx.stop === 'no consent' ? { skip: true } : { kind: 'info', title: 'An application needs a person', text: `${a.name || 'Someone'} (${a.email || a.phone || 'no contact'}) applied for ${a.role || 'a job'}. ${tip} Nothing was saved.` }; return { json: ctx }; });\n"
       },
       "id": "05649b29-74bf-2378-e6f6-1ab8a8e11e47",
       "name": "Note the reason",
@@ -570,8 +570,32 @@
       "typeVersion": 2,
       "position": [
         2660,
-        564.5
+        589.5
       ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "392ce1d9-5ec5-74b1-92c6-88103bd332c2",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2880,
+        589.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
     },
     {
       "parameters": {
@@ -584,8 +608,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
-        564.5
+        3100,
+        589.5
       ],
       "notes": "Ending: no consent, unknown role or no CV text. Nothing saved.",
       "notesInFlow": false
@@ -695,6 +719,17 @@
       ]
     },
     "Note the reason": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
       "main": [
         [
           {
@@ -879,6 +914,7 @@
         "CORE_SUB_54",
         "CORE_SUB_55",
         "CORE_SUB_56",
+        "CORE_SUB_61",
         "CORE_SUB_62",
         "CORE_SUB_63"
       ]

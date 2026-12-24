@@ -159,13 +159,15 @@ def sub11(base):
     start(w)
     token(w, "Make private code")
     code(w, "Plan the request", PERIOD_JS + FMT_TIME_JS + r"""
+// _old: this client has a request that never went out. It is used again, with the same private link, so nothing is there twice.
 return $input.all().map((item) => { const ctx = item.json; const C = ctx._each || {}; const s = ctx.settings; const D = s.doc_chase || {};
+  if (C._old && C._old.token) ctx.token = C._old.token;
   const items = (D.checklists || {})[C.client_type] || []; const r = periodRange(C._period);
   const pt = (D.period_types || {})[C.period_type || 'monthly'] || {};
   let deadline = '';
   if (/^\d{4}-\d{2}$/.test(C._period)) { const [y, m] = C._period.split('-').map(Number); deadline = new Date(Date.UTC(y, m, pt.deadline_day_next_month || 7)).toISOString().slice(0, 10); }
   else if (r) deadline = (Number(r.to.slice(0, 4))) + '-' + (pt.deadline_month_day || '07-10');
-  const key = 'R-' + C.record_key + '-' + C._period.replace(/\s+/g, '');
+  const key = C._old ? C._old.record_key : 'R-' + C.record_key + '-' + C._period.replace(/\s+/g, '');
   ctx.request = { record_key: key, client_key: C.record_key, client_name: C.name, client_email: C.email, client_type: C.client_type, period: C._period,
     checklist: items.map(x => x.key).join(','), status: 'open', due_date: deadline, token: ctx.token, sent_at: '', reminder_count: '0', updated_at: ctx.now };
   ctx.request_items = items.map(x => ({ record_key: key + '-' + x.key, request_key: key, item: x.key, label: x.label, status: 'missing', file_ref: '', received_at: '', check_result: '' }));
@@ -175,9 +177,9 @@ return $input.all().map((item) => { const ctx = item.json; const C = ctx._each |
 """)
     run_sub(w, "Make upload link", "CORE_SUB_66")
     code(w, "List what to save", r"""
-// The request row first, then one row per checklist item.
-const ctx = $input.first().json;
-const list = [{ action: 'insert', table: 'requests', data: Object.assign({}, ctx.request, { upload_link: ctx.intake.link }) }].concat(ctx.request_items.map(x => ({ action: 'insert', table: 'items', data: x })));
+// The request row first, then one row per checklist item. A request that never went out is only opened again.
+const ctx = $input.first().json; const old = (ctx._each || {})._old;
+const list = old ? [{ action: 'update', table: 'requests', data: { record_key: old.record_key, client_email: ctx.request.client_email, status: 'open', sent_at: '', updated_at: ctx.now } }] : [{ action: 'insert', table: 'requests', data: Object.assign({}, ctx.request, { upload_link: ctx.intake.link }) }].concat(ctx.request_items.map(x => ({ action: 'insert', table: 'items', data: x })));
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
     run_sub(w, "Save the request", "CORE_SUB_63", each=True)
@@ -193,10 +195,12 @@ return [{ json: ctx }];
     last = _send_block(w, "", "Collect the facts", "ctx.request.client_email")
     code(w, "Note the time", r"""
 return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || '';
-  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
-  ctx.store_request = { action: 'update', table: 'requests', data: { record_key: ctx.request.record_key, sent_at: ok ? ctx.now : '', status: ok ? 'open' : 'not_sent', updated_at: ctx.now } };
+  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run'); const dec = (ctx.approval || {}).decision || '';
+  // Not sent: no_answer is asked again by itself on the next working morning; said_no and not_sent wait for the owner form.
+  const status = ok ? 'open' : dec === 'timed_out' ? 'no_answer' : dec === 'rejected' ? 'said_no' : 'not_sent';
+  ctx.store_request = { action: 'update', table: 'requests', data: { record_key: ctx.request.record_key, sent_at: ok ? ctx.now : '', status, updated_at: ctx.now } };
   ctx.result = { request_key: ctx.request.record_key, client_key: ctx.request.client_key, period: ctx.request.period, items: ctx.request_items.map(x => x.item),
-    link_ok: !!(ctx.intake || {}).ok, send_status: st, token: ctx.test_mode ? ctx.request.token : undefined, text: ctx.test_mode ? ctx.draft.text : undefined };
+    link_ok: !!(ctx.intake || {}).ok, send_status: st, status, token: ctx.test_mode ? ctx.request.token : undefined, text: ctx.test_mode ? ctx.draft.text : undefined };
   return { json: ctx }; });
 """)
     run_sub(w, "Save the time", "CORE_SUB_63")
@@ -217,8 +221,8 @@ return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent 
            like="You take the right checklist from the drawer.", comes_in=["One client: {in._each.name}, for the month {in._each._period}."],
            card=["Papers to ask for: {out.request_items|count}. The first is {out.request_items.0.label}.", "The last day to send them is {out.request.due_date|day}."])
     w.step("SEND THE LIST",
-           ["Each paper has a plain name and says where to find it.", "A person reads the email first, unless the owner switched that off.", "After a yes, the email goes to the client.", "We note the time, since later reminders count from it."],
-           "settings.templates.fin3_request (CORE SUB 54), settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56. Table fin_doc_requests.", "write",
+           ["Each paper has a plain name and says where to find it.", "A person reads the email first, unless the owner switched that off.", "After a yes, the email goes to the client, and we note the time.", "If nobody answers in time, we ask again the next working morning."],
+           "settings.templates.fin3_request (CORE SUB 54), settings.doc_chase.auto_send, CORE SUB 55, CORE SUB 56. Table fin_doc_requests: status open, no_answer, said_no or not_sent.", "write",
            [["Collect the facts", "Write the message", "Prepare the message", "Ask a person?", "Ask the approver", "Apply the answer", "Send the message", "Note the time", "Save the time", "Return"],
             [N, N, N, N, "Skip: no yes needed", "Skip: go to send", N, N, N, N]], grid=True,
            like="You send the client a letter with the list.", card=["Did the email go out? {out.result.send_status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, demo addresses are blocked;cancelled=No, it was cancelled}."])
@@ -231,16 +235,19 @@ return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent 
 def sub10(base):
     w = WF("FIN3_SUB_10", "FIN3 SUB 10 Make Requests", "SUB", SYSTEM,
            "Finds the clients who need a document checklist for the period (all active clients of that period type, or one "
-           "client from the owner form), skips those who already have one, and runs FIN3 SUB 11 for each.",
+           "client from the owner form), skips those who were asked already, and runs FIN3 SUB 11 for each. On the other days of "
+           "the month it only asks again for clients whose email nobody approved in time.",
            folder=FOLDER, tables=["fin_clients", "fin_doc_requests", "core_run_log"])
     start(w)
     code(w, "Choose the month", TZ_JS + r"""
-// The schedule on the 1st asks for last month's documents. The owner form names the client and the period.
+// The schedule on the 1st asks for last month's documents. On other working days it only takes the emails that nobody approved in
+// time (status no_answer). The owner form names the client and the period.
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const tz = ((ctx.settings || {}).business || {}).timezone;
   const l = localOf(Date.parse(ctx.now), tz); const prev = new Date(Date.UTC(l.y, l.m - 1, 1));
   ctx.period = String(r.period || r.Period || '').trim() || prev.toISOString().slice(0, 7);
   ctx.only_client = String(r.client_key || r.Client || '').trim();
   ctx.period_type = /^FY /.test(ctx.period) ? 'yearly' : 'monthly';
+  ctx.only_again = ctx.channel === 'schedule' && l.d !== 1; ctx.closed = ctx.only_again && !inBusinessHours(Date.parse(ctx.now), (ctx.settings || {}).business || {});
   ctx.store_request = { action: 'list', table: 'clients', limit: 100000 }; ctx.record_id = ctx.period;
   return { json: ctx }; });
 """)
@@ -250,10 +257,14 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
     run_sub(w, "List old requests", "CORE_SUB_63")
     code(w, "Find who needs one", r"""
 const ctx = Object.assign({}, $input.first().json);
-const clients = ($('List clients').first().json.store_result || {}).rows || []; const have = new Set(((ctx.store_result || {}).rows || []).map(r => r.client_key));
+const clients = ($('List clients').first().json.store_result || {}).rows || []; 
+// A request that never went out does not count as asked. After a no from a person, only the owner form asks again.
+const again = { no_answer: true, not_sent: !ctx.only_again, said_no: !!ctx.only_client }; const old = {}; const have = new Set();
+for (const r of (ctx.store_result || {}).rows || []) { if (again[r.status]) old[r.client_key] = { record_key: r.record_key, token: r.token }; else have.add(r.client_key); }
 const yes = (x) => !['false', 'no', '0', 'n'].includes(String(x ?? 'true').trim().toLowerCase());
 ctx.todo = clients.filter(c => yes(c.active) && (c.period_type || 'monthly') === ctx.period_type && (!ctx.only_client || c.record_key === ctx.only_client) && !have.has(c.record_key))
-  .map(c => ({ record_key: c.record_key, name: c.name, email: c.email, client_type: c.client_type, period_type: c.period_type || 'monthly', _period: ctx.period }));
+  .filter(c => !ctx.closed && (!ctx.only_again || old[c.record_key]))
+  .map(c => ({ record_key: c.record_key, name: c.name, email: c.email, client_type: c.client_type, period_type: c.period_type || 'monthly', _period: ctx.period, _old: old[c.record_key] || null }));
 ctx.summary = { period: ctx.period, clients: clients.length, already: have.size, new_requests: ctx.todo.length };
 delete ctx.store_result; delete ctx.store_request;
 return [{ json: ctx }];
@@ -284,11 +295,11 @@ return [{ json: ctx }];
               "example": "Khan Logistics must send four papers for June.", "people": "A person approves each email, unless the owner switched that off."}
     w.example = {"case": "fin3_request", "call": 0}
     N = None
-    w.step("FIND WHO TO ASK", ["On the first of the month we ask for the month before.", "The owner can also name one client and one month.", "Clients who left us stay out.", "A client with a request for this month stays out too."],
-           "Tables fin_clients (active, period_type), fin_doc_requests.", "logic", [["Start", "Choose the month", "List clients", "Ask for old requests", "List old requests", "Find who needs one"]],
+    w.step("FIND WHO TO ASK", ["On the first of the month we ask for the month before.", "On other days we only take emails that nobody said yes to in time.", "The owner can also name one client and one month.", "Clients who left us, or have the email already, stay out."],
+           "Tables fin_clients (active, period_type), fin_doc_requests (status).", "logic", [["Start", "Choose the month", "List clients", "Ask for old requests", "List old requests", "Find who needs one"]],
            like="You go through the client list and tick who still needs a letter.", comes_in=["The monthly run, on {in.now|when}."],
            card=["The month: {out.summary.period}. Clients to ask: {out.summary.new_requests}.", "The first is {out.todo.0.name}."])
-    w.step("ASK EACH ONE", ["Each client gets one email with a list, one after another.", "If nobody is new, we only write the result.", "At the end we write one line in the log book."],
+    w.step("ASK EACH ONE", ["Each client gets one email with a list, and nobody waits for the others.", "If nobody is new, we only write the result.", "At the end we write one line in the log book."],
            "FIN3 SUB 11 once per client, CORE SUB 62.", "write", [["Anyone to ask?", "Take each client", "Ask one client", N, "Build result", "Write run log", "Return"], [N, "Skip: nobody new", N, N, N, N, N]], grid=True,
            like="You write to each client on your list.", card=["Requests written: {out.result.requests|count}.", "The first one asks for {out.result.requests.0.items|count} papers."])
     return w
@@ -370,7 +381,7 @@ for (const row of rows) {
 const after = rows.map(r => { const u = ups.find(x => x.data.record_key === r.record_key); return Object.assign({}, r, u ? u.data : {}); });
 ctx.items_after = after.map(r => ({ item: r.item, label: r.label, status: r.status, check_result: r.check_result }));
 ctx.complete = after.length > 0 && after.every(r => r.status === 'received' || r.status === 'review');
-ctx.needs_person = (ctx.file_checks || []).filter(c => c.status === 'review' || (c.status === 'flagged' && !c.item_key));
+ctx.needs_person = (ctx.file_checks || []).filter(c => c.status === 'review' || (c.status === 'flagged' && (!c.item_key || /^unreadable/.test(c.reason)))); // a scan has no words: a person can still read it
 ups.push({ action: 'update', table: 'requests', data: { record_key: ctx.request.record_key, status: ctx.complete ? 'complete' : 'open', completed_at: ctx.complete ? ctx.now : '', updated_at: ctx.now } });
 delete ctx.store_result;
 return ups.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
@@ -423,7 +434,7 @@ return [{ json: ctx }];
            "Table fin_doc_requests, by token. CORE SUB 66 (save), settings.intake.files_root. PDF words only; onError continues.", "input",
            [["Start", "Read the link", "Find the request", "Check the request", "Is the link good?", "Save the files", "Take each file", "Open the file", "Get the words"], [N, N, N, N, N, "Build result (stop)", "Write run log (stop)", "Return (stop)", N]], grid=True,
            like="You open the envelope and see who sent it.", comes_in=["An upload with {in.raw.Files|count} files. The first is {in.raw.Files.0.filename}."], card=["The first file starts with: \"{out.text|sentence}\""])
-    w.step("CHECK EACH PAPER", ["The name and the words tell us which paper it is.", "We look at the dates, to see if the month is right.", "A photo or a locked file does not count.", "If we are not sure, a person looks at it.", "Then we tick the list."],
+    w.step("CHECK EACH PAPER", ["The name and the words tell us which paper it is.", "We look at the dates, to see if the month is right.", "A photo, a scan or a locked file does not count by itself.", "If we are not sure, or cannot read it, a person looks at it.", "Then we tick the list."],
            "settings.doc_chase: checklists.keywords, min_text_chars. Tables fin_doc_items, fin_doc_requests.", "logic", [["Check each file", "Ask for the checklist", "Open the list", "Tick what came", "Save the checklist"]],
            like="You look at each paper, and tick it on the list.", card=["Files looked at: {out.file_checks|count}. The first is {out.file_checks.0.name}: {out.file_checks.0.status|say:received=good;flagged=not good;review=not sure}.", "Why: \"{out.file_checks.0.reason}\"", "Is the list complete? {out.complete|yesno}."])
     w.step("TELL THE CLIENT", ["We say thank you, and name what came.", "We say what is wrong with a file, and what is still missing.", "A person reads the email first, unless the owner switched that off.", "The team hears when a file needs a look, or when all is in."],
@@ -489,7 +500,7 @@ def sub13(base):
 return $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};
   const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;
   ctx.not_now = inBusinessHours(ms, biz) ? '' : ((biz.holidays || []).includes(ctx.today_local) ? 'holiday' : 'outside business hours');
-  ctx.store_request = { action: 'list', table: 'requests', where: [{ field: 'status', value: 'open' }], limit: 100000 };
+  ctx.store_request = { action: 'list', table: 'requests', limit: 100000 };
   return { json: ctx }; });
 """)
     if_(w, "Working time?", "={{ !$json.not_now }}")
@@ -511,7 +522,12 @@ const reqs = ($('List open requests').first().json.store_result || {}).rows || [
 const by = {}; for (const it of items) (by[it.request_key] = by[it.request_key] || []).push(it);
 const list = [], escalate = [], done = [];
 for (const R of reqs) {
-  if (!R.sent_at) continue;
+  // An email that never went out: no reminder, but near the deadline the accountant hears that this client was never asked.
+  if (['no_answer', 'said_no', 'not_sent'].includes(R.status)) {
+    if (!R.escalated_at && daysBetween(Date.parse(ctx.now), Date.parse(R.due_date), tz) <= (D.escalate_days_before ?? 2))
+      escalate.push({ record_key: R.record_key, client: R.client_name, period: R.period, due: R.due_date, missing: ['not asked yet, the first email never went out. Use the owner form to ask'] });
+    continue; }
+  if ((R.status && R.status !== 'open') || !R.sent_at) continue;
   const miss = (by[R.record_key] || []).filter(x => x.status === 'missing' || x.status === 'flagged').map(x => ({ item: x.item, label: x.label, status: x.status, check_result: x.check_result }));
   if (!miss.length) { done.push(R.record_key); continue; }
   list.push(Object.assign({}, R, { reminder_count: Number(R.reminder_count || 0), _missing: miss }));
@@ -542,8 +558,8 @@ return ctx.due_requests.map((R) => ({ json: Object.assign({}, slim, { _each: R }
     noop(w, "Skip: nobody due", notes="Lane node: no reminder due today.")
     code(w, "List the late ones", r"""
 // Near the deadline the accountant gets one message listing every client still missing documents; each request is marked.
+// Before any client is written to: a reminder may wait for a person's yes, and the accountant has no time to lose.
 const ctx = Object.assign({}, $('Plan the run').first().json);
-ctx.sent_list = []; try { ctx.sent_list = $('Remind one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }
 const writes = !ctx.settings.dry_run || ctx.test_mode === true;
 ctx.alert = ctx.escalate.length ? { kind: 'info', urgent: true, title: 'Documents still missing near the deadline',
   text: ctx.escalate.map(x => `${x.client} (${x.period}, due ${x.due}): ${x.missing.join(', ')}`).join('\n') } : { skip: true };
@@ -555,8 +571,10 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
     code(w, "Join the marks", "return [{ json: $input.first().json }];", notes="Back to one item after the per-row saves.")
     run_sub(w, "Tell the accountant", "CORE_SUB_61")
     code(w, "Build result", r"""
-const ctx = Object.assign({}, $('List the late ones').first().json);
-ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list }); ctx.path = 'chase:done'; ctx.record_id = ctx.today_local;
+// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then. Each reminder saves its own result.
+const ctx = Object.assign({}, $('Plan the run').first().json);
+let sent = []; try { sent = $('Remind one client').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }
+ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent }); ctx.path = 'chase:done'; ctx.record_id = ctx.today_local;
 delete ctx.store_request; delete ctx.store_result; delete ctx.due_requests; delete ctx.escalate; delete ctx.alert;
 return [{ json: ctx }];
 """)
@@ -566,12 +584,12 @@ return [{ json: ctx }];
     w.link("Working time?", "List open requests", 0)
     w.link("Working time?", "Build result (not now)", 1)
     w.chain("Build result (not now)", "Write run log (not now)", "Return (not now)")
-    w.chain("List open requests", "Ask for checklists", "Open the lists", "Find what is missing", "Check who is due", "Plan the run", "Anyone due?")
+    w.chain("List open requests", "Ask for checklists", "Open the lists", "Find what is missing", "Check who is due", "Plan the run", "List the late ones", "Save the marks", "Join the marks", "Tell the accountant", "Anyone due?")
     w.link("Anyone due?", "Take each request", 0)
     w.link("Anyone due?", "Skip: nobody due", 1)
-    w.chain("Take each request", "Remind one client", "List the late ones")
-    w.link("Skip: nobody due", "List the late ones")
-    w.chain("List the late ones", "Save the marks", "Join the marks", "Tell the accountant", "Build result", "Write run log", "Return")
+    w.chain("Take each request", "Remind one client", "Build result")
+    w.link("Skip: nobody due", "Build result")
+    w.chain("Build result", "Write run log", "Return")
     N = None
     w.here = {"from": "The morning run asks us to look at the open requests.", "job": "We find who still owes us papers, and remind each of them.",
               "person": ["Check that the office is open.", "Find the clients with papers missing.", "Remind them, and tell the accountant if time is short."], "back": "The result goes back: who was reminded, and which ones are late.",
@@ -581,14 +599,14 @@ return [{ json: ctx }];
     w.step("CHECK THE DAY", ["We write to clients only in working hours.", "At other times the run ends in the bottom row, and nobody hears from us."], "settings.business: hours, timezone, holidays.", "logic",
            [["Start", "Check the day", "Working time?", N, N, N], [N, N, N, "Build result (not now)", "Write run log (not now)", "Return (not now)"]], grid=True,
            like="You look at the calendar before you write to anyone.", comes_in=["The morning run, on {in.now|when}."], card=["Is it working time? {out.not_now|say:=Yes, the office is open;*=No, the office is closed}. The date is {out.today_local|day}."])
-    w.step("FIND WHO IS LATE", ["We take the requests that still miss a paper.", "The settings say how many days we wait before each reminder.", "We also look for clients whose last day is very close."],
-           "Tables fin_doc_requests (open), fin_doc_items. settings.doc_chase: reminder_days, escalate_days_before. CORE SUB 57 (calendar days).", "logic",
+    w.step("FIND WHO IS LATE", ["We take the requests that still miss a paper.", "The settings say how many days we wait before each reminder.", "We also look for clients whose last day is very close.", "Clients we never asked, because nobody said yes, count here too."],
+           "Tables fin_doc_requests (status), fin_doc_items. settings.doc_chase: reminder_days, escalate_days_before. CORE SUB 57 (calendar days).", "logic",
            [["List open requests", "Ask for checklists", "Open the lists", "Find what is missing", "Check who is due", "Plan the run"]],
            like="You go through the lists, and look for empty boxes.", card=["Clients to remind today: {out.summary.due}. The first is {out.due_requests.0.client_name}.", "Clients very close to the last day: {out.escalate|count}."])
-    w.step("REMIND EACH ONE", ["Each client gets a reminder, one after another.", "The accountant gets one message about the clients who are nearly too late.", "Each client is in that message only once.", "At the end we write one line in the log book."],
+    w.step("REMIND EACH ONE", ["First the accountant gets one message about the clients who are nearly too late.", "Each client is in that message only once.", "Then each client gets a reminder, and nobody waits for the others.", "At the end we write one line in the log book."],
            "FIN3 SUB 14 once per request. CORE SUB 61, CORE SUB 62. Table fin_doc_requests: escalated_at.", "write",
-           [["Anyone due?", "Take each request", "Remind one client", N, "List the late ones", "Save the marks", "Join the marks", "Tell the accountant", "Build result", "Write run log", "Return"], [N, "Skip: nobody due", N, N, N, N, N, N, N, N, N]], grid=True,
-           like="You write to each client, and warn your boss about the last ones.", card=["Reminders written: {out.result.sent|count}.", "The accountant heard about {out.result.escalated|count} client who is close to the last day."])
+           [["List the late ones", "Save the marks", "Join the marks", "Tell the accountant", "Anyone due?", "Take each request", "Remind one client", N, "Build result", "Write run log", "Return"], [N, N, N, N, N, "Skip: nobody due", N, N, N, N, N]], grid=True,
+           like="You warn your boss about the last ones, and write to each client.", card=["Reminders written: {out.result.sent|count}.", "The accountant heard about {out.result.escalated|count} client who is close to the last day."])
     return w
 
 
@@ -598,18 +616,19 @@ def build_fin3(base):
                              "_doc": "base_url: the public address of this n8n. files_root must be inside N8N_RESTRICT_FILE_ACCESS_TO."})
     s["business"] = dict(base["business"], name="Mehta and Co, Chartered Accountants", industry="Accounting firm",
                          signature="Team Mehta and Co", holidays=["2027-01-26", "2027-08-15", "2027-10-02", "2027-12-25"])
-    month = {"make": lambda w: schedule(w, "First of each month", "55 10 1 * *",
-                                        notes="10:55 on the 1st (instance time zone): asks every monthly client for last month's documents."),
-             "channel": "schedule", "what": "The 1st of each month", "needs": "Nothing"}
+    month = {"make": lambda w: schedule(w, "Each morning", "55 10 * * *",
+                                        notes="10:55 each day (instance time zone). On the 1st: asks every monthly client for last month's documents. "
+                                              "On other working days: only the emails that nobody approved in time."),
+             "channel": "schedule", "what": "Each morning, the full round on the 1st", "needs": "Nothing"}
     owner = {"make": lambda w: form_trigger(w, "Owner form: one client", "fin3-new", "Ask a client for documents",
                                             "Sends one client the checklist for a period.",
                                             [{"fieldLabel": "Client", "requiredField": True, "placeholder": "The client key, for example C-001"},
                                              {"fieldLabel": "Period", "requiredField": True, "placeholder": "2027-09, or FY 2026-27"}]),
              "channel": "form", "what": "The owner asks one client", "needs": "Nothing"}
     upload = {"make": lambda w: form_trigger(w, "Client upload form", "fin3-upload", "Upload your documents",
-                                             "Add the documents we asked for. You can upload more than once.",
+                                             "Add the documents we asked for, as PDF files. You can upload more than once. We cannot read a photo: please use the PDF that your bank or your app gives you.",
                                              [{"fieldLabel": "Files", "fieldType": "file", "multipleFiles": True,
-                                               "acceptFileTypes": ".pdf,.jpg,.jpeg,.png", "requiredField": True},
+                                               "acceptFileTypes": ".pdf", "requiredField": True},
                                               {"fieldType": "hiddenField", "fieldName": "token"}]),
               "channel": "form", "what": "The client uploads files with the link from the request", "needs": "settings.intake"}
     chase = {"make": lambda w: schedule(w, "Each working morning", "5 11 * * 1-6",
@@ -624,7 +643,7 @@ def build_fin3(base):
                   "story": {"job": "Each month we ask our clients for the papers of the month before.", "person": ["Start on the first day of the month.", "Ask the papers desk to write to each client."],
                             "example": "Khan Logistics must send four papers for June.", "people": "A person approves each email, unless the owner switched that off."},
                   "case": "fin3_request", "title": "START EACH MONTH", "desk": "Run the papers desk", "like": "You turn the page of the calendar, and a new month begins.",
-                  "what": ["A clock starts this workflow on the first of each month.", "The owner can also use a form, for one client and one month."], "needs": "Schedule Trigger, cron 55 10 1 * *. Form Trigger, path fin3-new.",
+                  "what": ["A clock starts this workflow each morning.", "On the first of the month, we write to all clients.", "On other days, we only ask again when nobody said yes in time.", "The owner can also use a form, for one client and one month."], "needs": "Schedule Trigger, cron 55 10 * * *. Form Trigger, path fin3-new.",
                   "comes_in": ["Nothing comes in. The clock starts the run by itself."], "card": ["The run started on {case.started|when}."],
                   "hand": {"title": "HAND OVER TO THE PAPERS DESK", "like": "You ask someone to write to the clients.",
                            "what": ["We start a note with the time and all the settings.", "The desk finds the clients and sends each one a list.", "Its result comes back here at the end."], "card": ["The month: {out.result.period}. Requests written: {out.result.requests|count}."]}})

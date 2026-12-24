@@ -18,7 +18,7 @@ frees the slot; after the visit the outcome (attended, no-show) is marked so the
 Visits live in sal_bookings, the table SAL-2 fills.
 """
 from lib import WF, code, if_, noop, run_sub, start, schedule, switch, token, form_trigger, webhook
-from sysbase import settings_for, main, FMT_TIME_JS
+from sysbase import settings_for, main, FMT_TIME_JS, FORM_PAGE
 
 SYSTEM = "SUP-3"
 FOLDER = "Blueprint / SUP-3 Reminders and Rescheduling"
@@ -57,13 +57,20 @@ READ_WORDS_JS = r"""
 const readWords = (text) => {
   const t = ' ' + String(text || '').toLowerCase().replace(/[’']/g, "'").replace(/\s+/g, ' ') + ' ';
   const has = (re) => re.test(t);
-  const CHANGE = /(reschedul|re-schedul|\bchange (the |my )?(time|date|day|slot|appointment|visit)|another (time|day|date|slot)|different (time|day|date|slot)|\bmove (it|my|the)|\bpostpone|\bprepone|\bshift (it|my|the)|\bkisi aur (din|time)|\b(time|date|din) badal|\blater (time|date|slot)|\bnew (time|slot|date))/;
-  const CANCEL = /(\bcancel|\bcall (it )?off|\bcan'?t (come|make it|attend)|\bcannot (come|make it|attend)|\bwon'?t (be able|come|make it)|\bunable to (come|attend|make it)|\bnot (be )?coming|\bnahi aa (paunga|paungi|payenge|sakta|sakti|sakte)|\bnahi aana|\bdon'?t need (it|the appointment)|\bno longer need)/;
-  const CONFIRM = /(\byes\b|\byep\b|\byeah\b|\bconfirm|\bok\b|\bokay\b|\bsure\b|\bsee you\b|\bwill be there\b|\bi'?ll be there\b|\bwill come\b|\bi am coming\b|\bi'?m coming\b|\bhaan\b|\bhan ji\b|\bji haan\b|\btheek hai\b|\bthik hai\b|\bdone\b|\bperfect\b|👍)/;
+  // Hindi letters have no word edges in a pattern, so Hindi words stand apart from the rest (without \b).
+  const CHANGE = /(reschedul|re-schedul|\bchange (the |my )?(time|date|day|slot|appointment|visit)|another (time|day|date|slot)|different (time|day|date|slot)|\b(move|push|shift) (it|this|my|the)\b|\bpostpone|\bprepone|\b(kisi aur|dusre|doosre) (din|time|slot|samay)|\b(time|date|din|slot|samay|tarikh)\b[^.?!]{0,25}\b(badal|aage|peeche|change|mil (sak|jay)|milega|chahiye)|\blater (time|date|slot|in the (week|month|day))|\bnew (time|slot|date)|(समय|टाइम|तारीख|दिन)[^।?!]{0,15}(बदल|मिल सक|आगे|पीछे)|(किसी और|दूसरे) (दिन|समय))/;
+  const HEDGE = /(\bnot (so |very |too |really |fully )?(sure|certain|confirmed)\b|\bunsure\b|\bmaybe\b|\bmay ?be\b|\bperhaps\b|\bmight\b|\bshayad\b|\b(pata|pakka|sure|confirm) (nahi|nahin|nai)\b|शायद|पता नहीं|पक्का नहीं)/;
+  const CANCEL = /(\bcancel|\bcall (it )?off|\bcan'?t (come|make it|attend)|\bcannot (come|make it|attend)|\bwon'?t (be able|come|make it)|\bunable to (come|attend|make it)|\bnot (be )?coming|\b(drop|remove|delete) (my|the|this) (appointment|booking|visit|slot)|\balready (had|got|did) (this|it|that) done|\bno need (now|any ?more|for (it|this))\b|\bnahi aa (pa+u?nga|pa+u?ngi|pa+yenge|sakt[aie]|rah[aei])|\bnahi (aaunga|aaungi|aayenge|aana|karwana|karvana)|\b(rehne|rahne) (do|dijiye|dein)|\bhata (do|dijiye|dein)|\bdon'?t need (it|the appointment)|\bno longer need|रद्द|कैंस[िल]|नहीं आ (पा|सक|रह)|नहीं आऊ|नहीं आए[ँं]गे|नहीं करवा|रहने द|हटा द)/;
+  const CONFIRM = /(\byes\b|\byep\b|\byeah\b|\bconfirm|\bok\b|\bokay\b|\bsure\b|\bsee you\b|\b(will|shall) (be there|come|reach)\b|\bi'?ll (be there|come|reach)\b|\bi am coming\b|\bi'?m coming\b|\bon my way\b|\bhaan\b|\bhan ji\b|\bji haan\b|\bbilkul\b|\bpakka\b|\btheek hai\b|\bthik hai\b|\b(kal )?milte hain\b|\baa ?(jaunga|jaungi|jayenge|unga|ungi|yenge)\b|\baa rah[aei]\b|\bpahu(n)?ch (jaunga|jaungi|jayenge)\b|\bdone\b|\bperfect\b|👍|हाँ|हां|ठीक है|आ जाऊ|आऊ[ँं]?ग|आ जाए[ँं]गे|आए[ँं]गे|आ रह|पहु[ँं]च जा|मिलते हैं|बिल्कुल)/;
+  // "I'm not sure I can come" holds the word sure, and "Not ok for me" holds the word ok. Neither is a yes.
+  const DOUBT = /(\bnot (so |very |too |really )?(ok|okay|possible|good|fine|convenient)\b|\bdon'?t (think|know)\b|\b(doesn'?t|does not|won'?t|will not) (work|suit)\b|\bif i (can|could|am|get)\b|\b(theek|thik) (nahi|nahin|nai)\b|\binstead of me\b|\bon my behalf\b|\bmer[ei] (jagah|badle)\b|मेरी जगह)/;
+  const NO = /(\bnahi\b|\bnahin\b|नहीं)/;
   const NEG_CHANGE = /\bno (need to )?change\b/;
   let meaning = 'unclear';
   if (has(CHANGE) && !has(NEG_CHANGE)) meaning = 'change';
+  else if (has(HEDGE)) meaning = 'unclear';
   else if (has(CANCEL)) meaning = 'cancel';
+  else if (has(DOUBT) || has(NO)) meaning = 'unclear';
   else if (has(CONFIRM)) meaning = 'confirm';
   return { meaning, question: meaning === 'confirm' && t.includes('?') };
 };
@@ -178,7 +185,9 @@ def sub10(base):
 return $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const R = s.reminders || {};
   const t = Date.parse(ctx.now); const rows = (ctx.store_result || {}).rows || [];
   const same = R.same_day_for === 'all' || !R.same_day_for ? null : new Set(R.same_day_for);
-  const items = rows.filter(r => { const st = Date.parse(r.start); return st > t && st - t <= 25 * 3600e3; })
+  // "dry run <time>" stops a dry run from asking again every 15 minutes. Once we are live it does not count as sent.
+  const live = (r) => { const o = Object.assign({}, r); if (!s.dry_run) for (const x of R.stages || []) if (/^dry run/.test(String(o[x.sent_field] || ''))) o[x.sent_field] = ''; return o; };
+  const items = rows.map(live).filter(r => { const st = Date.parse(r.start); return st > t && st - t <= 25 * 3600e3; })
     .map(r => (same && !same.has(r.service)) ? Object.assign({}, r, { reminder_2_sent_at: r.reminder_2_sent_at || 'not needed' }) : r);
   ctx.due_request = { mode: 'hours_before', items, event_field: 'start', created_field: 'booked_at',
     stages: (R.stages || []).map(x => ({ key: x.key, hours: x.hours, latest_hours: x.latest_hours, sent_field: x.sent_field })),
@@ -204,9 +213,10 @@ return ctx.due_visits.map((B) => ({ json: Object.assign({}, slim, { _each: B }) 
     noop(w, "Skip: nobody due", notes="Lane node: nothing due in this run.")
     code(w, "Build result", r"""
 const ctx = Object.assign({}, $('Plan the run').first().json);
+// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then.
 let sent = []; try { sent = $('Send one reminder').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }
 ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent });
-ctx.path = 'reminders:' + sent.length; ctx.record_id = ctx.now; delete ctx.due_visits;
+ctx.path = 'reminders:' + ctx.summary.due; ctx.record_id = ctx.now; delete ctx.due_visits;
 return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
@@ -233,7 +243,7 @@ return [{ json: ctx }];
            comes_in=["The clock rang on {in.now|when}."],
            card=["Reminders due now: {out.summary.due}.", "The first is for {out.due_visits.0.name}, who comes on {out.due_visits.0.start|when}."])
     w.step("SEND EACH ONE",
-           ["Each visit gets its own reminder, one after another.", "If nobody is due, we only write the result.", "At the end we write one line in the log book."],
+           ["Each visit gets its own reminder, and nobody waits for the others.", "If nobody is due, we only write the result.", "At the end we write one line in the log book."],
            "SUP3 SUB 13 once per visit, CORE SUB 62.",
            "write", [["Anyone due?", "Take each visit", "Send one reminder", N, "Build result", "Write run log", "Return"], [N, "Skip: nobody due", N, N, N, N, N]], grid=True,
            like="You write to each person on your short list.",
@@ -307,9 +317,14 @@ return $input.all().map((item) => { const ctx = item.json; const A = ctx.answer;
     code(w, "Mark as coming", r"""
 return $input.all().map((item) => { const ctx = item.json;
   ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: ctx.visit.record_key, confirmed_at: ctx.now, updated_at: ctx.now } };
-  ctx.answer_status = 'confirmed'; return { json: ctx }; });
+  ctx.answer_status = 'confirmed';
+  // "Yes, but where do I park?": the visit is confirmed, and a person answers the question.
+  ctx.alert_sent = ctx.question === true;
+  ctx.alert = ctx.question ? { kind: 'info', title: 'Coming, with a question', text: `${ctx.visit.name || ctx.answer.from} (visit ${ctx.visit.start}) said yes and asks: "${String(ctx.answer.text).slice(0, 300)}"` } : { skip: true };
+  return { json: ctx }; });
 """)
     run_sub(w, "Save the yes", "CORE_SUB_63")
+    run_sub(w, "Tell about a question", "CORE_SUB_61")
     # change
     code(w, "Ask for new times", r"""
 // The visit stays booked until a new time is picked; SAL2 SUB 11 then cancels it (replaces_booking).
@@ -359,7 +374,7 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit |
     noop(w, "Skip: nothing to do", notes="Lane node: an unknown link, a cancelled or past visit. Carries the path along the empty row.")
     w.link("What do they want?", "Skip: nothing to do", 4)
     w.link("Skip: nothing to do", "Build result (stop)")
-    w.chain("Mark as coming", "Save the yes", "Build result (confirm)", "Write run log (confirm)", "Return (confirm)")
+    w.chain("Mark as coming", "Save the yes", "Tell about a question", "Build result (confirm)", "Write run log (confirm)", "Return (confirm)")
     w.chain("Ask for new times", "Save the change", "Prepare the request", "Offer new times", "Read the offer", "Build result (change)",
             "Write run log (change)", "Return (change)")
     w.chain("Mark as cancelled", "Save the cancel", "Tell the team", "Build result (cancel)", "Write run log (cancel)", "Return (cancel)")
@@ -381,12 +396,12 @@ return $input.all().map((item) => { const ctx = item.json; const B = ctx.visit |
            comes_in=["A click on a link that says: {in.raw.a}."],
            card=["It is the visit of {out.visit.name}, on {out.visit.start|when}.", "They want to: {out.meaning}."])
     w.step("CHANGE THE DIARY",
-           ["I will come: we note the yes on the visit.", "Change: we send new times, and the old visit stays until they pick one.",
+           ["I will come: we note the yes on the visit, and the team gets any question.", "Change: we send new times, and the old visit stays until they pick one.",
             "Cancel: the time is free again, and the team is told.", "Not clear: a person in the team gets the message.",
             "Nothing to do: the link is wrong, or the visit is over or cancelled.", "Each answer has its own row, and only one row runs."],
            "Table sal_bookings. SAL2 SUB 10 offers new times (replaces_booking). CORE SUB 61 (alert), CORE SUB 62.",
            "write",
-           [["What do they want?", "Mark as coming", "Save the yes", N, N, N, "Build result (confirm)", "Write run log (confirm)", "Return (confirm)"],
+           [["What do they want?", "Mark as coming", "Save the yes", "Tell about a question", N, N, "Build result (confirm)", "Write run log (confirm)", "Return (confirm)"],
             [N, "Ask for new times", "Save the change", "Prepare the request", "Offer new times", "Read the offer", "Build result (change)", "Write run log (change)", "Return (change)"],
             [N, "Mark as cancelled", "Save the cancel", "Tell the team", N, N, "Build result (cancel)", "Write run log (cancel)", "Return (cancel)"],
             [N, "Write to the team", "Call the team", N, N, N, "Build result (person)", "Write run log (person)", "Return (person)"],
@@ -409,27 +424,37 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   const key = String(r.booking || r.Booking || r.record_key || '').trim();
   const o = String(r.outcome || r.Outcome || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
   ctx.outcome = ['attended', 'no_show'].includes(o) ? o : '';
-  ctx.record_id = key;
-  ctx.store_request = key && ctx.outcome ? { action: 'update', table: 'bookings', data: { record_key: key, outcome: ctx.outcome, outcome_at: ctx.now, updated_at: ctx.now } }
-    : """ + NOOP_FIND + r""";
+  ctx.record_id = key; ctx.store_request = { action: 'find', table: 'bookings', where: [{ field: 'record_key', value: key || '__none__' }] };
   return { json: ctx }; });
+""")
+    run_sub(w, "Find the visit", "CORE_SUB_63")
+    code(w, "Write the outcome", r"""
+// A visit that is not in the list saves nothing. The person reads that on the page, and the team hears about it.
+return $input.all().map((item) => { const ctx = item.json; const key = ctx.record_id; const B = ((ctx.store_result || {}).rows || [])[0]; ctx.found = !!B;
+  ctx.store_request = B && ctx.outcome ? { action: 'update', table: 'bookings', data: { record_key: key, outcome: ctx.outcome, outcome_at: ctx.now, updated_at: ctx.now } }
+    : """ + NOOP_FIND + r""";
+  ctx.page = !B ? { title: 'Nothing was saved', text: `There is no visit with the number "${key}". Please check the number and send the form again.` }
+    : !ctx.outcome ? { title: 'Nothing was saved', text: 'Please say if the customer came: attended or no-show.' } : { title: 'Saved', text: `Visit ${key}: the customer ${ctx.outcome === 'attended' ? 'came' : 'did not come'}.` };
+  ctx.alert = B ? { skip: true } : { kind: 'info', title: `No visit with the number "${key}"`, text: 'Someone reported how it went, but it is not in the list. Nothing was saved. Please send the form again with the right number.' };
+  delete ctx.store_result; return { json: ctx }; });
 """)
     run_sub(w, "Save on the visit", "CORE_SUB_63")
     code(w, "Build result", r"""
 return $input.all().map((item) => { const ctx = item.json;
-  ctx.result = { status: ctx.outcome ? 'saved' : 'not saved: booking and outcome (attended or no-show) are needed', record_key: ctx.record_id, outcome: ctx.outcome };
-  ctx.path = 'outcome:' + (ctx.outcome || 'none'); return { json: ctx }; });
+  ctx.result = { status: !ctx.found && ctx.record_id ? 'not saved: no such visit' : ctx.outcome ? 'saved' : 'not saved: booking and outcome (attended or no-show) are needed', record_key: ctx.record_id, outcome: ctx.outcome };
+  ctx.path = 'outcome:' + (ctx.found && ctx.outcome || 'none'); delete ctx.found; return { json: ctx }; });
 """)
+    run_sub(w, "Tell the team", "CORE_SUB_61")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the form", "Save on the visit", "Build result", "Write run log", "Return")
+    w.chain("Start", "Read the form", "Find the visit", "Write the outcome", "Save on the visit", "Tell the team", "Build result", "Write run log", "Return")
     w.here = {"from": "After a visit, the owner tells us if the customer came.", "job": "We write it on the visit, so missed visits can be counted.",
               "person": ["Find the visit and write down if the customer came."], "back": "The result goes back: saved, or what was missing in the form.",
               "example": "Chitra Shah came to the visit.", "people": "Only a person at the desk knows who came, so a person fills in the form."}
     w.example = {"case": "sup3_outcome", "call": 0}
     w.step("WRITE DOWN WHO CAME",
-           ["The form has the number of the visit, and came or did not come.", "We save the answer on the visit.", "If something is missing in the form, nothing is saved."],
-           "Table sal_bookings: outcome, outcome_at (CORE SUB 63). CORE SUB 62.", "write", [["Start", "Read the form", "Save on the visit", "Build result", "Write run log", "Return"]],
+           ["The form has the number of the visit, and came or did not come.", "We save the answer on the visit.", "If something is missing in the form, or the number is wrong, nothing is saved.", "Then the owner sees that on the page, and the team hears of a wrong number."],
+           "Table sal_bookings: outcome, outcome_at (CORE SUB 63). CORE SUB 61, CORE SUB 62.", "write", [["Start", "Read the form", "Find the visit", "Write the outcome", "Save on the visit", "Tell the team", "Build result", "Write run log", "Return"]],
            like="You put a tick or a cross next to the name in the diary.",
            comes_in=["A form about visit {in.raw.Booking}: {in.raw.Outcome}."], card=["Saved on the visit: {rows_updated.0.changed.outcome|words}.", "The result: {out.result.status}."])
     return w
@@ -488,7 +513,7 @@ def build_sup3(base, sal2_booking):
                            "card": ["The desk's result: {out.result.status|words}.", "The page says: \"{out.result.page|sentence}\""]}})
     m3 = main("SUP3_MAIN_03", "SUP3 MAIN 03 Visit Outcome", SYSTEM,
               "The owner marks a visit attended or no-show, so the no-show pattern can be seen.", FOLDER, s, "SUP3_SUB_12",
-              [form], "sup3-main03-test", "Body: {booking, outcome, now}.",
+              [form], "sup3-main03-test", "Body: {booking, outcome, now}.", form_reply=FORM_PAGE,
               reader={
                   "story": {"job": "After a visit, the owner tells us if the customer came.",
                             "person": ["Take the short form from the front desk.", "Ask the diary desk to write it on the visit."],
@@ -497,6 +522,6 @@ def build_sup3(base, sal2_booking):
                   "like": "You hear from the front desk who came today.", "what": ["The front desk fills in a short form after each visit.", "It asks for the number of the visit, and if the customer came."],
                   "needs": "Form Trigger, path sup3-outcome.", "comes_in": ["A form about visit {in.Booking}."], "card": ["The form goes on as it came: {out.Outcome}."],
                   "hand": {"title": "HAND OVER TO THE DIARY DESK", "like": "You pass it to the person who keeps the diary.",
-                           "what": ["We start a note with the form and all the settings.", "The desk writes the answer on the visit.", "Its result comes back here at the end."],
+                           "what": ["We start a note with the form and all the settings.", "The desk writes the answer on the visit.", "The person sees a page: saved, or no such visit.", "Its result comes back here at the end."],
                            "card": ["The desk's result: {out.result.status}, {out.result.outcome|words}."]}})
     return subs + [m1, m2, m3]

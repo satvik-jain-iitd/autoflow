@@ -11,15 +11,15 @@
         60
       ],
       "parameters": {
-        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to write to a few new companies.\n**The job here:** We pick a few companies for today and write to them, one after another.\n**If a person did this job, they would:**\n1. Open the company list and the list of people who said stop.\n2. Pick the second notes that are due, and then some new companies.\n3. Stop picking when the limit for one day is reached.\n4. Write a short note to each company on today's list.\n\n**What goes back:** The result goes back: who got a note today, and who did not.\n**Our example:** One dental clinic in Pune is waiting for its first note.\n**People stay in charge:** A person reads and approves each note before it goes out.",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to write to a few new companies.\n**The job here:** We pick a few companies for today and write to each of them.\n**If a person did this job, they would:**\n1. Cross out every company that answered us or said stop.\n2. Pick the second notes that are due, and then some new companies.\n3. Stop picking when the limit for one day is reached.\n4. Write a short note to each company on today's list.\n\n**What goes back:** The result goes back: who got a note today, and who did not.\n**Our example:** One dental clinic in Pune is waiting for its first note.\n**People stay in charge:** A person reads and approves each note before it goes out.",
         "width": 560,
-        "height": 640,
+        "height": 780,
         "color": 5
       }
     },
     {
       "id": "02d6960c-03f8-5504-3c73-23347671f01d",
-      "name": "Note 2: STEP 1 OF 2 \u00b7 PICK TODAY'S COMPANIES",
+      "name": "Note 2: STEP 1 OF 3 \u00b7 SEE WHO ANSWERED",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -27,55 +27,87 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 PICK TODAY'S COMPANIES\n**Like a person:** You take the list and mark the few companies you will write to today.\n**What happens:**\n- We leave out everyone who answered, said stop or was turned down.\n- Second notes that are due go first, and new companies come after them.\n- There is a limit for each day, and both kinds of note count.\n\n**For the builder:** Tables sal_prospects, sal_optouts. settings.outbound.daily_cap, max_touches.",
-        "width": 1160,
-        "height": 640,
+        "content": "## STEP 1 OF 3 \u00b7 SEE WHO ANSWERED\n**Like a person:** You go through the letter box before you write to anyone.\n**What happens:**\n- We open the company list, and the list of people who said stop.\n- Then we look for messages that came in after our note.\n- A company that wrote back is marked as answered, and gets no second note.\n- The owner can also mark a company by hand, with the short form.\n\n**For the builder:** Tables sal_prospects, sal_optouts, sal_leads (written by SAL-1: email, last_inbound_at). settings.outbound.free_mail.",
+        "width": 1700,
+        "height": 780,
         "color": 1
       }
     },
     {
       "id": "6898352a-2b7b-1000-1a89-2bba0a466e28",
-      "name": "Note 3: STEP 2 OF 2 \u00b7 WRITE TO EACH ONE",
+      "name": "Note 3: STEP 2 OF 3 \u00b7 PICK TODAY'S COMPANIES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2180,
+        2720,
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 WRITE TO EACH ONE\n**Like a person:** You sit down and write the notes, starting from the top.\n**What happens:**\n- Each company gets its own note, one after another.\n- If nobody is due today, we skip this and write only the result.\n- At the end we save one line in the log book.\n\n**For the builder:** SAL5 SUB 12 once per company. CORE SUB 62 for the run log.",
-        "width": 1140,
-        "height": 640,
-        "color": 3
+        "content": "## STEP 2 OF 3 \u00b7 PICK TODAY'S COMPANIES\n**Like a person:** You take the list and mark the few companies you will write to today.\n**What happens:**\n- We leave out everyone who answered, said stop or was turned down.\n- Second notes that are due go first, and new companies come after them.\n- There is a limit for each day, and both kinds of note count.\n\n**For the builder:** settings.outbound.daily_cap, max_touches. Statuses left out: opted_out, replied, bounced, rejected, skipped, no_fact.",
+        "width": 480,
+        "height": 780,
+        "color": 1
       }
     },
     {
       "id": "c2ed8b30-5183-a6dd-590b-55ed19f13a66",
-      "name": "Note 4: DATA AFTER STEP 1",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 WRITE TO EACH ONE",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3400,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 3 OF 3 \u00b7 WRITE TO EACH ONE\n**Like a person:** You sit down and write the notes, starting from the top.\n**What happens:**\n- Each company gets its own note, and nobody waits for the others.\n- If nobody is due today, we skip this and write only the result.\n- At the end we save one line in the log book.\n\n**For the builder:** SAL5 SUB 12 once per company. CORE SUB 62 for the run log.",
+        "width": 1140,
+        "height": 780,
+        "color": 3
+      }
+    },
+    {
+      "id": "ebce0af9-a191-d681-874d-478b32cdf679",
+      "name": "Note 5: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         820,
-        860
+        1000
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **2 Mar at 10:05 am**.\n\n**After this step:**\n- Picked for today: **1**. The first is **Om Lotus Dental**.\n- The limit is **15** notes a day, and **0** went out before this run.",
-        "width": 1160,
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **2 Mar at 10:05 am**.\n\n**After this step:**\n- Companies that answered since our note: **0**.",
+        "width": 1700,
         "height": 240,
         "color": 7
       }
     },
     {
-      "id": "ebce0af9-a191-d681-874d-478b32cdf679",
-      "name": "Note 5: DATA AFTER STEP 2",
+      "id": "b8c28e6f-63a2-509b-db9b-e1a5ac948ac5",
+      "name": "Note 6: DATA AFTER STEP 2",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        2180,
-        860
+        2720,
+        1000
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Notes written today: **1**.\n- It is for **meera@omlotusdentala.example.com**, and it quotes their own website.\n- The list says **sent**, but a test run does not really send.\n- The website is a demo page, not a real one.\n- The owner's yes here is a stand-in. No person was asked.",
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Picked for today: **1**. The first is **Om Lotus Dental**.\n- The limit is **15** notes a day, and **0** went out before this run.",
+        "width": 480,
+        "height": 240,
+        "color": 7
+      }
+    },
+    {
+      "id": "461e27bd-0981-b342-2434-c574be8d36d7",
+      "name": "Note 7: DATA AFTER STEP 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        3400,
+        1000
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- Notes written today: **1**.\n- It is for **meera@omlotusdentala.example.com**, and it quotes their own website.\n- What happened: **it was sent**.\n- The website is a demo page, not a real one.\n- The owner's yes here is a stand-in. No person was asked.",
         "width": 1140,
         "height": 240,
         "color": 7
@@ -91,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        330.5
+        456.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -108,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        330.5
+        456.5
       ]
     },
     {
@@ -130,7 +162,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        330.5
+        456.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -147,7 +179,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        330.5
+        456.5
       ]
     },
     {
@@ -169,7 +201,7 @@
       "typeVersion": 1.2,
       "position": [
         1620,
-        330.5
+        456.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -178,15 +210,93 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// The cap counts every message sent today, first notes and follow-ups. Follow-ups that are due go first.\nconst ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const tz = (ctx.settings.business || {}).timezone;\nconst P = ctx._prospects || []; const nowMs = Date.parse(ctx.now); const today = localOf(nowMs, tz).ymd;\nconst opt = new Set((((ctx.store_result || {}).rows) || []).flatMap(o => [String(o.email || '').toLowerCase(), String(o.domain || '').toLowerCase(), String(o.record_key || '').toLowerCase()]).filter(Boolean));\nconst blocked = (p) => opt.has(String(p.email || '').toLowerCase()) || opt.has(String(p.record_key || '').toLowerCase()) || ['opted_out', 'replied', 'bounced', 'rejected', 'skipped', 'no_fact'].includes(p.status);\nconst sentToday = P.filter(p => p.last_sent_at && localOf(Date.parse(p.last_sent_at), tz).ymd === today).length;\nconst slots = Math.max(0, Number(O.daily_cap || 0) - sentToday);\nconst follow = P.filter(p => p.status === 'sent' && Number(p.touches || 0) < Number(O.max_touches || 1) && p.next_touch_at && Date.parse(p.next_touch_at) <= nowMs && !blocked(p))\n  .sort((a, b) => String(a.next_touch_at).localeCompare(String(b.next_touch_at)));\nconst fresh = P.filter(p => p.status === 'new' && !blocked(p)).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || String(a.record_key).localeCompare(String(b.record_key)));\nconst today_list = follow.concat(fresh).slice(0, slots);\nctx.day = { date: today, cap: Number(O.daily_cap || 0), sent_before: sentToday, picked: today_list.map(p => p.record_key), follow_ups: follow.length, fresh: fresh.length };\ndelete ctx._prospects; delete ctx.store_result; delete ctx.store_request;\nif (!today_list.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nreturn today_list.map(p => ({ json: Object.assign({}, ctx, { prospect: p }) }));\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx._optouts = (ctx.store_result || {}).rows || []; ctx.store_request = { action: 'list', table: 'leads', limit: 100000 }; return { json: ctx }; });\n"
+      },
+      "id": "97c1a729-d387-4212-225c-1a671f465788",
+      "name": "Ask who wrote in",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1800,
+        456.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "3b758393-37b8-4777-a3d9-3e7d1dfeffb2",
+      "name": "List who wrote in",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1980,
+        456.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// SAL-1 saves everyone who writes to us in sal_leads. A message that came after our note, from the same address or the same\n// company domain, is an answer: the company is marked replied and gets no second note. A person carries on from there.\nconst ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const low = (x) => String(x || '').trim().toLowerCase();\nconst free = new Set((O.free_mail || []).map(low)); const last = {};\nfor (const L of (ctx.store_result || {}).rows || []) { const at = Date.parse(L.last_inbound_at || L.last_contact_at || L.first_contact_at || ''); const em = low(L.email); if (!em || isNaN(at)) continue;\n  for (const k of [em, em.split('@')[1]]) if (k && !free.has(k)) last[k] = Math.max(last[k] || 0, at); }\nctx.answered = (ctx._prospects || []).filter(p => p.status === 'sent' && p.last_sent_at && Math.max(last[low(p.email)] || 0, last[low(p.record_key)] || 0) > Date.parse(p.last_sent_at)).map(p => p.record_key);\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true; delete ctx.store_result;  // a dry run outside test mode writes nothing\nconst list = writes && ctx.answered.length ? ctx.answered.map(k => ({ action: 'update', table: 'prospects', data: { record_key: k, status: 'replied', next_touch_at: '', updated_at: ctx.now } }))\n  : [{ action: 'find', table: 'prospects', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+      },
+      "id": "9ee15b84-f991-aa71-327d-8e5e1eeb4538",
+      "name": "Find who answered",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        456.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "each",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "d45c0327-5ea3-fb5a-3f4d-0ce352b25bc8",
+      "name": "Mark who answered",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2340,
+        456.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\n// The cap counts every message sent today, first notes and follow-ups. Follow-ups that are due go first.\nconst ctx = Object.assign({}, $('Find who answered').first().json); const O = ctx.settings.outbound || {}; const tz = (ctx.settings.business || {}).timezone;\nconst P = (ctx._prospects || []).map(p => ctx.answered.includes(p.record_key) ? Object.assign({}, p, { status: 'replied' }) : p); const nowMs = Date.parse(ctx.now); const today = localOf(nowMs, tz).ymd;\nconst opt = new Set((ctx._optouts || []).flatMap(o => [String(o.email || '').toLowerCase(), String(o.domain || '').toLowerCase(), String(o.record_key || '').toLowerCase()]).filter(Boolean));\nconst blocked = (p) => opt.has(String(p.email || '').toLowerCase()) || opt.has(String(p.record_key || '').toLowerCase()) || ['opted_out', 'replied', 'bounced', 'rejected', 'skipped', 'no_fact'].includes(p.status);\nconst sentToday = P.filter(p => p.last_sent_at && localOf(Date.parse(p.last_sent_at), tz).ymd === today).length;\nconst slots = Math.max(0, Number(O.daily_cap || 0) - sentToday);\nconst follow = P.filter(p => p.status === 'sent' && Number(p.touches || 0) < Number(O.max_touches || 1) && p.next_touch_at && Date.parse(p.next_touch_at) <= nowMs && !blocked(p))\n  .sort((a, b) => String(a.next_touch_at).localeCompare(String(b.next_touch_at)));\nconst fresh = P.filter(p => p.status === 'new' && !blocked(p)).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)) || String(a.record_key).localeCompare(String(b.record_key)));\nconst today_list = follow.concat(fresh).slice(0, slots);\nctx.day = { date: today, cap: Number(O.daily_cap || 0), sent_before: sentToday, picked: today_list.map(p => p.record_key), follow_ups: follow.length, fresh: fresh.length, answered: ctx.answered };\ndelete ctx._prospects; delete ctx._optouts; delete ctx.store_result; delete ctx.store_request;\nif (!today_list.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nreturn today_list.map(p => ({ json: Object.assign({}, ctx, { prospect: p }) }));\n"
       },
       "id": "b8a66727-4910-d8a2-758d-29505eaab63d",
       "name": "Pick today's list",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1800,
-        330.5
+        2800,
+        456.5
       ]
     },
     {
@@ -220,8 +330,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        2260,
-        330.5
+        3480,
+        456.5
       ]
     },
     {
@@ -242,8 +352,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2480,
-        330.5
+        3700,
+        456.5
       ],
       "notes": "Calls SAL5 SUB 12 Write One Message. The installer fills in its id.",
       "notesInFlow": false
@@ -255,8 +365,8 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        2480,
-        514.5
+        3700,
+        640.5
       ],
       "notes": "Lane node: the cap is used, or nobody is due.",
       "notesInFlow": false
@@ -272,8 +382,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2700,
-        330.5
+        3920,
+        456.5
       ]
     },
     {
@@ -294,8 +404,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2920,
-        330.5
+        4140,
+        456.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -311,8 +421,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3140,
-        330.5
+        4360,
+        456.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -364,6 +474,50 @@
       ]
     },
     "List who said stop": {
+      "main": [
+        [
+          {
+            "node": "Ask who wrote in",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ask who wrote in": {
+      "main": [
+        [
+          {
+            "node": "List who wrote in",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List who wrote in": {
+      "main": [
+        [
+          {
+            "node": "Find who answered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find who answered": {
+      "main": [
+        [
+          {
+            "node": "Mark who answered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark who answered": {
       "main": [
         [
           {

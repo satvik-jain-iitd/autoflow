@@ -105,7 +105,7 @@
    },
    "template_only": true
   },
-  "ack_started": 1803875701750,
+  "ack_started": 1803875702000,
   "draft": {
    "subject": "We have your message: ticket SUP2-n0ot0mj8-0f63",
    "text": "Hi Arjun,\n\nThank you for writing to us. We have your message (ticket SUP2-n0ot0mj8-0f63) and Meera will reply by Mon 1 Mar, 12:05 pm.\n\nWe have marked it urgent and told the team now.\n\nTeam BrightSmile Dental",
@@ -131,23 +131,17 @@
    "edited": false,
    "note": "",
    "by": "approver",
-   "at": "2027-03-01T04:35:02.250Z"
+   "at": "2027-03-01T04:35:02.500Z"
   },
   "sent": {
    "status": "dry_run",
    "reason": "dry run",
    "channel": "email",
    "to": "cust065@example.com",
-   "at": "2027-03-01T04:35:02.500Z"
+   "at": "2027-03-01T04:35:02.750Z"
   },
   "ack_status": "dry_run",
-  "ack_seconds": 2.5,
-  "alerted": {
-   "channel": "telegram",
-   "skipped": false,
-   "reason": "",
-   "at": "2027-03-01T04:35:03.250Z"
-  },
+  "ack_seconds": 2.8,
   "handoff_to": "",
   "result": {
    "ticket_key": "SUP2-n0ot0mj8-0f63",
@@ -162,7 +156,7 @@
    "model_used": "",
    "key_customer": false,
    "ack_status": "dry_run",
-   "ack_seconds": 2.5,
+   "ack_seconds": 2.8,
    "handoff": null
   },
   "path": "triage:complaint",
@@ -588,11 +582,11 @@
      "would_send": [
       {
        "by": "telegram",
-       "to": "demo-owner-chat"
+       "to": "demo-team-chat"
       },
       {
        "by": "telegram",
-       "to": "demo-team-chat"
+       "to": "demo-owner-chat"
       }
      ],
      "stand_ins": [
@@ -617,9 +611,14 @@
       "Start",
       "Prepare the message",
       "Tidy the message",
+      "Did a person write it?",
       "Find the customer"
      ],
-     "steps_skipped": [],
+     "steps_skipped": [
+      "Note the auto-reply",
+      "Return (machine)",
+      "Write run log (machine)"
+     ],
      "changed": [
       {
        "field": "match_request.people_table",
@@ -1052,6 +1051,55 @@
     },
     {
      "step": 4,
+     "title": "ALERT THE OWNER IF URGENT",
+     "ran": true,
+     "steps_that_ran": [
+      "Write the alert",
+      "Tell the owner"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "store_request",
+       "how": "gone"
+      },
+      {
+       "field": "store_result",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T04:35:01.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    },
+    {
+     "step": 5,
      "title": "TELL THE CUSTOMER WE HAVE IT",
      "ran": true,
      "steps_that_ran": [
@@ -1069,22 +1117,18 @@
      ],
      "changed": [
       {
-       "field": "store_request",
-       "how": "gone"
-      },
-      {
        "field": "draft_request.template_only",
        "how": "new",
        "value": true
       },
       {
-       "field": "store_result",
+       "field": "alerted",
        "how": "gone"
       },
       {
        "field": "ack_started",
        "how": "new",
-       "value": 1803875701750
+       "value": 1803875702000
       },
       {
        "field": "draft.subject",
@@ -1189,7 +1233,7 @@
       {
        "field": "approval.at",
        "how": "new",
-       "value": "2027-03-01T04:35:02.250Z"
+       "value": "2027-03-01T04:35:02.500Z"
       },
       {
        "field": "sent.status",
@@ -1214,7 +1258,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-03-01T04:35:02.500Z"
+       "value": "2027-03-01T04:35:02.750Z"
       }
      ],
      "rows_added": [],
@@ -1230,13 +1274,12 @@
      ]
     },
     {
-     "step": 5,
-     "title": "ALERT THE OWNER, PASS IT ON",
+     "step": 6,
+     "title": "SEND IT TO ANOTHER DESK",
      "ran": true,
      "steps_that_ran": [
-      "Write the alert",
+      "Note the thank-you",
       "Save on the ticket",
-      "Tell the owner",
       "Check who takes it",
       "Pass it on?",
       "Skip: stays with owner",
@@ -1257,27 +1300,7 @@
       {
        "field": "ack_seconds",
        "how": "new",
-       "value": 2.5
-      },
-      {
-       "field": "alerted.channel",
-       "how": "new",
-       "value": "telegram"
-      },
-      {
-       "field": "alerted.skipped",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "alerted.reason",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "alerted.at",
-       "how": "new",
-       "value": "2027-03-01T04:35:03.250Z"
+       "value": 2.8
       },
       {
        "field": "handoff_to",
@@ -1347,7 +1370,7 @@
       {
        "field": "result.ack_seconds",
        "how": "new",
-       "value": 2.5
+       "value": 2.8
       },
       {
        "field": "result.handoff",
@@ -1395,12 +1418,7 @@
        ]
       }
      ],
-     "would_send": [
-      {
-       "by": "telegram",
-       "to": "demo-team-chat"
-      }
-     ],
+     "would_send": [],
      "stand_ins": []
     }
    ]
@@ -2952,6 +2970,143 @@
   },
   {
    "run": 10,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "SUP2_SUB_10 > Tell the owner",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>[DRY RUN] URGENT SUP-2</b> Urgent ticket for Meera\nSUP2-n0ot0mj8-0f63 (complaint, urgent words): Arjun: \"The charger you sold me caught fire last night. This is dangerous.\"\nReply by 2027-03-01T06:35:00.000Z."
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "[DRY RUN] URGENT SUP-2 Urgent ticket for Meera\nSUP2-n0ot0mj8-0f63 (complaint, urgent words): Arjun: \"The charger you sold me caught fire last night. This is dangerous.\"\nReply by 2027-03-01T06:35:00.000Z."
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "[DRY RUN] URGENT SUP-2: Urgent ticket for Meera"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T04:35:01.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 11,
    "workflow": "CORE_SUB_54",
    "name": "CORE SUB 54 Draft Message",
    "call": 0,
@@ -3093,7 +3248,7 @@
    ]
   },
   {
-   "run": 11,
+   "run": 12,
    "workflow": "CORE_SUB_55",
    "name": "CORE SUB 55 Approve",
    "call": 0,
@@ -3119,6 +3274,10 @@
       "Return (test)"
      ],
      "changed": [
+      {
+       "field": "alerted",
+       "how": "gone"
+      },
       {
        "field": "approval.decision",
        "how": "new",
@@ -3147,7 +3306,7 @@
       {
        "field": "approval.at",
        "how": "new",
-       "value": "2027-03-01T04:35:02.250Z"
+       "value": "2027-03-01T04:35:02.500Z"
       }
      ],
      "rows_added": [],
@@ -3183,10 +3342,10 @@
    ]
   },
   {
-   "run": 12,
+   "run": 13,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
-   "call": 0,
+   "call": 1,
    "called_by": "CORE_SUB_55 > Send card to approver",
    "ended_at": "Return result",
    "steps": [
@@ -3279,32 +3438,17 @@
      ],
      "changed": [
       {
+       "field": "alerted.at",
+       "how": "changed",
+       "value": "2027-03-01T04:35:02.250Z"
+      },
+      {
        "field": "alert",
        "how": "gone"
       },
       {
        "field": "_alert",
        "how": "gone"
-      },
-      {
-       "field": "alerted.channel",
-       "how": "new",
-       "value": "telegram"
-      },
-      {
-       "field": "alerted.skipped",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "alerted.reason",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "alerted.at",
-       "how": "new",
-       "value": "2027-03-01T04:35:02.000Z"
       }
      ],
      "rows_added": [],
@@ -3320,7 +3464,7 @@
    ]
   },
   {
-   "run": 13,
+   "run": 14,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
@@ -3448,7 +3592,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-03-01T04:35:02.500Z"
+       "value": "2027-03-01T04:35:02.750Z"
       }
      ],
      "rows_added": [],
@@ -3459,7 +3603,7 @@
    ]
   },
   {
-   "run": 14,
+   "run": 15,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 6,
@@ -3515,7 +3659,7 @@
       {
        "field": "_store.data.ack_at",
        "how": "new",
-       "value": "2027-03-01T04:35:00.000Z"
+       "value": ""
       },
       {
        "field": "_store.data.updated_at",
@@ -3629,143 +3773,6 @@
      "rows_added": [],
      "rows_updated": [],
      "would_send": [],
-     "stand_ins": []
-    }
-   ]
-  },
-  {
-   "run": 15,
-   "workflow": "CORE_SUB_61",
-   "name": "CORE SUB 61 Alert Team",
-   "call": 1,
-   "called_by": "SUP2_SUB_10 > Tell the owner",
-   "ended_at": "Return result",
-   "steps": [
-    {
-     "step": 1,
-     "title": "WRITE THE ALERT",
-     "ran": true,
-     "steps_that_ran": [
-      "Start",
-      "Write the alert",
-      "Skip this alert?"
-     ],
-     "steps_skipped": [],
-     "changed": [
-      {
-       "field": "_alert.channel",
-       "how": "new",
-       "value": "telegram"
-      },
-      {
-       "field": "_alert.skip",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "_alert.skip_reason",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.chat_id",
-       "how": "new",
-       "value": "demo-team-chat"
-      },
-      {
-       "field": "_alert.slack_channel",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.email_to",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.email_from",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.webhook_url",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.html",
-       "how": "new",
-       "value": "<b>[DRY RUN] URGENT SUP-2</b> Urgent ticket for Meera\nSUP2-n0ot0mj8-0f63 (complaint, urgent words): Arjun: \"The charger you sold me caught fire last night. This is dangerous.\"\nReply by 2027-03-01T06:35:00.000Z."
-      },
-      {
-       "field": "_alert.plain",
-       "how": "new",
-       "value": "[DRY RUN] URGENT SUP-2 Urgent ticket for Meera\nSUP2-n0ot0mj8-0f63 (complaint, urgent words): Arjun: \"The charger you sold me caught fire last night. This is dangerous.\"\nReply by 2027-03-01T06:35:00.000Z."
-      },
-      {
-       "field": "_alert.subject",
-       "how": "new",
-       "value": "[DRY RUN] URGENT SUP-2: Urgent ticket for Meera"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [],
-     "stand_ins": []
-    },
-    {
-     "step": 2,
-     "title": "SEND IT TO THE TEAM",
-     "ran": true,
-     "steps_that_ran": [
-      "Which alert channel?",
-      "MAIN: Post to Telegram",
-      "Return result"
-     ],
-     "steps_skipped": [
-      "ALT: Post to Slack",
-      "ALT: Send by email",
-      "ALT: Send by web link",
-      "Skip: no alert"
-     ],
-     "changed": [
-      {
-       "field": "alert",
-       "how": "gone"
-      },
-      {
-       "field": "_alert",
-       "how": "gone"
-      },
-      {
-       "field": "alerted.channel",
-       "how": "new",
-       "value": "telegram"
-      },
-      {
-       "field": "alerted.skipped",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "alerted.reason",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "alerted.at",
-       "how": "new",
-       "value": "2027-03-01T04:35:03.250Z"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [
-      {
-       "by": "telegram",
-       "to": "demo-team-chat"
-      }
-     ],
      "stand_ins": []
     }
    ]
@@ -4265,7 +4272,7 @@
     "replied_at": "",
     "seconds_to_first_reply": "",
     "createdAt": "2027-03-01T04:35:01.250Z",
-    "updatedAt": "2027-03-01T04:35:03.000Z",
+    "updatedAt": "2027-03-01T04:35:03.250Z",
     "ticket_key": "SUP2-n0ot0mj8-0f63",
     "topic": "complaint",
     "owner": "Meera",
@@ -4276,7 +4283,7 @@
     "decided_by": "rules",
     "updated_at": "2027-03-01T04:35:00.000Z",
     "ack_status": "dry_run",
-    "ack_at": "2027-03-01T04:35:00.000Z"
+    "ack_at": ""
    }
   ],
   "core_run_log": [
@@ -4320,15 +4327,15 @@
  "would_send": [
   {
    "by": "telegram",
-   "to": "demo-owner-chat",
-   "subject": "",
-   "text": "<b>[DRY RUN] SUP-2</b> Approval needed\nTo: cust065@example.com (email)\nWhy: approval rule\n\nHi Arjun,\n\nThank you for writing to us. We have your message (ticket SUP2-n0ot0mj8-0f63) and Meera will reply by Mon 1 Mar, 12:05 pm.\n\nWe have marked it urgent and told the team now.\n\nTeam BrightSmile Dental\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
-  },
-  {
-   "by": "telegram",
    "to": "demo-team-chat",
    "subject": "",
    "text": "<b>[DRY RUN] URGENT SUP-2</b> Urgent ticket for Meera\nSUP2-n0ot0mj8-0f63 (complaint, urgent words): Arjun: \"The charger you sold me caught fire last night. This is dangerous.\"\nReply by 2027-03-01T06:35:00.000Z."
+  },
+  {
+   "by": "telegram",
+   "to": "demo-owner-chat",
+   "subject": "",
+   "text": "<b>[DRY RUN] SUP-2</b> Approval needed\nTo: cust065@example.com (email)\nWhy: approval rule\n\nHi Arjun,\n\nThank you for writing to us. We have your message (ticket SUP2-n0ot0mj8-0f63) and Meera will reply by Mon 1 Mar, 12:05 pm.\n\nWe have marked it urgent and told the team now.\n\nTeam BrightSmile Dental\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
   }
  ]
 }

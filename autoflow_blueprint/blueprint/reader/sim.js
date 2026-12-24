@@ -139,8 +139,11 @@ function execNode(world, run, node, items) {
       return outs;
     }
     case 'executeWorkflow': {
-      const key = String((p.workflowId || {}).value || '').replace(/^@@WF:|@@$/g, '');
+      const id = String((p.workflowId || {}).value || ''); const key = id === '={{ $workflow.id }}' ? run.key : id.replace(/^@@WF:|@@$/g, '');
       if (!world.wfs[key]) throw new Error(`sim: "${node.name}" calls ${key}, which has no built file`);
+      // "waitForSubWorkflow" off: n8n starts the other workflow and goes on at once with the items it had.
+      const goOn = String(expr(world, run, (p.options || {}).waitForSubWorkflow ?? true, items[0] || { json: {} }, node)) === 'false';
+      if (goOn) { for (const list of p.mode === 'each' ? items.map((it) => [it]) : [items]) runWorkflow(world, key, null, clone(list), { key: run.key, node: node.name }); return [items]; }
       if (p.mode === 'each') return [items.flatMap((it) => runWorkflow(world, key, null, [it], { key: run.key, node: node.name }).items)];
       return [runWorkflow(world, key, null, items, { key: run.key, node: node.name }).items];
     }
@@ -156,7 +159,11 @@ function execNode(world, run, node, items) {
     case 'httpRequest':
       return [items.map((it) => { const url = expr(world, run, p.url, it, node); const body = p.sendBody ? expr(world, run, p.jsonBody !== undefined ? p.jsonBody : p.body, it, node) : '';
         return { json: world.standin(run.key, node.name, { url, body }) }; })];
-    case 'wait': return [items.map((it) => ({ json: world.standin(run.key, node.name, { form: p.formTitle }) }))];
+    case 'form': { // the last page of a form: what the person sees after pressing submit
+      if (p.operation !== 'completion') throw new Error(`sim: form page "${node.name}" is not built yet`);
+      for (const it of items) world.event({ kind: 'page', at: `${run.key}/${node.name}`, title: expr(world, run, p.completionTitle, it, node), text: expr(world, run, p.completionMessage, it, node) });
+      return [items]; }
+    case 'wait': return [items.map((it) => ({ json: world.standin(run.key, node.name, { form: p.formTitle, text: expr(world, run, p.formDescription, it, node) }) }))];
     case 'extractFromFile': // one file can give many rows: a list in the case file becomes one item per row
       return [items.flatMap((it) => { const b = (it.binary || {})[p.binaryPropertyName || 'data']; const g = world.standin(run.key, node.name, b && b.fileName ? { file: b.fileName } : {}); return (Array.isArray(g) ? g : [g]).map((json) => ({ json })); })];
     case 'readWriteFile':

@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 CHANGE THE DIARY\n**Like a person:** You change the diary the way they asked.\n**What happens:**\n- I will come: we note the yes on the visit.\n- Change: we send new times, and the old visit stays until they pick one.\n- Cancel: the time is free again, and the team is told.\n- Not clear: a person in the team gets the message.\n- Nothing to do: the link is wrong, or the visit is over or cancelled.\n- Each answer has its own row, and only one row runs.\n\n**For the builder:** Table sal_bookings. SAL2 SUB 10 offers new times (replaces_booking). CORE SUB 61 (alert), CORE SUB 62.",
+        "content": "## STEP 2 OF 2 \u00b7 CHANGE THE DIARY\n**Like a person:** You change the diary the way they asked.\n**What happens:**\n- I will come: we note the yes on the visit, and the team gets any question.\n- Change: we send new times, and the old visit stays until they pick one.\n- Cancel: the time is free again, and the team is told.\n- Not clear: a person in the team gets the message.\n- Nothing to do: the link is wrong, or the visit is over or cancelled.\n- Each answer has its own row, and only one row runs.\n\n**For the builder:** Table sal_bookings. SAL2 SUB 10 offers new times (replaces_booking). CORE SUB 61 (alert), CORE SUB 62.",
         "width": 2020,
         "height": 1280,
         "color": 3
@@ -139,7 +139,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const readWords = (text) => {\n  const t = ' ' + String(text || '').toLowerCase().replace(/[\u2019']/g, \"'\").replace(/\\s+/g, ' ') + ' ';\n  const has = (re) => re.test(t);\n  const CHANGE = /(reschedul|re-schedul|\\bchange (the |my )?(time|date|day|slot|appointment|visit)|another (time|day|date|slot)|different (time|day|date|slot)|\\bmove (it|my|the)|\\bpostpone|\\bprepone|\\bshift (it|my|the)|\\bkisi aur (din|time)|\\b(time|date|din) badal|\\blater (time|date|slot)|\\bnew (time|slot|date))/;\n  const CANCEL = /(\\bcancel|\\bcall (it )?off|\\bcan'?t (come|make it|attend)|\\bcannot (come|make it|attend)|\\bwon'?t (be able|come|make it)|\\bunable to (come|attend|make it)|\\bnot (be )?coming|\\bnahi aa (paunga|paungi|payenge|sakta|sakti|sakte)|\\bnahi aana|\\bdon'?t need (it|the appointment)|\\bno longer need)/;\n  const CONFIRM = /(\\byes\\b|\\byep\\b|\\byeah\\b|\\bconfirm|\\bok\\b|\\bokay\\b|\\bsure\\b|\\bsee you\\b|\\bwill be there\\b|\\bi'?ll be there\\b|\\bwill come\\b|\\bi am coming\\b|\\bi'?m coming\\b|\\bhaan\\b|\\bhan ji\\b|\\bji haan\\b|\\btheek hai\\b|\\bthik hai\\b|\\bdone\\b|\\bperfect\\b|\ud83d\udc4d)/;\n  const NEG_CHANGE = /\\bno (need to )?change\\b/;\n  let meaning = 'unclear';\n  if (has(CHANGE) && !has(NEG_CHANGE)) meaning = 'change';\n  else if (has(CANCEL)) meaning = 'cancel';\n  else if (has(CONFIRM)) meaning = 'confirm';\n  return { meaning, question: meaning === 'confirm' && t.includes('?') };\n};\n\n// A link says what it means. Words go through the fixed rules. A reply is matched to the person's next booked visit.\nconst digits = (x) => String(x || '').replace(/\\D/g, '').slice(-10);\nreturn $input.all().map((item) => { const ctx = item.json; const A = ctx.answer; const rows = (ctx.store_result || {}).rows || [];\n  let B = null;\n  if (A.token) B = rows[0] || null;\n  else if (A.from) B = rows.filter(r => r.status === 'booked' && Date.parse(r.start) > Date.parse(ctx.now) &&\n      ((r.email && r.email.toLowerCase() === A.from) || (digits(r.phone) && digits(r.phone) === digits(A.from))))\n    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0] || null;\n  let meaning = 'unclear', question = false;\n  if (A.token) meaning = ['confirm', 'change', 'cancel'].includes(A.action) ? A.action : 'unclear';\n  else ({ meaning, question } = readWords(A.text));\n  let status = '';\n  if (!B) status = A.token ? 'invalid' : 'to_person';\n  else if (B.status === 'cancelled') status = 'already_cancelled';\n  else if (Date.parse(B.end || B.start) < Date.parse(ctx.now)) status = 'past';\n  else if (meaning === 'unclear') status = 'to_person';\n  ctx.visit = B; ctx.meaning = meaning; ctx.question = question; ctx.answer_status = status;\n  ctx.next = status ? (status === 'to_person' ? 'person' : 'stop') : meaning;\n  ctx.record_id = (B || {}).record_key || '';\n  delete ctx.store_result;\n  return { json: ctx }; });\n"
+        "jsCode": "const readWords = (text) => {\n  const t = ' ' + String(text || '').toLowerCase().replace(/[\u2019']/g, \"'\").replace(/\\s+/g, ' ') + ' ';\n  const has = (re) => re.test(t);\n  // Hindi letters have no word edges in a pattern, so Hindi words stand apart from the rest (without \\b).\n  const CHANGE = /(reschedul|re-schedul|\\bchange (the |my )?(time|date|day|slot|appointment|visit)|another (time|day|date|slot)|different (time|day|date|slot)|\\b(move|push|shift) (it|this|my|the)\\b|\\bpostpone|\\bprepone|\\b(kisi aur|dusre|doosre) (din|time|slot|samay)|\\b(time|date|din|slot|samay|tarikh)\\b[^.?!]{0,25}\\b(badal|aage|peeche|change|mil (sak|jay)|milega|chahiye)|\\blater (time|date|slot|in the (week|month|day))|\\bnew (time|slot|date)|(\u0938\u092e\u092f|\u091f\u093e\u0907\u092e|\u0924\u093e\u0930\u0940\u0916|\u0926\u093f\u0928)[^\u0964?!]{0,15}(\u092c\u0926\u0932|\u092e\u093f\u0932 \u0938\u0915|\u0906\u0917\u0947|\u092a\u0940\u091b\u0947)|(\u0915\u093f\u0938\u0940 \u0914\u0930|\u0926\u0942\u0938\u0930\u0947) (\u0926\u093f\u0928|\u0938\u092e\u092f))/;\n  const HEDGE = /(\\bnot (so |very |too |really |fully )?(sure|certain|confirmed)\\b|\\bunsure\\b|\\bmaybe\\b|\\bmay ?be\\b|\\bperhaps\\b|\\bmight\\b|\\bshayad\\b|\\b(pata|pakka|sure|confirm) (nahi|nahin|nai)\\b|\u0936\u093e\u092f\u0926|\u092a\u0924\u093e \u0928\u0939\u0940\u0902|\u092a\u0915\u094d\u0915\u093e \u0928\u0939\u0940\u0902)/;\n  const CANCEL = /(\\bcancel|\\bcall (it )?off|\\bcan'?t (come|make it|attend)|\\bcannot (come|make it|attend)|\\bwon'?t (be able|come|make it)|\\bunable to (come|attend|make it)|\\bnot (be )?coming|\\b(drop|remove|delete) (my|the|this) (appointment|booking|visit|slot)|\\balready (had|got|did) (this|it|that) done|\\bno need (now|any ?more|for (it|this))\\b|\\bnahi aa (pa+u?nga|pa+u?ngi|pa+yenge|sakt[aie]|rah[aei])|\\bnahi (aaunga|aaungi|aayenge|aana|karwana|karvana)|\\b(rehne|rahne) (do|dijiye|dein)|\\bhata (do|dijiye|dein)|\\bdon'?t need (it|the appointment)|\\bno longer need|\u0930\u0926\u094d\u0926|\u0915\u0948\u0902\u0938[\u093f\u0932]|\u0928\u0939\u0940\u0902 \u0906 (\u092a\u093e|\u0938\u0915|\u0930\u0939)|\u0928\u0939\u0940\u0902 \u0906\u090a|\u0928\u0939\u0940\u0902 \u0906\u090f[\u0901\u0902]\u0917\u0947|\u0928\u0939\u0940\u0902 \u0915\u0930\u0935\u093e|\u0930\u0939\u0928\u0947 \u0926|\u0939\u091f\u093e \u0926)/;\n  const CONFIRM = /(\\byes\\b|\\byep\\b|\\byeah\\b|\\bconfirm|\\bok\\b|\\bokay\\b|\\bsure\\b|\\bsee you\\b|\\b(will|shall) (be there|come|reach)\\b|\\bi'?ll (be there|come|reach)\\b|\\bi am coming\\b|\\bi'?m coming\\b|\\bon my way\\b|\\bhaan\\b|\\bhan ji\\b|\\bji haan\\b|\\bbilkul\\b|\\bpakka\\b|\\btheek hai\\b|\\bthik hai\\b|\\b(kal )?milte hain\\b|\\baa ?(jaunga|jaungi|jayenge|unga|ungi|yenge)\\b|\\baa rah[aei]\\b|\\bpahu(n)?ch (jaunga|jaungi|jayenge)\\b|\\bdone\\b|\\bperfect\\b|\ud83d\udc4d|\u0939\u093e\u0901|\u0939\u093e\u0902|\u0920\u0940\u0915 \u0939\u0948|\u0906 \u091c\u093e\u090a|\u0906\u090a[\u0901\u0902]?\u0917|\u0906 \u091c\u093e\u090f[\u0901\u0902]\u0917\u0947|\u0906\u090f[\u0901\u0902]\u0917\u0947|\u0906 \u0930\u0939|\u092a\u0939\u0941[\u0901\u0902]\u091a \u091c\u093e|\u092e\u093f\u0932\u0924\u0947 \u0939\u0948\u0902|\u092c\u093f\u0932\u094d\u0915\u0941\u0932)/;\n  // \"I'm not sure I can come\" holds the word sure, and \"Not ok for me\" holds the word ok. Neither is a yes.\n  const DOUBT = /(\\bnot (so |very |too |really )?(ok|okay|possible|good|fine|convenient)\\b|\\bdon'?t (think|know)\\b|\\b(doesn'?t|does not|won'?t|will not) (work|suit)\\b|\\bif i (can|could|am|get)\\b|\\b(theek|thik) (nahi|nahin|nai)\\b|\\binstead of me\\b|\\bon my behalf\\b|\\bmer[ei] (jagah|badle)\\b|\u092e\u0947\u0930\u0940 \u091c\u0917\u0939)/;\n  const NO = /(\\bnahi\\b|\\bnahin\\b|\u0928\u0939\u0940\u0902)/;\n  const NEG_CHANGE = /\\bno (need to )?change\\b/;\n  let meaning = 'unclear';\n  if (has(CHANGE) && !has(NEG_CHANGE)) meaning = 'change';\n  else if (has(HEDGE)) meaning = 'unclear';\n  else if (has(CANCEL)) meaning = 'cancel';\n  else if (has(DOUBT) || has(NO)) meaning = 'unclear';\n  else if (has(CONFIRM)) meaning = 'confirm';\n  return { meaning, question: meaning === 'confirm' && t.includes('?') };\n};\n\n// A link says what it means. Words go through the fixed rules. A reply is matched to the person's next booked visit.\nconst digits = (x) => String(x || '').replace(/\\D/g, '').slice(-10);\nreturn $input.all().map((item) => { const ctx = item.json; const A = ctx.answer; const rows = (ctx.store_result || {}).rows || [];\n  let B = null;\n  if (A.token) B = rows[0] || null;\n  else if (A.from) B = rows.filter(r => r.status === 'booked' && Date.parse(r.start) > Date.parse(ctx.now) &&\n      ((r.email && r.email.toLowerCase() === A.from) || (digits(r.phone) && digits(r.phone) === digits(A.from))))\n    .sort((a, b) => Date.parse(a.start) - Date.parse(b.start))[0] || null;\n  let meaning = 'unclear', question = false;\n  if (A.token) meaning = ['confirm', 'change', 'cancel'].includes(A.action) ? A.action : 'unclear';\n  else ({ meaning, question } = readWords(A.text));\n  let status = '';\n  if (!B) status = A.token ? 'invalid' : 'to_person';\n  else if (B.status === 'cancelled') status = 'already_cancelled';\n  else if (Date.parse(B.end || B.start) < Date.parse(ctx.now)) status = 'past';\n  else if (meaning === 'unclear') status = 'to_person';\n  ctx.visit = B; ctx.meaning = meaning; ctx.question = question; ctx.answer_status = status;\n  ctx.next = status ? (status === 'to_person' ? 'person' : 'stop') : meaning;\n  ctx.record_id = (B || {}).record_key || '';\n  delete ctx.store_result;\n  return { json: ctx }; });\n"
       },
       "id": "89c4354d-a221-95c3-a9e3-aa24217b934c",
       "name": "Find out the meaning",
@@ -291,7 +291,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: ctx.visit.record_key, confirmed_at: ctx.now, updated_at: ctx.now } };\n  ctx.answer_status = 'confirmed'; return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.store_request = { action: 'update', table: 'bookings', data: { record_key: ctx.visit.record_key, confirmed_at: ctx.now, updated_at: ctx.now } };\n  ctx.answer_status = 'confirmed';\n  // \"Yes, but where do I park?\": the visit is confirmed, and a person answers the question.\n  ctx.alert_sent = ctx.question === true;\n  ctx.alert = ctx.question ? { kind: 'info', title: 'Coming, with a question', text: `${ctx.visit.name || ctx.answer.from} (visit ${ctx.visit.start}) said yes and asks: \"${String(ctx.answer.text).slice(0, 300)}\"` } : { skip: true };\n  return { json: ctx }; });\n"
       },
       "id": "dc508ef9-f818-cc5e-e403-1d2add1237b1",
       "name": "Mark as coming",
@@ -324,6 +324,30 @@
         405.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "baacdbf0-cf5e-55d8-b250-967b1d438c12",
+      "name": "Tell about a question",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2560,
+        405.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
     },
     {
@@ -922,6 +946,17 @@
       ]
     },
     "Save the yes": {
+      "main": [
+        [
+          {
+            "node": "Tell about a question",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell about a question": {
       "main": [
         [
           {

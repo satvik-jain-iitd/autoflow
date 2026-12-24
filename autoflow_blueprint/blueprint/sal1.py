@@ -66,7 +66,7 @@ def intake_main(key, num, title, demo, desc, trig_builder, channel, base_setting
     if_(w, "Stop switch on?", "={{ $json.settings.kill_switch }}")
     noop(w, "Stop: switch is on")
     code(w, "Start the note", HAND_OVER_JS.replace("__CHANNEL__", channel))
-    run_sub(w, "Run the enquiry desk", "SAL1_SUB_10")
+    run_sub(w, "Run the enquiry desk", "SAL1_SUB_10", each=channel == "email")  # several mails can arrive in one run
     for d in doors:
         w.link(d, "Config")
     w.link("Test link", "Config")
@@ -166,7 +166,8 @@ const REPLY = { form: 'email', email: 'email', whatsapp: 'whatsapp', telegram: '
 return $input.all().map((item) => {
   const ctx = item.json; const m = ctx.message; const s = ctx.settings; const d = ctx.draft || {};
   const ch = REPLY[m.channel] || 'email';
-  ctx.outbound = { channel: ch, to: ch === 'email' ? m.sender.email : (ch === 'whatsapp' ? m.sender.phone_digits || m.sender.handle : m.sender.handle),
+  // On WhatsApp the handle is the full number with the country code, just as WhatsApp gave it. phone_digits is only its last 10 digits.
+  ctx.outbound = { channel: ch, to: ch === 'email' ? m.sender.email : m.sender.handle,
     subject: d.subject || '', text: d.text || '' };
   ctx.needs_approval = !!d.needs_approval || !(s.rules || {}).auto_send_simple_ack;
   return { json: ctx };
@@ -178,7 +179,7 @@ return $input.all().map((item) => {
 return $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const b = s.business || {}; const m = ctx.message;
   const text = `Hi ${(m.sender.name || '').split(' ')[0] || 'there'},\n\nThank you for contacting ${b.name || 'us'}. We have your message and a member of our team will reply shortly.\n\n${b.signature || 'Team ' + (b.name || '')}`;
   ctx.draft = { subject: `We have your message`, text, risk_flags: [], needs_approval: false, used_fallback: true, source: 'template_fallback', purpose: 'fallback' };
-  ctx.outbound = { channel: m.channel === 'whatsapp' ? 'whatsapp' : 'email', to: m.channel === 'whatsapp' ? m.sender.phone_digits : m.sender.email, subject: ctx.draft.subject, text };
+  ctx.outbound = { channel: m.channel === 'whatsapp' ? 'whatsapp' : 'email', to: m.channel === 'whatsapp' ? m.sender.handle : m.sender.email, subject: ctx.draft.subject, text };
   ctx.needs_approval = false; return { json: ctx }; });
 """)
     run_sub(w, "Ask approver", "CORE_SUB_55")

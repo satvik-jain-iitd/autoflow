@@ -84,7 +84,7 @@
      "sku": "CUR-B",
      "qty": 3,
      "price": 2199,
-     "name": ""
+     "name": "Blackout curtain pair"
     }
    ],
    "total": 6597
@@ -123,7 +123,7 @@
    "channel": "telegram",
    "skipped": true,
    "reason": "not needed",
-   "at": "2027-03-01T06:50:02.000Z"
+   "at": "2027-03-01T06:50:02.250Z"
   },
   "result": {
    "status": "placed",
@@ -386,7 +386,7 @@
          "sku": "CUR-B",
          "qty": 3,
          "price": 2199,
-         "name": ""
+         "name": "Blackout curtain pair"
         }
        ]
       },
@@ -483,7 +483,7 @@
       {
        "field": "alerted.at",
        "how": "new",
-       "value": "2027-03-01T06:50:02.000Z"
+       "value": "2027-03-01T06:50:02.250Z"
       },
       {
        "field": "result.status",
@@ -571,7 +571,7 @@
       },
       {
        "table": "core_run_log",
-       "record_key": "R-n0oxu9vu9la"
+       "record_key": "R-n0oxua2s9la"
       }
      ],
      "rows_updated": [
@@ -581,6 +581,15 @@
        "changed": [
         "reserved",
         "updated_at"
+       ]
+      },
+      {
+       "table": "ops_purchase_orders",
+       "record_key": "PO-2703-0001",
+       "changed": [
+        "status",
+        "pdf_ref",
+        "approved_by"
        ]
       }
      ],
@@ -616,8 +625,7 @@
       "Look at the stock",
       "Ask what we bought",
       "List what we bought",
-      "Check the order",
-      "Is stock running low?"
+      "Check the order"
      ],
      "steps_skipped": [],
      "changed": [
@@ -674,7 +682,7 @@
          "sku": "CUR-B",
          "qty": 3,
          "price": 2199,
-         "name": ""
+         "name": "Blackout curtain pair"
         }
        ]
       },
@@ -762,9 +770,53 @@
     },
     {
      "step": 2,
+     "title": "PUT THE GOODS ASIDE",
+     "ran": true,
+     "steps_that_ran": [
+      "List the order rows",
+      "Save the order",
+      "Take one note"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_writes",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [
+      {
+       "table": "ops_orders",
+       "record_key": "KH1007"
+      },
+      {
+       "table": "ops_tasks",
+       "record_key": "PACK-KH1007"
+      },
+      {
+       "table": "ops_purchase_orders",
+       "record_key": "PO-2703-0001"
+      }
+     ],
+     "rows_updated": [
+      {
+       "table": "ops_stock",
+       "record_key": "CUR-B",
+       "changed": [
+        "reserved",
+        "updated_at"
+       ]
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
      "title": "ORDER MORE IF IT RUNS LOW",
      "ran": true,
      "steps_that_ran": [
+      "Is stock running low?",
       "Collect the facts",
       "Draft the paper",
       "Prepare the question",
@@ -939,7 +991,7 @@
       {
        "field": "approval.at",
        "how": "new",
-       "value": "2027-03-01T06:50:00.750Z"
+       "value": "2027-03-01T06:50:01.750Z"
       }
      ],
      "rows_added": [],
@@ -955,8 +1007,8 @@
      ]
     },
     {
-     "step": 3,
-     "title": "SAVE IT, TELL THE TEAM",
+     "step": 4,
+     "title": "NOTE THE ANSWER, TELL THE TEAM",
      "ran": true,
      "steps_that_ran": [
       "List what to save",
@@ -969,10 +1021,6 @@
      ],
      "steps_skipped": [],
      "changed": [
-      {
-       "field": "_writes",
-       "how": "gone"
-      },
       {
        "field": "_stock_after",
        "how": "gone"
@@ -1011,7 +1059,7 @@
       {
        "field": "alerted.at",
        "how": "new",
-       "value": "2027-03-01T06:50:02.000Z"
+       "value": "2027-03-01T06:50:02.250Z"
       },
       {
        "field": "result.status",
@@ -1086,29 +1134,18 @@
      ],
      "rows_added": [
       {
-       "table": "ops_orders",
-       "record_key": "KH1007"
-      },
-      {
-       "table": "ops_tasks",
-       "record_key": "PACK-KH1007"
-      },
-      {
-       "table": "ops_purchase_orders",
-       "record_key": "PO-2703-0001"
-      },
-      {
        "table": "core_run_log",
-       "record_key": "R-n0oxu9vu9la"
+       "record_key": "R-n0oxua2s9la"
       }
      ],
      "rows_updated": [
       {
-       "table": "ops_stock",
-       "record_key": "CUR-B",
+       "table": "ops_purchase_orders",
+       "record_key": "PO-2703-0001",
        "changed": [
-        "reserved",
-        "updated_at"
+        "status",
+        "pdf_ref",
+        "approved_by"
        ]
       }
      ],
@@ -1562,323 +1599,10 @@
   },
   {
    "run": 5,
-   "workflow": "CORE_SUB_64",
-   "name": "CORE SUB 64 Make Document",
-   "call": 0,
-   "called_by": "OPS3_SUB_10 > Draft the paper",
-   "ended_at": "Return",
-   "steps": [
-    {
-     "step": 1,
-     "title": "FILL IN THE PAPER",
-     "ran": true,
-     "steps_that_ran": [
-      "Start",
-      "Fill in the paper",
-      "Which kind of file?"
-     ],
-     "steps_skipped": [],
-     "changed": [
-      {
-       "field": "document.ok",
-       "how": "new",
-       "value": true
-      },
-      {
-       "field": "document.missing_fields",
-       "how": "new",
-       "value": []
-      },
-      {
-       "field": "document.kind",
-       "how": "new",
-       "value": "html"
-      },
-      {
-       "field": "document.file_name",
-       "how": "new",
-       "value": "PO-2703-0001.html"
-      },
-      {
-       "field": "document.path",
-       "how": "new",
-       "value": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html"
-      },
-      {
-       "field": "document.chars",
-       "how": "new",
-       "value": 1113
-      },
-      {
-       "field": "_doc_route",
-       "how": "new",
-       "value": "html"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [],
-     "stand_ins": []
-    },
-    {
-     "step": 2,
-     "title": "SAVE THE FILE",
-     "ran": true,
-     "steps_that_ran": [
-      "Skip: keep the page",
-      "Save the file",
-      "Return"
-     ],
-     "steps_skipped": [
-      "Make a PDF",
-      "Skip: do not save"
-     ],
-     "changed": [
-      {
-       "field": "_doc_route",
-       "how": "gone"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [],
-     "stand_ins": []
-    }
-   ]
-  },
-  {
-   "run": 6,
-   "workflow": "CORE_SUB_55",
-   "name": "CORE SUB 55 Approve",
-   "call": 0,
-   "called_by": "OPS3_SUB_10 > Ask the owner",
-   "ended_at": "Return decision",
-   "steps": [
-    {
-     "step": 1,
-     "title": "ASK THE APPROVER",
-     "ran": true,
-     "steps_that_ran": [
-      "Start",
-      "Test mode?",
-      "Build approval card",
-      "Send card to approver",
-      "Wait for decision",
-      "Read decision",
-      "Timed out?",
-      "Return decision"
-     ],
-     "steps_skipped": [
-      "Answer for a test",
-      "Return (test)"
-     ],
-     "changed": [
-      {
-       "field": "approval.decision",
-       "how": "new",
-       "value": "approved"
-      },
-      {
-       "field": "approval.final_text",
-       "how": "new",
-       "value": "PO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))"
-      },
-      {
-       "field": "approval.edited",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "approval.note",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "approval.by",
-       "how": "new",
-       "value": "approver"
-      },
-      {
-       "field": "approval.at",
-       "how": "new",
-       "value": "2027-03-01T06:50:00.750Z"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [
-      {
-       "by": "telegram",
-       "to": "demo-owner-chat"
-      }
-     ],
-     "stand_ins": [
-      "The owner's answer on the approval form is a stand-in: Approve, with no edit."
-     ]
-    },
-    {
-     "step": 2,
-     "title": "REMIND ONCE",
-     "ran": false,
-     "steps_that_ran": [],
-     "steps_skipped": [
-      "Build reminder",
-      "Read final decision",
-      "Return final",
-      "Send reminder",
-      "Wait again"
-     ],
-     "changed": [],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [],
-     "stand_ins": []
-    }
-   ]
-  },
-  {
-   "run": 7,
-   "workflow": "CORE_SUB_61",
-   "name": "CORE SUB 61 Alert Team",
-   "call": 0,
-   "called_by": "CORE_SUB_55 > Send card to approver",
-   "ended_at": "Return result",
-   "steps": [
-    {
-     "step": 1,
-     "title": "WRITE THE ALERT",
-     "ran": true,
-     "steps_that_ran": [
-      "Start",
-      "Write the alert",
-      "Skip this alert?"
-     ],
-     "steps_skipped": [],
-     "changed": [
-      {
-       "field": "_alert.channel",
-       "how": "new",
-       "value": "telegram"
-      },
-      {
-       "field": "_alert.skip",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "_alert.skip_reason",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.chat_id",
-       "how": "new",
-       "value": "demo-owner-chat"
-      },
-      {
-       "field": "_alert.slack_channel",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.email_to",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.email_from",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.webhook_url",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.html",
-       "how": "new",
-       "value": "\"<b>OPS-3</b> Approval needed\\nTo: Satvik (none)\\nWhy: purchase order, Decides: Satvik\\n\\nPO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))\\n\\nOpen the link to approve, edit or reject:\\nht ...(cut)"
-      },
-      {
-       "field": "_alert.plain",
-       "how": "new",
-       "value": "\"OPS-3 Approval needed\\nTo: Satvik (none)\\nWhy: purchase order, Decides: Satvik\\n\\nPO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))\\n\\nOpen the link to approve, edit or reject:\\nhttps://n ...(cut)"
-      },
-      {
-       "field": "_alert.subject",
-       "how": "new",
-       "value": "OPS-3: Approval needed"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [],
-     "stand_ins": []
-    },
-    {
-     "step": 2,
-     "title": "SEND IT TO THE TEAM",
-     "ran": true,
-     "steps_that_ran": [
-      "Which alert channel?",
-      "MAIN: Post to Telegram",
-      "Return result"
-     ],
-     "steps_skipped": [
-      "ALT: Post to Slack",
-      "ALT: Send by email",
-      "ALT: Send by web link",
-      "Skip: no alert"
-     ],
-     "changed": [
-      {
-       "field": "alert",
-       "how": "gone"
-      },
-      {
-       "field": "_alert",
-       "how": "gone"
-      },
-      {
-       "field": "alerted.channel",
-       "how": "new",
-       "value": "telegram"
-      },
-      {
-       "field": "alerted.skipped",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "alerted.reason",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "alerted.at",
-       "how": "new",
-       "value": "2027-03-01T06:50:00.500Z"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [
-      {
-       "by": "telegram",
-       "to": "demo-owner-chat"
-      }
-     ],
-     "stand_ins": []
-    }
-   ]
-  },
-  {
-   "run": 8,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 3,
-   "called_by": "OPS3_SUB_10 > Save the changes",
+   "called_by": "OPS3_SUB_10 > Save the order",
    "ended_at": "MAIN: Collect rows",
    "steps": [
     {
@@ -1990,7 +1714,7 @@
       {
        "field": "_store.data.items",
        "how": "new",
-       "value": "[{\"sku\":\"CUR-B\",\"qty\":3,\"price\":2199,\"name\":\"\"}]"
+       "value": "[{\"sku\":\"CUR-B\",\"qty\":3,\"price\":2199,\"name\":\"Blackout curtain pair\"}]"
       },
       {
        "field": "_store.data.total",
@@ -2055,7 +1779,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":5,\"record_key\":\"KH1007\",\"customer_email\":\"khc7@example.com\",\"customer_name\":\"Customer 7\",\"status\":\"placed\",\"placed_at\":\"2027-03-01T06:50:00.000Z\",\"items\":\"[{\\\"sku\\\":\\\"CUR-B\\\",\\\"qty\\\":3,\\\"price\\\":2199,\\\"name\\\":\\\"\\\"}]\",\"total\":\"6597\",\"updated_at\":\"2027-03-01T06:50:00.000Z\",\"customer_phone\":\"709 ...(cut)"
+       "value": "[{\"id\":5,\"record_key\":\"KH1007\",\"customer_email\":\"khc7@example.com\",\"customer_name\":\"Customer 7\",\"status\":\"placed\",\"placed_at\":\"2027-03-01T06:50:00.000Z\",\"items\":\"[{\\\"sku\\\":\\\"CUR-B\\\",\\\"qty\\\":3,\\\"price\\\":2199,\\\"name\\\":\\\"Blackout curtain pair\\\"}]\",\"total\":\"6597\",\"updated_at\":\"2027-03-01T06:50:00.000Z\", ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -2110,11 +1834,11 @@
    ]
   },
   {
-   "run": 9,
+   "run": 6,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 4,
-   "called_by": "OPS3_SUB_10 > Save the changes",
+   "called_by": "OPS3_SUB_10 > Save the order",
    "ended_at": "MAIN: Collect rows",
    "steps": [
     {
@@ -2280,11 +2004,11 @@
    ]
   },
   {
-   "run": 10,
+   "run": 7,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 5,
-   "called_by": "OPS3_SUB_10 > Save the changes",
+   "called_by": "OPS3_SUB_10 > Save the order",
    "ended_at": "MAIN: Collect rows",
    "steps": [
     {
@@ -2427,8 +2151,8 @@
          "due_date": "2027-03-02T06:50:00.000Z",
          "status": "open",
          "order": "",
-         "createdAt": "2027-03-01T06:50:01.500Z",
-         "updatedAt": "2027-03-01T06:50:01.500Z"
+         "createdAt": "2027-03-01T06:50:01.000Z",
+         "updatedAt": "2027-03-01T06:50:01.000Z"
         }
        ]
       },
@@ -2485,11 +2209,11 @@
    ]
   },
   {
-   "run": 11,
+   "run": 8,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 6,
-   "called_by": "OPS3_SUB_10 > Save the changes",
+   "called_by": "OPS3_SUB_10 > Save the order",
    "ended_at": "MAIN: Collect rows",
    "steps": [
     {
@@ -2571,7 +2295,7 @@
       {
        "field": "_store.data.status",
        "how": "new",
-       "value": "approved"
+       "value": "draft"
       },
       {
        "field": "_store.data.reason",
@@ -2581,12 +2305,12 @@
       {
        "field": "_store.data.pdf_ref",
        "how": "new",
-       "value": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html"
+       "value": ""
       },
       {
        "field": "_store.data.approved_by",
        "how": "new",
-       "value": "approver"
+       "value": ""
       },
       {
        "field": "_store.data.created_at",
@@ -2646,7 +2370,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":7,\"record_key\":\"PO-2703-0001\",\"po_no\":\"PO-2703-0001\",\"supplier\":\"Supplier CUR\",\"supplier_email\":\"orders.cur@example.com\",\"sku\":\"CUR-B\",\"qty\":\"27\",\"unit_cost\":\"1100\",\"total\":\"29700\",\"status\":\"approved\",\"reason\":\"Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety  ...(cut)"
+       "value": "[{\"id\":7,\"record_key\":\"PO-2703-0001\",\"po_no\":\"PO-2703-0001\",\"supplier\":\"Supplier CUR\",\"supplier_email\":\"orders.cur@example.com\",\"sku\":\"CUR-B\",\"qty\":\"27\",\"unit_cost\":\"1100\",\"total\":\"29700\",\"status\":\"draft\",\"reason\":\"Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety day ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -2701,7 +2425,496 @@
    ]
   },
   {
+   "run": 9,
+   "workflow": "CORE_SUB_64",
+   "name": "CORE SUB 64 Make Document",
+   "call": 0,
+   "called_by": "OPS3_SUB_10 > Draft the paper",
+   "ended_at": "Return",
+   "steps": [
+    {
+     "step": 1,
+     "title": "FILL IN THE PAPER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Fill in the paper",
+      "Which kind of file?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "document.ok",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "document.missing_fields",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "document.kind",
+       "how": "new",
+       "value": "html"
+      },
+      {
+       "field": "document.file_name",
+       "how": "new",
+       "value": "PO-2703-0001.html"
+      },
+      {
+       "field": "document.path",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html"
+      },
+      {
+       "field": "document.chars",
+       "how": "new",
+       "value": 1113
+      },
+      {
+       "field": "_doc_route",
+       "how": "new",
+       "value": "html"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SAVE THE FILE",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: keep the page",
+      "Save the file",
+      "Return"
+     ],
+     "steps_skipped": [
+      "Make a PDF",
+      "Skip: do not save"
+     ],
+     "changed": [
+      {
+       "field": "_doc_route",
+       "how": "gone"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 10,
+   "workflow": "CORE_SUB_55",
+   "name": "CORE SUB 55 Approve",
+   "call": 0,
+   "called_by": "OPS3_SUB_10 > Ask the owner",
+   "ended_at": "Return decision",
+   "steps": [
+    {
+     "step": 1,
+     "title": "ASK THE APPROVER",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Test mode?",
+      "Build approval card",
+      "Send card to approver",
+      "Wait for decision",
+      "Read decision",
+      "Timed out?",
+      "Return decision"
+     ],
+     "steps_skipped": [
+      "Answer for a test",
+      "Return (test)"
+     ],
+     "changed": [
+      {
+       "field": "approval.decision",
+       "how": "new",
+       "value": "approved"
+      },
+      {
+       "field": "approval.final_text",
+       "how": "new",
+       "value": "PO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))"
+      },
+      {
+       "field": "approval.edited",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "approval.note",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "approval.by",
+       "how": "new",
+       "value": "approver"
+      },
+      {
+       "field": "approval.at",
+       "how": "new",
+       "value": "2027-03-01T06:50:01.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      }
+     ],
+     "stand_ins": [
+      "The owner's answer on the approval form is a stand-in: Approve, with no edit."
+     ]
+    },
+    {
+     "step": 2,
+     "title": "REMIND ONCE",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "Build reminder",
+      "Read final decision",
+      "Return final",
+      "Send reminder",
+      "Wait again"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 11,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "CORE_SUB_55 > Send card to approver",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-owner-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "\"<b>OPS-3</b> Approval needed\\nTo: Satvik (none)\\nWhy: purchase order, Decides: Satvik\\n\\nPO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))\\n\\nOpen the link to approve, edit or reject:\\nht ...(cut)"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "\"OPS-3 Approval needed\\nTo: Satvik (none)\\nWhy: purchase order, Decides: Satvik\\n\\nPO-2703-0001: 27 x Blackout curtain pair from Supplier CUR, Rs 29700.00. Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety days))\\n\\nOpen the link to approve, edit or reject:\\nhttps://n ...(cut)"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "OPS-3: Approval needed"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-01T06:50:01.500Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-owner-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
    "run": 12,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 7,
+   "called_by": "OPS3_SUB_10 > Save the changes",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "pos"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:ops_purchase_orders"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "PO-2703-0001"
+      },
+      {
+       "field": "_store.data.status",
+       "how": "new",
+       "value": "approved"
+      },
+      {
+       "field": "_store.data.pdf_ref",
+       "how": "new",
+       "value": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html"
+      },
+      {
+       "field": "_store.data.approved_by",
+       "how": "new",
+       "value": "approver"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Update row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add the row",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":7,\"record_key\":\"PO-2703-0001\",\"po_no\":\"PO-2703-0001\",\"supplier\":\"Supplier CUR\",\"supplier_email\":\"orders.cur@example.com\",\"sku\":\"CUR-B\",\"qty\":\"27\",\"unit_cost\":\"1100\",\"total\":\"29700\",\"status\":\"approved\",\"reason\":\"Blackout curtain pair: 13 left, reorder point 14 (1.0 a day x (10 lead + 4 safety  ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "pos"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [
+      {
+       "table": "ops_purchase_orders",
+       "record_key": "PO-2703-0001",
+       "changed": [
+        "status",
+        "pdf_ref",
+        "approved_by"
+       ]
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 13,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
    "call": 1,
@@ -2822,7 +3035,7 @@
       {
        "field": "alerted.at",
        "how": "new",
-       "value": "2027-03-01T06:50:02.000Z"
+       "value": "2027-03-01T06:50:02.250Z"
       }
      ],
      "rows_added": [],
@@ -2833,7 +3046,7 @@
    ]
   },
   {
-   "run": 13,
+   "run": 14,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -2860,7 +3073,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0oxu9vu9la"
+       "record_key": "R-n0oxua2s9la"
       }
      ],
      "rows_updated": [],
@@ -2870,10 +3083,10 @@
    ]
   },
   {
-   "run": 14,
+   "run": 15,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 7,
+   "call": 8,
    "called_by": "CORE_SUB_62 > Save run log",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -2916,7 +3129,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "R-n0oxu9vu9la"
+       "value": "R-n0oxua2s9la"
       },
       {
        "field": "_store.data.system",
@@ -2951,7 +3164,7 @@
       {
        "field": "_store.data.ms",
        "how": "new",
-       "value": 2250
+       "value": 2500
       },
       {
        "field": "_store.data.used_fallback",
@@ -2971,7 +3184,7 @@
       {
        "field": "_store.data.at",
        "how": "new",
-       "value": "2027-03-01T06:50:02.750Z"
+       "value": "2027-03-01T06:50:03.000Z"
       },
       {
        "field": "_store.limit",
@@ -3026,7 +3239,7 @@
       {
        "field": "store_result.rows",
        "how": "new",
-       "value": "[{\"id\":8,\"record_key\":\"R-n0oxu9vu9la\",\"system\":\"OPS-3\",\"record_id\":\"KH1007\",\"path\":\"order:placed\",\"status\":\"placed\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2250,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-01T06:50:02.750Z\",\"createdAt\":\"2027-03-01T06:50:03.000Z\",\"updatedAt\":\"20 ...(cut)"
+       "value": "[{\"id\":8,\"record_key\":\"R-n0oxua2s9la\",\"system\":\"OPS-3\",\"record_id\":\"KH1007\",\"path\":\"order:placed\",\"status\":\"placed\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":2500,\"used_fallback\":false,\"dry_run\":false,\"error\":\"\",\"at\":\"2027-03-01T06:50:03.000Z\",\"createdAt\":\"2027-03-01T06:50:03.250Z\",\"updatedAt\":\"20 ...(cut)"
       },
       {
        "field": "store_result.count",
@@ -3047,7 +3260,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0oxu9vu9la"
+       "record_key": "R-n0oxua2s9la"
       }
      ],
      "rows_updated": [],
@@ -3130,7 +3343,7 @@
     "supplier_email": "orders.cur@example.com",
     "unit_cost": "1100",
     "updated_at": "2027-03-01T06:50:00.000Z",
-    "updatedAt": "2027-03-01T06:50:01.250Z"
+    "updatedAt": "2027-03-01T06:50:00.750Z"
    },
    {
     "id": 4,
@@ -3157,7 +3370,7 @@
     "customer_name": "Customer 7",
     "status": "placed",
     "placed_at": "2027-03-01T06:50:00.000Z",
-    "items": "[{\"sku\":\"CUR-B\",\"qty\":3,\"price\":2199,\"name\":\"\"}]",
+    "items": "[{\"sku\":\"CUR-B\",\"qty\":3,\"price\":2199,\"name\":\"Blackout curtain pair\"}]",
     "total": "6597",
     "updated_at": "2027-03-01T06:50:00.000Z",
     "customer_phone": "7097907047",
@@ -3169,8 +3382,8 @@
     "hold_reason": "",
     "checks": "payment,stock",
     "channel": "webhook",
-    "createdAt": "2027-03-01T06:50:01.000Z",
-    "updatedAt": "2027-03-01T06:50:01.000Z"
+    "createdAt": "2027-03-01T06:50:00.500Z",
+    "updatedAt": "2027-03-01T06:50:00.500Z"
    }
   ],
   "ops_purchase_orders": [
@@ -3189,8 +3402,8 @@
     "pdf_ref": "/home/node/.n8n-files/autoflow/OPS-3/PO-2703-0001.html",
     "approved_by": "approver",
     "created_at": "2027-03-01T06:50:00.000Z",
-    "createdAt": "2027-03-01T06:50:01.750Z",
-    "updatedAt": "2027-03-01T06:50:01.750Z"
+    "createdAt": "2027-03-01T06:50:01.250Z",
+    "updatedAt": "2027-03-01T06:50:02.000Z"
    }
   ],
   "ops_tasks": [
@@ -3204,27 +3417,27 @@
     "due_date": "2027-03-02T06:50:00.000Z",
     "status": "open",
     "order": "",
-    "createdAt": "2027-03-01T06:50:01.500Z",
-    "updatedAt": "2027-03-01T06:50:01.500Z"
+    "createdAt": "2027-03-01T06:50:01.000Z",
+    "updatedAt": "2027-03-01T06:50:01.000Z"
    }
   ],
   "core_run_log": [
    {
     "id": 8,
-    "record_key": "R-n0oxu9vu9la",
+    "record_key": "R-n0oxua2s9la",
     "system": "OPS-3",
     "record_id": "KH1007",
     "path": "order:placed",
     "status": "placed",
     "settings_version": "1",
     "model_used": "",
-    "ms": 2250,
+    "ms": 2500,
     "used_fallback": false,
     "dry_run": false,
     "error": "",
-    "at": "2027-03-01T06:50:02.750Z",
-    "createdAt": "2027-03-01T06:50:03.000Z",
-    "updatedAt": "2027-03-01T06:50:03.000Z"
+    "at": "2027-03-01T06:50:03.000Z",
+    "createdAt": "2027-03-01T06:50:03.250Z",
+    "updatedAt": "2027-03-01T06:50:03.250Z"
    }
   ]
  },

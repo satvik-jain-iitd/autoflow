@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 SEND EACH ONE\n**Like a person:** You write to each person on your short list.\n**What happens:**\n- Each visit gets its own reminder, one after another.\n- If nobody is due, we only write the result.\n- At the end we write one line in the log book.\n\n**For the builder:** SUP3 SUB 13 once per visit, CORE SUB 62.",
+        "content": "## STEP 2 OF 2 \u00b7 SEND EACH ONE\n**Like a person:** You write to each person on your short list.\n**What happens:**\n- Each visit gets its own reminder, and nobody waits for the others.\n- If nobody is due, we only write the result.\n- At the end we write one line in the log book.\n\n**For the builder:** SUP3 SUB 13 once per visit, CORE SUB 62.",
         "width": 1580,
         "height": 680,
         "color": 3
@@ -139,7 +139,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Only visits in the next 25 hours. A service left out of same_day_for gets no 2-hour reminder.\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const R = s.reminders || {};\n  const t = Date.parse(ctx.now); const rows = (ctx.store_result || {}).rows || [];\n  const same = R.same_day_for === 'all' || !R.same_day_for ? null : new Set(R.same_day_for);\n  const items = rows.filter(r => { const st = Date.parse(r.start); return st > t && st - t <= 25 * 3600e3; })\n    .map(r => (same && !same.has(r.service)) ? Object.assign({}, r, { reminder_2_sent_at: r.reminder_2_sent_at || 'not needed' }) : r);\n  ctx.due_request = { mode: 'hours_before', items, event_field: 'start', created_field: 'booked_at',\n    stages: (R.stages || []).map(x => ({ key: x.key, hours: x.hours, latest_hours: x.latest_hours, sent_field: x.sent_field })),\n    quiet: R.quiet, business: s.business, now: ctx.now, stop_if: [{ field: 'status', op: 'ne', value: 'booked', why: 'not booked' }] };\n  delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx }; });\n"
+        "jsCode": "// Only visits in the next 25 hours. A service left out of same_day_for gets no 2-hour reminder.\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const R = s.reminders || {};\n  const t = Date.parse(ctx.now); const rows = (ctx.store_result || {}).rows || [];\n  const same = R.same_day_for === 'all' || !R.same_day_for ? null : new Set(R.same_day_for);\n  // \"dry run <time>\" stops a dry run from asking again every 15 minutes. Once we are live it does not count as sent.\n  const live = (r) => { const o = Object.assign({}, r); if (!s.dry_run) for (const x of R.stages || []) if (/^dry run/.test(String(o[x.sent_field] || ''))) o[x.sent_field] = ''; return o; };\n  const items = rows.map(live).filter(r => { const st = Date.parse(r.start); return st > t && st - t <= 25 * 3600e3; })\n    .map(r => (same && !same.has(r.service)) ? Object.assign({}, r, { reminder_2_sent_at: r.reminder_2_sent_at || 'not needed' }) : r);\n  ctx.due_request = { mode: 'hours_before', items, event_field: 'start', created_field: 'booked_at',\n    stages: (R.stages || []).map(x => ({ key: x.key, hours: x.hours, latest_hours: x.latest_hours, sent_field: x.sent_field })),\n    quiet: R.quiet, business: s.business, now: ctx.now, stop_if: [{ field: 'status', op: 'ne', value: 'booked', why: 'not booked' }] };\n  delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx }; });\n"
       },
       "id": "34daab81-a6e9-1fad-f133-39024a9ebc92",
       "name": "Prepare reminders",
@@ -280,7 +280,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Plan the run').first().json);\nlet sent = []; try { sent = $('Send one reminder').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent });\nctx.path = 'reminders:' + sent.length; ctx.record_id = ctx.now; delete ctx.due_visits;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Plan the run').first().json);\n// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then.\nlet sent = []; try { sent = $('Send one reminder').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent });\nctx.path = 'reminders:' + ctx.summary.due; ctx.record_id = ctx.now; delete ctx.due_visits;\nreturn [{ json: ctx }];\n"
       },
       "id": "0562565a-030e-5429-0ebf-a8489760bb62",
       "name": "Build result",

@@ -11,15 +11,15 @@
         60
       ],
       "parameters": {
-        "content": "## YOU ARE HERE\n**Who hands over the work:** The boss names the people we want to meet.\n**The job here:** We write to a person who applied: a yes or a kind no.\n**If a person did this job, they would:**\n1. Invite the people the boss picked.\n2. Write a kind no to all the others.\n\n**What goes back:** The result goes back: who is invited, and how many got a no.\n**Our example:** The boss wants to meet Aditi Jadhav.\n**People stay in charge:** The boss picks the people, and a person approves each message.",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** The boss names the people we want to meet.\n**The job here:** Each person who applied hears from us: a yes or a kind no.\n**If a person did this job, they would:**\n1. Check that the names are in our list.\n2. Invite the people the boss picked.\n3. Write a kind no to all the others.\n\n**What goes back:** The result goes back: who is invited, and how many get a no.\n**Our example:** The boss wants to meet Aditi Jadhav.\n**People stay in charge:** The boss picks the people, and a person approves each message.",
         "width": 560,
-        "height": 480,
+        "height": 680,
         "color": 5
       }
     },
     {
       "id": "1478b415-8acc-85cb-bb2f-1d95edbd87b3",
-      "name": "Note 2: STEP 1 OF 1 \u00b7 ANSWER EACH PERSON",
+      "name": "Note 2: STEP 1 OF 2 \u00b7 CHECK THE NAMES",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
@@ -27,25 +27,57 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 1 \u00b7 ANSWER EACH PERSON\n**Like a person:** You call each person who sent you a CV.\n**What happens:**\n- People on the list of the boss get an invite, all others a kind no.\n- A person reads each message before it goes out.\n- We save the answer, so nobody hears from us twice.\n- Known problem: if many people wait, only the first one gets a message.\n\n**For the builder:** settings.templates.ops5_invite, ops5_regret (CORE SUB 54). CORE SUB 55, CORE SUB 56. Table ops_candidates: decision.",
-        "width": 2240,
-        "height": 480,
-        "color": 3
+        "content": "## STEP 1 OF 2 \u00b7 CHECK THE NAMES\n**Like a person:** You check the names before you write the letters.\n**What happens:**\n- We look up each name from the form in our list.\n- If one is not there, we stop, and write to nobody.\n- A typing mistake would send a no to the wrong person.\n- Then the bottom row tells the team what to fix.\n\n**For the builder:** Table ops_candidates: role, record_key, decision. CORE SUB 61.",
+        "width": 1800,
+        "height": 680,
+        "color": 1
       }
     },
     {
       "id": "69cd949c-9380-2829-5f52-d1d386a9212d",
-      "name": "Note 3: DATA AFTER STEP 1",
+      "name": "Note 3: STEP 2 OF 2 \u00b7 ANSWER EACH PERSON",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2820,
+        60
+      ],
+      "parameters": {
+        "content": "## STEP 2 OF 2 \u00b7 ANSWER EACH PERSON\n**Like a person:** You call each person who sent you a CV.\n**What happens:**\n- Each person gets a letter, and a person approves each one.\n- People on the list of the boss get an invite, all others a kind no.\n- Nobody waits for the answer to someone else.\n\n**For the builder:** OPS5 SUB 14 once per candidate.",
+        "width": 620,
+        "height": 680,
+        "color": 3
+      }
+    },
+    {
+      "id": "5ec84683-1581-7616-88d7-48d1400718fc",
+      "name": "Note 4: DATA AFTER STEP 1",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
         820,
-        700
+        900
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The boss picked for the job **Accountant**: **CAND-c01@example.com-accountant**.\n\n**After this step:**\n- Invited: **1**. A kind no: **0**.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 2240,
-        "height": 240,
+        "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The boss picked for the job **Accountant**: **CAND-AB9YTPR**.\n\n**After this step:**\n- People who still wait for an answer: **2**.",
+        "width": 1800,
+        "height": 220,
+        "color": 7
+      }
+    },
+    {
+      "id": "bcce7c31-d783-58e6-1da4-fa47a418f315",
+      "name": "Note 5: DATA AFTER STEP 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2820,
+        900
+      ],
+      "parameters": {
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Invited: **2**. A kind no: **0**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 620,
+        "height": 220,
         "color": 7
       }
     },
@@ -75,7 +107,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1080,
+        1120,
         355.5
       ]
     },
@@ -97,7 +129,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1260,
+        1340,
         355.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -107,14 +139,64 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = $input.first().json; const rows = ((ctx.store_result || {}).rows || []).filter(r => !r.decision);\nif (!rows.length) return [{ json: Object.assign({}, ctx, { _none: true }) }];\nreturn rows.map(r => { const inv = ctx.picked.includes(r.record_key);\n  return { json: Object.assign({}, ctx, { _cand: { key: r.record_key, name: r.name, email: r.email, decision: inv ? 'invited' : 'regret' }, store_result: undefined,\n    draft_request: { template_key: inv ? 'ops5_invite' : 'ops5_regret', to_name: r.name, fields: { role: ctx.role } } }) }; });\n"
+        "jsCode": "// A wrong code would send that person a no. So one wrong code stops the run before anyone is written to.\nreturn $input.all().map((item) => { const ctx = item.json; const rows = (ctx.store_result || {}).rows || []; const open = rows.filter(r => !r.decision);\n  const wrong = ctx.picked.filter(k => !rows.some(r => r.record_key === k));\n  ctx.why = !rows.length ? 'nobody applied for this job' : wrong.length ? 'not in the list: ' + wrong.join(', ') : !open.length ? 'everyone has an answer already' : '';\n  ctx.people = ctx.why ? [] : open.map(r => ({ key: r.record_key, name: r.name, email: r.email, decision: ctx.picked.includes(r.record_key) ? 'invited' : 'regret' }));\n  delete ctx.store_result; delete ctx.store_request; return { json: ctx }; });\n"
+      },
+      "id": "d6c1cc61-1cdf-028f-7907-3cb56f567984",
+      "name": "Check the names",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        355.5
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2c77a370-cf35-4aeb-6b53-637f9d8b2b3d",
+              "leftValue": "={{ !$json.why }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "cd122cda-b14f-6c20-b995-60d5ad466b1c",
+      "name": "Are the names right?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1780,
+        355.5
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const ctx = $input.first().json;\nreturn ctx.people.map((c) => { const one = Object.assign({}, ctx, { _cand: c }); delete one.people; return { json: one }; });\n"
       },
       "id": "bda37af4-d3bb-b862-8239-bc9593fdde13",
       "name": "Take each candidate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1440,
+        2900,
         355.5
       ]
     },
@@ -122,158 +204,97 @@
       "parameters": {
         "workflowId": {
           "__rl": true,
-          "value": "@@WF:CORE_SUB_54@@",
+          "value": "@@WF:OPS5_SUB_14@@",
           "mode": "id",
-          "cachedResultName": "CORE SUB 54 Draft Message"
-        },
-        "mode": "once",
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "id": "ae5ef8fe-bad3-916b-3fd0-66c8ec508c1b",
-      "name": "Write the message",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        1620,
-        355.5
-      ],
-      "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
-      "notesInFlow": false
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; ctx.draft.needs_approval = true; ctx.draft.risk_flags = ['message to a candidate: ' + ctx._cand.decision];\n  ctx.outbound = { channel: 'email', to: ctx._cand.email, subject: ctx.draft.subject, text: ctx.draft.text }; return { json: ctx }; });\n"
-      },
-      "id": "d74d74a1-ecd3-7568-c107-a0f358d60e74",
-      "name": "Prepare the message",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1800,
-        355.5
-      ]
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "@@WF:CORE_SUB_55@@",
-          "mode": "id",
-          "cachedResultName": "CORE SUB 55 Approve"
-        },
-        "mode": "once",
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "id": "f4eb5f4c-3691-4a63-e440-a8030ced2691",
-      "name": "Ask the approver",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        1980,
-        355.5
-      ],
-      "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
-      "notesInFlow": false
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {};\n  if (a.decision !== 'approved') { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved'; } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  return { json: ctx }; });\n"
-      },
-      "id": "815316f9-43d9-e6b5-72af-f0ca70c93a42",
-      "name": "Apply the answer",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2160,
-        355.5
-      ]
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "@@WF:CORE_SUB_56@@",
-          "mode": "id",
-          "cachedResultName": "CORE SUB 56 Send Message"
-        },
-        "mode": "once",
-        "options": {
-          "waitForSubWorkflow": true
-        }
-      },
-      "id": "7f73af6a-c405-8ce9-8754-8875e775c4e6",
-      "name": "Send the message",
-      "type": "n8n-nodes-base.executeWorkflow",
-      "typeVersion": 1.2,
-      "position": [
-        2340,
-        355.5
-      ],
-      "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
-      "notesInFlow": false
-    },
-    {
-      "parameters": {
-        "mode": "runOnceForAllItems",
-        "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || '';\n  ctx.store_request = { action: 'update', table: 'candidates', data: { record_key: ctx._cand.key, decision: ctx._cand.decision, decided_at: ctx.now, message_status: st } };\n  return { json: ctx }; });\n"
-      },
-      "id": "325f8cbe-3103-4b97-96fa-a092e199d621",
-      "name": "List what to save",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2520,
-        355.5
-      ]
-    },
-    {
-      "parameters": {
-        "workflowId": {
-          "__rl": true,
-          "value": "@@WF:CORE_SUB_63@@",
-          "mode": "id",
-          "cachedResultName": "CORE SUB 63 Record Store"
+          "cachedResultName": "OPS5 SUB 14 Answer One Candidate"
         },
         "mode": "each",
         "options": {
           "waitForSubWorkflow": true
         }
       },
-      "id": "e7db2b9f-582c-ac3a-3a64-40ec099a369c",
-      "name": "Save the decision",
+      "id": "b713a0e6-0529-dd3a-0853-9e64957247f9",
+      "name": "Write to one person",
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        2700,
+        3080,
         355.5
       ],
-      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notes": "Calls OPS5 SUB 14 Answer One Candidate. The installer fills in its id.",
       "notesInFlow": false
     },
     {
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, $('Ask for candidates').first().json);\nctx.result = { status: 'decided', role: ctx.role, invited: outs.filter(o => (o._cand || {}).decision === 'invited').map(o => o._cand.key), regrets: outs.filter(o => (o._cand || {}).decision === 'regret').length,\n  messages: outs.map(o => (o.sent || {}).status).filter(Boolean).length };\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Check the names').first().json); const p = ctx.people; delete ctx.people;\nctx.result = { status: 'decided', role: ctx.role, invited: p.filter(c => c.decision === 'invited').map(c => c.key), regrets: p.filter(c => c.decision === 'regret').length, asked: p.length };\nreturn [{ json: ctx }];\n"
       },
       "id": "3e3b9553-a4d0-022c-6af6-bbd706df43e9",
       "name": "Return",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2880,
+        3260,
         355.5
       ],
-      "notes": "Ending. ctx.result.",
+      "notes": "Ending. ctx.result: who gets which letter. Each letter's own answer is saved on the row by OPS5 SUB 14.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json;\n  ctx.alert = { kind: 'info', title: `Decision for ${ctx.role || 'a job'} not used`, text: `Nobody was written to, because: ${ctx.why}. Please check the job and the codes in the ranked list, and send the Decision form again.` };\n  ctx.result = { status: 'refused', role: ctx.role, why: ctx.why, invited: [], regrets: 0, asked: 0 }; return { json: ctx }; });\n"
+      },
+      "id": "c3a16e75-c303-40c3-dd6f-426f24c280ca",
+      "name": "Write to the team",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2000,
+        539.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_61@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 61 Alert Team"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "bae662df-fba6-e8ab-9283-fd1ca5028a71",
+      "name": "Tell the team",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        2220,
+        539.5
+      ],
+      "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { alert: undefined, alerted: undefined }) }));\n"
+      },
+      "id": "a4f55135-1c5d-66a7-0125-cf8c0e1b16dd",
+      "name": "Return (refused)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2440,
+        539.5
+      ],
+      "notes": "Ending when a code or the job is wrong. Nobody was written to.",
       "notesInFlow": false
     }
   ],
@@ -304,7 +325,36 @@
       "main": [
         [
           {
+            "node": "Check the names",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check the names": {
+      "main": [
+        [
+          {
+            "node": "Are the names right?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Are the names right?": {
+      "main": [
+        [
+          {
             "node": "Take each candidate",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Write to the team",
             "type": "main",
             "index": 0
           }
@@ -315,84 +365,40 @@
       "main": [
         [
           {
-            "node": "Write the message",
+            "node": "Write to one person",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Write the message": {
-      "main": [
-        [
-          {
-            "node": "Prepare the message",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Prepare the message": {
-      "main": [
-        [
-          {
-            "node": "Ask the approver",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Ask the approver": {
-      "main": [
-        [
-          {
-            "node": "Apply the answer",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Apply the answer": {
-      "main": [
-        [
-          {
-            "node": "Send the message",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send the message": {
-      "main": [
-        [
-          {
-            "node": "List what to save",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "List what to save": {
-      "main": [
-        [
-          {
-            "node": "Save the decision",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Save the decision": {
+    "Write to one person": {
       "main": [
         [
           {
             "node": "Return",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write to the team": {
+      "main": [
+        [
+          {
+            "node": "Tell the team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tell the team": {
+      "main": [
+        [
+          {
+            "node": "Return (refused)",
             "type": "main",
             "index": 0
           }
@@ -412,16 +418,15 @@
       "key": "OPS5_SUB_12",
       "kind": "SUB",
       "system": "OPS-5",
-      "description": "The manager names the shortlist for a role: those candidates get an invitation, every other applicant a regret; each message is approved by a person (CORE SUB 55) before it goes.",
+      "description": "The manager names the shortlist for a role: those candidates get an invitation, every other applicant a regret. Runs OPS5 SUB 14 once per candidate, so each one gets an own message and an own approval. A code that is not in the list stops the run: nobody is written to and the team is told.",
       "credentials": [],
       "tables": [
         "ops_candidates"
       ],
       "calls": [
-        "CORE_SUB_54",
-        "CORE_SUB_55",
-        "CORE_SUB_56",
-        "CORE_SUB_63"
+        "CORE_SUB_61",
+        "CORE_SUB_63",
+        "OPS5_SUB_14"
       ]
     }
   }

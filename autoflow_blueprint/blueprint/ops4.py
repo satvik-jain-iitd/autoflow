@@ -12,7 +12,7 @@ the workflow sends the day sheets and the customers' windows. Jobs that do not f
 Travel time comes from PIN codes (same PIN, same area, same city, other) in Config. ALT: Google Maps distance (not built).
 """
 from lib import WF, code, if_, noop, run_sub, start, schedule, form_trigger
-from sysbase import settings_for, main, TZ_JS
+from sysbase import settings_for, main, TZ_JS, FORM_PAGE
 
 SYSTEM = "OPS-4"
 FOLDER = "Blueprint / OPS-4 Scheduling and Dispatch"
@@ -21,10 +21,10 @@ N = None
 
 DISPATCH = {
     "travel_minutes": {"same_pin": 10, "same_area": 20, "same_city": 35, "other": 60},
-    "buffer_minutes": 10, "max_jobs": 6, "urgent_room_minutes": 45, "late_allowed_minutes": 0, "dispatcher": "Meera",
+    "buffer_minutes": 10, "max_jobs": 6, "urgent_room_minutes": 45, "late_allowed_minutes": 0, "dispatcher": "Meera", "country_code": "91",
     "_doc": "travel_minutes by PIN: same PIN, the same first 4 digits (area), the same first 3 (city), else other. "
             "urgent_room_minutes: kept free in each person's day for urgent jobs. late_allowed_minutes: how far past a "
-            "window a job may start (0: never; the job is listed instead).",
+            "window a job may start (0: never; the job is listed instead). country_code: put before a phone number of 10 digits, for WhatsApp.",
 }
 
 TEMPLATES = {
@@ -46,16 +46,17 @@ const planDay = (jobs, staff, date, D) => {
   const people = staff.map(s => ({ s, skills: String(s.skills || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean),
     from: hm(s.shift_start), to: hm(s.shift_end), leave: String(s.leave || '').split(',').map(x => x.trim()).includes(date), day: [], booked: 0,
     max: Number(s.max_jobs || D.max_jobs || 6) }));
-  const order = jobs.slice().sort((a, b) => Number(a.priority || 3) - Number(b.priority || 3) || (hm(a.window_start) - hm(b.window_start)) || Number(b.minutes) - Number(a.minutes));
+  const order = jobs.slice().sort((a, b) => Number(a.priority || 3) - Number(b.priority || 3) || ((hm(a.window_start) ?? 1440) - (hm(b.window_start) ?? 1440)) || Number(b.minutes) - Number(a.minutes));
   const assigned = [], unassigned = [];
   for (const j of order) {
-    const skill = String(j.skill || '').toLowerCase(); const len = Number(j.minutes || 60); const ws = hm(j.window_start), we = hm(j.window_end);
+    const skill = String(j.skill || '').toLowerCase(); const len = Number(j.minutes || 60); const wsJ = hm(j.window_start), weJ = hm(j.window_end);
     const withSkill = people.filter(p => p.skills.includes(skill));
     if (!withSkill.length) { unassigned.push({ job: j.record_key, reason: `nobody has the skill '${skill}'` }); continue; }
     const here = withSkill.filter(p => !p.leave);
     if (!here.length) { unassigned.push({ job: j.record_key, reason: `everyone with '${skill}' is on leave` }); continue; }
     let best = null, why = 'no free time inside the window';
     for (const p of here) {
+      const ws = wsJ ?? p.from, we = weJ ?? p.to; // no window on the job: any time in the person's day is fine
       if (p.day.length >= p.max) { why = 'everyone with the skill already has the most jobs'; continue; }
       if (p.booked + len > (p.to - p.from) - Number(D.urgent_room_minutes || 0)) { why = 'the day is full (urgent room kept)'; continue; }
       // Try each gap in the person's day: after the previous stop (travel + buffer) and before the next one.
@@ -125,10 +126,12 @@ return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }
     code(w, "Take each person", r"""
 const ctx = Object.assign({}, $('List what to save').first().json); const p = ctx.plan; const J = Object.fromEntries(ctx._jobs.map(j => [j.record_key, j]));
 const S = Object.fromEntries(ctx._staff.map(s => [s.record_key, s]));
-const out = p.days.map(d => ({ to: S[d.staff].email || S[d.staff].phone || '', channel: S[d.staff].email ? 'email' : 'whatsapp', name: d.name, template_key: 'ops4_day_sheet',
+// WhatsApp needs the full number with the country code. A number of 10 digits gets settings.dispatch.country_code.
+const wa = (x) => { const d = String(x || '').replace(/\D/g, '').replace(/^0+/, ''); return d.length === 10 ? String((ctx.settings.dispatch || {}).country_code || '91') + d : d; };
+const out = p.days.map(d => ({ to: S[d.staff].email || wa(S[d.staff].phone), channel: S[d.staff].email ? 'email' : 'whatsapp', name: d.name, template_key: 'ops4_day_sheet',
   fields: { date: ctx.plan_date, lines: d.jobs.map(x => { const j = J[x.job] || {}; return `${x.start}-${x.end}  ${j.customer_name || ''}, ${j.address || j.pin || ''} (${j.skill}, ${j.minutes} min)`; }).join('\n') } }))
   .concat(p.assigned.map(a => { const j = J[a.job] || {}; const win = j.window_start && j.window_end ? [j.window_start, j.window_end] : [a.start, a.end];
-    return { to: j.customer_email || j.customer_phone || '', channel: j.customer_email ? 'email' : 'whatsapp', name: j.customer_name || '', template_key: 'ops4_window',
+    return { to: j.customer_email || wa(j.customer_phone), channel: j.customer_email ? 'email' : 'whatsapp', name: j.customer_name || '', template_key: 'ops4_window',
       fields: { skill: String(j.skill || '').replace(/_/g, ' '), date: ctx.plan_date, from: win[0], to: win[1] } }; }));
 ctx.notice_count = out.length;
 return out.map((n) => ({ json: Object.assign({}, ctx, { _notice: n, draft_request: { template_key: n.template_key, to_name: n.name, fields: n.fields } }) }));
@@ -190,19 +193,27 @@ def sub11(base):
     code(w, "Read the form", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const done = !/^n/i.test(String(r.done ?? r.Done ?? 'yes'));
   ctx.done = { job: String(r.job || r.Job || '').trim(), done, note: String(r.note || r.Note || '').trim() };
-  ctx.store_request = { action: 'update', table: 'jobs', data: { record_key: ctx.done.job || '__none__', status: done ? 'done' : 'not_done', reason: ctx.done.note, done_at: ctx.now } };
-  ctx.alert = done ? { skip: true } : { kind: 'info', title: `Job ${ctx.done.job} not done`, text: ctx.done.note || 'no reason given' };
-  ctx.result = { status: done ? 'done' : 'not_done', job: ctx.done.job }; return { json: ctx }; });
+  ctx.store_request = { action: 'find', table: 'jobs', where: [{ field: 'record_key', value: ctx.done.job || '__none__' }] }; return { json: ctx }; });
+""")
+    run_sub(w, "Find the job", "CORE_SUB_63")
+    code(w, "Write the change", r"""
+// A job number that is not in the list saves nothing. The worker reads that on the page, and the planner hears about it.
+return $input.all().map((item) => { const ctx = item.json; const { job, done, note } = ctx.done; const J = ((ctx.store_result || {}).rows || [])[0]; const status = done ? 'done' : 'not_done';
+  ctx.store_request = J ? { action: 'update', table: 'jobs', data: { record_key: job, status, reason: note, done_at: ctx.now } } : { action: 'find', table: 'jobs', where: [{ field: 'record_key', value: '__none__' }] };
+  ctx.alert = !J ? { kind: 'info', title: `No job with the number "${job}"`, text: `Someone reported it as ${done ? 'done' : 'not done'}${note ? ': ' + note : ''}. It is not in the list, so nothing was saved. Please find out which job they mean.` }
+    : done ? { skip: true } : { kind: 'info', title: `Job ${job} not done`, text: note || 'no reason given' };
+  ctx.page = J ? { title: 'Saved', text: `Job ${job} is marked as ${done ? 'done' : 'not done, and the planner knows'}.` } : { title: 'Nothing was saved', text: `There is no job with the number "${job}". Please check the number and send the form again.` };
+  ctx.result = { status: J ? status : 'no such job', job }; delete ctx.store_result; return { json: ctx }; });
 """)
     run_sub(w, "Save the change", "CORE_SUB_63")
     run_sub(w, "Tell the planner", "CORE_SUB_61")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the form", "Save the change", "Tell the planner", "Return")
-    w.here = {"from": "A worker fills in a short form after a job.", "job": "We mark the job as done, or as not done.", "person": ["Find the job, and write down how it went."], "back": "The result goes back: done or not done.",
+    w.chain("Start", "Read the form", "Find the job", "Write the change", "Save the change", "Tell the planner", "Return")
+    w.here = {"from": "A worker fills in a short form after a job.", "job": "We mark the job as done, or as not done.", "person": ["Find the job, and write down how it went."], "back": "The result goes back: done, not done, or no such job.",
               "example": "Nobody was at home, so the job could not be done.", "people": "The planner looks after each job that was not done."}
     w.example = {"case": "ops4_not_done", "call": 0}
-    w.step("WRITE DOWN HOW IT WENT", ["Done: we save the time.", "Not done: we save the reason, and the planner gets a message.", "The planner can then find a new day."], "Table ops_jobs: status, reason, done_at. CORE SUB 61 (alert).", "write",
-           [["Start", "Read the form", "Save the change", "Tell the planner", "Return"]], like="You write on the job card how it went.", comes_in=["A form about job {in.raw.Job}. Done? {in.raw.Done}."],
+    w.step("WRITE DOWN HOW IT WENT", ["Done: we save the time.", "Not done: we save the reason, and the planner gets a message.", "The planner can then find a new day.", "A wrong job number: nothing is saved, and the planner hears about it."], "Table ops_jobs: status, reason, done_at. CORE SUB 61 (alert).", "write",
+           [["Start", "Read the form", "Find the job", "Write the change", "Save the change", "Tell the planner", "Return"]], like="You write on the job card how it went.", comes_in=["A form about job {in.raw.Job}. Done? {in.raw.Done}."],
            card=["Saved on the job: {rows_updated.0.changed.status|words}.", "The planner reads: \"{would_send.0.text|line:2}\""])
     return w
 
@@ -228,12 +239,12 @@ def build_ops4(base):
                   "hand": {"title": "HAND OVER TO THE PLANNING DESK", "like": "You ask someone to lay out the job cards.",
                            "what": ["We start a note with the time and all the settings.", "The desk makes the plan, and sends it after a yes.", "Its result comes back here at the end."], "card": ["Jobs with a person: {out.result.assigned|count}. With no person: {out.result.unassigned|count}.", "Messages written: {out.result.notices}."]}})
     m2 = main("OPS4_MAIN_02", "OPS4 MAIN 02 Job Done", SYSTEM, "Staff mark a job done, or not done with the reason.", FOLDER, s, "OPS4_SUB_11",
-              [done], "ops4-main02-test", "Body: {job, done, note, now}.",
+              [done], "ops4-main02-test", "Body: {job, done, note, now}.", form_reply=FORM_PAGE,
               reader={
                   "story": {"job": "After each job, the worker tells us how it went.", "person": ["Take the short form from the worker.", "Ask the planning desk to write it on the job."],
                             "example": "Nobody was at home, so the job could not be done.", "people": "The planner looks after each job that was not done."},
                   "case": "ops4_not_done", "title": "TAKE THE FORM", "desk": "Run the planning desk", "like": "You take a call from the worker.",
                   "what": ["The worker opens a form on the phone.", "It asks for the job, yes or no, and a note."], "needs": "Form Trigger, path ops4-done.", "comes_in": ["A form about job {in.Job}."], "card": ["The form goes on as it came: \"{out.Note}\""],
                   "hand": {"title": "HAND OVER TO THE PLANNING DESK", "like": "You ask someone to write it on the job card.",
-                           "what": ["We start a note with the form and all the settings.", "The desk writes it on the job.", "Its result comes back here at the end."], "card": ["Job {out.result.job} is {out.result.status|words}."]}})
+                           "what": ["We start a note with the form and all the settings.", "The desk writes it on the job.", "The worker sees a page: saved, or no such job.", "Its result comes back here at the end."], "card": ["Job {out.result.job} is {out.result.status|words}."]}})
     return subs + [m1, m2]

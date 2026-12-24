@@ -25,14 +25,14 @@ RETURNS = {
     "our_fault_reasons": ["damaged", "defective", "wrong_item", "missing_part"],
     "proof_needed_for": ["damaged", "defective", "wrong_item"],
     "reason_words": {
-        "damaged": r"\b(damaged|broken|in pieces|shattered|smashed|torn|cracked|tear|ripped|stain(ed)?|dent(ed)?|crushed|burnt|hole)\b",
-        "defective": r"\b(not working|stopped working|does ?n[o']?t work|defect(ive)?|faulty|dead|won'?t (turn on|start|switch on)|zip (is )?stuck|fading|colou?r (ran|bleeds?))\b",
-        "wrong_item": r"\b(wrong (item|product|size|colou?r|one|design)|different (item|product|colou?r|design)|not what i ordered|instead of)\b",
-        "missing_part": r"\b(missing|not in the (box|package|parcel)|only (one|two|three|\d+) (of the (\w+ )?\d+ |came|arrived)|incomplete|short by)\b",
-        "size_fit": r"\b(too (small|big|large|short|long|tight|loose|tall|wide|narrow|thin|thick)|(is ?n[o']?t|is not|not) the right (fit|size)|does ?n[o']?t fit|did ?n[o']?t fit|size (is )?(wrong|small|big)|bigger size|smaller size)\b",
-        "changed_mind": r"\b(changed? my mind|no use (for|of)|(bought|ordered) (it |this |them )?by mistake|did ?n[o']?t like|do not like|do ?n[o']?t (like|want|need)|no longer (need|want)|not needed|not required|ordered by mistake|don'?t need it)\b",
+        "damaged": r"\bin (two|three|four|five|many|several|\d+) pieces\b|\b(toot[aie]|tut[aie]|phat[aie])\b|टूट|फट|टुकड़|\b(damaged|broken|in pieces|shattered|smashed|torn|cracked|tear|ripped|stain(ed)?|dent(ed)?|crushed|burnt|hole)\b",
+        "defective": r"\bthen (it )?(just )?stopped\b|\bstopped after\b|\b(chal|kaam)( hi)? nahi (kar )?(rah|kar)|\bkharab\b|काम नहीं कर|चल नहीं रह|खराब|ख़राब|\b(not working|stopped working|does ?n[o']?t work|defect(ive)?|faulty|dead|won'?t (turn on|start|switch on)|zip (is )?stuck|fading|colou?r (ran|bleeds?))\b",
+        "wrong_item": r"\b(asked for|ordered|wanted)\b[^.?!]{1,40}\b(you sent|i got|got|received|came)\b|\bgalat (item|colou?r|size|samaa?n|cheez|product|saman|rang)\b|(गलत|ग़लत) (सामान|रंग|साइज़|साइज|चीज़|चीज|प्रोडक्ट)|\b(wrong (item|product|size|colou?r|one|design)|different (item|product|colou?r|design)|not what i ordered|instead of)\b",
+        "missing_part": r"\bnahi (tha|thi|mila|mili)\b[^.?!]{0,15}\b(box|dabbe|packet|parcel)\b|\b(box|dabbe|packet|parcel)\b[^.?!]{0,20}\bnahi (tha|thi|hai|mila)\b|(डिब्बे|बॉक्स|पैकेट)[^।?!]{0,20}नहीं|\b(missing|not in the (box|package|parcel)|only (one|two|three|\d+) (of the (\w+ )?\d+ |came|arrived)|incomplete|short by)\b",
+        "size_fit": r"\bsizes? too\b|\b(chh?ota|chh?oti|bada|badi|tight|dheel[ai]|lamb[ai]) (pad|hai|ho|size|aa)|(साइज़|साइज)[^।?!]{0,10}(छोट|बड़|बड़|ठीक नहीं)|(छोटा|छोटी|बड़ा|बड़ी|ढीला|टाइट) (है|पड़|पड़)|\b(too (small|big|large|short|long|tight|loose|tall|wide|narrow|thin|thick)|(is ?n[o']?t|is not|not) the right (fit|size)|does ?n[o']?t fit|did ?n[o']?t fit|size (is )?(wrong|small|big)|bigger size|smaller size)\b",
+        "changed_mind": r"\bdon'?t want (it|this|them)\b|\b(ab|abhi)? ?nahi chahiye\b|नहीं चाहिए|मन बदल|\b(changed? my mind|no use (for|of)|(bought|ordered) (it |this |them )?by mistake|did ?n[o']?t like|do not like|do ?n[o']?t (like|want|need)|no longer (need|want)|not needed|not required|ordered by mistake|don'?t need it)\b",
     },
-    "exchange_words": r"\b(exchange|replace(ment)?|swap|another (one|size|piece)|different size|bigger size|smaller size|send (me )?(a |the )?(new|correct|right|proper) one|want the (correct|right) one)\b",
+    "exchange_words": r"\b(bada|chh?ota|doosra|dusra) (size|piece|wala)\b|\bbadal (do|kar|ke)\b|बदल|\b(exchange|replace(ment)?|swap|another (one|size|piece)|different size|bigger size|smaller size|send (me )?(a |the )?(new|correct|right|proper) one|want the (correct|right) one)\b",
     "order_pattern": r"#?\b([A-Z]{1,3}\d{3,7})\b",
     "desk_owner": "Asha", "manager": "Meera", "photo_form_path": "sup4-photos",
     "_doc": "Windows in days from delivery. Items in non_returnable_categories can be returned only for our own mistake "
@@ -77,6 +77,9 @@ const policy = (req, orders, returns, R, now, tz) => {
   const named = items.filter(it => String(it.name || '').toLowerCase().split(/\s+/).filter(w => w.length > 3).some(w => text.includes(' ' + w)));
   const item = named.length === 1 ? named[0] : items.length === 1 ? items[0] : null;
   if (!item) { out.question = `Which item from order ${order.record_key}? (${items.map(i => i.name).join(', ')})`; out.reason_code = 'which_item'; return out; }
+  // An item that was already taken back, swapped or refunded is not decided a second time by the rules: a person looks.
+  const done = returns.find(r => r.order_key === order.record_key && r.record_key !== req.return_key && r.status === 'decided' && r.decision === 'approved' && ['return_refund', 'partial_refund', 'exchange'].includes(r.recommendation) && lowS(r.item) === lowS(item.name));
+  if (done) { out.item = item.name; out.question = `${item.name} from order ${order.record_key} was already settled (${done.recommendation.replace('_', ' ')}, ${done.record_key}): is this a new problem?`; out.reason_code = 'already_settled'; return out; }
   out.item = item.name; out.amount = Math.round(Number(item.price || 0) * Number(item.qty || 1) * 100) / 100;
   // 3. The reason, by the policy's words. Our own mistakes first.
   const codes = Object.entries(R.reason_words || {}).filter(([k, re]) => new RegExp(re, 'i').test(text)).map(([k]) => k);
@@ -133,7 +136,7 @@ def sub10(base):
            "days since delivery, the item type and the photo. Recommends return and refund, exchange, partial refund or "
            "refuse; asks for a photo when one is needed; sends an unclear case to a person with the open question. A person "
            "approves every reply; an approved refund becomes a request for Finance. No money moves.",
-           folder=FOLDER, tables=["ops_orders", "sup_returns", "fin_refund_requests", "core_run_log"])
+           folder=FOLDER, tables=["ops_orders", "sup_returns", "fin_refund_requests", "sup_tickets", "core_run_log"])
     start(w)
     code(w, "Read the request", r"""
 // From SUP-2: ctx.message, ctx.ticket. From the form or the test webhook: raw = { name, email, text, order, photos, ticket_key }.
@@ -141,7 +144,7 @@ def sub10(base):
 return $input.all().map((item) => { const ctx = item.json; const m = ctx.message || {}; const r = ctx.raw || {};
   ctx.req = { name: (m.sender || {}).name || r.name || r.Name || '', email: String((m.sender || {}).email || r.email || r.Email || '').toLowerCase().trim(),
     text: m.text || r.text || r['What is wrong?'] || '', order: String(r.order || r['Order number'] || '').trim(), ticket_key: (ctx.ticket || {}).ticket_key || r.ticket_key || '',
-    return_key: r.return_key || '', has_photo: !!(r.has_photo || (Array.isArray(r.photos) && r.photos.length)) };
+    return_key: r.return_key || '', asked_at: r.asked_at || '', has_photo: !!(r.has_photo || (Array.isArray(r.photos) && r.photos.length)) };
   ctx.record_id = ctx.req.return_key || ctx.req.ticket_key || ctx.req.email;
   ctx.store_request = { action: 'list', table: 'orders', where: [{ field: 'customer_email', value: ctx.req.email || '__none__' }], limit: 1000 };
   return { json: ctx }; });
@@ -152,7 +155,7 @@ return $input.all().map((item) => { const ctx = item.json; const m = ctx.message
     run_sub(w, "List their returns", "CORE_SUB_63")
     code(w, "Apply the policy", POLICY_JS + r"""
 return $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {}; const tz = (ctx.settings.business || {}).timezone;
-  const rets = (ctx.store_result || {}).rows || []; const p = policy(ctx.req, ctx._orders || [], rets, R, Date.parse(ctx.now), tz); ctx.policy = p;
+  const rets = (ctx.store_result || {}).rows || []; const p = policy(ctx.req, ctx._orders || [], rets, R, Date.parse(ctx.req.asked_at) || Date.parse(ctx.now), tz); ctx.policy = p;
   const key = ctx.req.return_key || ('RET-' + String(ctx.now || '').replace(/[^0-9]/g, '').slice(0, 14) + '-' + (ctx.req.email.split('@')[0] || 'x').replace(/[^a-z0-9]/g, '').slice(0, 8));
   ctx.return_row = { record_key: key, ticket_key: ctx.req.ticket_key, order_key: p.order || '', customer_email: ctx.req.email, customer_name: ctx.req.name,
     message: String(ctx.req.text).slice(0, 1000), item: p.item || '', reason_code: p.reason_code, days_since_delivery: p.days == null ? '' : String(p.days),
@@ -196,9 +199,12 @@ return $input.all().map((item) => { const ctx = item.json; const p = ctx.policy;
 // A person's yes decides the case. Only an approved refund becomes a request for Finance (status requested). Nothing is paid.
 return $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const row = ctx.return_row; const p = ctx.policy;
   const yes = a.decision === 'approved';
+  // A dry run outside test mode reaches no customer, so it decides nothing: the case stays open, and Finance gets no request.
+  const live = !ctx.settings.dry_run || ctx.test_mode === true;
   if (!yes) { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); } else ctx.outbound.text = a.final_text || ctx.outbound.text;
-  if (p.next === 'recommend') { row.decision = a.decision || 'no answer'; row.decided_by = a.by || ''; row.decided_at = ctx.now; row.status = yes ? 'decided' : 'with_person'; }
-  const refund = yes && p.next === 'recommend' && ['return_refund', 'partial_refund'].includes(p.rec);
+  if (p.next === 'recommend' && !live) row.status = 'with_person';
+  else if (p.next === 'recommend') { row.decision = a.decision || 'no answer'; row.decided_by = a.by || ''; row.decided_at = ctx.now; row.status = yes ? 'decided' : 'with_person'; }
+  const refund = live && yes && p.next === 'recommend' && ['return_refund', 'partial_refund'].includes(p.rec);
   ctx.store_request = refund ? { action: 'insert', table: 'refunds', data: { record_key: 'RF-' + row.record_key, return_key: row.record_key, order_key: row.order_key,
       customer_email: row.customer_email, amount: p.rec === 'partial_refund' ? '' : String(p.amount), method: 'original payment', status: 'requested',
       approved_by: a.by || '', requested_at: ctx.now, paid_at: '' } }
@@ -223,6 +229,15 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx.setting
         if end:
             code(w, "List what to save (person)", SAVE_JS)
             run_sub(w, "Save the case (person)", "CORE_SUB_63")
+        else:
+            code(w, "Mark the ticket", r"""
+// The customer has an answer now, so the ticket from the support desk is marked as answered. Without this its clock would still warn.
+return $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || ''; const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run'); const key = ctx.req.ticket_key;
+  ctx.store_request = ok && key ? { action: 'update', table: 'tickets', data: { record_key: key, first_reply_at: ctx.now, updated_at: ctx.now } }
+    : { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] };
+  return { json: ctx }; });
+""")
+            run_sub(w, "Save on the ticket", "CORE_SUB_63")
         code(w, f"Build result{end}", BUILD_JS)
         run_sub(w, f"Write run log{end}", "CORE_SUB_62")
         code(w, f"Return{end}", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
@@ -235,7 +250,7 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx.setting
     w.link("Ask for a photo", "Write the reply")
     w.chain("Write the reply", "Prepare the reply", "Ask the approver", "Read the decision", "Save finance request", "Send the reply", "List what to save")
     w.chain("Write the question", "Tell a person", "List what to save (person)", "Save the case (person)", "Build result (person)", "Write run log (person)", "Return (person)")
-    w.chain("List what to save", "Save the case", "Build result", "Write run log", "Return")
+    w.chain("List what to save", "Save the case", "Mark the ticket", "Save on the ticket", "Build result", "Write run log", "Return")
     w.here = {"from": "A customer wants to return something, or wants the money back.", "job": "We check the request against our rules, and a person decides.",
               "person": ["Read the request and find the order.", "Check the date, the item and the photo against the rules.", "Answer the customer after a yes, and tell the finance team."],
               "back": "The result goes back: what the rules say, and what we did.", "example": "Priya writes that a lamp arrived broken, and then adds a photo.",
@@ -247,7 +262,7 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx.setting
            like="You read the letter and take out the file of this customer.",
            comes_in=["A request from {in.raw.name}: \"{in.raw.text}\""], card=["Is there a photo? {out.req.has_photo|yesno}.", "Orders of this customer: {out._orders|count}."])
     w.step("CHECK IT AGAINST THE RULES",
-           ["We find the order and the item, and count the days since it came.", "Our written rules say what can be returned, and for how long.",
+           ["We find the order and the item, and count the days since it came.", "The days count from the first message, also when a photo comes later.", "Our written rules say what can be returned, and for how long.", "An item that we took back before goes to a person.",
             "If a photo is needed and missing, we ask for one with a private link.", "If something is not clear, we do not guess, and a person gets the question."],
            "settings.returns: return_window_days, exchange_window_days, reason_words, non_returnable_categories, proof_needed_for, simple_case_limit. CORE SUB 66 (photo link), CORE SUB 61.",
            "logic",
@@ -256,11 +271,11 @@ return $input.all().map((item) => { const ctx = item.json; const R = ctx.setting
            card=["The item: {out.policy.item}, Rs {out.policy.amount}. Days since it came: {out.policy.days}.", "What the rules say: {out.policy.rec|say:return_refund=take it back, and give the money back;exchange=exchange it;partial_refund=give part of the money back;refuse=say no;ask_proof=ask for a photo;person=a person must look}.", "The reason: {out.policy.reason}."])
     w.step("ANSWER THE CUSTOMER",
            ["We write the answer that fits the rules.", "A person says yes or no, and that decides the case.", "If the money goes back, the finance team gets a request to pay it.",
-            "Then the answer goes out, and we save the case.", "The bottom row saves a case that a person must still look at."],
-           "settings.templates.sup4_* (CORE SUB 54), CORE SUB 55, tables fin_refund_requests, sup_returns (CORE SUB 63), CORE SUB 56, CORE SUB 62.",
+            "Then the answer goes out, and we save the case.", "If it came from the support desk, its ticket is marked as answered.", "The bottom row saves a case that a person must still look at."],
+           "settings.templates.sup4_* (CORE SUB 54), CORE SUB 55, tables fin_refund_requests, sup_returns, sup_tickets (CORE SUB 63), CORE SUB 56, CORE SUB 62.",
            "write",
-           [["Write the reply", "Prepare the reply", "Ask the approver", "Read the decision", "Save finance request", "Send the reply", "List what to save", "Save the case", "Build result", "Write run log", "Return"], [N]*11,
-            ["List what to save (person)", "Save the case (person)", "Build result (person)", "Write run log (person)", "Return (person)", N, N, N, N, N, N]], grid=True,
+           [["Write the reply", "Prepare the reply", "Ask the approver", "Read the decision", "Save finance request", "Send the reply", "List what to save", "Save the case", "Mark the ticket", "Save on the ticket", "Build result", "Write run log", "Return"], [N]*13,
+            ["List what to save (person)", "Save the case (person)", "Build result (person)", "Write run log (person)", "Return (person)", N, N, N, N, N, N, N, N]], grid=True,
            like="You write the answer, show it to your boss, and file the case.",
            card=["The answer says: \"{out.draft.text|line:2|sentence}\"", "The decision: {out.result.decision}. Did finance get a request? {out.result.refund_requested|yesno}.", "Was it sent? {out.sent.status|say:sent=Yes;dry_run=No, this is a test run, so nothing is really sent;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
     return w
@@ -287,9 +302,9 @@ return $input.all().map((item) => { const ctx = item.json; const C = ((ctx.store
     if_(w, "Is the link good?", "={{ !$json.stop }}")
     run_sub(w, "Save the photos", "CORE_SUB_66")
     code(w, "Prepare a new check", r"""
-// The same request, now with the photo, goes through the policy again; the case keeps its key.
+// The same request, now with the photo, goes through the policy again; the case keeps its key. The days count from the first message.
 return $input.all().map((item) => { const ctx = item.json; const C = ctx.case; const files = (ctx.intake || {}).files || [];
-  ctx.raw = { name: C.customer_name, email: C.customer_email, text: C.message, order: C.order_key, ticket_key: C.ticket_key, return_key: C.record_key,
+  ctx.raw = { name: C.customer_name, email: C.customer_email, text: C.message, order: C.order_key, ticket_key: C.ticket_key, return_key: C.record_key, asked_at: C.created_at,
     has_photo: files.length > 0, photos: files.map(f => ({ name: f.name })) };
   delete ctx.intake; delete ctx.intake_request; delete ctx.case; return { json: ctx }; });
 """)

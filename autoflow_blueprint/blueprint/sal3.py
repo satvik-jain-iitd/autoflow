@@ -180,11 +180,15 @@ const open = new Set(f.open_statuses || ['new', 'following_up']);
 const low = (x) => String(x || '').trim().toLowerCase();
 const yes = (x) => ['true', 'yes', '1', 'y'].includes(low(x));
 const booked = new Set(); for (const b of bookings) if (b.status === 'booked') { if (b.person_key) booked.add(b.person_key); if (b.email) booked.add(low(b.email)); }
+// Someone who only sent spam, an auto-reply or a job request never asked us for anything, so there is nothing to follow up.
+const NOT_A_LEAD = new Set(['spam', 'auto_reply', 'empty', 'other']); const real = new Set(), labelled = new Set();
+for (const e of enquiries) { if (!e.person_key || !e.intent) continue; labelled.add(e.person_key); if (!NOT_A_LEAD.has(e.intent)) real.add(e.person_key); }
 const latestEnq = {}; for (const e of enquiries) { const k = e.person_key; if (!k) continue; if (!latestEnq[k] || String(e.received_at) > String(latestEnq[k].received_at)) latestEnq[k] = e; }
-const items = [], skipped = { not_open: 0, no_email: 0 };
+const items = [], skipped = { not_open: 0, no_email: 0, not_a_lead: 0 };
 for (const L of leads) {
   if (!open.has(L.status || 'new')) { skipped.not_open++; continue; }
   if (!L.email) { skipped.no_email++; continue; }
+  if (labelled.has(L.record_key) && !real.has(L.record_key)) { skipped.not_a_lead++; continue; }
   const step = Number(L.followup_step || 0);
   const times = [L.first_contact_at, L.last_inbound_at, L.last_outbound_at].filter(Boolean).map(t => Date.parse(t)).filter(t => !isNaN(t));
   const anchor = step > 0 && L.followup_started_at ? L.followup_started_at : (times.length ? new Date(Math.max(...times)).toISOString() : '');
@@ -224,15 +228,17 @@ return ctx.due_leads.map((L) => ({ json: Object.assign({}, slim, { _each: L }) }
 
 STOPS_JS = r"""
 const ctx = Object.assign({}, $('Plan the run').first().json);
-ctx.sent_list = []; try { ctx.sent_list = $('Follow up one lead').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }
+// Before anyone is written to: a reminder may wait for a person's yes, and these marks must not wait for it.
 const writes = !ctx.settings.dry_run || ctx.test_mode === true;  // a dry run outside test mode writes nothing
 const list = writes && ctx.stop_updates.length ? ctx.stop_updates : [""" + NOOP_FIND + r"""];
 return list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """
 
 RESULT_JS = r"""
-const ctx = Object.assign({}, $('List who stopped').first().json);
-ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });
+// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then. Each reminder saves its own result.
+const ctx = Object.assign({}, $('Plan the run').first().json);
+let sent = []; try { sent = $('Follow up one lead').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }
+ctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent });
 ctx.path = 'followup:' + ctx.result.status; ctx.record_id = ctx.result.today || '';
 delete ctx.store_request; delete ctx.store_result; delete ctx.due_leads; delete ctx.stop_updates;
 return [{ json: ctx }];
@@ -267,7 +273,7 @@ return $input.all().map((item) => { const ctx = item.json; const biz = (ctx.sett
     if_(w, "Anyone due?", "={{ ($json.due_leads || []).length > 0 }}")
     code(w, "Take each lead", SPREAD_JS)
     run_sub(w, "Follow up one lead", "SAL3_SUB_11", each=True)
-    noop(w, "Skip: nobody due", notes="Lane node: a day with nobody due goes straight to saving the stops.")
+    noop(w, "Skip: nobody due", notes="Lane node: a day with nobody due goes straight to the result.")
     code(w, "Build result (not now)", r"""
 return $input.all().map((item) => { const ctx = Object.assign({}, item.json);
   ctx.result = { status: 'not now', reason: ctx.not_now, today: ctx.today_local }; ctx.path = 'followup:not now'; ctx.record_id = ctx.today_local;
@@ -278,6 +284,7 @@ return $input.all().map((item) => { const ctx = Object.assign({}, item.json);
          notes="Ending outside working time: nothing was read or sent.")
     code(w, "List who stopped", STOPS_JS)
     run_sub(w, "Save stops", "CORE_SUB_63", each=True)
+    code(w, "Join the stops", "return [{ json: $input.first().json }];", notes="Back to one item after the per-row saves.")
     code(w, "Build result", RESULT_JS)
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));",
@@ -287,12 +294,12 @@ return $input.all().map((item) => { const ctx = Object.assign({}, item.json);
     w.link("Working time?", "Build result (not now)", 1)
     w.chain("Build result (not now)", "Write run log (not now)", "Return (not now)")
     w.chain("List leads", "Ask for bookings", "List bookings", "Ask for enquiries", "List enquiries", "Prepare leads",
-            "Check who is due", "Plan the run", "Anyone due?")
+            "Check who is due", "Plan the run", "List who stopped", "Save stops", "Join the stops", "Anyone due?")
     w.link("Anyone due?", "Take each lead", 0)
     w.link("Anyone due?", "Skip: nobody due", 1)
-    w.chain("Take each lead", "Follow up one lead", "List who stopped")
-    w.link("Skip: nobody due", "List who stopped")
-    w.chain("List who stopped", "Save stops", "Build result", "Write run log", "Return")
+    w.chain("Take each lead", "Follow up one lead", "Build result")
+    w.link("Skip: nobody due", "Build result")
+    w.chain("Build result", "Write run log", "Return")
     N = None
     w.here = {"from": "The morning run asks us to look after the quiet leads.",
               "job": "We find the leads who are due for a reminder today, and follow up each one.",
@@ -318,22 +325,23 @@ return $input.all().map((item) => { const ctx = Object.assign({}, item.json);
            ["We read the leads, the booked meetings and the earlier messages.",
             "The settings say after how many quiet days a lead is due.",
             "Anyone who answered, booked or said no thanks is crossed out.",
+            "People who sent spam or asked for a job are left out too.",
             "Only so many leads are written to in one day, and the rest wait."],
            "Tables sal_leads, sal_bookings, sal1_enquiries (CORE SUB 63). settings.followup (days, max_touches, max_per_run), CORE SUB 57 in calendar-day mode.",
            "logic",
-           [["List leads", "Ask for bookings", "List bookings", "Ask for enquiries", "List enquiries", "Prepare leads", "Check who is due", "Plan the run", "Anyone due?"]],
+           [["List leads", "Ask for bookings", "List bookings", "Ask for enquiries", "List enquiries", "Prepare leads", "Check who is due", "Plan the run"]],
            like="You go down the list and mark who has been quiet for long enough.",
            card=["Due today: {out.summary.due}. They are {out.due_leads.0.name} and {out.due_leads.1.name}.",
                  "Waiting for a later day: {out.summary.waiting}.", "Crossed out: {out.summary.stopped|count}."])
-    w.step("FOLLOW UP AND NOTE IT",
-           ["Each lead who is due gets one reminder, one after another.",
-            "After that, we save the names we crossed out, with the reason.",
+    w.step("NOTE IT AND FOLLOW UP",
+           ["First we save the names we crossed out, with the reason.",
+            "Then each lead who is due gets one reminder, and nobody waits for the others.",
             "At the end we write the result, and one line goes in the log book."],
            "SAL3 SUB 11 once per due lead. Tables sal_leads and core_run_log (CORE SUB 63, 62).",
            "write",
-           [["Take each lead", "Follow up one lead", N, "List who stopped", "Save stops", "Build result", "Write run log", "Return"], [N, "Skip: nobody due", N, N, N, N, N, N]],
+           [["List who stopped", "Save stops", "Join the stops", "Anyone due?", "Take each lead", "Follow up one lead", N, "Build result", "Write run log", "Return"], [N, N, N, N, "Skip: nobody due", N, N, N, N, N]],
            grid=True,
-           like="You write to each marked person and then tidy up the list.",
+           like="You tidy up the list, and then write to each marked person.",
            card=["Reminders written: {out.result.sent|count}. The first is for {out.result.sent.0.name}, about {out.result.sent.0.topic}.",
                  "Was it sent? {out.result.sent.0.send_status|say:dry_run=No, this is a test run, so nothing is really sent;sent=Yes;blocked=No, it was blocked;cancelled=No, it was cancelled}.",
                  "Result: {out.result.status}. Leads that were crossed out: {out.result.stopped|count}."])

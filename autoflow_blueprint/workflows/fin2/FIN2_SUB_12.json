@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The Monday run asks for a list of the new bills.\n**The job here:** We make one file with the new bills, for the person who keeps the books.\n**If a person did this job, they would:**\n1. Collect the bills that are not in a list yet.\n2. Write them in one file, and mark them.\n3. Tell the owner that the file is ready.\n\n**What goes back:** The result goes back: how many bills, and where the file is.\n**Our example:** The bill of Deccan Cotton Mills is in the list this week.\n**People stay in charge:** A person puts the file in the books. This workflow does not do that.",
         "width": 560,
-        "height": 680,
+        "height": 700,
         "color": 5
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## STEP 1 OF 2 \u00b7 MAKE THE LIST\n**Like a person:** You take the new bills out of the folder and list them.\n**What happens:**\n- We take the bills that are ready and not in a list yet.\n- Bills that wait for a person stay out.\n- The file has the same columns as the books of the business.\n\n**For the builder:** Table fin_bills: status draft or approved, exported_at empty. settings.bills.export (columns, date_format).",
         "width": 800,
-        "height": 680,
+        "height": 700,
         "color": 1
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 SAVE IT, TELL THE OWNER\n**Like a person:** You hand the list to your boss and tick the bills.\n**What happens:**\n- We save the file in a folder on the server.\n- We mark each bill, so it is not in the next list.\n- The owner gets a message that the file is ready.\n- In a test run no file is saved, and no bill is marked.\n\n**For the builder:** settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO), settings.dry_run. Table fin_bills: exported_at. CORE SUB 61, CORE SUB 62.",
+        "content": "## STEP 2 OF 2 \u00b7 SAVE IT, TELL THE OWNER\n**Like a person:** You hand the list to your boss and tick the bills.\n**What happens:**\n- We save the file in a folder on the server.\n- We mark each bill, so it is not in the next list.\n- The owner gets a message that the file is ready.\n- It also names the big bills that still wait for a yes.\n- In a test run no file is saved, and no bill is marked.\n\n**For the builder:** settings.intake.files_root (inside N8N_RESTRICT_FILE_ACCESS_TO), settings.dry_run. Table fin_bills: exported_at. CORE SUB 61, CORE SUB 62.",
         "width": 2020,
-        "height": 680,
+        "height": 700,
         "color": 3
       }
     },
@@ -56,7 +56,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        900
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The Monday run, on **22 Mar at 11:20 am**.\n\n**After this step:**\n- Bills in the list: **1**. The file is **bills-2027-03-22.csv**.\n- The first line of the file: \"**Date,Supplier,GSTIN,Bill No,Ledger,Taxable,CGST,SGST,IGST,TDS,Total,Pay By**\"",
@@ -72,7 +72,7 @@
       "typeVersion": 1,
       "position": [
         1820,
-        900
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Bills in the file: **1**.\n- Bills marked, so they are not listed again: **1**.",
@@ -91,7 +91,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        355.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -108,7 +108,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        355.5
+        380.5
       ]
     },
     {
@@ -130,7 +130,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -139,7 +139,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Only draft and approved bills that were not exported before. A cell with a comma or a quote is quoted.\nconst ctx = Object.assign({}, $input.first().json); const X = (ctx.settings.bills || {}).export || {}; const cols = X.columns || [];\nconst rows = ((ctx.store_result || {}).rows || []).filter(r => ['draft', 'approved'].includes(r.status) && !r.exported_at)\n  .sort((a, b) => String(a.bill_date).localeCompare(String(b.bill_date)) || String(a.record_key).localeCompare(String(b.record_key)));\nconst fmt = (k, v) => { if (/date|pay_by/.test(k) && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(v || '')) && X.date_format === 'DD-MM-YYYY') { const [y, m, d] = String(v).split('-'); return `${d}-${m}-${y}`; } return v ?? ''; };\nconst cell = (v) => { const s = String(v ?? ''); return /[\",\\n]/.test(s) ? '\"' + s.replace(/\"/g, '\"\"') + '\"' : s; };\nconst csv = [cols.map(c => cell(c[0])).join(',')].concat(rows.map(r => cols.map(c => cell(fmt(c[1], r[c[1]]))).join(','))).join('\\n') + '\\n';\nconst day = String(ctx.now || new Date().toISOString()).slice(0, 10);\nctx.export = { file_name: `bills-${day}.csv`, rows: rows.length, keys: rows.map(r => r.record_key), csv };\nconst root = String((ctx.settings.intake || {}).files_root || '/home/node/.n8n-files/autoflow').replace(/\\/$/, '');\nctx.export.path = `${root}/FIN-2/exports/bills-${day}.csv`; ctx.write_file = rows.length > 0 && ctx.test_mode !== true && !ctx.settings.dry_run;\ndelete ctx.store_result;\nreturn [{ json: ctx, binary: { data: { data: Buffer.from(csv, 'utf8').toString('base64'), mimeType: 'text/csv', fileName: ctx.export.file_name, fileExtension: 'csv' } } }];\n"
+        "jsCode": "// Only draft and approved bills that were not exported before. A cell with a comma or a quote is quoted.\nconst ctx = Object.assign({}, $input.first().json); const X = (ctx.settings.bills || {}).export || {}; const cols = X.columns || [];\nconst rows = ((ctx.store_result || {}).rows || []).filter(r => ['draft', 'approved'].includes(r.status) && !r.exported_at)\n  .sort((a, b) => String(a.bill_date).localeCompare(String(b.bill_date)) || String(a.record_key).localeCompare(String(b.record_key)));\nconst fmt = (k, v) => { if (/date|pay_by/.test(k) && /^\\d{4}-\\d{2}-\\d{2}$/.test(String(v || '')) && X.date_format === 'DD-MM-YYYY') { const [y, m, d] = String(v).split('-'); return `${d}-${m}-${y}`; } return v ?? ''; };\nconst cell = (v) => { const s = String(v ?? ''); return /[\",\\n]/.test(s) ? '\"' + s.replace(/\"/g, '\"\"') + '\"' : s; };\nconst csv = [cols.map(c => cell(c[0])).join(',')].concat(rows.map(r => cols.map(c => cell(fmt(c[1], r[c[1]]))).join(','))).join('\\n') + '\\n';\nconst day = String(ctx.now || new Date().toISOString()).slice(0, 10);\n// Bills that still wait for a yes are not in the file, so the message names them each week.\nctx.waiting_bills = ((ctx.store_result || {}).rows || []).filter(r => r.status === 'awaiting_approval').map(r => `- ${r.supplier_name} ${r.bill_no}: Rs ${r.total}, pay by ${r.pay_by || '-'}`);\nctx.export = { file_name: `bills-${day}.csv`, rows: rows.length, keys: rows.map(r => r.record_key), csv };\nconst root = String((ctx.settings.intake || {}).files_root || '/home/node/.n8n-files/autoflow').replace(/\\/$/, '');\nctx.export.path = `${root}/FIN-2/exports/bills-${day}.csv`; ctx.write_file = rows.length > 0 && ctx.test_mode !== true && !ctx.settings.dry_run;\ndelete ctx.store_result;\nreturn [{ json: ctx, binary: { data: { data: Buffer.from(csv, 'utf8').toString('base64'), mimeType: 'text/csv', fileName: ctx.export.file_name, fileExtension: 'csv' } } }];\n"
       },
       "id": "753921e1-832f-e094-24a2-7d632468663e",
       "name": "Make the list",
@@ -147,7 +147,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        355.5
+        380.5
       ]
     },
     {
@@ -182,7 +182,7 @@
       "typeVersion": 2.2,
       "position": [
         1900,
-        355.5
+        380.5
       ]
     },
     {
@@ -193,7 +193,7 @@
       "typeVersion": 1,
       "position": [
         2120,
-        539.5
+        564.5
       ],
       "notes": "Lane node: in test mode or dry run the CSV is only returned, not written.",
       "notesInFlow": false
@@ -211,7 +211,7 @@
       "typeVersion": 1.1,
       "position": [
         2120,
-        355.5
+        380.5
       ],
       "notes": "Writes the CSV on the n8n machine (inside N8N_RESTRICT_FILE_ACCESS_TO).",
       "notesInFlow": false
@@ -220,7 +220,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Make the list').first().json); const writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst list = writes && ctx.export.keys.length ? ctx.export.keys.map(k => ({ action: 'update', table: 'bills', data: { record_key: k, exported_at: ctx.now } }))\n  : [{ action: 'find', table: 'bills', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+        "jsCode": "// A bill is marked only when the file with it was really written. The test link and a dry run write no file, so they mark nothing.\nconst ctx = Object.assign({}, $('Make the list').first().json); const writes = ctx.write_file === true;\nconst list = writes && ctx.export.keys.length ? ctx.export.keys.map(k => ({ action: 'update', table: 'bills', data: { record_key: k, exported_at: ctx.now } }))\n  : [{ action: 'find', table: 'bills', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "95755a95-99c8-589c-aee0-7cb06960d971",
       "name": "Mark the bills",
@@ -228,7 +228,7 @@
       "typeVersion": 2,
       "position": [
         2560,
-        355.5
+        380.5
       ]
     },
     {
@@ -250,7 +250,7 @@
       "typeVersion": 1.2,
       "position": [
         2780,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -259,7 +259,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Make the list').first().json);\nctx.alert = ctx.export.rows ? { kind: 'info', title: `${ctx.export.rows} bills ready to import`, text: `File: ${ctx.write_file ? ctx.export.path : ctx.export.file_name + ' (test: not written)'}` } : { skip: true };\nctx.result = { status: 'done', rows: ctx.export.rows, file: ctx.write_file ? ctx.export.path : '', csv: ctx.export.csv };\nctx.path = 'export:' + ctx.export.rows; ctx.record_id = ctx.export.file_name; delete ctx.export; delete ctx.write_file; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const ctx = Object.assign({}, $('Make the list').first().json);\nconst waits = ctx.waiting_bills || []; const waitText = waits.length ? `Big bills that still wait for a yes (not in the file):\\n${waits.join('\\n')}` : '';\nctx.alert = ctx.export.rows ? { kind: 'info', title: `${ctx.export.rows} bills ready to import`, text: `File: ${ctx.write_file ? ctx.export.path : ctx.export.file_name + ' (test: not written)'}${waitText ? '\\n\\n' + waitText : ''}` }\n  : waits.length ? { kind: 'info', title: `${waits.length} big bills wait for a yes`, text: waitText } : { skip: true };\nctx.result = { status: 'done', rows: ctx.export.rows, file: ctx.write_file ? ctx.export.path : '', csv: ctx.export.csv };\nctx.path = 'export:' + ctx.export.rows; ctx.record_id = ctx.export.file_name; delete ctx.export; delete ctx.waiting_bills; delete ctx.write_file; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "2d1ce29f-56f4-2b1a-7185-261a59260d7f",
       "name": "Build result",
@@ -267,7 +267,7 @@
       "typeVersion": 2,
       "position": [
         3000,
-        355.5
+        380.5
       ]
     },
     {
@@ -289,7 +289,7 @@
       "typeVersion": 1.2,
       "position": [
         3220,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -313,7 +313,7 @@
       "typeVersion": 1.2,
       "position": [
         3440,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -330,7 +330,7 @@
       "typeVersion": 2,
       "position": [
         3660,
-        355.5
+        380.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false

@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 CHOOSE WHO TO REMIND\n**Like a person:** You go through the unpaid bills in the folder.\n**What happens:**\n- We leave out invoices that are paid or in a dispute.\n- If a customer named a day to pay, we wait for that day.\n- The first note goes out a few days before the due date.\n- Then we write on the due date, and a few times after it.\n\n**For the builder:** Table fin_invoices, status open. settings.chase: days, max_per_run. CORE SUB 57 (calendar days).",
+        "content": "## STEP 2 OF 3 \u00b7 CHOOSE WHO TO REMIND\n**Like a person:** You go through the unpaid bills in the folder.\n**What happens:**\n- We leave out invoices that are paid or in a dispute.\n- If a customer paid only a part, we ask for the rest.\n- If a customer named a day to pay, we wait for that day.\n- The first note goes out a few days early, and more come after the due date.\n\n**For the builder:** Table fin_invoices, status open or part_paid. settings.chase: days, max_per_run. CORE SUB 57 (calendar days).",
         "width": 800,
         "height": 700,
         "color": 1
@@ -59,7 +59,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 REMIND EACH ONE\n**Like a person:** You write to each person on your list, and tidy the folder.\n**What happens:**\n- Each customer gets a reminder, one after another.\n- Then we mark the paid invoices, and those in a dispute.\n- The owner hears about each new dispute.\n- At the end we write one line in the log book.\n\n**For the builder:** FIN1 SUB 11 once per invoice. CORE SUB 61, CORE SUB 62. Table fin_invoices.",
+        "content": "## STEP 3 OF 3 \u00b7 REMIND EACH ONE\n**Like a person:** You tidy the folder, and write to each person on your list.\n**What happens:**\n- First we mark the paid invoices, and those in a dispute.\n- The owner hears about each new dispute at once.\n- Then each customer gets a reminder, and nobody waits for the others.\n- At the end we write one line in the log book.\n\n**For the builder:** FIN1 SUB 11 once per invoice. CORE SUB 61, CORE SUB 62. Table fin_invoices.",
         "width": 2460,
         "height": 700,
         "color": 3
@@ -132,7 +132,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};\n  const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;\n  ctx.not_now = inBusinessHours(ms, biz) ? '' : ((biz.holidays || []).includes(ctx.today_local) ? 'holiday' : 'outside business hours');\n  ctx.store_request = { action: 'list', table: 'invoices', where: [{ field: 'status', value: 'open' }], limit: 100000 };\n  return { json: ctx }; });\n"
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nreturn $input.all().map((item) => { const ctx = item.json; const biz = (ctx.settings || {}).business || {};\n  const ms = Date.parse(ctx.now); ctx.today_local = localOf(ms, biz.timezone).ymd;\n  ctx.not_now = inBusinessHours(ms, biz) ? '' : ((biz.holidays || []).includes(ctx.today_local) ? 'holiday' : 'outside business hours');\n  // The list step filters on one value only, so all invoices are read and the open and part-paid ones are kept in the next Code step.\n  ctx.store_request = { action: 'list', table: 'invoices', limit: 100000 };\n  return { json: ctx }; });\n"
       },
       "id": "22d5cbf2-cc87-97ca-617b-aecbb25e755f",
       "name": "Check the day",
@@ -262,7 +262,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; };\nconst balanceOf = (I) => Math.round((num(I.amount) - num(I.paid_amount)) * 100) / 100;\n\n// Payment check first: paid (balance 0), disputed and promised invoices get no note. A promise pauses until its date.\nconst ctx = Object.assign({}, $('Check the day').first().json); const s = ctx.settings; const c = s.chase || {};\nconst rows = ($('List invoices').first().json.store_result || {}).rows || [];\nconst yes = (x) => ['true', 'yes', '1', 'y'].includes(String(x || '').trim().toLowerCase());\nconst items = [], stops = [], promised = [];\nfor (const I of rows) {\n  const bal = balanceOf(I);\n  if (bal <= 0) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'paid', why: 'paid' }); continue; }\n  if (yes(I.dispute)) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'disputed', why: 'dispute', customer: I.customer_name, balance: bal }); continue; }\n  if (I.promise_date && String(I.promise_date).slice(0, 10) >= ctx.today_local) { promised.push(I.record_key); continue; }\n  if (!I.customer_email) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'with_owner', why: 'no email' }); continue; }\n  items.push(Object.assign({}, I, { last_stage: Number(I.last_stage || 0) }));\n}\nctx.stops = stops; ctx.promised = promised;\nctx.due_request = { mode: 'calendar_days', items, days: c.days || [-5, 0, 3, 7, 15, 30], max_per_run: c.max_per_run || 0, catch_up: 'latest',\n  anchor_field: 'due_date', attempts_field: 'last_stage', last_field: 'last_reminder_at', inbound_field: '_none', business: s.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+        "jsCode": "const num = (x) => { const n = Number(String(x ?? '').replace(/[^0-9.-]/g, '')); return isFinite(n) ? n : 0; };\nconst balanceOf = (I) => Math.round((num(I.amount) - num(I.paid_amount)) * 100) / 100;\n\n// Open and part-paid invoices (FIN-4 sets part_paid) are chased; the rest of a part-paid one is still owed.\n// Payment check first: paid (balance 0), disputed and promised invoices get no note. A promise pauses until its date.\nconst ctx = Object.assign({}, $('Check the day').first().json); const s = ctx.settings; const c = s.chase || {};\nconst rows = (($('List invoices').first().json.store_result || {}).rows || []).filter(x => x.status === 'open' || x.status === 'part_paid');\nconst yes = (x) => ['true', 'yes', '1', 'y'].includes(String(x || '').trim().toLowerCase());\nconst items = [], stops = [], promised = [];\nfor (const I of rows) {\n  const bal = balanceOf(I);\n  if (bal <= 0) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'paid', why: 'paid' }); continue; }\n  if (yes(I.dispute)) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'disputed', why: 'dispute', customer: I.customer_name, balance: bal }); continue; }\n  if (I.promise_date && String(I.promise_date).slice(0, 10) >= ctx.today_local) { promised.push(I.record_key); continue; }\n  if (!I.customer_email) { stops.push({ record_key: I.record_key, invoice_no: I.invoice_no, status: 'with_owner', why: 'no email' }); continue; }\n  items.push(Object.assign({}, I, { last_stage: Number(I.last_stage || 0) }));\n}\nctx.stops = stops; ctx.promised = promised;\nctx.due_request = { mode: 'calendar_days', items, days: c.days || [-5, 0, 3, 7, 15, 30], max_per_run: c.max_per_run || 0, catch_up: 'latest',\n  anchor_field: 'due_date', attempts_field: 'last_stage', last_field: 'last_reminder_at', inbound_field: '_none', business: s.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "e0e72ff3-515f-e8a6-0c89-a2b66164c88e",
       "name": "Leave out paid ones",
@@ -343,7 +343,7 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3460,
+        4340,
         376.5
       ]
     },
@@ -358,7 +358,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3680,
+        4560,
         376.5
       ]
     },
@@ -380,7 +380,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3900,
+        4780,
         376.5
       ],
       "notes": "Calls FIN1 SUB 11 Send One Note. The installer fills in its id.",
@@ -393,7 +393,7 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        3680,
+        4560,
         560.5
       ],
       "notes": "Lane node: no note due today.",
@@ -403,14 +403,14 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Saves the new status of paid, disputed and no-email invoices, so they are not read again. A new dispute tells the owner.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nctx.sent_list = []; try { ctx.sent_list = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst ups = writes ? ctx.stops.map(x => ({ action: 'update', table: 'invoices', data: { record_key: x.record_key, status: x.status, updated_at: ctx.now } })) : [];\nconst disputes = ctx.stops.filter(x => x.why === 'dispute');\nctx.alert = disputes.length ? { kind: 'info', title: 'Disputed invoices: chase stopped', text: disputes.map(x => `${x.invoice_no} (${x.customer}): ${x.balance}`).join('\\n') } : { skip: true };\nconst list = ups.length ? ups : [{ action: 'find', table: 'invoices', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+        "jsCode": "// Saves the new status of paid, disputed and no-email invoices, so they are not read again. A new dispute tells the owner.\n// Before anyone is written to: a reminder may wait for a person's yes, and the owner must hear about a dispute at once.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;\nconst ups = writes ? ctx.stops.map(x => ({ action: 'update', table: 'invoices', data: { record_key: x.record_key, status: x.status, updated_at: ctx.now } })) : [];\nconst disputes = ctx.stops.filter(x => x.why === 'dispute');\nctx.alert = disputes.length ? { kind: 'info', title: 'Disputed invoices: chase stopped', text: disputes.map(x => `${x.invoice_no} (${x.customer}): ${x.balance}`).join('\\n') } : { skip: true };\nconst list = ups.length ? ups : [{ action: 'find', table: 'invoices', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "8c581a9b-0754-443b-cca1-e7222f06cf37",
       "name": "List what to save",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4340,
+        3460,
         376.5
       ]
     },
@@ -432,7 +432,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4560,
+        3680,
         376.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
@@ -449,7 +449,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4780,
+        3900,
         376.5
       ],
       "notes": "Back to one item after the per-row saves.",
@@ -473,7 +473,7 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5000,
+        4120,
         376.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
@@ -483,7 +483,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('List what to save').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });\nctx.path = 'chase:done'; ctx.record_id = ctx.today_local;\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_invoices; delete ctx.stops; delete ctx.alert;\nreturn [{ json: ctx }];\n"
+        "jsCode": "// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then. Each reminder saves its own result.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nlet sent = []; try { sent = $('Remind one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent });\nctx.path = 'chase:done'; ctx.record_id = ctx.today_local;\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_invoices; delete ctx.stops; delete ctx.alert;\nreturn [{ json: ctx }];\n"
       },
       "id": "c8a61682-de2c-0dfd-7772-180de8070d00",
       "name": "Build result",
@@ -636,57 +636,6 @@
       "main": [
         [
           {
-            "node": "Anyone due?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Anyone due?": {
-      "main": [
-        [
-          {
-            "node": "Take each invoice",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Skip: nobody due",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Take each invoice": {
-      "main": [
-        [
-          {
-            "node": "Remind one customer",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Remind one customer": {
-      "main": [
-        [
-          {
-            "node": "List what to save",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Skip: nobody due": {
-      "main": [
-        [
-          {
             "node": "List what to save",
             "type": "main",
             "index": 0
@@ -728,6 +677,57 @@
       ]
     },
     "Tell the owner": {
+      "main": [
+        [
+          {
+            "node": "Anyone due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anyone due?": {
+      "main": [
+        [
+          {
+            "node": "Take each invoice",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: nobody due",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Take each invoice": {
+      "main": [
+        [
+          {
+            "node": "Remind one customer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remind one customer": {
+      "main": [
+        [
+          {
+            "node": "Build result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: nobody due": {
       "main": [
         [
           {
@@ -773,7 +773,7 @@
       "key": "FIN1_SUB_10",
       "kind": "SUB",
       "system": "FIN-1",
-      "description": "The daily chase: reads open invoices, skips paid, promised and disputed ones, finds the stage each one is due for (CORE SUB 57, calendar days from the due date) and runs FIN1 SUB 11 for each.",
+      "description": "The daily chase: reads open and part-paid invoices, skips paid, promised and disputed ones, finds the stage each one is due for (CORE SUB 57, calendar days from the due date) and runs FIN1 SUB 11 for each.",
       "credentials": [],
       "tables": [
         "fin_invoices",

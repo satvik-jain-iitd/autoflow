@@ -39,17 +39,6 @@
     "R-C-DEMO-005-2027-06"
    ]
   },
-  "sent_list": [
-   {
-    "request_key": "R-C-DEMO-005-2027-06",
-    "reminder": 1,
-    "missing": [
-     "bank_statement"
-    ],
-    "send_status": "sent",
-    "outcome": "sent"
-   }
-  ],
   "result": {
    "status": "done",
    "today": "2027-07-05",
@@ -210,21 +199,6 @@
        ]
       },
       {
-       "field": "sent_list",
-       "how": "new",
-       "value": [
-        {
-         "request_key": "R-C-DEMO-005-2027-06",
-         "reminder": 1,
-         "missing": [
-          "bank_statement"
-         ],
-         "send_status": "sent",
-         "outcome": "sent"
-        }
-       ]
-      },
-      {
        "field": "result.status",
        "how": "new",
        "value": "done"
@@ -288,20 +262,24 @@
        "table": "fin_doc_requests",
        "record_key": "R-C-DEMO-005-2027-06",
        "changed": [
-        "reminder_count",
         "updated_at",
-        "last_reminder_at"
+        "escalated_at"
        ]
       },
       {
        "table": "fin_doc_requests",
        "record_key": "R-C-DEMO-005-2027-06",
        "changed": [
-        "escalated_at"
+        "reminder_count",
+        "last_reminder_at"
        ]
       }
      ],
      "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      },
       {
        "by": "telegram",
        "to": "demo-owner-chat"
@@ -309,10 +287,6 @@
       {
        "by": "email",
        "to": "office.5@example.com"
-      },
-      {
-       "by": "telegram",
-       "to": "demo-team-chat"
       }
      ],
      "stand_ins": [
@@ -363,16 +337,6 @@
        "field": "store_request.table",
        "how": "new",
        "value": "requests"
-      },
-      {
-       "field": "store_request.where",
-       "how": "new",
-       "value": [
-        {
-         "field": "status",
-         "value": "open"
-        }
-       ]
       },
       {
        "field": "store_request.limit",
@@ -461,13 +425,13 @@
      "title": "REMIND EACH ONE",
      "ran": true,
      "steps_that_ran": [
-      "Anyone due?",
-      "Take each request",
-      "Remind one client",
       "List the late ones",
       "Save the marks",
       "Join the marks",
       "Tell the accountant",
+      "Anyone due?",
+      "Take each request",
+      "Remind one client",
       "Build result",
       "Write run log",
       "Return"
@@ -483,21 +447,6 @@
       {
        "field": "due_requests",
        "how": "gone"
-      },
-      {
-       "field": "sent_list",
-       "how": "new",
-       "value": [
-        {
-         "request_key": "R-C-DEMO-005-2027-06",
-         "reminder": 1,
-         "missing": [
-          "bank_statement"
-         ],
-         "send_status": "sent",
-         "outcome": "sent"
-        }
-       ]
       },
       {
        "field": "result.status",
@@ -563,20 +512,24 @@
        "table": "fin_doc_requests",
        "record_key": "R-C-DEMO-005-2027-06",
        "changed": [
-        "reminder_count",
         "updated_at",
-        "last_reminder_at"
+        "escalated_at"
        ]
       },
       {
        "table": "fin_doc_requests",
        "record_key": "R-C-DEMO-005-2027-06",
        "changed": [
-        "escalated_at"
+        "reminder_count",
+        "last_reminder_at"
        ]
       }
      ],
      "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      },
       {
        "by": "telegram",
        "to": "demo-owner-chat"
@@ -584,10 +537,6 @@
       {
        "by": "email",
        "to": "office.5@example.com"
-      },
-      {
-       "by": "telegram",
-       "to": "demo-team-chat"
       }
      ],
      "stand_ins": [
@@ -638,12 +587,7 @@
       {
        "field": "_store.where",
        "how": "new",
-       "value": [
-        {
-         "field": "status",
-         "value": "open"
-        }
-       ]
+       "value": []
       },
       {
        "field": "_store.data",
@@ -961,6 +905,313 @@
   },
   {
    "run": 5,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 2,
+   "called_by": "FIN3_SUB_13 > Save the marks",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "requests"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:fin_doc_requests"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": []
+      },
+      {
+       "field": "_store.data.record_key",
+       "how": "new",
+       "value": "R-C-DEMO-005-2027-06"
+      },
+      {
+       "field": "_store.data.escalated_at",
+       "how": "new",
+       "value": "2027-07-05T05:35:00.000Z"
+      },
+      {
+       "field": "_store.data.updated_at",
+       "how": "new",
+       "value": "2027-07-05T05:35:00.000Z"
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Build the row",
+      "MAIN: Add or update?",
+      "MAIN: Update row",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add the row",
+      "MAIN: Find rows",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Take each condition"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":2,\"record_key\":\"R-C-DEMO-005-2027-06\",\"client_key\":\"C-DEMO-005\",\"client_name\":\"Khan Logistics\",\"client_email\":\"office.5@example.com\",\"client_type\":\"gst\",\"period\":\"2027-06\",\"checklist\":\"bank_statement,sales_invoices,purchase_invoices,gstr_2b\",\"status\":\"open\",\"due_date\":\"2027-07-07\",\"token\":\"40 ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "update"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "requests"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [
+      {
+       "table": "fin_doc_requests",
+       "record_key": "R-C-DEMO-005-2027-06",
+       "changed": [
+        "updated_at",
+        "escalated_at"
+       ]
+      }
+     ],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 6,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "FIN3_SUB_13 > Tell the accountant",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>URGENT FIN-3</b> Documents still missing near the deadline\nKhan Logistics (2027-06, due 2027-07-07): Bank statement"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "URGENT FIN-3 Documents still missing near the deadline\nKhan Logistics (2027-06, due 2027-07-07): Bank statement"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "URGENT FIN-3: Documents still missing near the deadline"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Which alert channel?",
+      "MAIN: Post to Telegram",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "Skip: no alert"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": false
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-07-05T05:35:00.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [
+      {
+       "by": "telegram",
+       "to": "demo-team-chat"
+      }
+     ],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 7,
    "workflow": "FIN3_SUB_14",
    "name": "FIN3 SUB 14 Send One Reminder",
    "call": 0,
@@ -1257,7 +1508,6 @@
        "record_key": "R-C-DEMO-005-2027-06",
        "changed": [
         "reminder_count",
-        "updated_at",
         "last_reminder_at"
        ]
       }
@@ -1279,7 +1529,7 @@
    ]
   },
   {
-   "run": 6,
+   "run": 8,
    "workflow": "CORE_SUB_54",
    "name": "CORE SUB 54 Draft Message",
    "call": 0,
@@ -1421,7 +1671,7 @@
    ]
   },
   {
-   "run": 7,
+   "run": 9,
    "workflow": "CORE_SUB_55",
    "name": "CORE SUB 55 Approve",
    "call": 0,
@@ -1475,7 +1725,7 @@
       {
        "field": "approval.at",
        "how": "new",
-       "value": "2027-07-05T05:35:00.750Z"
+       "value": "2027-07-05T05:35:01.250Z"
       }
      ],
      "rows_added": [],
@@ -1511,10 +1761,10 @@
    ]
   },
   {
-   "run": 8,
+   "run": 10,
    "workflow": "CORE_SUB_61",
    "name": "CORE SUB 61 Alert Team",
-   "call": 0,
+   "call": 1,
    "called_by": "CORE_SUB_55 > Send card to approver",
    "ended_at": "Return result",
    "steps": [
@@ -1632,7 +1882,7 @@
       {
        "field": "alerted.at",
        "how": "new",
-       "value": "2027-07-05T05:35:00.500Z"
+       "value": "2027-07-05T05:35:01.000Z"
       }
      ],
      "rows_added": [],
@@ -1648,7 +1898,7 @@
    ]
   },
   {
-   "run": 9,
+   "run": 11,
    "workflow": "CORE_SUB_56",
    "name": "CORE SUB 56 Send Message",
    "call": 0,
@@ -1776,7 +2026,7 @@
       {
        "field": "sent.at",
        "how": "new",
-       "value": "2027-07-05T05:35:01.000Z"
+       "value": "2027-07-05T05:35:01.500Z"
       }
      ],
      "rows_added": [],
@@ -1792,10 +2042,10 @@
    ]
   },
   {
-   "run": 10,
+   "run": 12,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 2,
+   "call": 3,
    "called_by": "FIN3_SUB_14 > Save the reminder",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -1933,7 +2183,6 @@
        "record_key": "R-C-DEMO-005-2027-06",
        "changed": [
         "reminder_count",
-        "updated_at",
         "last_reminder_at"
        ]
       }
@@ -1963,312 +2212,6 @@
      "rows_added": [],
      "rows_updated": [],
      "would_send": [],
-     "stand_ins": []
-    }
-   ]
-  },
-  {
-   "run": 11,
-   "workflow": "CORE_SUB_63",
-   "name": "CORE SUB 63 Record Store",
-   "call": 3,
-   "called_by": "FIN3_SUB_13 > Save the marks",
-   "ended_at": "MAIN: Collect rows",
-   "steps": [
-    {
-     "step": 1,
-     "title": "READ THE REQUEST",
-     "ran": true,
-     "steps_that_ran": [
-      "Start",
-      "Read request",
-      "Other store?"
-     ],
-     "steps_skipped": [],
-     "changed": [
-      {
-       "field": "_store.type",
-       "how": "new",
-       "value": "datatable"
-      },
-      {
-       "field": "_store.action",
-       "how": "new",
-       "value": "update"
-      },
-      {
-       "field": "_store.table",
-       "how": "new",
-       "value": "requests"
-      },
-      {
-       "field": "_store.table_id",
-       "how": "new",
-       "value": "table:fin_doc_requests"
-      },
-      {
-       "field": "_store.where",
-       "how": "new",
-       "value": []
-      },
-      {
-       "field": "_store.data.record_key",
-       "how": "new",
-       "value": "R-C-DEMO-005-2027-06"
-      },
-      {
-       "field": "_store.data.escalated_at",
-       "how": "new",
-       "value": "2027-07-05T05:35:00.000Z"
-      },
-      {
-       "field": "_store.data.updated_at",
-       "how": "new",
-       "value": "2027-07-05T05:35:00.000Z"
-      },
-      {
-       "field": "_store.limit",
-       "how": "new",
-       "value": 500
-      },
-      {
-       "field": "_store.sheet_doc",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_store.supabase_url",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_store.api_url",
-       "how": "new",
-       "value": ""
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [],
-     "stand_ins": []
-    },
-    {
-     "step": 2,
-     "title": "USE N8N'S OWN TABLES",
-     "ran": true,
-     "steps_that_ran": [
-      "MAIN: Which action?",
-      "MAIN: Build the row",
-      "MAIN: Add or update?",
-      "MAIN: Update row",
-      "MAIN: Collect rows"
-     ],
-     "steps_skipped": [
-      "ALT: Use another store",
-      "MAIN: Add the row",
-      "MAIN: Find rows",
-      "MAIN: List rows",
-      "MAIN: Pick the list",
-      "MAIN: Take each condition"
-     ],
-     "changed": [
-      {
-       "field": "_store",
-       "how": "gone"
-      },
-      {
-       "field": "store_result.rows",
-       "how": "new",
-       "value": "[{\"id\":2,\"record_key\":\"R-C-DEMO-005-2027-06\",\"client_key\":\"C-DEMO-005\",\"client_name\":\"Khan Logistics\",\"client_email\":\"office.5@example.com\",\"client_type\":\"gst\",\"period\":\"2027-06\",\"checklist\":\"bank_statement,sales_invoices,purchase_invoices,gstr_2b\",\"status\":\"open\",\"due_date\":\"2027-07-07\",\"token\":\"40 ...(cut)"
-      },
-      {
-       "field": "store_result.count",
-       "how": "new",
-       "value": 1
-      },
-      {
-       "field": "store_result.action",
-       "how": "new",
-       "value": "update"
-      },
-      {
-       "field": "store_result.table",
-       "how": "new",
-       "value": "requests"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [
-      {
-       "table": "fin_doc_requests",
-       "record_key": "R-C-DEMO-005-2027-06",
-       "changed": [
-        "escalated_at"
-       ]
-      }
-     ],
-     "would_send": [],
-     "stand_ins": []
-    },
-    {
-     "step": 3,
-     "title": "USE ANOTHER STORE INSTEAD",
-     "ran": false,
-     "steps_that_ran": [],
-     "steps_skipped": [
-      "ALT: Add to Sheets",
-      "ALT: Ask other tool",
-      "ALT: Build Sheets request",
-      "ALT: Build Supabase request",
-      "ALT: Call Supabase",
-      "ALT: Collect rows",
-      "ALT: Find in Sheets",
-      "ALT: List Sheets",
-      "ALT: Sheets action?",
-      "ALT: Update in Sheets",
-      "ALT: Which store?"
-     ],
-     "changed": [],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [],
-     "stand_ins": []
-    }
-   ]
-  },
-  {
-   "run": 12,
-   "workflow": "CORE_SUB_61",
-   "name": "CORE SUB 61 Alert Team",
-   "call": 1,
-   "called_by": "FIN3_SUB_13 > Tell the accountant",
-   "ended_at": "Return result",
-   "steps": [
-    {
-     "step": 1,
-     "title": "WRITE THE ALERT",
-     "ran": true,
-     "steps_that_ran": [
-      "Start",
-      "Write the alert",
-      "Skip this alert?"
-     ],
-     "steps_skipped": [],
-     "changed": [
-      {
-       "field": "_alert.channel",
-       "how": "new",
-       "value": "telegram"
-      },
-      {
-       "field": "_alert.skip",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "_alert.skip_reason",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.chat_id",
-       "how": "new",
-       "value": "demo-team-chat"
-      },
-      {
-       "field": "_alert.slack_channel",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.email_to",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.email_from",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.webhook_url",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "_alert.html",
-       "how": "new",
-       "value": "<b>URGENT FIN-3</b> Documents still missing near the deadline\nKhan Logistics (2027-06, due 2027-07-07): Bank statement"
-      },
-      {
-       "field": "_alert.plain",
-       "how": "new",
-       "value": "URGENT FIN-3 Documents still missing near the deadline\nKhan Logistics (2027-06, due 2027-07-07): Bank statement"
-      },
-      {
-       "field": "_alert.subject",
-       "how": "new",
-       "value": "URGENT FIN-3: Documents still missing near the deadline"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [],
-     "stand_ins": []
-    },
-    {
-     "step": 2,
-     "title": "SEND IT TO THE TEAM",
-     "ran": true,
-     "steps_that_ran": [
-      "Which alert channel?",
-      "MAIN: Post to Telegram",
-      "Return result"
-     ],
-     "steps_skipped": [
-      "ALT: Post to Slack",
-      "ALT: Send by email",
-      "ALT: Send by web link",
-      "Skip: no alert"
-     ],
-     "changed": [
-      {
-       "field": "alert",
-       "how": "gone"
-      },
-      {
-       "field": "_alert",
-       "how": "gone"
-      },
-      {
-       "field": "alerted.channel",
-       "how": "new",
-       "value": "telegram"
-      },
-      {
-       "field": "alerted.skipped",
-       "how": "new",
-       "value": false
-      },
-      {
-       "field": "alerted.reason",
-       "how": "new",
-       "value": ""
-      },
-      {
-       "field": "alerted.at",
-       "how": "new",
-       "value": "2027-07-05T05:35:01.750Z"
-      }
-     ],
-     "rows_added": [],
-     "rows_updated": [],
-     "would_send": [
-      {
-       "by": "telegram",
-       "to": "demo-team-chat"
-      }
-     ],
      "stand_ins": []
     }
    ]
@@ -2553,10 +2496,10 @@
     "reminder_count": "1",
     "updated_at": "2027-07-05T05:35:00.000Z",
     "createdAt": "2027-07-01T05:25:00.500Z",
-    "updatedAt": "2027-07-05T05:35:01.500Z",
+    "updatedAt": "2027-07-05T05:35:01.750Z",
     "completed_at": "",
-    "last_reminder_at": "2027-07-05T05:35:00.000Z",
-    "escalated_at": "2027-07-05T05:35:00.000Z"
+    "escalated_at": "2027-07-05T05:35:00.000Z",
+    "last_reminder_at": "2027-07-05T05:35:00.000Z"
    }
   ],
   "fin_doc_items": [
@@ -2670,6 +2613,12 @@
  "would_send": [
   {
    "by": "telegram",
+   "to": "demo-team-chat",
+   "subject": "",
+   "text": "<b>URGENT FIN-3</b> Documents still missing near the deadline\nKhan Logistics (2027-06, due 2027-07-07): Bank statement"
+  },
+  {
+   "by": "telegram",
    "to": "demo-owner-chat",
    "subject": "",
    "text": "<b>FIN-3</b> Approval needed\nTo: office.5@example.com (email)\nWhy: approval rule\n\nHi Khan,\n\nA reminder for June 2027. We still need:\n\n- Bank statement (the file we got: wrong period: its dates are in May 2027, not June 2027)\n\nUpload here: https://n8n.example.com/form/fin3-upload?token=4032789a7931e6baca913d51ce8751c8\nWe need them by 7 Jul 2027.\n\nTeam Mehta and Co\n\nOpen the link to approve, edit or reject:\nhttps://n8n.example.com/form-waiting/demo"
@@ -2679,12 +2628,6 @@
    "to": "office.5@example.com",
    "subject": "Still needed for June 2027",
    "text": "Hi Khan,\n\nA reminder for June 2027. We still need:\n\n- Bank statement (the file we got: wrong period: its dates are in May 2027, not June 2027)\n\nUpload here: https://n8n.example.com/form/fin3-upload?token=4032789a7931e6baca913d51ce8751c8\nWe need them by 7 Jul 2027.\n\nTeam Mehta and Co"
-  },
-  {
-   "by": "telegram",
-   "to": "demo-team-chat",
-   "subject": "",
-   "text": "<b>URGENT FIN-3</b> Documents still missing near the deadline\nKhan Logistics (2027-06, due 2027-07-07): Bank statement"
   }
  ]
 }

@@ -27,7 +27,7 @@ TABLES = {"feedback": "sup_feedback", "reviews": "sup_reviews", "bookings": "sal
           "projects": "ops_projects", "tickets": "sup_tickets"}
 
 FEEDBACK = {
-    "delay_days": 1, "min_days_between_asks": 60, "low_score_line": 3, "max_per_run": 100,
+    "delay_days": 1, "max_days_after": 30, "min_days_between_asks": 60, "low_score_line": 3, "max_per_run": 100,
     "review_link": "", "form_path": "sup5-rating",
     "themes": {"waiting time": r"\bwait(ed|ing)?\b|\blate\b|\bdelay|\bslow\b|\btook (too )?long",
                "staff": r"\brude\b|\bstaff\b|\breceptionist\b|\bpolite\b|\bfriendly\b|\bbehaviou?r",
@@ -37,7 +37,7 @@ FEEDBACK = {
                "cleanliness": r"\bclean|\bdirty|\bhygien",
                "communication": r"\bcall(ed)? back\b|\breply|\brespon|\bupdate|\binformed\b|\bcommunicat"},
     "complaint_owner": "",
-    "_doc": "delay_days: when to ask after the visit or delivery. min_days_between_asks: never ask the same customer again "
+    "_doc": "delay_days: when to ask after the visit or delivery. max_days_after: older work is never asked about, also not on the first day this runs. min_days_between_asks: never ask the same customer again "
             "inside this gap. review_link: your public review link (Google: Business Profile, Ask for reviews); the SAME link "
             "goes to everyone. low_score_line: this score or lower opens a ticket. complaint_owner: who gets those tickets "
             "(empty: SUP-2's routing for complaints).",
@@ -96,10 +96,12 @@ return $input.all().map((item) => { const ctx = item.json; const X = ctx._each; 
 """)
     _approve_send(w, "Collect the facts", "ctx.ask.email", "((ctx.settings.feedback || {}).auto_send === true)")
     code(w, "List what to save", r"""
-// A row per ask, saved whatever happened, so the gap rule sees it. asked_at only when it went out.
+// A row per ask, so nobody is asked twice. asked_at only when it went out. No row when nobody answered the approval in time, or in
+// a dry run outside test mode: this customer was not asked, so the next morning run takes them again.
 return $input.all().map((item) => { const ctx = item.json; const X = ctx.ask; const st = (ctx.sent || {}).status || '';
   const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');
-  ctx.store_request = { action: 'insert', table: 'feedback', data: { record_key: X.feedback_key, customer_key: X.customer_key, email: X.email, name: X.name, work_item: X.item_key,
+  const keep = ok || (st !== 'dry_run' && (ctx.approval || {}).decision !== 'timed_out');
+  ctx.store_request = !keep ? { action: 'find', table: 'feedback', where: [{ field: 'record_key', value: '__none__' }] } : { action: 'insert', table: 'feedback', data: { record_key: X.feedback_key, customer_key: X.customer_key, email: X.email, name: X.name, work_item: X.item_key,
     kind: X.kind, completed_at: X.completed_at, asked_at: ok ? ctx.now : '', ask_status: st, token: ctx.token, review_link_sent: ok && (ctx.settings.feedback || {}).review_link ? 'yes' : '' } };
   ctx.result = { feedback_key: X.feedback_key, email: X.email, item: X.item_key, asked: ok, review_link_in_text: !!((ctx.settings.feedback || {}).review_link) && String(ctx.draft.text).includes((ctx.settings.feedback || {}).review_link),
     token: ctx.test_mode ? ctx.token : undefined, send_status: st };
@@ -145,10 +147,11 @@ for (const p of projects) if (p.status === 'closed') { const em = low(String(p.c
 const askedItems = new Set(fb.map(r => r.work_item));
 const lastAsk = {}; for (const r of fb) if (r.asked_at) { const e = low(r.email); if (!lastAsk[e] || r.asked_at > lastAsk[e]) lastAsk[e] = r.asked_at; }
 const gap = (F.min_days_between_asks || 60) * 864e5; const waitMs = (F.delay_days ?? 1) * 864e5;
-const best = {}; const skipped = { too_soon: 0, asked_recently: 0, already_asked: 0 };
+const best = {}; const skipped = { too_old: 0, too_soon: 0, asked_recently: 0, already_asked: 0 };
 for (const x of items) {
   if (askedItems.has(x.item_key)) { skipped.already_asked++; continue; }
   if (!x.completed_at || now - Date.parse(x.completed_at) < waitMs) { skipped.too_soon++; continue; }
+  if (now - Date.parse(x.completed_at) > (F.max_days_after || 30) * 864e5) { skipped.too_old++; continue; }
   if (lastAsk[x.email] && now - Date.parse(lastAsk[x.email]) < gap) { skipped.asked_recently++; continue; }
   if (!best[x.email] || x.completed_at > best[x.email].completed_at) best[x.email] = x;
 }
@@ -193,8 +196,9 @@ return ctx.to_ask.map((X) => ({ json: Object.assign({}, slim, { _each: X }) }));
     noop(w, "Skip: nobody to ask", notes="Lane node: nobody due today.")
     code(w, "Build result", r"""
 const ctx = Object.assign({}, $('Choose who to ask').first().json);
+// Live, a message waits for a person's yes, and this run goes on after the first answer: asked lists only what was done by then.
 let asked = []; try { asked = $('Ask one customer').all().map(x => x.json.result).filter(Boolean); } catch (e) { asked = []; }
-ctx.result = Object.assign({ status: 'done' }, ctx.summary, { asked }); ctx.path = 'ask:' + asked.length; ctx.record_id = ctx.today_local; delete ctx.to_ask;
+ctx.result = Object.assign({ status: 'done' }, ctx.summary, { asked }); ctx.path = 'ask:' + ctx.summary.to_ask; ctx.record_id = ctx.today_local; delete ctx.to_ask;
 return [{ json: ctx }];
 """)
     run_sub(w, "Write run log", "CORE_SUB_62")
@@ -225,7 +229,7 @@ return [{ json: ctx }];
            "Tables sal_bookings, ops_orders, ops_projects, sup_feedback. settings.feedback: delay_days, min_days_between_asks, max_per_run.",
            "logic", [["List bookings", "Ask for orders", "List orders", "Ask for projects", "List projects", "Ask for old answers", "List old answers", "Choose who to ask"]],
            like="You go through yesterday's diary and pick the names.", card=["Things that are done: {out.summary.items}. Customers to ask today: {out.summary.to_ask}.", "The first is {out.to_ask.0.name}, about a {out.to_ask.0.kind}."])
-    w.step("ASK EACH ONE", ["Each customer gets one message, one after another.", "If there is nobody to ask, we only write the result.", "At the end we write one line in the log book."],
+    w.step("ASK EACH ONE", ["Each customer gets one message, and nobody waits for the others.", "If there is nobody to ask, we only write the result.", "At the end we write one line in the log book."],
            "SUP5 SUB 11 once per customer, CORE SUB 62.", "write",
            [["Anyone to ask?", "Take each customer", "Ask one customer", N, "Build result", "Write run log", "Return"], [N, "Skip: nobody to ask", N, N, N, N, N]], grid=True,
            like="You write a card to each name on your list.", card=["Messages written: {out.result.asked|count}.", "Was the first one sent? {out.result.asked.0.send_status|say:dry_run=No, this is a test run, so nothing is really sent;sent=Yes;blocked=No, it was blocked;cancelled=No, it was cancelled}."])
@@ -310,9 +314,14 @@ def sub13(base):
     code(w, "Read the review", r"""
 // 4 or 5 stars: thanks. 3 or less: an apology and an offline next step. The model is not used: a public reply is a fact the
 // business stands behind.
+// Google sends starRating as a word (FIVE), the reviewer as {displayName} and the words as comment.
+const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5 };
+const stars = (x) => WORDS[String(x ?? '').trim().toLowerCase()] || Number(x || 0);
+const who = (x) => (String((x && typeof x === 'object' ? x.displayName || x.name : x) || '').trim() || 'there').split(' ')[0];
 return $input.all().map((item) => { const ctx = item.json; const R = ctx._each || ctx.raw || {}; const b = ctx.settings.business || {};
   if (!String(R.review_id || R.reviewId || '').trim()) throw new Error('SUP5 SUB 13: no review_id in the review');
-  ctx.review = { review_id: String(R.review_id || R.reviewId || ''), rating: Number(R.rating || 0), reviewer: String(R.reviewer || R.author || 'there').split(' ')[0], text: String(R.text || '') };
+  ctx.review = { review_id: String(R.review_id || R.reviewId || ''), rating: stars(R.rating ?? R.starRating ?? R.stars ?? R.score), reviewer: who(R.reviewer || R.author), text: String(R.text || R.comment || '') };
+  if (!(ctx.review.rating >= 1 && ctx.review.rating <= 5)) throw new Error('SUP5 SUB 13: no star rating from 1 to 5 in the review');
   ctx.record_id = ctx.review.review_id;
   ctx.draft_request = { template_key: ctx.review.rating >= 4 ? 'sup5_review_thanks' : 'sup5_review_sorry', to_name: ctx.review.reviewer,
     fields: { reviewer: ctx.review.reviewer, contact: (ctx.settings.feedback || {}).contact || (ctx.settings.send || {}).reply_to || b.name } };

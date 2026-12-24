@@ -183,7 +183,10 @@ def main():
                 got.append((s["record_key"], s["stage"], now.date(), now, s))
                 if s.get("kind") == "note":
                     bal = round(amount[s["record_key"]] - paid_now[s["record_key"]], 2)
-                    found = re.findall(r"₹[\d,]+\.\d{2}", s.get("text") or "")
+                    # A customer who paid a part is thanked for it: that one amount must equal paid_amount. Every other amount is the balance.
+                    text, part = s.get("text") or "", paid_now[s["record_key"]]
+                    thanks = f"Thank you for the {inr(part)} you have already paid"
+                    found = re.findall(r"₹[\d,]+\.\d{2}", text.replace(thanks, "", 1) if part else text)
                     if not found or any(f != inr(bal) for f in found):
                         money_bad.append((s["record_key"], s["stage"], found, inr(bal)))
 

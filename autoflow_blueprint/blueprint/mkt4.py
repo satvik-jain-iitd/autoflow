@@ -77,17 +77,18 @@ return links.map(l => ({ json: Object.assign({}, ctx, { _link: l }) }));
     w.add("Open each link", "n8n-nodes-base.httpRequest", 4.2,
           {"method": "GET", "url": "={{ $json._link }}", "options": {"timeout": 15000, "redirect": {"redirect": {"maxRedirects": 5}},
                                                                      "response": {"response": {"fullResponse": True, "neverError": True}}}},
-          notes="Opens each link once. A status of 400 or more, or no answer, is a broken link.", onError="continueRegularOutput")
+          notes="Opens each link once. Gone (404, 410) or no answer means a broken link. A site that turns robots away does not.", onError="continueRegularOutput")
     noop(w, "Skip: links not tried", notes="Lane node: test mode (raw.link_status) or no link to check.")
     code(w, "Fix the links", r"""
-// A broken link is taken out of the draft and listed for the owner. Nothing else changes.
+// A link that is gone (404, 410 or no answer) is taken out of the draft and listed for the owner. Some sites, such as LinkedIn
+// (999) and many shops (403), turn robots away though the page is fine: those links stay, and the owner is asked to click on them.
 const base = $('Write the draft').all().map(x => x.json); const outs = $input.all().map(x => x.json); const ctx = Object.assign({}, base[0]);
 const given = (ctx.raw || {}).link_status || {};
 const status = base.map((b, i) => { if (!b._link) return null; const o = outs[i] || {}; const code = ctx.test_mode === true ? Number(given[b._link] ?? 200) : Number(o.statusCode || 0);
-  return { link: b._link, status: code, ok: code >= 200 && code < 400 }; }).filter(Boolean);
+  return { link: b._link, status: code, ok: ![0, 404, 410].includes(code), sure: code >= 200 && code < 400 }; }).filter(Boolean);
 const broken = status.filter(s => !s.ok).map(s => s.link);
 if (ctx.nl.ok) for (const b of broken) ctx.nl.text = ctx.nl.text.split(' ' + b).join('').split('\n' + b).join('');
-ctx.nl.links_checked = status; ctx.nl.broken = broken; delete ctx._link;
+ctx.nl.links_checked = status; ctx.nl.broken = broken; ctx.nl.unsure = status.filter(s => s.ok && !s.sure).map(s => s.link); delete ctx._link;
 ctx.brand_request = { draft_key: 'NL-' + ctx.period.from, channel: 'email', text: ctx.nl.text || '' };
 return [{ json: ctx }];
 """)
@@ -96,7 +97,8 @@ return [{ json: ctx }];
 return $input.all().map((item) => { const ctx = item.json; const N = ctx.settings.newsletter || {}; const nl = ctx.nl; const bc = ctx.brand_check || {};
   ctx.outbound = nl.ok ? { channel: 'email', to: N.owner_email || '', subject: `Newsletter draft: ${nl.subjects[0]}`,
     text: `Subject options:\n${nl.subjects.map(s => '- ' + s).join('\n')}\n\nBrand check: ${bc.result || '-'}${(bc.issues || []).length ? '\n' + bc.issues.map(i => `- ${i.kind}: ${i.quote} -> ${i.fix}`).join('\n') : ''}` +
-      (nl.broken.length ? `\n\nBroken links taken out:\n${nl.broken.join('\n')}` : '') + `\n\n--- draft ---\n${nl.text}` } : { cancelled: true, cancel_reason: nl.why };
+      (nl.broken.length ? `\n\nBroken links taken out:\n${nl.broken.join('\n')}` : '') +
+      ((nl.unsure || []).length ? `\n\nPlease click on these links yourself. The site did not let us look:\n${nl.unsure.join('\n')}` : '') + `\n\n--- draft ---\n${nl.text}` } : { cancelled: true, cancel_reason: nl.why };
   return { json: ctx }; });
 """)
     run_sub(w, "Send to the owner", "CORE_SUB_56")

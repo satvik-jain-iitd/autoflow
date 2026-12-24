@@ -75,7 +75,7 @@
         860
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Was it sent? No, this is a test run, so nothing is really sent.\n- Saved in our list: **FB-BO-031-1**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Was it sent? **Yes**.\n- Saved in our list: **FB-BO-031-1**.\n- The owner's yes here is a stand-in. No person was asked.",
         "width": 1580,
         "height": 240,
         "color": 7
@@ -296,7 +296,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// A row per ask, saved whatever happened, so the gap rule sees it. asked_at only when it went out.\nreturn $input.all().map((item) => { const ctx = item.json; const X = ctx.ask; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  ctx.store_request = { action: 'insert', table: 'feedback', data: { record_key: X.feedback_key, customer_key: X.customer_key, email: X.email, name: X.name, work_item: X.item_key,\n    kind: X.kind, completed_at: X.completed_at, asked_at: ok ? ctx.now : '', ask_status: st, token: ctx.token, review_link_sent: ok && (ctx.settings.feedback || {}).review_link ? 'yes' : '' } };\n  ctx.result = { feedback_key: X.feedback_key, email: X.email, item: X.item_key, asked: ok, review_link_in_text: !!((ctx.settings.feedback || {}).review_link) && String(ctx.draft.text).includes((ctx.settings.feedback || {}).review_link),\n    token: ctx.test_mode ? ctx.token : undefined, send_status: st };\n  return { json: ctx }; });\n"
+        "jsCode": "// A row per ask, so nobody is asked twice. asked_at only when it went out. No row when nobody answered the approval in time, or in\n// a dry run outside test mode: this customer was not asked, so the next morning run takes them again.\nreturn $input.all().map((item) => { const ctx = item.json; const X = ctx.ask; const st = (ctx.sent || {}).status || '';\n  const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run');\n  const keep = ok || (st !== 'dry_run' && (ctx.approval || {}).decision !== 'timed_out');\n  ctx.store_request = !keep ? { action: 'find', table: 'feedback', where: [{ field: 'record_key', value: '__none__' }] } : { action: 'insert', table: 'feedback', data: { record_key: X.feedback_key, customer_key: X.customer_key, email: X.email, name: X.name, work_item: X.item_key,\n    kind: X.kind, completed_at: X.completed_at, asked_at: ok ? ctx.now : '', ask_status: st, token: ctx.token, review_link_sent: ok && (ctx.settings.feedback || {}).review_link ? 'yes' : '' } };\n  ctx.result = { feedback_key: X.feedback_key, email: X.email, item: X.item_key, asked: ok, review_link_in_text: !!((ctx.settings.feedback || {}).review_link) && String(ctx.draft.text).includes((ctx.settings.feedback || {}).review_link),\n    token: ctx.test_mode ? ctx.token : undefined, send_status: st };\n  return { json: ctx }; });\n"
       },
       "id": "61b4d759-2e89-a0b5-b0e8-222acec2800b",
       "name": "List what to save",

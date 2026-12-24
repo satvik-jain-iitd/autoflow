@@ -435,7 +435,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const REPLY = { form: 'email', email: 'email', whatsapp: 'whatsapp', telegram: 'telegram', webhook: 'email' };\nreturn $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message; const s = ctx.settings; const d = ctx.draft || {};\n  const ch = REPLY[m.channel] || 'email';\n  ctx.outbound = { channel: ch, to: ch === 'email' ? m.sender.email : (ch === 'whatsapp' ? m.sender.phone_digits || m.sender.handle : m.sender.handle),\n    subject: d.subject || '', text: d.text || '' };\n  ctx.needs_approval = !!d.needs_approval || !(s.rules || {}).auto_send_simple_ack;\n  return { json: ctx };\n});\n"
+        "jsCode": "const REPLY = { form: 'email', email: 'email', whatsapp: 'whatsapp', telegram: 'telegram', webhook: 'email' };\nreturn $input.all().map((item) => {\n  const ctx = item.json; const m = ctx.message; const s = ctx.settings; const d = ctx.draft || {};\n  const ch = REPLY[m.channel] || 'email';\n  // On WhatsApp the handle is the full number with the country code, just as WhatsApp gave it. phone_digits is only its last 10 digits.\n  ctx.outbound = { channel: ch, to: ch === 'email' ? m.sender.email : m.sender.handle,\n    subject: d.subject || '', text: d.text || '' };\n  ctx.needs_approval = !!d.needs_approval || !(s.rules || {}).auto_send_simple_ack;\n  return { json: ctx };\n});\n"
       },
       "id": "cb2d3c59-b54c-1b8f-69dd-0d2b0ee51216",
       "name": "Prepare the reply",
@@ -485,7 +485,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// The model failed. A safe fixed message goes out and the team gets the raw message.\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const b = s.business || {}; const m = ctx.message;\n  const text = `Hi ${(m.sender.name || '').split(' ')[0] || 'there'},\\n\\nThank you for contacting ${b.name || 'us'}. We have your message and a member of our team will reply shortly.\\n\\n${b.signature || 'Team ' + (b.name || '')}`;\n  ctx.draft = { subject: `We have your message`, text, risk_flags: [], needs_approval: false, used_fallback: true, source: 'template_fallback', purpose: 'fallback' };\n  ctx.outbound = { channel: m.channel === 'whatsapp' ? 'whatsapp' : 'email', to: m.channel === 'whatsapp' ? m.sender.phone_digits : m.sender.email, subject: ctx.draft.subject, text };\n  ctx.needs_approval = false; return { json: ctx }; });\n"
+        "jsCode": "// The model failed. A safe fixed message goes out and the team gets the raw message.\nreturn $input.all().map((item) => { const ctx = item.json; const s = ctx.settings; const b = s.business || {}; const m = ctx.message;\n  const text = `Hi ${(m.sender.name || '').split(' ')[0] || 'there'},\\n\\nThank you for contacting ${b.name || 'us'}. We have your message and a member of our team will reply shortly.\\n\\n${b.signature || 'Team ' + (b.name || '')}`;\n  ctx.draft = { subject: `We have your message`, text, risk_flags: [], needs_approval: false, used_fallback: true, source: 'template_fallback', purpose: 'fallback' };\n  ctx.outbound = { channel: m.channel === 'whatsapp' ? 'whatsapp' : 'email', to: m.channel === 'whatsapp' ? m.sender.handle : m.sender.email, subject: ctx.draft.subject, text };\n  ctx.needs_approval = false; return { json: ctx }; });\n"
       },
       "id": "fd023ddb-cb5c-4ff8-b690-145fc183580e",
       "name": "Use the fixed reply",

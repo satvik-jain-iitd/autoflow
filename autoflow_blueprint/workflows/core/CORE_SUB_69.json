@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The posting desk gives us one post that has a yes.\n**The job here:** We put it up in one place, such as LinkedIn.\n**What goes back:** The note goes back: it went out, or it failed and why.\n**Our example:** A post about cushion covers for LinkedIn.",
         "width": 560,
-        "height": 1460,
+        "height": 1640,
         "color": 5
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## STEP 1 OF 2 \u00b7 CHECK THE POST FIRST\n**Like a person:** You look if the text fits on the board.\n**What happens:**\n- Each place has its own rules, such as how long a text may be.\n- Instagram needs a picture, and no link in the text.\n- A post that breaks a rule does not go out.\n\n**For the builder:** ctx.publish_request {post_key, channel, text, media_url}, settings.dry_run.",
         "width": 620,
-        "height": 1460,
+        "height": 1640,
         "color": 1
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 PUT IT UP\n**Like a person:** You pin the post on the right board.\n**What happens:**\n- Only one of the rows runs, one for each place.\n- In a test run nothing goes out, and we give back a made-up link.\n- The rows for real places are switched off until their logins are there.\n- If a place gives us a number for the post, we say that it went out.\n- Known problem: on Instagram we only prepare the post, so nobody sees it yet.\n\n**For the builder:** settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. 2 tries. Instagram: only /media is called, /media_publish is missing.",
-        "width": 700,
-        "height": 1460,
+        "content": "## STEP 2 OF 2 \u00b7 PUT IT UP\n**Like a person:** You pin the post on the right board.\n**What happens:**\n- Only one of the rows runs, one for each place.\n- In a test run nothing goes out, and we give back a made-up link.\n- The rows for real places are switched off until their logins are there.\n- On Instagram we first prepare the post, and then show it.\n- If a place gives us a number for the post that people see, it went out.\n\n**For the builder:** settings.social, Facebook Graph (page token), LinkedIn OAuth2, Google Business Profile OAuth2. 2 or 3 tries. Instagram: /media, then /media_publish.",
+        "width": 1140,
+        "height": 1640,
         "color": 3
       }
     },
@@ -56,7 +56,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        1680
+        1860
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A post for **linkedin**: \"**Hand embroidered cushion covers from Lucknow. Ask us anything in the comments.**\"\n\n**After this step:**\n- Rules it breaks: **0**.",
@@ -72,11 +72,11 @@
       "typeVersion": 1,
       "position": [
         1640,
-        1680
+        1860
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Did it go out? No, this is a test run.\n- What we tell the posting desk: **it worked**.",
-        "width": 700,
+        "content": "## DATA AFTER STEP 2\n**After this step:**\n- Did it go out? **Yes**.\n- What we tell the posting desk: **it worked**.\n- LinkedIn's answer here is a stand-in. Nothing was posted.",
+        "width": 1140,
         "height": 240,
         "color": 7
       }
@@ -310,7 +310,7 @@
       "typeVersion": 4.2,
       "position": [
         1720,
-        585.5
+        769.5
       ],
       "notes": "Facebook page post. Switched off until the Facebook Graph API credential (page token) is added.",
       "notesInFlow": false,
@@ -347,15 +347,98 @@
       "typeVersion": 4.2,
       "position": [
         1720,
-        769.5
+        1321.5
       ],
-      "notes": "Instagram business account: makes the media container (publishing it is the next call). Switched off until the credential exists.",
+      "notes": "Instagram business account, call 1 of 2: makes the media container. Nobody sees it yet. Switched off until the credential exists.",
       "notesInFlow": false,
       "disabled": true,
       "onError": "continueRegularOutput",
       "retryOnFail": true,
       "maxTries": 2,
       "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ea966b7f-9df2-c6b3-0c09-d947548485bf",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "a9742d7d-7abe-4baa-2b79-1f7397ab148d",
+      "name": "Is it ready to show?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1940,
+        1321.5
+      ],
+      "notes": "The first call gave an id for the prepared post. Without one there is nothing to show, and the error goes on.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://graph.facebook.com/v21.0/' + $('Check the format').first().json.settings.social.instagram_user_id + '/media_publish' }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "facebookGraphApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "creation_id",
+              "value": "={{ $json.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8c4a1f3e-9c49-5bb6-5cc6-0fa7589edd4d",
+      "name": "Show it on Instagram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2160,
+        1321.5
+      ],
+      "notes": "Instagram business account, call 2 of 2: publishes the prepared post. Its answer is the id of the real post. Tried 3 times, since a picture may need a few seconds. Switched off until the credential exists.",
+      "notesInFlow": false,
+      "disabled": true,
+      "onError": "continueRegularOutput",
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {},
+      "id": "4cbdc9f3-2ee8-05b4-ab4f-38355bf3da02",
+      "name": "Skip: nothing to show",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        1505.5
+      ],
+      "notes": "Lane node: Instagram did not prepare the post. The error goes on to the next step.",
+      "notesInFlow": false
     },
     {
       "parameters": {
@@ -415,15 +498,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// The live answer: an id means posted; anything else is an error for the caller to alert. (A read-back GET by id is the next step once live.)\nconst starts = $('Check the format').all();\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {};\n  const id = o.id || o.post_id || o.name || (o.headers || {})['x-restli-id'] || '';\n  ctx.published = id ? { ok: true, id: String(id), url: o.permalink_url || o.searchUrl || '', read_back: false } : { ok: false, errors: [o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };\n  return { json: ctx }; });\n"
+        "jsCode": "// The live answer: an id means posted; anything else is an error for the caller to alert. (A read-back GET by id is the next step once live.)\n// On Instagram only the second call (media_publish) counts. The id of the first call is a prepared post that nobody can see. A switched-off\n// step hands on what it got, so with the second call off that first id would come through here: it never counts.\nconst starts = $('Check the format').all();\nconst prepared = $('Prepare for Instagram').isExecuted ? $('Prepare for Instagram').all().map((x) => String((x.json || {}).id || '')).filter(Boolean) : [];\nreturn $input.all().map((item, i) => { const ctx = Object.assign({}, (starts[i] || starts[0]).json); const o = item.json || {};\n  const id = String(o.id || o.post_id || o.name || (o.headers || {})['x-restli-id'] || ''); const hidden = !!id && prepared.includes(id);\n  ctx.published = id && !hidden ? { ok: true, dry_run: false, id, url: o.permalink_url || o.searchUrl || '', read_back: false }\n    : { ok: false, dry_run: false, errors: [hidden ? 'the post is prepared but not shown: switch on the step \"Show it on Instagram\"' : o.error ? String(o.error.message || JSON.stringify(o.error)).slice(0, 300) : 'no id in the answer'] };\n  return { json: ctx }; });\n"
       },
       "id": "d8653599-ffc8-74d4-e50b-d096ea57207c",
       "name": "Read the answer",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1940,
-        585.5
+        2380,
+        953.5
       ]
     },
     {
@@ -434,7 +517,7 @@
       "typeVersion": 1,
       "position": [
         1720,
-        1321.5
+        585.5
       ],
       "notes": "Lane node: the format check failed; ctx.published.errors says why.",
       "notesInFlow": false
@@ -450,8 +533,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2160,
-        585.5
+        2600,
+        953.5
       ],
       "notes": "Ending. ctx.published: ok, id, url, errors.",
       "notesInFlow": false
@@ -526,6 +609,35 @@
         ]
       ]
     },
+    "Prepare for Instagram": {
+      "main": [
+        [
+          {
+            "node": "Is it ready to show?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is it ready to show?": {
+      "main": [
+        [
+          {
+            "node": "Show it on Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Skip: nothing to show",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Post on Facebook": {
       "main": [
         [
@@ -537,7 +649,18 @@
         ]
       ]
     },
-    "Prepare for Instagram": {
+    "Show it on Instagram": {
+      "main": [
+        [
+          {
+            "node": "Read the answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Skip: nothing to show": {
       "main": [
         [
           {

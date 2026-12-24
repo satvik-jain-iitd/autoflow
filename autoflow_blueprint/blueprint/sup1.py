@@ -103,7 +103,11 @@ else if (P.kind === 'order') {
     confirm_line: b.confirmed_at ? ' You confirmed it already, thank you.' : '' } };
   ctx.answer_facts = { status: 'booked', dates: [b.start], link: '' };
 } else if (P.kind === 'project') {
+  // Like a late order: a date that is already past is never told to the customer. The owner answers.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(now));
   if (!P.next) note = 'project has no open task';
+  else if (!P.next.due_date) note = `the next step (${P.next.title}) has no date`;
+  else if (String(P.next.due_date).slice(0, 10) < today) note = `the next step (${P.next.title}) was planned for ${P.next.due_date} and is not done`;
   else { next = 'answer'; ctx.draft_request = { template_key: 'sup1_project', to_name: ctx.q.name, fields: { project: P.row.name, next_task: P.next.title, next_date: fmtDate(P.next.due_date, tz) } };
     ctx.answer_facts = { status: 'open', dates: [P.next.due_date], link: '' }; }
 }

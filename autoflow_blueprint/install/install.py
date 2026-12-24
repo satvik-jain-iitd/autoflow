@@ -93,7 +93,7 @@ CRED_BY_NODE = {            # node name -> (credential type, name)
     "ALT: New email": ("imap", "AutoFlow Enquiry Inbox"),
     "Enquiry from another tool": ("httpHeaderAuth", "AutoFlow Intake Key"),
     "ALT: Ask AI with key": ("httpHeaderAuth", "AutoFlow AI Key"),
-    "ALT: Call Anthropic": ("httpHeaderAuth", "AutoFlow Anthropic Key"),
+    "ALT: Call Anthropic": ("anthropicApi", "AutoFlow Anthropic Key"),
     "ALT: Ask with key": ("httpHeaderAuth", "AutoFlow Decision Key"),   # CORE SUB 71, settings.decision.route "api"
     "ALT: Call Supabase": ("httpHeaderAuth", "AutoFlow Supabase Key"),
     "ALT: Ask other tool": ("httpHeaderAuth", "AutoFlow Store API Key"),

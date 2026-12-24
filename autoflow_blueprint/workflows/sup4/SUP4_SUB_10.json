@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** A customer wants to return something, or wants the money back.\n**The job here:** We check the request against our rules, and a person decides.\n**If a person did this job, they would:**\n1. Read the request and find the order.\n2. Check the date, the item and the photo against the rules.\n3. Answer the customer after a yes, and tell the finance team.\n\n**What goes back:** The result goes back: what the rules say, and what we did.\n**Our example:** Priya writes that a lamp arrived broken, and then adds a photo.\n**People stay in charge:** A person decides every case, and no money moves here.",
         "width": 560,
-        "height": 880,
+        "height": 920,
         "color": 5
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## STEP 1 OF 3 \u00b7 READ THE REQUEST\n**Like a person:** You read the letter and take out the file of this customer.\n**What happens:**\n- We read what the customer wrote, and look for a photo.\n- Then we look up their orders and their earlier returns.\n\n**For the builder:** Tables ops_orders, sup_returns (CORE SUB 63).",
         "width": 980,
-        "height": 880,
+        "height": 920,
         "color": 4
       }
     },
@@ -43,9 +43,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 CHECK IT AGAINST THE RULES\n**Like a person:** You put the request next to the rule book and check line by line.\n**What happens:**\n- We find the order and the item, and count the days since it came.\n- Our written rules say what can be returned, and for how long.\n- If a photo is needed and missing, we ask for one with a private link.\n- If something is not clear, we do not guess, and a person gets the question.\n\n**For the builder:** settings.returns: return_window_days, exchange_window_days, reason_words, non_returnable_categories, proof_needed_for, simple_case_limit. CORE SUB 66 (photo link), CORE SUB 61.",
+        "content": "## STEP 2 OF 3 \u00b7 CHECK IT AGAINST THE RULES\n**Like a person:** You put the request next to the rule book and check line by line.\n**What happens:**\n- We find the order and the item, and count the days since it came.\n- The days count from the first message, also when a photo comes later.\n- Our written rules say what can be returned, and for how long.\n- An item that we took back before goes to a person.\n- If a photo is needed and missing, we ask for one with a private link.\n- If something is not clear, we do not guess, and a person gets the question.\n\n**For the builder:** settings.returns: return_window_days, exchange_window_days, reason_words, non_returnable_categories, proof_needed_for, simple_case_limit. CORE SUB 66 (photo link), CORE SUB 61.",
         "width": 1360,
-        "height": 880,
+        "height": 920,
         "color": 1
       }
     },
@@ -59,9 +59,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 ANSWER THE CUSTOMER\n**Like a person:** You write the answer, show it to your boss, and file the case.\n**What happens:**\n- We write the answer that fits the rules.\n- A person says yes or no, and that decides the case.\n- If the money goes back, the finance team gets a request to pay it.\n- Then the answer goes out, and we save the case.\n- The bottom row saves a case that a person must still look at.\n\n**For the builder:** settings.templates.sup4_* (CORE SUB 54), CORE SUB 55, tables fin_refund_requests, sup_returns (CORE SUB 63), CORE SUB 56, CORE SUB 62.",
-        "width": 2460,
-        "height": 880,
+        "content": "## STEP 3 OF 3 \u00b7 ANSWER THE CUSTOMER\n**Like a person:** You write the answer, show it to your boss, and file the case.\n**What happens:**\n- We write the answer that fits the rules.\n- A person says yes or no, and that decides the case.\n- If the money goes back, the finance team gets a request to pay it.\n- Then the answer goes out, and we save the case.\n- If it came from the support desk, its ticket is marked as answered.\n- The bottom row saves a case that a person must still look at.\n\n**For the builder:** settings.templates.sup4_* (CORE SUB 54), CORE SUB 55, tables fin_refund_requests, sup_returns, sup_tickets (CORE SUB 63), CORE SUB 56, CORE SUB 62.",
+        "width": 2900,
+        "height": 920,
         "color": 3
       }
     },
@@ -72,7 +72,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        1100
+        1140
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A request from **Priya**: \"**Lamp from KH1039 arrived broken. I want a refund.**\"\n\n**After this step:**\n- Is there a photo? **yes**.\n- Orders of this customer: **1**.",
@@ -88,7 +88,7 @@
       "typeVersion": 1,
       "position": [
         2000,
-        1100
+        1140
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The item: **Ceramic table lamp**, Rs **1899**. Days since it came: **1**.\n- What the rules say: take it back, and give the money back.\n- The reason: **damaged with a photo (day 1)**.",
@@ -104,11 +104,11 @@
       "typeVersion": 1,
       "position": [
         3560,
-        1100
+        1140
       ],
       "parameters": {
-        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The answer says: \"**We can take back your Ceramic table lamp from order KH1039.**\"\n- The decision: **approved**. Did finance get a request? **yes**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 2460,
+        "content": "## DATA AFTER STEP 3\n**After this step:**\n- The answer says: \"**We can take back your Ceramic table lamp from order KH1039.**\"\n- The decision: **approved**. Did finance get a request? **yes**.\n- Was it sent? **Yes**.\n- The owner's yes here is a stand-in. No person was asked.",
+        "width": 2900,
         "height": 240,
         "color": 7
       }
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        380.5
+        426.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -132,7 +132,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// From SUP-2: ctx.message, ctx.ticket. From the form or the test webhook: raw = { name, email, text, order, photos, ticket_key }.\n// From SUP4 SUB 11 (photo added): raw also carries return_key and has_photo.\nreturn $input.all().map((item) => { const ctx = item.json; const m = ctx.message || {}; const r = ctx.raw || {};\n  ctx.req = { name: (m.sender || {}).name || r.name || r.Name || '', email: String((m.sender || {}).email || r.email || r.Email || '').toLowerCase().trim(),\n    text: m.text || r.text || r['What is wrong?'] || '', order: String(r.order || r['Order number'] || '').trim(), ticket_key: (ctx.ticket || {}).ticket_key || r.ticket_key || '',\n    return_key: r.return_key || '', has_photo: !!(r.has_photo || (Array.isArray(r.photos) && r.photos.length)) };\n  ctx.record_id = ctx.req.return_key || ctx.req.ticket_key || ctx.req.email;\n  ctx.store_request = { action: 'list', table: 'orders', where: [{ field: 'customer_email', value: ctx.req.email || '__none__' }], limit: 1000 };\n  return { json: ctx }; });\n"
+        "jsCode": "// From SUP-2: ctx.message, ctx.ticket. From the form or the test webhook: raw = { name, email, text, order, photos, ticket_key }.\n// From SUP4 SUB 11 (photo added): raw also carries return_key and has_photo.\nreturn $input.all().map((item) => { const ctx = item.json; const m = ctx.message || {}; const r = ctx.raw || {};\n  ctx.req = { name: (m.sender || {}).name || r.name || r.Name || '', email: String((m.sender || {}).email || r.email || r.Email || '').toLowerCase().trim(),\n    text: m.text || r.text || r['What is wrong?'] || '', order: String(r.order || r['Order number'] || '').trim(), ticket_key: (ctx.ticket || {}).ticket_key || r.ticket_key || '',\n    return_key: r.return_key || '', asked_at: r.asked_at || '', has_photo: !!(r.has_photo || (Array.isArray(r.photos) && r.photos.length)) };\n  ctx.record_id = ctx.req.return_key || ctx.req.ticket_key || ctx.req.email;\n  ctx.store_request = { action: 'list', table: 'orders', where: [{ field: 'customer_email', value: ctx.req.email || '__none__' }], limit: 1000 };\n  return { json: ctx }; });\n"
       },
       "id": "a1a772ac-087a-9b84-922d-2f269d344518",
       "name": "Read the request",
@@ -140,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        380.5
+        426.5
       ]
     },
     {
@@ -162,7 +162,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        380.5
+        426.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -179,7 +179,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        380.5
+        426.5
       ]
     },
     {
@@ -201,7 +201,7 @@
       "typeVersion": 1.2,
       "position": [
         1620,
-        380.5
+        426.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -210,7 +210,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nconst lowS = (x) => String(x || '').toLowerCase();\nconst policy = (req, orders, returns, R, now, tz) => {\n  const text = ' ' + lowS(req.text).replace(/[\u2019']/g, \"'\") + ' ';\n  const out = { next: 'person', rec: '', reason: '', reason_code: '', question: '', order: null, item: null, days: null, amount: 0, exception: '' };\n  // 1. The order: a number in the message (only theirs), else their one delivered order within the exchange window.\n  const mine = orders.filter(o => lowS(o.customer_email) === lowS(req.email));\n  const nums = Array.from(String(req.text || '').toUpperCase().matchAll(new RegExp(R.order_pattern || '#?\\\\b([A-Z]{1,3}\\\\d{3,7})\\\\b', 'g'))).map(m => m[1]).concat(req.order ? [String(req.order).toUpperCase()] : []);\n  let order = null;\n  if (nums.length) { order = mine.find(o => nums.includes(String(o.record_key).toUpperCase())) || null;\n    if (!order) { out.question = `Order ${nums[0]} is not one of this customer's orders: which order is it?`; out.reason_code = 'which_order'; return out; } }\n  else { const recent = mine.filter(o => o.status === 'delivered' && o.delivered_at && daysBetween(Date.parse(o.delivered_at), now, tz) <= Number(R.exchange_window_days || 15));\n    if (recent.length === 1) order = recent[0];\n    else { out.question = recent.length ? `More than one recent order (${recent.map(o => o.record_key).join(', ')}): which order is it?` : 'No recent delivered order for this customer: which order is it?'; out.reason_code = 'which_order'; return out; } }\n  out.order = order.record_key;\n  const open = returns.find(r => r.order_key === order.record_key && r.record_key !== req.return_key && !['closed', 'decided', 'duplicate'].includes(r.status));\n  if (open) { out.question = `A return for order ${order.record_key} is already open (${open.record_key}): same request?`; out.reason_code = 'already_open'; return out; }\n  if (order.status !== 'delivered') { out.question = `Order ${order.record_key} is not delivered yet (${order.status}): cancel it instead?`; out.reason_code = 'not_delivered'; return out; }\n  // 2. The item: named in the message, or the only one in the order.\n  let items = []; try { items = JSON.parse(order.items || '[]'); } catch (e) { items = []; }\n  const named = items.filter(it => String(it.name || '').toLowerCase().split(/\\s+/).filter(w => w.length > 3).some(w => text.includes(' ' + w)));\n  const item = named.length === 1 ? named[0] : items.length === 1 ? items[0] : null;\n  if (!item) { out.question = `Which item from order ${order.record_key}? (${items.map(i => i.name).join(', ')})`; out.reason_code = 'which_item'; return out; }\n  out.item = item.name; out.amount = Math.round(Number(item.price || 0) * Number(item.qty || 1) * 100) / 100;\n  // 3. The reason, by the policy's words. Our own mistakes first.\n  const codes = Object.entries(R.reason_words || {}).filter(([k, re]) => new RegExp(re, 'i').test(text)).map(([k]) => k);\n  const fault = (R.our_fault_reasons || []).find(k => codes.includes(k));\n  const code = fault || codes[0] || '';\n  if (!code) { out.question = 'What is wrong with the item? (damaged, faulty, wrong item, size, or no longer needed)'; out.reason_code = 'reason'; return out; }\n  out.reason_code = code;\n  const days = daysBetween(Date.parse(order.delivered_at), now, tz); out.days = days;\n  const wantsExchange = new RegExp(R.exchange_words, 'i').test(text);\n  const ours = (R.our_fault_reasons || []).includes(code);\n  const cat = String(item.category || '').toLowerCase();\n  out.next = 'recommend';\n  if (!ours) {\n    if ((R.non_returnable_categories || []).includes(cat)) { out.rec = 'refuse'; out.reason = `${item.name} is a ${cat.replace('_', ' ')} item, which cannot be returned unless it is faulty, damaged or wrong`; }\n    else if (days > Number(R.return_window_days)) {\n      if (wantsExchange && code === 'size_fit' && days <= Number(R.exchange_window_days)) { out.rec = 'exchange'; out.reason = `size exchange within ${R.exchange_window_days} days (day ${days})`; }\n      else { out.rec = 'refuse'; out.reason = `it was delivered ${days} days ago and returns are open for ${R.return_window_days} days`; } }\n    else if (wantsExchange && code === 'size_fit') { out.rec = 'exchange'; out.reason = `size exchange within ${R.return_window_days} days (day ${days})`; }\n    else { out.rec = 'return_refund'; out.reason = `${code.replace('_', ' ')} within ${R.return_window_days} days (day ${days})`; }\n  } else {\n    if (days > Number(R.exchange_window_days)) { out.next = 'person'; out.rec = ''; out.question = `${code.replace('_', ' ')} reported ${days} days after delivery (after ${R.exchange_window_days} days): the manager decides`; out.reason_code = 'late_claim'; return out; }\n    if ((R.proof_needed_for || []).includes(code) && !req.has_photo) { out.next = 'ask_proof'; out.reason = `${code.replace('_', ' ')}: a photo is needed first`; return out; }\n    if (code === 'missing_part') { out.rec = 'partial_refund'; out.reason = `missing part reported on day ${days}`; }\n    else if (wantsExchange) { out.rec = 'exchange'; out.reason = `${code.replace('_', ' ')} with a photo, exchange asked (day ${days})`; }\n    else { out.rec = 'return_refund'; out.reason = `${code.replace('_', ' ')} with a photo (day ${days})`; }\n  }\n  if (out.amount > Number(R.simple_case_limit || 0) && out.rec !== 'refuse') out.exception = `Rs ${out.amount} is above the simple-case limit of Rs ${R.simple_case_limit}: the manager decides`;\n  return out;\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {}; const tz = (ctx.settings.business || {}).timezone;\n  const rets = (ctx.store_result || {}).rows || []; const p = policy(ctx.req, ctx._orders || [], rets, R, Date.parse(ctx.now), tz); ctx.policy = p;\n  const key = ctx.req.return_key || ('RET-' + String(ctx.now || '').replace(/[^0-9]/g, '').slice(0, 14) + '-' + (ctx.req.email.split('@')[0] || 'x').replace(/[^a-z0-9]/g, '').slice(0, 8));\n  ctx.return_row = { record_key: key, ticket_key: ctx.req.ticket_key, order_key: p.order || '', customer_email: ctx.req.email, customer_name: ctx.req.name,\n    message: String(ctx.req.text).slice(0, 1000), item: p.item || '', reason_code: p.reason_code, days_since_delivery: p.days == null ? '' : String(p.days),\n    eligible: p.next === 'recommend' ? (p.rec === 'refuse' ? 'no' : 'yes') : '', recommendation: p.next === 'recommend' ? p.rec : p.next === 'ask_proof' ? 'ask_proof' : 'person',\n    reason: p.reason || '', open_question: p.question || '', amount: String(p.amount || 0), proof: ctx.req.has_photo ? 'yes' : '',\n    // A second request about a case already open is kept as a pointer (status duplicate), so it never blocks the first case.\n    approver: p.exception ? (R.manager || '') : (R.desk_owner || ''), status: p.next === 'ask_proof' ? 'waiting_proof' : p.reason_code === 'already_open' ? 'duplicate' : 'with_person',\n    created_at: ctx.now, updated_at: ctx.now, exists: rets.some(r => r.record_key === key) ? 'yes' : '' };\n  const B = ctx.settings.business || {}; const f = { item: p.item || 'item', order_no: p.order || '', amount: String(p.amount || 0) };\n  if (p.next === 'recommend') ctx.draft_request = { template_key: 'sup4_' + p.rec, to_name: ctx.req.name, fields: p.rec === 'refuse' ? Object.assign(f, { why: p.reason }) : f };\n  delete ctx._orders; delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx }; });\n"
+        "jsCode": "const tzOffsetMin = (ms, tz) => { const p = new Intl.DateTimeFormat('en-US', { timeZone: tz || 'UTC', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(ms));\n  const g = (t) => Number(p.find(x => x.type === t).value); return Math.round((Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - Math.floor(ms / 60000) * 60000) / 60000); };\nconst localOf = (ms, tz) => { const d = new Date(ms + tzOffsetMin(ms, tz) * 60000); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), d: d.getUTCDate(), wd: (d.getUTCDay() + 6) % 7, hr: d.getUTCHours() + d.getUTCMinutes() / 60, ymd: d.toISOString().slice(0, 10) }; };\nconst inBusinessHours = (ms, biz) => { const h = (biz || {}).hours || { open: 9, close: 18, days: [0, 1, 2, 3, 4] }; const l = localOf(ms, (biz || {}).timezone);\n  return h.days.includes(l.wd) && l.hr >= h.open && l.hr < h.close && !((biz || {}).holidays || []).includes(l.ymd); };\nconst daysBetween = (aMs, bMs, tz) => { const a = localOf(aMs, tz), b = localOf(bMs, tz); return Math.round((Date.UTC(b.y, b.m, b.d) - Date.UTC(a.y, a.m, a.d)) / 864e5); };\n\nconst lowS = (x) => String(x || '').toLowerCase();\nconst policy = (req, orders, returns, R, now, tz) => {\n  const text = ' ' + lowS(req.text).replace(/[\u2019']/g, \"'\") + ' ';\n  const out = { next: 'person', rec: '', reason: '', reason_code: '', question: '', order: null, item: null, days: null, amount: 0, exception: '' };\n  // 1. The order: a number in the message (only theirs), else their one delivered order within the exchange window.\n  const mine = orders.filter(o => lowS(o.customer_email) === lowS(req.email));\n  const nums = Array.from(String(req.text || '').toUpperCase().matchAll(new RegExp(R.order_pattern || '#?\\\\b([A-Z]{1,3}\\\\d{3,7})\\\\b', 'g'))).map(m => m[1]).concat(req.order ? [String(req.order).toUpperCase()] : []);\n  let order = null;\n  if (nums.length) { order = mine.find(o => nums.includes(String(o.record_key).toUpperCase())) || null;\n    if (!order) { out.question = `Order ${nums[0]} is not one of this customer's orders: which order is it?`; out.reason_code = 'which_order'; return out; } }\n  else { const recent = mine.filter(o => o.status === 'delivered' && o.delivered_at && daysBetween(Date.parse(o.delivered_at), now, tz) <= Number(R.exchange_window_days || 15));\n    if (recent.length === 1) order = recent[0];\n    else { out.question = recent.length ? `More than one recent order (${recent.map(o => o.record_key).join(', ')}): which order is it?` : 'No recent delivered order for this customer: which order is it?'; out.reason_code = 'which_order'; return out; } }\n  out.order = order.record_key;\n  const open = returns.find(r => r.order_key === order.record_key && r.record_key !== req.return_key && !['closed', 'decided', 'duplicate'].includes(r.status));\n  if (open) { out.question = `A return for order ${order.record_key} is already open (${open.record_key}): same request?`; out.reason_code = 'already_open'; return out; }\n  if (order.status !== 'delivered') { out.question = `Order ${order.record_key} is not delivered yet (${order.status}): cancel it instead?`; out.reason_code = 'not_delivered'; return out; }\n  // 2. The item: named in the message, or the only one in the order.\n  let items = []; try { items = JSON.parse(order.items || '[]'); } catch (e) { items = []; }\n  const named = items.filter(it => String(it.name || '').toLowerCase().split(/\\s+/).filter(w => w.length > 3).some(w => text.includes(' ' + w)));\n  const item = named.length === 1 ? named[0] : items.length === 1 ? items[0] : null;\n  if (!item) { out.question = `Which item from order ${order.record_key}? (${items.map(i => i.name).join(', ')})`; out.reason_code = 'which_item'; return out; }\n  // An item that was already taken back, swapped or refunded is not decided a second time by the rules: a person looks.\n  const done = returns.find(r => r.order_key === order.record_key && r.record_key !== req.return_key && r.status === 'decided' && r.decision === 'approved' && ['return_refund', 'partial_refund', 'exchange'].includes(r.recommendation) && lowS(r.item) === lowS(item.name));\n  if (done) { out.item = item.name; out.question = `${item.name} from order ${order.record_key} was already settled (${done.recommendation.replace('_', ' ')}, ${done.record_key}): is this a new problem?`; out.reason_code = 'already_settled'; return out; }\n  out.item = item.name; out.amount = Math.round(Number(item.price || 0) * Number(item.qty || 1) * 100) / 100;\n  // 3. The reason, by the policy's words. Our own mistakes first.\n  const codes = Object.entries(R.reason_words || {}).filter(([k, re]) => new RegExp(re, 'i').test(text)).map(([k]) => k);\n  const fault = (R.our_fault_reasons || []).find(k => codes.includes(k));\n  const code = fault || codes[0] || '';\n  if (!code) { out.question = 'What is wrong with the item? (damaged, faulty, wrong item, size, or no longer needed)'; out.reason_code = 'reason'; return out; }\n  out.reason_code = code;\n  const days = daysBetween(Date.parse(order.delivered_at), now, tz); out.days = days;\n  const wantsExchange = new RegExp(R.exchange_words, 'i').test(text);\n  const ours = (R.our_fault_reasons || []).includes(code);\n  const cat = String(item.category || '').toLowerCase();\n  out.next = 'recommend';\n  if (!ours) {\n    if ((R.non_returnable_categories || []).includes(cat)) { out.rec = 'refuse'; out.reason = `${item.name} is a ${cat.replace('_', ' ')} item, which cannot be returned unless it is faulty, damaged or wrong`; }\n    else if (days > Number(R.return_window_days)) {\n      if (wantsExchange && code === 'size_fit' && days <= Number(R.exchange_window_days)) { out.rec = 'exchange'; out.reason = `size exchange within ${R.exchange_window_days} days (day ${days})`; }\n      else { out.rec = 'refuse'; out.reason = `it was delivered ${days} days ago and returns are open for ${R.return_window_days} days`; } }\n    else if (wantsExchange && code === 'size_fit') { out.rec = 'exchange'; out.reason = `size exchange within ${R.return_window_days} days (day ${days})`; }\n    else { out.rec = 'return_refund'; out.reason = `${code.replace('_', ' ')} within ${R.return_window_days} days (day ${days})`; }\n  } else {\n    if (days > Number(R.exchange_window_days)) { out.next = 'person'; out.rec = ''; out.question = `${code.replace('_', ' ')} reported ${days} days after delivery (after ${R.exchange_window_days} days): the manager decides`; out.reason_code = 'late_claim'; return out; }\n    if ((R.proof_needed_for || []).includes(code) && !req.has_photo) { out.next = 'ask_proof'; out.reason = `${code.replace('_', ' ')}: a photo is needed first`; return out; }\n    if (code === 'missing_part') { out.rec = 'partial_refund'; out.reason = `missing part reported on day ${days}`; }\n    else if (wantsExchange) { out.rec = 'exchange'; out.reason = `${code.replace('_', ' ')} with a photo, exchange asked (day ${days})`; }\n    else { out.rec = 'return_refund'; out.reason = `${code.replace('_', ' ')} with a photo (day ${days})`; }\n  }\n  if (out.amount > Number(R.simple_case_limit || 0) && out.rec !== 'refuse') out.exception = `Rs ${out.amount} is above the simple-case limit of Rs ${R.simple_case_limit}: the manager decides`;\n  return out;\n};\n\nreturn $input.all().map((item) => { const ctx = item.json; const R = ctx.settings.returns || {}; const tz = (ctx.settings.business || {}).timezone;\n  const rets = (ctx.store_result || {}).rows || []; const p = policy(ctx.req, ctx._orders || [], rets, R, Date.parse(ctx.req.asked_at) || Date.parse(ctx.now), tz); ctx.policy = p;\n  const key = ctx.req.return_key || ('RET-' + String(ctx.now || '').replace(/[^0-9]/g, '').slice(0, 14) + '-' + (ctx.req.email.split('@')[0] || 'x').replace(/[^a-z0-9]/g, '').slice(0, 8));\n  ctx.return_row = { record_key: key, ticket_key: ctx.req.ticket_key, order_key: p.order || '', customer_email: ctx.req.email, customer_name: ctx.req.name,\n    message: String(ctx.req.text).slice(0, 1000), item: p.item || '', reason_code: p.reason_code, days_since_delivery: p.days == null ? '' : String(p.days),\n    eligible: p.next === 'recommend' ? (p.rec === 'refuse' ? 'no' : 'yes') : '', recommendation: p.next === 'recommend' ? p.rec : p.next === 'ask_proof' ? 'ask_proof' : 'person',\n    reason: p.reason || '', open_question: p.question || '', amount: String(p.amount || 0), proof: ctx.req.has_photo ? 'yes' : '',\n    // A second request about a case already open is kept as a pointer (status duplicate), so it never blocks the first case.\n    approver: p.exception ? (R.manager || '') : (R.desk_owner || ''), status: p.next === 'ask_proof' ? 'waiting_proof' : p.reason_code === 'already_open' ? 'duplicate' : 'with_person',\n    created_at: ctx.now, updated_at: ctx.now, exists: rets.some(r => r.record_key === key) ? 'yes' : '' };\n  const B = ctx.settings.business || {}; const f = { item: p.item || 'item', order_no: p.order || '', amount: String(p.amount || 0) };\n  if (p.next === 'recommend') ctx.draft_request = { template_key: 'sup4_' + p.rec, to_name: ctx.req.name, fields: p.rec === 'refuse' ? Object.assign(f, { why: p.reason }) : f };\n  delete ctx._orders; delete ctx.store_result; delete ctx.store_request;\n  return { json: ctx }; });\n"
       },
       "id": "c51c5e8a-f3d6-db10-7c76-97bf28d48e6a",
       "name": "Apply the policy",
@@ -218,7 +218,7 @@
       "typeVersion": 2,
       "position": [
         2080,
-        380.5
+        426.5
       ]
     },
     {
@@ -307,7 +307,7 @@
       "typeVersion": 3.2,
       "position": [
         2300,
-        380.5
+        426.5
       ]
     },
     {
@@ -318,7 +318,7 @@
       "typeVersion": 1,
       "position": [
         2520,
-        380.5
+        426.5
       ],
       "notes": "Lane node: the policy gives a clear recommendation; the reply says it, and a person approves.",
       "notesInFlow": false
@@ -336,7 +336,7 @@
       "typeVersion": 2,
       "position": [
         2520,
-        564.5
+        610.5
       ],
       "notes": "Random token for the one-time photo link.",
       "notesInFlow": false
@@ -353,7 +353,7 @@
       "typeVersion": 2,
       "position": [
         2740,
-        564.5
+        610.5
       ]
     },
     {
@@ -375,7 +375,7 @@
       "typeVersion": 1.2,
       "position": [
         2960,
-        564.5
+        610.5
       ],
       "notes": "Calls CORE SUB 66 File Intake. The installer fills in its id.",
       "notesInFlow": false
@@ -392,7 +392,7 @@
       "typeVersion": 2,
       "position": [
         3180,
-        564.5
+        610.5
       ]
     },
     {
@@ -414,7 +414,7 @@
       "typeVersion": 1.2,
       "position": [
         3640,
-        380.5
+        426.5
       ],
       "notes": "Calls CORE SUB 54 Draft Message. The installer fills in its id.",
       "notesInFlow": false
@@ -431,7 +431,7 @@
       "typeVersion": 2,
       "position": [
         3860,
-        380.5
+        426.5
       ]
     },
     {
@@ -453,7 +453,7 @@
       "typeVersion": 1.2,
       "position": [
         4080,
-        380.5
+        426.5
       ],
       "notes": "Calls CORE SUB 55 Approve. The installer fills in its id.",
       "notesInFlow": false
@@ -462,7 +462,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// A person's yes decides the case. Only an approved refund becomes a request for Finance (status requested). Nothing is paid.\nreturn $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const row = ctx.return_row; const p = ctx.policy;\n  const yes = a.decision === 'approved';\n  if (!yes) { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  if (p.next === 'recommend') { row.decision = a.decision || 'no answer'; row.decided_by = a.by || ''; row.decided_at = ctx.now; row.status = yes ? 'decided' : 'with_person'; }\n  const refund = yes && p.next === 'recommend' && ['return_refund', 'partial_refund'].includes(p.rec);\n  ctx.store_request = refund ? { action: 'insert', table: 'refunds', data: { record_key: 'RF-' + row.record_key, return_key: row.record_key, order_key: row.order_key,\n      customer_email: row.customer_email, amount: p.rec === 'partial_refund' ? '' : String(p.amount), method: 'original payment', status: 'requested',\n      approved_by: a.by || '', requested_at: ctx.now, paid_at: '' } }\n    : { action: 'find', table: 'refunds', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.refund_requested = refund;\n  return { json: ctx }; });\n"
+        "jsCode": "// A person's yes decides the case. Only an approved refund becomes a request for Finance (status requested). Nothing is paid.\nreturn $input.all().map((item) => { const ctx = item.json; const a = ctx.approval || {}; const row = ctx.return_row; const p = ctx.policy;\n  const yes = a.decision === 'approved';\n  // A dry run outside test mode reaches no customer, so it decides nothing: the case stays open, and Finance gets no request.\n  const live = !ctx.settings.dry_run || ctx.test_mode === true;\n  if (!yes) { ctx.outbound.cancelled = true; ctx.outbound.cancel_reason = 'not approved: ' + (a.decision || 'no answer'); } else ctx.outbound.text = a.final_text || ctx.outbound.text;\n  if (p.next === 'recommend' && !live) row.status = 'with_person';\n  else if (p.next === 'recommend') { row.decision = a.decision || 'no answer'; row.decided_by = a.by || ''; row.decided_at = ctx.now; row.status = yes ? 'decided' : 'with_person'; }\n  const refund = live && yes && p.next === 'recommend' && ['return_refund', 'partial_refund'].includes(p.rec);\n  ctx.store_request = refund ? { action: 'insert', table: 'refunds', data: { record_key: 'RF-' + row.record_key, return_key: row.record_key, order_key: row.order_key,\n      customer_email: row.customer_email, amount: p.rec === 'partial_refund' ? '' : String(p.amount), method: 'original payment', status: 'requested',\n      approved_by: a.by || '', requested_at: ctx.now, paid_at: '' } }\n    : { action: 'find', table: 'refunds', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.refund_requested = refund;\n  return { json: ctx }; });\n"
       },
       "id": "d1a739e9-0348-070a-ca1a-a30a1188bfcb",
       "name": "Read the decision",
@@ -470,7 +470,7 @@
       "typeVersion": 2,
       "position": [
         4300,
-        380.5
+        426.5
       ]
     },
     {
@@ -492,7 +492,7 @@
       "typeVersion": 1.2,
       "position": [
         4520,
-        380.5
+        426.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -516,7 +516,7 @@
       "typeVersion": 1.2,
       "position": [
         4740,
-        380.5
+        426.5
       ],
       "notes": "Calls CORE SUB 56 Send Message. The installer fills in its id.",
       "notesInFlow": false
@@ -533,7 +533,7 @@
       "typeVersion": 2,
       "position": [
         2520,
-        748.5
+        794.5
       ]
     },
     {
@@ -555,7 +555,7 @@
       "typeVersion": 1.2,
       "position": [
         2740,
-        748.5
+        794.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -572,7 +572,7 @@
       "typeVersion": 2,
       "position": [
         4960,
-        380.5
+        426.5
       ]
     },
     {
@@ -594,7 +594,46 @@
       "typeVersion": 1.2,
       "position": [
         5180,
-        380.5
+        426.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// The customer has an answer now, so the ticket from the support desk is marked as answered. Without this its clock would still warn.\nreturn $input.all().map((item) => { const ctx = item.json; const st = (ctx.sent || {}).status || ''; const ok = st === 'sent' || (ctx.test_mode === true && st === 'dry_run'); const key = ctx.req.ticket_key;\n  ctx.store_request = ok && key ? { action: 'update', table: 'tickets', data: { record_key: key, first_reply_at: ctx.now, updated_at: ctx.now } }\n    : { action: 'find', table: 'tickets', where: [{ field: 'record_key', value: '__none__' }] };\n  return { json: ctx }; });\n"
+      },
+      "id": "2d49253f-253b-fe50-9033-7308ec550dfd",
+      "name": "Mark the ticket",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        5400,
+        426.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "463a1e3c-8237-748f-dea4-6a9a74e72741",
+      "name": "Save on the ticket",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        5620,
+        426.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -610,8 +649,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5400,
-        380.5
+        5840,
+        426.5
       ]
     },
     {
@@ -632,8 +671,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5620,
-        380.5
+        6060,
+        426.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -649,8 +688,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5840,
-        380.5
+        6280,
+        426.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -667,7 +706,7 @@
       "typeVersion": 2,
       "position": [
         3640,
-        748.5
+        794.5
       ]
     },
     {
@@ -689,7 +728,7 @@
       "typeVersion": 1.2,
       "position": [
         3860,
-        748.5
+        794.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -706,7 +745,7 @@
       "typeVersion": 2,
       "position": [
         4080,
-        748.5
+        794.5
       ]
     },
     {
@@ -728,7 +767,7 @@
       "typeVersion": 1.2,
       "position": [
         4300,
-        748.5
+        794.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -745,7 +784,7 @@
       "typeVersion": 2,
       "position": [
         4520,
-        748.5
+        794.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -1045,6 +1084,28 @@
       "main": [
         [
           {
+            "node": "Mark the ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark the ticket": {
+      "main": [
+        [
+          {
+            "node": "Save on the ticket",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save on the ticket": {
+      "main": [
+        [
+          {
             "node": "Build result",
             "type": "main",
             "index": 0
@@ -1093,6 +1154,7 @@
         "ops_orders",
         "sup_returns",
         "fin_refund_requests",
+        "sup_tickets",
         "core_run_log"
       ],
       "calls": [

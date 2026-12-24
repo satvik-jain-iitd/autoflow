@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## YOU ARE HERE\n**Who hands over the work:** The morning run asks us to look after the quiet leads.\n**The job here:** We find the leads who are due for a reminder today, and follow up each one.\n**If a person did this job, they would:**\n1. Check that today is a normal working day.\n2. Go through the list of leads and see who has gone quiet.\n3. Cross out everyone who answered, booked or said no thanks.\n4. Send a reminder to each lead who is due today.\n\n**What goes back:** The result goes back: who got a reminder, who stopped and who waits.\n**Our example:** Three leads of a dental clinic, checked on a Wednesday morning.\n**People stay in charge:** The owner says yes before each reminder goes out.",
         "width": 560,
-        "height": 680,
+        "height": 700,
         "color": 5
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## STEP 1 OF 3 \u00b7 CHECK THE DAY\n**Like a person:** You look at the calendar and the clock before you write to anyone.\n**What happens:**\n- Reminders go out only on a working day, inside the working hours.\n- On a holiday, or at night, nothing is read and nothing is sent.\n- In that case the bottom row ends the run with a short result.\n\n**For the builder:** settings.business (hours, timezone, holidays).",
         "width": 1360,
-        "height": 680,
+        "height": 700,
         "color": 1
       }
     },
@@ -43,25 +43,25 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 3 \u00b7 SEE WHO IS DUE\n**Like a person:** You go down the list and mark who has been quiet for long enough.\n**What happens:**\n- We read the leads, the booked meetings and the earlier messages.\n- The settings say after how many quiet days a lead is due.\n- Anyone who answered, booked or said no thanks is crossed out.\n- Only so many leads are written to in one day, and the rest wait.\n\n**For the builder:** Tables sal_leads, sal_bookings, sal1_enquiries (CORE SUB 63). settings.followup (days, max_touches, max_per_run), CORE SUB 57 in calendar-day mode.",
-        "width": 1700,
-        "height": 680,
+        "content": "## STEP 2 OF 3 \u00b7 SEE WHO IS DUE\n**Like a person:** You go down the list and mark who has been quiet for long enough.\n**What happens:**\n- We read the leads, the booked meetings and the earlier messages.\n- The settings say after how many quiet days a lead is due.\n- Anyone who answered, booked or said no thanks is crossed out.\n- People who sent spam or asked for a job are left out too.\n- Only so many leads are written to in one day, and the rest wait.\n\n**For the builder:** Tables sal_leads, sal_bookings, sal1_enquiries (CORE SUB 63). settings.followup (days, max_touches, max_per_run), CORE SUB 57 in calendar-day mode.",
+        "width": 1520,
+        "height": 700,
         "color": 1
       }
     },
     {
       "id": "0c67b8be-291e-23dc-3449-ee9861c35378",
-      "name": "Note 4: STEP 3 OF 3 \u00b7 FOLLOW UP AND NOTE IT",
+      "name": "Note 4: STEP 3 OF 3 \u00b7 NOTE IT AND FOLLOW UP",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4280,
+        4100,
         60
       ],
       "parameters": {
-        "content": "## STEP 3 OF 3 \u00b7 FOLLOW UP AND NOTE IT\n**Like a person:** You write to each marked person and then tidy up the list.\n**What happens:**\n- Each lead who is due gets one reminder, one after another.\n- After that, we save the names we crossed out, with the reason.\n- At the end we write the result, and one line goes in the log book.\n\n**For the builder:** SAL3 SUB 11 once per due lead. Tables sal_leads and core_run_log (CORE SUB 63, 62).",
-        "width": 1800,
-        "height": 680,
+        "content": "## STEP 3 OF 3 \u00b7 NOTE IT AND FOLLOW UP\n**Like a person:** You tidy up the list, and then write to each marked person.\n**What happens:**\n- First we save the names we crossed out, with the reason.\n- Then each lead who is due gets one reminder, and nobody waits for the others.\n- At the end we write the result, and one line goes in the log book.\n\n**For the builder:** SAL3 SUB 11 once per due lead. Tables sal_leads and core_run_log (CORE SUB 63, 62).",
+        "width": 2240,
+        "height": 700,
         "color": 3
       }
     },
@@ -72,7 +72,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        900
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The morning run, on **22 Sep at 10:40 am**.\n\n**After this step:**\n- Today is **22 Sep 2027**.\n- Is it a good time to write? Yes, it is a working day and the office is open.",
@@ -88,11 +88,11 @@
       "typeVersion": 1,
       "position": [
         2380,
-        900
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- Due today: **2**. They are **Lalit Iyer** and **Priya Iyer**.\n- Waiting for a later day: **1**.\n- Crossed out: **0**.",
-        "width": 1700,
+        "width": 1520,
         "height": 240,
         "color": 7
       }
@@ -103,12 +103,12 @@
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        4280,
-        900
+        4100,
+        920
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 3\n**After this step:**\n- Reminders written: **2**. The first is for **Lalit Iyer**, about **Dental implant**.\n- Was it sent? No, this is a test run, so nothing is really sent.\n- Result: **done**. Leads that were crossed out: **0**.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 1800,
+        "width": 2240,
         "height": 240,
         "color": 7
       }
@@ -123,7 +123,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        355.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -140,7 +140,7 @@
       "typeVersion": 2,
       "position": [
         1120,
-        355.5
+        380.5
       ]
     },
     {
@@ -175,7 +175,7 @@
       "typeVersion": 2.2,
       "position": [
         1340,
-        355.5
+        380.5
       ]
     },
     {
@@ -197,7 +197,7 @@
       "typeVersion": 1.2,
       "position": [
         2460,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -214,7 +214,7 @@
       "typeVersion": 2,
       "position": [
         2640,
-        355.5
+        380.5
       ]
     },
     {
@@ -236,7 +236,7 @@
       "typeVersion": 1.2,
       "position": [
         2820,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -253,7 +253,7 @@
       "typeVersion": 2,
       "position": [
         3000,
-        355.5
+        380.5
       ]
     },
     {
@@ -275,7 +275,7 @@
       "typeVersion": 1.2,
       "position": [
         3180,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -284,7 +284,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "// Joins leads with bookings and enquiries, picks the open leads, and asks CORE SUB 57 (calendar days) who is due.\n// Anchor = when the quiet started: fixed once the first follow-up went out (followup_started_at), before that the\n// latest of first contact, their last message and our last reply.\nconst ctx = Object.assign({}, $('Check the day').first().json); const s = ctx.settings; const f = s.followup || {};\nconst leads = ($('List leads').first().json.store_result || {}).rows || [];\nconst bookings = ($('List bookings').first().json.store_result || {}).rows || [];\nconst enquiries = ($('List enquiries').first().json.store_result || {}).rows || [];\nconst open = new Set(f.open_statuses || ['new', 'following_up']);\nconst low = (x) => String(x || '').trim().toLowerCase();\nconst yes = (x) => ['true', 'yes', '1', 'y'].includes(low(x));\nconst booked = new Set(); for (const b of bookings) if (b.status === 'booked') { if (b.person_key) booked.add(b.person_key); if (b.email) booked.add(low(b.email)); }\nconst latestEnq = {}; for (const e of enquiries) { const k = e.person_key; if (!k) continue; if (!latestEnq[k] || String(e.received_at) > String(latestEnq[k].received_at)) latestEnq[k] = e; }\nconst items = [], skipped = { not_open: 0, no_email: 0 };\nfor (const L of leads) {\n  if (!open.has(L.status || 'new')) { skipped.not_open++; continue; }\n  if (!L.email) { skipped.no_email++; continue; }\n  const step = Number(L.followup_step || 0);\n  const times = [L.first_contact_at, L.last_inbound_at, L.last_outbound_at].filter(Boolean).map(t => Date.parse(t)).filter(t => !isNaN(t));\n  const anchor = step > 0 && L.followup_started_at ? L.followup_started_at : (times.length ? new Date(Math.max(...times)).toISOString() : '');\n  const enq = latestEnq[L.record_key] || {};\n  const topic = String(L.service_interest || enq.service || '').trim();\n  items.push(Object.assign({}, L, { followup_step: step, _anchor: anchor, _topic: topic || f.topic_fallback || 'your enquiry', _named: !!topic,\n    _booked: booked.has(L.record_key) || booked.has(low(L.email)) ? 'yes' : 'no', _opted: yes(L.opted_out) ? 'yes' : 'no' }));\n}\nctx.skipped = skipped;\nctx.due_request = { mode: 'calendar_days', items, days: f.days || [2, 5, 10, 21], max_attempts: f.max_touches || 0, max_per_run: f.max_per_run || 0,\n  anchor_field: '_anchor', attempts_field: 'followup_step', last_field: 'last_outbound_at', inbound_field: 'last_inbound_at',\n  stop_if: [{ field: '_opted', op: 'eq', value: 'yes', why: 'opted out' }, { field: '_booked', op: 'eq', value: 'yes', why: 'booked' }],\n  business: s.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
+        "jsCode": "// Joins leads with bookings and enquiries, picks the open leads, and asks CORE SUB 57 (calendar days) who is due.\n// Anchor = when the quiet started: fixed once the first follow-up went out (followup_started_at), before that the\n// latest of first contact, their last message and our last reply.\nconst ctx = Object.assign({}, $('Check the day').first().json); const s = ctx.settings; const f = s.followup || {};\nconst leads = ($('List leads').first().json.store_result || {}).rows || [];\nconst bookings = ($('List bookings').first().json.store_result || {}).rows || [];\nconst enquiries = ($('List enquiries').first().json.store_result || {}).rows || [];\nconst open = new Set(f.open_statuses || ['new', 'following_up']);\nconst low = (x) => String(x || '').trim().toLowerCase();\nconst yes = (x) => ['true', 'yes', '1', 'y'].includes(low(x));\nconst booked = new Set(); for (const b of bookings) if (b.status === 'booked') { if (b.person_key) booked.add(b.person_key); if (b.email) booked.add(low(b.email)); }\n// Someone who only sent spam, an auto-reply or a job request never asked us for anything, so there is nothing to follow up.\nconst NOT_A_LEAD = new Set(['spam', 'auto_reply', 'empty', 'other']); const real = new Set(), labelled = new Set();\nfor (const e of enquiries) { if (!e.person_key || !e.intent) continue; labelled.add(e.person_key); if (!NOT_A_LEAD.has(e.intent)) real.add(e.person_key); }\nconst latestEnq = {}; for (const e of enquiries) { const k = e.person_key; if (!k) continue; if (!latestEnq[k] || String(e.received_at) > String(latestEnq[k].received_at)) latestEnq[k] = e; }\nconst items = [], skipped = { not_open: 0, no_email: 0, not_a_lead: 0 };\nfor (const L of leads) {\n  if (!open.has(L.status || 'new')) { skipped.not_open++; continue; }\n  if (!L.email) { skipped.no_email++; continue; }\n  if (labelled.has(L.record_key) && !real.has(L.record_key)) { skipped.not_a_lead++; continue; }\n  const step = Number(L.followup_step || 0);\n  const times = [L.first_contact_at, L.last_inbound_at, L.last_outbound_at].filter(Boolean).map(t => Date.parse(t)).filter(t => !isNaN(t));\n  const anchor = step > 0 && L.followup_started_at ? L.followup_started_at : (times.length ? new Date(Math.max(...times)).toISOString() : '');\n  const enq = latestEnq[L.record_key] || {};\n  const topic = String(L.service_interest || enq.service || '').trim();\n  items.push(Object.assign({}, L, { followup_step: step, _anchor: anchor, _topic: topic || f.topic_fallback || 'your enquiry', _named: !!topic,\n    _booked: booked.has(L.record_key) || booked.has(low(L.email)) ? 'yes' : 'no', _opted: yes(L.opted_out) ? 'yes' : 'no' }));\n}\nctx.skipped = skipped;\nctx.due_request = { mode: 'calendar_days', items, days: f.days || [2, 5, 10, 21], max_attempts: f.max_touches || 0, max_per_run: f.max_per_run || 0,\n  anchor_field: '_anchor', attempts_field: 'followup_step', last_field: 'last_outbound_at', inbound_field: 'last_inbound_at',\n  stop_if: [{ field: '_opted', op: 'eq', value: 'yes', why: 'opted out' }, { field: '_booked', op: 'eq', value: 'yes', why: 'booked' }],\n  business: s.business, now: ctx.now };\ndelete ctx.store_result; delete ctx.store_request;\nreturn [{ json: ctx }];\n"
       },
       "id": "26ac514e-3368-49b8-676c-ee72d071bd17",
       "name": "Prepare leads",
@@ -292,7 +292,7 @@
       "typeVersion": 2,
       "position": [
         3360,
-        355.5
+        380.5
       ]
     },
     {
@@ -314,7 +314,7 @@
       "typeVersion": 1.2,
       "position": [
         3540,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 57 Due Check. The installer fills in its id.",
       "notesInFlow": false
@@ -331,7 +331,7 @@
       "typeVersion": 2,
       "position": [
         3720,
-        355.5
+        380.5
       ]
     },
     {
@@ -365,8 +365,8 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        3900,
-        355.5
+        4840,
+        380.5
       ]
     },
     {
@@ -380,8 +380,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        4360,
-        355.5
+        5060,
+        380.5
       ]
     },
     {
@@ -402,8 +402,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        4580,
-        355.5
+        5280,
+        380.5
       ],
       "notes": "Calls SAL3 SUB 11 Send One Follow-up. The installer fills in its id.",
       "notesInFlow": false
@@ -415,10 +415,10 @@
       "type": "n8n-nodes-base.noOp",
       "typeVersion": 1,
       "position": [
-        4580,
-        539.5
+        5060,
+        564.5
       ],
-      "notes": "Lane node: a day with nobody due goes straight to saving the stops.",
+      "notes": "Lane node: a day with nobody due goes straight to the result.",
       "notesInFlow": false
     },
     {
@@ -433,7 +433,7 @@
       "typeVersion": 2,
       "position": [
         1560,
-        539.5
+        564.5
       ]
     },
     {
@@ -455,7 +455,7 @@
       "typeVersion": 1.2,
       "position": [
         1780,
-        539.5
+        564.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -472,7 +472,7 @@
       "typeVersion": 2,
       "position": [
         2000,
-        539.5
+        564.5
       ],
       "notes": "Ending outside working time: nothing was read or sent.",
       "notesInFlow": false
@@ -481,15 +481,15 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('Plan the run').first().json);\nctx.sent_list = []; try { ctx.sent_list = $('Follow up one lead').all().map(x => x.json.result).filter(Boolean); } catch (e) { ctx.sent_list = []; }\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;  // a dry run outside test mode writes nothing\nconst list = writes && ctx.stop_updates.length ? ctx.stop_updates : [{ action: 'find', table: 'leads', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
+        "jsCode": "const ctx = Object.assign({}, $('Plan the run').first().json);\n// Before anyone is written to: a reminder may wait for a person's yes, and these marks must not wait for it.\nconst writes = !ctx.settings.dry_run || ctx.test_mode === true;  // a dry run outside test mode writes nothing\nconst list = writes && ctx.stop_updates.length ? ctx.stop_updates : [{ action: 'find', table: 'leads', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));\n"
       },
       "id": "17711e3e-312a-ad61-408b-ba5c2d85c90c",
       "name": "List who stopped",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5020,
-        355.5
+        4180,
+        380.5
       ]
     },
     {
@@ -510,8 +510,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5240,
-        355.5
+        4400,
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -520,15 +520,32 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $('List who stopped').first().json);\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent: ctx.sent_list });\nctx.path = 'followup:' + ctx.result.status; ctx.record_id = ctx.result.today || '';\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_leads; delete ctx.stop_updates;\nreturn [{ json: ctx }];\n"
+        "jsCode": "return [{ json: $input.first().json }];\n"
+      },
+      "id": "c32307d8-0f01-97e7-93bd-36d983828ab5",
+      "name": "Join the stops",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4620,
+        380.5
+      ],
+      "notes": "Back to one item after the per-row saves.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Live, a reminder waits for a person's yes, and this run goes on after the first answer: sent lists only what was done by then. Each reminder saves its own result.\nconst ctx = Object.assign({}, $('Plan the run').first().json);\nlet sent = []; try { sent = $('Follow up one lead').all().map(x => x.json.result).filter(Boolean); } catch (e) { sent = []; }\nctx.result = Object.assign({ status: 'done' }, ctx.summary, { sent });\nctx.path = 'followup:' + ctx.result.status; ctx.record_id = ctx.result.today || '';\ndelete ctx.store_request; delete ctx.store_result; delete ctx.due_leads; delete ctx.stop_updates;\nreturn [{ json: ctx }];\n"
       },
       "id": "213a304d-570f-11c1-a793-101b020a0693",
       "name": "Build result",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5460,
-        355.5
+        5720,
+        380.5
       ]
     },
     {
@@ -549,8 +566,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        5680,
-        355.5
+        5940,
+        380.5
       ],
       "notes": "Calls CORE SUB 62 Write Run Log. The installer fills in its id.",
       "notesInFlow": false
@@ -566,8 +583,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        5900,
-        355.5
+        6160,
+        380.5
       ],
       "notes": "Ending. ctx.result: today, due, sent, stopped, held, waiting.",
       "notesInFlow": false
@@ -717,6 +734,39 @@
       "main": [
         [
           {
+            "node": "List who stopped",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List who stopped": {
+      "main": [
+        [
+          {
+            "node": "Save stops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save stops": {
+      "main": [
+        [
+          {
+            "node": "Join the stops",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Join the stops": {
+      "main": [
+        [
+          {
             "node": "Anyone due?",
             "type": "main",
             "index": 0
@@ -757,7 +807,7 @@
       "main": [
         [
           {
-            "node": "List who stopped",
+            "node": "Build result",
             "type": "main",
             "index": 0
           }
@@ -765,28 +815,6 @@
       ]
     },
     "Skip: nobody due": {
-      "main": [
-        [
-          {
-            "node": "List who stopped",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "List who stopped": {
-      "main": [
-        [
-          {
-            "node": "Save stops",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Save stops": {
       "main": [
         [
           {

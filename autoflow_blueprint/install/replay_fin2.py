@@ -81,13 +81,14 @@ def main():
     acc_ok = sum(by_file.get(b["file"], {}).get("account") == b["truth"]["account"] for b in clean)
     pay_ok = sum(by_file.get(b["file"], {}).get("pay_by") == b["truth"]["pay_by"] for b in clean)
     model_used = sum("model" in (r.get("read_by") or "") for r in rows)
-    # The Monday export: every draft or approved bill once, in the books' columns; a second export is empty.
+    # The Monday export: every draft or approved bill once, in the books' columns. The test link writes no file, so it ticks no bill:
+    # a second test gives the same list. (test_bugs.js, bug 12, shows that the real Monday run does tick them.)
     st1, ex1 = R.post("fin2-main03-test", {"now": when(32, 0)})
     st2, ex2 = R.post("fin2-main03-test", {"now": when(32, 5)})
     want_rows = sum(r.get("status") in ("draft", "approved") for r in rows)
     csv = ((ex1.get("result") or {}).get("csv") or "") if isinstance(ex1, dict) else ""
     export_ok = (st1 == 200 and (ex1.get("result") or {}).get("rows") == want_rows and csv.startswith("Date,Supplier,GSTIN,Bill No")
-                 and len(csv.strip().split("\n")) == want_rows + 1 and st2 == 200 and (ex2.get("result") or {}).get("rows") == 0)
+                 and len(csv.strip().split("\n")) == want_rows + 1 and st2 == 200 and (ex2.get("result") or {}).get("rows") == want_rows)
     metrics = {
         "bill number, date and total right": round(100.0 * fields_ok / max(1, len(real)), 1),
         "planted duplicates caught": round(100.0 * dup_ok / max(1, len(dups)), 1),

@@ -13,7 +13,7 @@
       "parameters": {
         "content": "## BEFORE YOU START\n**What you need:** Get these tools ready first, and then this workflow can run.\n\n| &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; | Tool | &emsp;&emsp; | Must&nbsp;have? | &emsp;&emsp; | What&nbsp;it&nbsp;does&nbsp;here | &emsp;&emsp; | Make&nbsp;the&nbsp;account&nbsp;here | &emsp;&emsp; | n8n&nbsp;guide | &emsp;&emsp; | Or&nbsp;use&nbsp;this |\n| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n** | &emsp;&emsp; | Must&nbsp;have | &emsp;&emsp; | It runs this workflow for you. | &emsp;&emsp; | [Start on n8n Cloud](https://n8n.io/cloud/) | &emsp;&emsp; | [Ways to use n8n](https://docs.n8n.io/choose-how-to-use-n8n) | &emsp;&emsp; | [Your own server](https://docs.n8n.io/deploy/host-n8n) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **Gmail** | &emsp;&emsp; | Pick&nbsp;one&nbsp;mail&nbsp;app | &emsp;&emsp; | It sends the welcome letter to the customer. | &emsp;&emsp; | [Make a Gmail account](https://support.google.com/mail/answer/56256?hl=en), [Make an app password](https://support.google.com/accounts/answer/185833?hl=en) | &emsp;&emsp; | [Send from Gmail](https://docs.n8n.io/integrations/builtin/credentials/send-email/gmail) | &emsp;&emsp; | [Yahoo Mail](https://docs.n8n.io/integrations/builtin/credentials/send-email/yahoo) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| ![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg) | **Telegram** | &emsp;&emsp; | Pick&nbsp;one&nbsp;team&nbsp;app | &emsp;&emsp; | It tells the owner, and asks for a yes on the letter. | &emsp;&emsp; | [Get the app](https://telegram.org/apps), [Make a bot](https://core.telegram.org/bots/features#creating-a-new-bot) | &emsp;&emsp; | [Add your bot](https://docs.n8n.io/integrations/builtin/credentials/telegram) | &emsp;&emsp; | [Slack](https://docs.n8n.io/integrations/builtin/credentials/slack), email |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n| &nbsp; | **n8n&nbsp;tables** | &emsp;&emsp; | Ready&nbsp;in&nbsp;n8n | &emsp;&emsp; | It keeps the quotes, the bills and the customers. | &emsp;&emsp; | Nothing to make | &emsp;&emsp; | [Data tables](https://docs.n8n.io/build/work-with-data/data-tables) | &emsp;&emsp; | [Google Sheets](https://docs.n8n.io/integrations/builtin/credentials/google/oauth-single-service), [Supabase](https://docs.n8n.io/integrations/builtin/credentials/supabase) |\n| &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; | &nbsp; |\n\n- **Gmail:** Turn on 2-step sign-in first, and then make the app password.\n- **Gmail:** Outlook does not work here yet, and it needs a new step.\n\n**For the builder:** The choices in the last column are settings in Config. Not run with a real account yet: Gmail, Yahoo Mail, Telegram, Slack, email alerts, Google Sheets, Supabase. Gmail: a work account may block app passwords. Outlook and Microsoft 365 refuse SMTP and IMAP, so they need n8n's own Outlook nodes (not built).",
         "width": 1400,
-        "height": 780,
+        "height": 740,
         "color": 7
       }
     },
@@ -29,7 +29,7 @@
       "parameters": {
         "content": "## START HERE\n![Telegram](https://autoflow.satvik-jain.com/assets/tools/telegram.svg)\n**Tools used here:** This workflow works with Gmail, Telegram and n8n's own tables.\n**The job:** When a customer accepts a quotation, we record it and get the work started.\n**If a person did this job, they would:**\n1. Take the form that the customer sent from the email.\n2. Read the house rules, and stop if the owner said stop.\n3. Ask the acceptance desk to check that the quote is still good.\n4. The desk prepares the bill and starts the welcome steps.\n\n**Our example:** Kiran Rao accepts the quote for six posts.\n**People stay in charge:** The owner is told each time a quote is accepted.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** When the customer accepts the latest valid quote: quote accepted, invoice row for Finance, the lead becomes a customer and OPS-2 onboarding starts.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal4-main02-test. Body: {token, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
-        "height": 780,
+        "height": 740,
         "color": 5
       }
     },
@@ -45,7 +45,7 @@
       "parameters": {
         "content": "## STEP 1 OF 2 \u00b7 TAKE THE CUSTOMER'S YES\n**Like a person:** You take the signed quote from the customer.\n**What happens:**\n- The quote email has a link to a very short form.\n- The customer presses one button there to accept the quote.\n- The link carries a private code that belongs to one quote.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path sal4-accept, with the hidden field token. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
-        "height": 780,
+        "height": 740,
         "color": 4
       }
     },
@@ -59,9 +59,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ACCEPTANCE DESK\n**Like a person:** You pass the signed quote to the person who starts the work.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The desk checks the quotation and then records the acceptance.\n- The result returns to this workflow after the desk has finished.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id).",
-        "width": 480,
-        "height": 780,
+        "content": "## STEP 2 OF 2 \u00b7 HAND OVER TO THE ACCEPTANCE DESK\n**Like a person:** You pass the signed quote to the person who starts the work.\n**What happens:**\n- We start a note that carries the request and all the settings.\n- The desk checks the quotation and then records the acceptance.\n- The customer sees a page that says if it worked, and why not.\n\n**For the builder:** Builds ctx {system, channel, raw, settings, test_mode, now} and runs the SUB (`install.py` fills its id). The person who sent the form gets a page; the test webhook gets the result.",
+        "width": 920,
+        "height": 740,
         "color": 1
       }
     },
@@ -72,7 +72,7 @@
       "typeVersion": 1,
       "position": [
         2420,
-        1000
+        960
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- The short form, with the private code **4032789a7931 ...**.\n\n**After this step:**\n- The form goes on as it came, with its private code.\n- Is the stop switch on? **no**. Is this a test run? **yes**.",
@@ -88,11 +88,11 @@
       "typeVersion": 1,
       "position": [
         3540,
-        1000
+        960
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 2\n**After this step:**\n- The desk's result: **accepted**, for quote **Q-2703-0001-v1**.\n- The bill that waits for finance is **INV-Q-2703-0001-v1**.\n- The owner's yes here is a stand-in. No person was asked.",
-        "width": 480,
+        "width": 920,
         "height": 240,
         "color": 7
       }
@@ -121,7 +121,7 @@
       "typeVersion": 2.2,
       "position": [
         2500,
-        469.5
+        426.5
       ],
       "notes": "Public form. Path: sal4-accept",
       "notesInFlow": false,
@@ -142,7 +142,7 @@
       "typeVersion": 2,
       "position": [
         2500,
-        653.5
+        610.5
       ],
       "notes": "Credential: Header Auth named 'AutoFlow Test Key'. Path: sal4-main02-test",
       "notesInFlow": false,
@@ -151,7 +151,7 @@
     {
       "parameters": {
         "mode": "raw",
-        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-4\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Brightside Creative\",\n      \"industry\": \"Marketing agency\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team Brightside Creative\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"price_list\": \"@@TABLE:sal_price_list@@\",\n        \"quotes\": \"@@TABLE:sal_quotes@@\",\n        \"leads\": \"@@TABLE:sal_leads@@\",\n        \"invoices\": \"@@TABLE:fin_invoices@@\",\n        \"onboarding\": \"@@TABLE:ops_onboarding@@\",\n        \"projects\": \"@@TABLE:ops_projects@@\",\n        \"tasks\": \"@@TABLE:ops_tasks@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sal4_quote\": \"Hi {name},\\n\\nThank you for your time. Here is our quote {quote_no} (version {version}) for {service}: Rs {total} including GST, valid until {valid_until}.\\n\\nSee the quote: {view_link}\\n\\nTo go ahead, accept it here: {accept_link}{pay_line}\\n\\n{signature}\",\n      \"sal4_quote_subject\": \"Quote {quote_no} for {service}\",\n      \"ops2_welcome\": \"Hi {name},\\n\\nWelcome to {business}! We are glad to start your {service} with you.\\n\\nWhat happens next:\\n{next_steps}\\n\\nWho is who:\\n{team_lines}\\n\\nPlease fill in this one form with everything we need (you can come back to it): {intake_link}\\n\\nOnce it is complete we will send you times for the kickoff call.\\n\\n{signature}\",\n      \"ops2_welcome_subject\": \"Welcome to {business}: next steps for your {service}\",\n      \"ops2_reminder\": \"Hi {name},\\n\\nTo start your {service}, we still need:\\n\\n{missing_items}\\n\\nYou can add them here: {intake_link}\\n\\n{signature}\",\n      \"ops2_reminder_subject\": \"A few things we still need for your {service}\",\n      \"sal2_offer\": \"Hi {name},\\n\\nThank you, we have everything we need. Please pick a time for your kickoff call:\\n\\n{slot_lines}\\n\\nEach link books that time straight away. These times are held for {hold_hours} hours.\\n\\n{signature}\",\n      \"sal2_offer_subject\": \"Pick a time for your kickoff call\",\n      \"sal2_confirm\": \"Hi {name},\\n\\nYour kickoff call is booked for {when} ({timezone}).\\nPlace: {place}\\n\\n{signature}\",\n      \"sal2_confirm_subject\": \"Kickoff call booked: {when}\"\n    },\n    \"quotes\": {\n      \"discount_limit_pct\": 10,\n      \"min_margin_pct\": 35,\n      \"validity_days\": 15,\n      \"rush_pct\": 20,\n      \"free_km\": 10,\n      \"per_km\": 12,\n      \"advance_pct\": 50,\n      \"business_state\": \"Maharashtra\",\n      \"owner\": \"Satvik\",\n      \"desk\": \"Anita\",\n      \"terms\": \"50% advance to start, the balance on delivery. Prices in rupees. GST as shown. Valid until the date above.\",\n      \"_doc\": \"discount_limit_pct: a bigger discount waits for the owner. min_margin_pct: a lower margin is flagged to the approver. rush_pct: added on the work after discount. Travel: per_km beyond free_km. All fees carry 18% GST.\"\n    },\n    \"onboarding\": {\n      \"services\": {\n        \"Website build\": {\n          \"intake\": [\n            {\n              \"key\": \"business_description\",\n              \"label\": \"What your business does\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"domain_name\",\n              \"label\": \"Domain name\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"pages_wanted\",\n              \"label\": \"Pages you want\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"logo\",\n              \"label\": \"Logo\",\n              \"kind\": \"file\",\n              \"required\": true\n            },\n            {\n              \"key\": \"photos\",\n              \"label\": \"Photos\",\n              \"kind\": \"file\",\n              \"required\": false\n            }\n          ],\n          \"timeline\": [\n            \"Kickoff call in the first week\",\n            \"Site map and design draft in week 2\",\n            \"Build in weeks 3 and 4\",\n            \"Launch in week 5\"\n          ],\n          \"tasks\": [\n            {\n              \"title\": \"Kickoff call\",\n              \"role\": \"Account manager\",\n              \"days\": 0\n            },\n            {\n              \"title\": \"Site map\",\n              \"role\": \"Designer\",\n              \"days\": 3\n            },\n            {\n              \"title\": \"Design draft\",\n              \"role\": \"Designer\",\n              \"days\": 10\n            },\n            {\n              \"title\": \"Build the site\",\n              \"role\": \"Developer\",\n              \"days\": 21\n            },\n            {\n              \"title\": \"Customer review\",\n              \"role\": \"Account manager\",\n              \"days\": 25\n            },\n            {\n              \"title\": \"Launch\",\n              \"role\": \"Developer\",\n              \"days\": 30\n            }\n          ]\n        },\n        \"Paid ads\": {\n          \"intake\": [\n            {\n              \"key\": \"monthly_budget\",\n              \"label\": \"Monthly ad budget\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"target_locations\",\n              \"label\": \"Where your customers are\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"ad_account_access\",\n              \"label\": \"Ad account id (we will send an access request)\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"logo\",\n              \"label\": \"Logo\",\n              \"kind\": \"file\",\n              \"required\": true\n            }\n          ],\n          \"timeline\": [\n            \"Kickoff call in the first week\",\n            \"Account audit and plan in week 1\",\n            \"First ads live in week 2\",\n            \"First report after 30 days\"\n          ],\n          \"tasks\": [\n            {\n              \"title\": \"Kickoff call\",\n              \"role\": \"Account manager\",\n              \"days\": 0\n            },\n            {\n              \"title\": \"Account audit\",\n              \"role\": \"Ads specialist\",\n              \"days\": 3\n            },\n            {\n              \"title\": \"Campaign plan\",\n              \"role\": \"Ads specialist\",\n              \"days\": 5\n            },\n            {\n              \"title\": \"Ads live\",\n              \"role\": \"Ads specialist\",\n              \"days\": 10\n            },\n            {\n              \"title\": \"First report\",\n              \"role\": \"Account manager\",\n              \"days\": 30\n            }\n          ]\n        },\n        \"Social media management\": {\n          \"intake\": [\n            {\n              \"key\": \"brand_voice\",\n              \"label\": \"How you want to sound\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"posting_days\",\n              \"label\": \"Days you want posts\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"logo\",\n              \"label\": \"Logo\",\n              \"kind\": \"file\",\n              \"required\": true\n            },\n            {\n              \"key\": \"sample_posts\",\n              \"label\": \"Posts you like\",\n              \"kind\": \"file\",\n              \"required\": false\n            }\n          ],\n          \"timeline\": [\n            \"Kickoff call in the first week\",\n            \"Content plan in week 2\",\n            \"First posts in week 3\"\n          ],\n          \"tasks\": [\n            {\n              \"title\": \"Kickoff call\",\n              \"role\": \"Account manager\",\n              \"days\": 0\n            },\n            {\n              \"title\": \"Content plan\",\n              \"role\": \"Content writer\",\n              \"days\": 7\n            },\n            {\n              \"title\": \"First posts\",\n              \"role\": \"Designer\",\n              \"days\": 14\n            },\n            {\n              \"title\": \"Monthly review\",\n              \"role\": \"Account manager\",\n              \"days\": 30\n            }\n          ]\n        }\n      },\n      \"owner_checks\": [\n        {\n          \"key\": \"contract_signed\",\n          \"label\": \"Contract signed\"\n        },\n        {\n          \"key\": \"advance_paid\",\n          \"label\": \"Advance paid\"\n        }\n      ],\n      \"team\": {\n        \"Account manager\": \"Riya Sen\",\n        \"Designer\": \"Kabir Das\",\n        \"Developer\": \"Arjun Rao\",\n        \"Ads specialist\": \"Meera Iyer\",\n        \"Content writer\": \"Tara Gill\"\n      },\n      \"reminder_days\": [\n        2,\n        4,\n        7,\n        10\n      ],\n      \"auto_send\": false,\n      \"form_paths\": {\n        \"Website build\": \"ops2-intake-website\",\n        \"Paid ads\": \"ops2-intake-ads\",\n        \"Social media management\": \"ops2-intake-social\"\n      },\n      \"_doc\": \"services: what each service needs from the customer (intake), the timeline in the welcome pack and the task template of its project (role -> team). The intake forms are made from the same list at build time: change a service here AND in blueprint/ops2.py, then build again. owner_checks: ticked by the owner; work starts only when these and every required intake item are in.\"\n    },\n    \"booking\": {\n      \"default_duration_min\": 45,\n      \"durations\": {\n        \"Kickoff call\": 45\n      },\n      \"buffer_min\": 15,\n      \"max_per_day\": 4,\n      \"days_ahead\": 7,\n      \"min_notice_hours\": 24,\n      \"slots_to_offer\": 3,\n      \"hold_hours\": 48,\n      \"place\": \"Video call (the link comes in the invite)\",\n      \"pick_path\": \"sal2-pick\"\n    },\n    \"documents\": {\n      \"pdf_url\": \"\",\n      \"letterhead\": {\n        \"name\": \"Brightside Creative\",\n        \"address\": \"Pune\",\n        \"gstin\": \"\",\n        \"phone\": \"\"\n      },\n      \"templates\": {\n        \"sal4_quote\": \"<h2>Quotation {quote_no} &middot; version {version}</h2><p>Date: {date}<br>Valid until: {valid_until}</p><p><b>For:</b> {customer}<br>{service}</p>{{lines}}<table class=\\\"totals\\\"><tr><td>Work before discount</td><td class=\\\"num\\\">{subtotal}</td></tr><tr><td>Discount</td><td class=\\\"num\\\">{discount}</td></tr><tr><td>Fees</td><td class=\\\"num\\\">{fees}</td></tr><tr><td>Taxable value</td><td class=\\\"num\\\">{taxable}</td></tr><tr><td>{tax_label}</td><td class=\\\"num\\\">{tax}</td></tr><tr><td>Round off</td><td class=\\\"num\\\">{round_off}</td></tr><tr><td><b>Total</b></td><td class=\\\"num\\\"><b>Rs {total}</b></td></tr></table><p class=\\\"small\\\">{terms}</p>\"\n      },\n      \"_doc\": \"pdf_url: the address of a Gotenberg service (empty: the quote is an HTML page). letterhead.gstin: your GSTIN.\"\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"files_root\": \"/home/node/.n8n-files/autoflow\",\n      \"store\": \"disk\",\n      \"_doc\": \"base_url: the public address of this n8n, for the view and accept links.\"\n    }\n  }\n}",
+        "jsonOutput": "{\n  \"settings\": {\n    \"system\": \"SAL-4\",\n    \"version\": \"1\",\n    \"kill_switch\": false,\n    \"dry_run\": true,\n    \"test_mode\": false,\n    \"test_mode_on_test_webhook\": true,\n    \"business\": {\n      \"name\": \"Brightside Creative\",\n      \"industry\": \"Marketing agency\",\n      \"city\": \"Pune\",\n      \"timezone\": \"Asia/Kolkata\",\n      \"hours\": {\n        \"open\": 9,\n        \"close\": 19,\n        \"days\": [\n          0,\n          1,\n          2,\n          3,\n          4,\n          5\n        ]\n      },\n      \"tone\": \"warm, short and clear\",\n      \"signature\": \"Team Brightside Creative\",\n      \"facts\": [\n        \"We are open Monday to Saturday, 9 am to 7 pm\",\n        \"We reply within one working day\"\n      ],\n      \"never_state\": [\n        \"prices\",\n        \"medical advice\",\n        \"promised dates\"\n      ]\n    },\n    \"services\": [\n      {\n        \"name\": \"Teeth cleaning\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      },\n      {\n        \"name\": \"Braces or aligners\",\n        \"required_fields\": [\n          \"patient_age\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Dental implant\",\n        \"required_fields\": [\n          \"teeth_count\",\n          \"preferred_date\"\n        ],\n        \"owner\": \"Clinic manager\"\n      },\n      {\n        \"name\": \"Teeth whitening\",\n        \"required_fields\": [\n          \"preferred_date\",\n          \"preferred_time\"\n        ],\n        \"owner\": \"Front desk\"\n      }\n    ],\n    \"field_labels\": {\n      \"preferred_date\": \"Preferred date\",\n      \"preferred_time\": \"Preferred time\",\n      \"patient_age\": \"Patient age\",\n      \"teeth_count\": \"Number of teeth\"\n    },\n    \"field_types\": {\n      \"preferred_date\": \"date\",\n      \"preferred_time\": \"time\"\n    },\n    \"field_cues\": {},\n    \"owners\": {\n      \"default\": \"Front desk\"\n    },\n    \"rules\": {\n      \"auto_send_simple_ack\": false,\n      \"price_needs_approval\": true,\n      \"advice_needs_approval\": true,\n      \"risky_reply_by_template\": true,\n      \"follow_up_days\": 14\n    },\n    \"ai\": {\n      \"provider\": \"groq\",\n      \"base_url\": \"https://api.groq.com/openai/v1\",\n      \"model\": \"openai/gpt-oss-20b\",\n      \"reasoning_effort\": \"low\",\n      \"thinking_room\": 400,\n      \"temperature\": 0.2,\n      \"max_tokens\": 800,\n      \"timeout_ms\": 60000,\n      \"json_mode\": true,\n      \"use_local\": false,\n      \"local\": {\n        \"provider\": \"ollama\",\n        \"base_url\": \"http://host.docker.internal:11434/v1\",\n        \"model\": \"qwen3.5:2b\",\n        \"reasoning_effort\": \"none\"\n      },\n      \"_alt_examples\": {\n        \"openrouter\": {\n          \"provider\": \"openrouter\",\n          \"base_url\": \"https://openrouter.ai/api/v1\",\n          \"model\": \"meta-llama/llama-3.3-70b-instruct\"\n        },\n        \"openai\": {\n          \"provider\": \"openai\",\n          \"base_url\": \"https://api.openai.com/v1\",\n          \"model\": \"gpt-4o-mini\"\n        },\n        \"groq\": {\n          \"provider\": \"groq\",\n          \"base_url\": \"https://api.groq.com/openai/v1\",\n          \"model\": \"llama-3.3-70b-versatile\"\n        },\n        \"anthropic\": {\n          \"provider\": \"anthropic\",\n          \"base_url\": \"https://api.anthropic.com/v1\",\n          \"model\": \"claude-haiku-4-5\",\n          \"json_mode\": false\n        }\n      }\n    },\n    \"decision\": {\n      \"route\": \"off\",\n      \"threshold\": 0.5,\n      \"timeout_ms\": 8000,\n      \"box\": {\n        \"base_url\": \"http://host.docker.internal:11434\",\n        \"model\": \"turintech/kev-0.8b-artemis:q6_k\",\n        \"copies_words\": false\n      },\n      \"api\": {\n        \"base_url\": \"https://openrouter.ai/api/v1\",\n        \"model\": \"perplexity/pplx-decider-flash-v1.2\",\n        \"copies_words\": false,\n        \"data_collection\": \"deny\"\n      },\n      \"_alt_examples\": {\n        \"api_demo_copies_words\": {\n          \"model\": \"perplexity/pplx-decider-flash-v1.3:free\",\n          \"copies_words\": true,\n          \"data_collection\": \"allow\"\n        },\n        \"box_tev\": {\n          \"model\": \"tev1:0.8b\",\n          \"copies_words\": false\n        }\n      }\n    },\n    \"store\": {\n      \"type\": \"datatable\",\n      \"tables\": {\n        \"run_log\": \"@@TABLE:core_run_log@@\",\n        \"decision_log\": \"@@TABLE:core_decision_log@@\",\n        \"price_list\": \"@@TABLE:sal_price_list@@\",\n        \"quotes\": \"@@TABLE:sal_quotes@@\",\n        \"leads\": \"@@TABLE:sal_leads@@\",\n        \"invoices\": \"@@TABLE:fin_invoices@@\",\n        \"onboarding\": \"@@TABLE:ops_onboarding@@\",\n        \"projects\": \"@@TABLE:ops_projects@@\",\n        \"tasks\": \"@@TABLE:ops_tasks@@\",\n        \"bookings\": \"@@TABLE:sal_bookings@@\"\n      },\n      \"supabase\": {\n        \"url\": \"\"\n      },\n      \"google_sheets\": {\n        \"document_id\": \"\"\n      },\n      \"http_api\": {\n        \"base_url\": \"\"\n      }\n    },\n    \"alert\": {\n      \"channel\": \"telegram\",\n      \"telegram_chat_id\": \"\",\n      \"slack_channel\": \"\",\n      \"email_to\": \"\",\n      \"webhook_url\": \"\"\n    },\n    \"approval\": {\n      \"approver_name\": \"\",\n      \"telegram_chat_id\": \"\",\n      \"reminder_minutes\": 15,\n      \"final_wait_minutes\": 240,\n      \"test_decision\": \"approve\"\n    },\n    \"send\": {\n      \"from_email\": \"\",\n      \"from_name\": \"\",\n      \"reply_to\": \"\",\n      \"blocked_domains\": [\n        \"example.com\"\n      ],\n      \"allowed_domains\": [],\n      \"whatsapp\": {\n        \"phone_number_id\": \"\",\n        \"api_version\": \"v21.0\"\n      },\n      \"sms\": {\n        \"url\": \"\"\n      },\n      \"webhook_url\": \"\"\n    },\n    \"calendar\": {\n      \"type\": \"table\",\n      \"calendar_id\": \"\"\n    },\n    \"limits\": {\n      \"max_message_chars\": 8000\n    },\n    \"templates\": {\n      \"sal4_quote\": \"Hi {name},\\n\\nThank you for your time. Here is our quote {quote_no} (version {version}) for {service}: Rs {total} including GST, valid until {valid_until}.\\n\\nSee the quote: {view_link}\\n\\nTo go ahead, accept it here: {accept_link}{pay_line}\\n\\n{signature}\",\n      \"sal4_quote_subject\": \"Quote {quote_no} for {service}\",\n      \"ops2_welcome\": \"Hi {name},\\n\\nWelcome to {business}! We are glad to start your {service} with you.\\n\\nWhat happens next:\\n{next_steps}\\n\\nWho is who:\\n{team_lines}\\n\\nPlease fill in this one form with everything we need (you can come back to it): {intake_link}\\n\\nOnce it is complete we will send you times for the kickoff call.\\n\\n{signature}\",\n      \"ops2_welcome_subject\": \"Welcome to {business}: next steps for your {service}\",\n      \"ops2_reminder\": \"Hi {name},\\n\\nTo start your {service}, we still need:\\n\\n{missing_items}\\n\\nYou can add them here: {intake_link}\\n\\n{signature}\",\n      \"ops2_reminder_subject\": \"A few things we still need for your {service}\",\n      \"sal2_offer\": \"Hi {name},\\n\\nThank you, we have everything we need. Please pick a time for your kickoff call:\\n\\n{slot_lines}\\n\\nEach link books that time straight away. The first person to pick a time gets it. The links work for {hold_hours} hours.\\n\\n{signature}\",\n      \"sal2_offer_subject\": \"Pick a time for your kickoff call\",\n      \"sal2_confirm\": \"Hi {name},\\n\\nYour kickoff call is booked for {when} ({timezone}).\\nPlace: {place}\\n\\n{signature}\",\n      \"sal2_confirm_subject\": \"Kickoff call booked: {when}\"\n    },\n    \"quotes\": {\n      \"discount_limit_pct\": 10,\n      \"min_margin_pct\": 35,\n      \"validity_days\": 15,\n      \"rush_pct\": 20,\n      \"free_km\": 10,\n      \"per_km\": 12,\n      \"advance_pct\": 50,\n      \"business_state\": \"Maharashtra\",\n      \"owner\": \"Satvik\",\n      \"desk\": \"Anita\",\n      \"terms\": \"50% advance to start, the balance on delivery. Prices in rupees. GST as shown. Valid until the date above.\",\n      \"_doc\": \"discount_limit_pct: a bigger discount waits for the owner. min_margin_pct: a lower margin is flagged to the approver. rush_pct: added on the work after discount. Travel: per_km beyond free_km. All fees carry 18% GST.\"\n    },\n    \"onboarding\": {\n      \"services\": {\n        \"Website build\": {\n          \"intake\": [\n            {\n              \"key\": \"business_description\",\n              \"label\": \"What your business does\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"domain_name\",\n              \"label\": \"Domain name\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"pages_wanted\",\n              \"label\": \"Pages you want\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"logo\",\n              \"label\": \"Logo\",\n              \"kind\": \"file\",\n              \"required\": true\n            },\n            {\n              \"key\": \"photos\",\n              \"label\": \"Photos\",\n              \"kind\": \"file\",\n              \"required\": false\n            }\n          ],\n          \"timeline\": [\n            \"Kickoff call in the first week\",\n            \"Site map and design draft in week 2\",\n            \"Build in weeks 3 and 4\",\n            \"Launch in week 5\"\n          ],\n          \"tasks\": [\n            {\n              \"title\": \"Kickoff call\",\n              \"role\": \"Account manager\",\n              \"days\": 0\n            },\n            {\n              \"title\": \"Site map\",\n              \"role\": \"Designer\",\n              \"days\": 3\n            },\n            {\n              \"title\": \"Design draft\",\n              \"role\": \"Designer\",\n              \"days\": 10\n            },\n            {\n              \"title\": \"Build the site\",\n              \"role\": \"Developer\",\n              \"days\": 21\n            },\n            {\n              \"title\": \"Customer review\",\n              \"role\": \"Account manager\",\n              \"days\": 25\n            },\n            {\n              \"title\": \"Launch\",\n              \"role\": \"Developer\",\n              \"days\": 30\n            }\n          ]\n        },\n        \"Paid ads\": {\n          \"intake\": [\n            {\n              \"key\": \"monthly_budget\",\n              \"label\": \"Monthly ad budget\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"target_locations\",\n              \"label\": \"Where your customers are\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"ad_account_access\",\n              \"label\": \"Ad account id (we will send an access request)\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"logo\",\n              \"label\": \"Logo\",\n              \"kind\": \"file\",\n              \"required\": true\n            }\n          ],\n          \"timeline\": [\n            \"Kickoff call in the first week\",\n            \"Account audit and plan in week 1\",\n            \"First ads live in week 2\",\n            \"First report after 30 days\"\n          ],\n          \"tasks\": [\n            {\n              \"title\": \"Kickoff call\",\n              \"role\": \"Account manager\",\n              \"days\": 0\n            },\n            {\n              \"title\": \"Account audit\",\n              \"role\": \"Ads specialist\",\n              \"days\": 3\n            },\n            {\n              \"title\": \"Campaign plan\",\n              \"role\": \"Ads specialist\",\n              \"days\": 5\n            },\n            {\n              \"title\": \"Ads live\",\n              \"role\": \"Ads specialist\",\n              \"days\": 10\n            },\n            {\n              \"title\": \"First report\",\n              \"role\": \"Account manager\",\n              \"days\": 30\n            }\n          ]\n        },\n        \"Social media management\": {\n          \"intake\": [\n            {\n              \"key\": \"brand_voice\",\n              \"label\": \"How you want to sound\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"posting_days\",\n              \"label\": \"Days you want posts\",\n              \"kind\": \"text\",\n              \"required\": true\n            },\n            {\n              \"key\": \"logo\",\n              \"label\": \"Logo\",\n              \"kind\": \"file\",\n              \"required\": true\n            },\n            {\n              \"key\": \"sample_posts\",\n              \"label\": \"Posts you like\",\n              \"kind\": \"file\",\n              \"required\": false\n            }\n          ],\n          \"timeline\": [\n            \"Kickoff call in the first week\",\n            \"Content plan in week 2\",\n            \"First posts in week 3\"\n          ],\n          \"tasks\": [\n            {\n              \"title\": \"Kickoff call\",\n              \"role\": \"Account manager\",\n              \"days\": 0\n            },\n            {\n              \"title\": \"Content plan\",\n              \"role\": \"Content writer\",\n              \"days\": 7\n            },\n            {\n              \"title\": \"First posts\",\n              \"role\": \"Designer\",\n              \"days\": 14\n            },\n            {\n              \"title\": \"Monthly review\",\n              \"role\": \"Account manager\",\n              \"days\": 30\n            }\n          ]\n        }\n      },\n      \"owner_checks\": [\n        {\n          \"key\": \"contract_signed\",\n          \"label\": \"Contract signed\"\n        },\n        {\n          \"key\": \"advance_paid\",\n          \"label\": \"Advance paid\"\n        }\n      ],\n      \"team\": {\n        \"Account manager\": \"Riya Sen\",\n        \"Designer\": \"Kabir Das\",\n        \"Developer\": \"Arjun Rao\",\n        \"Ads specialist\": \"Meera Iyer\",\n        \"Content writer\": \"Tara Gill\"\n      },\n      \"reminder_days\": [\n        2,\n        4,\n        7,\n        10\n      ],\n      \"auto_send\": false,\n      \"form_paths\": {\n        \"Website build\": \"ops2-intake-website\",\n        \"Paid ads\": \"ops2-intake-ads\",\n        \"Social media management\": \"ops2-intake-social\"\n      },\n      \"_doc\": \"services: what each service needs from the customer (intake), the timeline in the welcome pack and the task template of its project (role -> team). The intake forms are made from the same list at build time: change a service here AND in blueprint/ops2.py, then build again. owner_checks: ticked by the owner; work starts only when these and every required intake item are in.\"\n    },\n    \"booking\": {\n      \"default_duration_min\": 45,\n      \"durations\": {\n        \"Kickoff call\": 45\n      },\n      \"buffer_min\": 15,\n      \"max_per_day\": 4,\n      \"days_ahead\": 7,\n      \"min_notice_hours\": 24,\n      \"slots_to_offer\": 3,\n      \"hold_hours\": 48,\n      \"place\": \"Video call (the link comes in the invite)\",\n      \"pick_path\": \"sal2-pick\"\n    },\n    \"documents\": {\n      \"pdf_url\": \"\",\n      \"letterhead\": {\n        \"name\": \"Brightside Creative\",\n        \"address\": \"Pune\",\n        \"gstin\": \"\",\n        \"phone\": \"\"\n      },\n      \"templates\": {\n        \"sal4_quote\": \"<h2>Quotation {quote_no} &middot; version {version}</h2><p>Date: {date}<br>Valid until: {valid_until}</p><p><b>For:</b> {customer}<br>{service}</p>{{lines}}<table class=\\\"totals\\\"><tr><td>Work before discount</td><td class=\\\"num\\\">{subtotal}</td></tr><tr><td>Discount</td><td class=\\\"num\\\">{discount}</td></tr><tr><td>Fees</td><td class=\\\"num\\\">{fees}</td></tr><tr><td>Taxable value</td><td class=\\\"num\\\">{taxable}</td></tr><tr><td>{tax_label}</td><td class=\\\"num\\\">{tax}</td></tr><tr><td>Round off</td><td class=\\\"num\\\">{round_off}</td></tr><tr><td><b>Total</b></td><td class=\\\"num\\\"><b>Rs {total}</b></td></tr></table><p class=\\\"small\\\">{terms}</p>\"\n      },\n      \"_doc\": \"pdf_url: the address of a Gotenberg service (empty: the quote is an HTML page). letterhead.gstin: your GSTIN.\"\n    },\n    \"intake\": {\n      \"base_url\": \"\",\n      \"files_root\": \"/home/node/.n8n-files/autoflow\",\n      \"store\": \"disk\",\n      \"_doc\": \"base_url: the public address of this n8n, for the view and accept links.\"\n    }\n  }\n}",
         "includeOtherFields": true,
         "include": "all",
         "options": {}
@@ -162,7 +162,7 @@
       "typeVersion": 3.4,
       "position": [
         2720,
-        469.5
+        426.5
       ],
       "notes": "All settings for this workflow. Change values here, nowhere else.",
       "notesInFlow": false
@@ -199,7 +199,7 @@
       "typeVersion": 2.2,
       "position": [
         2940,
-        469.5
+        426.5
       ]
     },
     {
@@ -210,7 +210,7 @@
       "typeVersion": 1,
       "position": [
         3160,
-        653.5
+        610.5
       ]
     },
     {
@@ -225,7 +225,7 @@
       "typeVersion": 2,
       "position": [
         3620,
-        469.5
+        426.5
       ]
     },
     {
@@ -246,10 +246,80 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        3800,
-        469.5
+        3840,
+        426.5
       ],
       "notes": "Calls SAL4 SUB 11 Accept Quote. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "32de53e5-d5ce-3f7b-ce18-ac77625c2d48",
+              "leftValue": "={{ $json.channel === 'form' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c72b182d-eed4-2024-be95-f4d890293c10",
+      "name": "Answer a person?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4060,
+        426.5
+      ],
+      "notes": "True when a person sent the form: they get a page. The test webhook gets the result.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ ($json.page || {}).title }}",
+        "completionMessage": "={{ ($json.page || {}).text }}",
+        "options": {}
+      },
+      "id": "86c5e15f-9935-88a9-9fc7-e5f33cb040c3",
+      "name": "Show the page",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        4280,
+        426.5
+      ],
+      "notes": "The page the person sees after sending the form.",
+      "notesInFlow": false,
+      "webhookId": "f168a109-0fd0-cdd9-b527-fbd4b1154513"
+    },
+    {
+      "parameters": {},
+      "id": "f21512f4-7e13-100f-c99e-281bd957de72",
+      "name": "Return result",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        4280,
+        610.5
+      ],
+      "notes": "Ending for the test webhook: it answers with the result.",
       "notesInFlow": false
     }
   ],
@@ -310,6 +380,35 @@
         [
           {
             "node": "Run the acceptance desk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run the acceptance desk": {
+      "main": [
+        [
+          {
+            "node": "Answer a person?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer a person?": {
+      "main": [
+        [
+          {
+            "node": "Show the page",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Return result",
             "type": "main",
             "index": 0
           }

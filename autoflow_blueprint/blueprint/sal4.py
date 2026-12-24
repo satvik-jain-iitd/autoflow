@@ -16,7 +16,7 @@ Money: all sums are worked in paise (whole numbers), so totals are exact. Tables
 import copy
 
 from lib import WF, code, if_, noop, run_sub, start, form_trigger, token, webhook
-from sysbase import settings_for, main
+from sysbase import settings_for, main, FMT_TIME_JS, FORM_PAGE
 import ops2
 
 SYSTEM = "SAL-4"
@@ -122,10 +122,11 @@ return $input.all().map((item) => { const ctx = item.json; const Q = ctx.setting
   const q = priceQuote(ctx.req, ctx._list, Q); ctx.quote = q;
   if (q.ok) {
     // A new version when this lead already has an open quote for the same service; otherwise a new number.
-    const mine = ctx._quotes.filter(x => String(x.lead_email).toLowerCase() === ctx.req.email && x.service === ctx.req.service && ['sent', 'awaiting_approval'].includes(x.status));
+    const mine = ctx._quotes.filter(x => String(x.lead_email).toLowerCase() === ctx.req.email && x.service === ctx.req.service && ['sent', 'awaiting_approval', 'approved_not_sent'].includes(x.status));
     const prev = mine.sort((a, b) => Number(b.version) - Number(a.version))[0];
     const seq = new Set(ctx._quotes.map(x => x.quote_no)).size + 1; const day = String(ctx.now || '').slice(2, 7).replace('-', '');
     q.quote_no = prev ? prev.quote_no : `Q-${day}-${String(seq).padStart(4, '0')}`; q.version = prev ? Number(prev.version) + 1 : 1; q.previous = prev ? prev.record_key : '';
+    q.earlier = mine.map(x => ({ key: x.record_key, sent: x.status === 'sent' }));
     q.record_key = `${q.quote_no}-v${q.version}`; q.lead_key = lead ? lead.record_key : '';
     const vu = new Date(Date.parse(ctx.now) + Number(Q.validity_days || 15) * 864e5); q.valid_until = vu.toISOString().slice(0, 10);
     const t = q.totals;
@@ -182,7 +183,8 @@ return $input.all().map((item) => { const ctx = item.json; const a = ctx.approva
 """)
     run_sub(w, "Send the quote", "CORE_SUB_56")
     code(w, "List what to save", PRICE_JS + r"""
-// The new version is saved; the one before it is marked superseded; the lead is marked quoted.
+// The new version is saved; the lead is marked quoted. A quote the customer already has is replaced only when the new one
+// really went out: after a no, or no answer, the customer can still accept the old one.
 const ctx = Object.assign({}, $input.first().json); const q = ctx.quote; const t = q.totals; const a = ctx.approval || {}; const st = (ctx.sent || {}).status || '';
 const sent = a.decision === 'approved' && (st === 'sent' || (ctx.test_mode === true && st === 'dry_run'));
 const row = { record_key: q.record_key, quote_no: q.quote_no, version: String(q.version), lead_key: q.lead_key, lead_email: ctx.req.email, lead_name: ctx.req.name,
@@ -192,7 +194,7 @@ const row = { record_key: q.record_key, quote_no: q.quote_no, version: String(q.
   status: sent ? 'sent' : a.decision === 'approved' ? 'approved_not_sent' : 'awaiting_approval', pdf_ref: (ctx.document || {}).path || '', token: q.token,
   approval_reason: q.approval_reason, approved_by: a.decision === 'approved' ? (a.by || 'approver') : '', sent_at: sent ? ctx.now : '', accepted_at: '', superseded_by: '', created_at: ctx.now };
 const writes = [{ action: 'insert', table: 'quotes', data: row }];
-if (q.previous) writes.push({ action: 'update', table: 'quotes', data: { record_key: q.previous, status: 'superseded', superseded_by: q.record_key } });
+for (const e of q.earlier || []) if (sent || !e.sent) writes.push({ action: 'update', table: 'quotes', data: { record_key: e.key, status: 'superseded', superseded_by: q.record_key } });
 if (q.lead_key) writes.push({ action: 'update', table: 'leads', data: { record_key: q.lead_key, status: 'quoted' } });
 ctx.result = { status: 'done', quote: q.record_key, quote_no: q.quote_no, version: q.version, saved_status: row.status, totals: Object.fromEntries(Object.entries(t).map(([k, v]) => [k, typeof v === 'number' && k !== 'margin_pct' ? rs(v) : v])),
   flags: q.flags, approval_reason: q.approval_reason, approved_by: row.approved_by, token: q.token, lines: q.lines.map(l => ({ key: l.key, qty: l.qty, taxable: rs(l.taxable), tax: rs(l.tax) })),
@@ -273,7 +275,8 @@ def sub11(base):
     w = WF("SAL4_SUB_11", "SAL4 SUB 11 Accept Quote", "SUB", SYSTEM,
            "The customer accepts through the one-time link: only the latest version, sent and still valid. The quote is marked "
            "accepted, the lead becomes a customer, an invoice row is made for Finance to issue, and OPS-2 onboarding starts "
-           "(OPS2 SUB 10). The owner is told.", folder=FOLDER, tables=["sal_quotes", "sal_leads", "fin_invoices", "ops_onboarding"])
+           "(OPS2 SUB 10). The owner is told. When the quote cannot be accepted, the customer reads why on the page, and the owner "
+           "is told that this customer wants to go ahead.", folder=FOLDER, tables=["sal_quotes", "sal_leads", "fin_invoices", "ops_onboarding"])
     start(w)
     code(w, "Read the private code", r"""
 return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; ctx.accept_token = String(r.token || r.t || '').trim();
@@ -297,32 +300,52 @@ if (q.lead_key) writes.push({ action: 'update', table: 'leads', data: { record_k
 return writes.map((sr) => ({ json: Object.assign({}, ctx, { store_request: sr }) }));
 """)
     run_sub(w, "Save the changes", "CORE_SUB_63", each=True)
-    code(w, "Ask for onboarding", r"""
-// OPS-2 starts with the same customer and service; its welcome pack waits for its own approval.
-const ctx = Object.assign({}, $('List what to save').first().json); const q = ctx.q;
-ctx.raw = { name: q.lead_name, email: q.lead_email, service: q.service, customer_key: q.lead_key || '', source: 'SAL-4 quote ' + q.record_key };
-delete ctx.store_request; return [{ json: ctx }];
-""")
-    run_sub(w, "Start onboarding", "OPS2_SUB_10")
     code(w, "Write the owner's note", r"""
-return $input.all().map((item) => { const ctx = item.json; const q = ctx.q;
-  ctx.alert = { kind: 'info', title: `Quote ${q.record_key} accepted`, text: `${q.lead_name} (${q.lead_email}) accepted ${q.service}: Rs ${q.total}. Invoice row INV-${q.record_key} is ready to issue. Onboarding: ${((ctx.result || {}).status) || 'started'}.` };
-  ctx.result = { status: 'accepted', quote: q.record_key, invoice: 'INV-' + q.record_key, onboarding: ctx.result || null }; return { json: ctx }; });
+const ctx = Object.assign({}, $('List what to save').first().json); const q = ctx.q; delete ctx.store_request;
+ctx.alert = { kind: 'info', title: `Quote ${q.record_key} accepted`, text: `${q.lead_name} (${q.lead_email}) accepted ${q.service}: Rs ${q.total}. Invoice row INV-${q.record_key} is ready to issue. Onboarding starts now.` };
+return [{ json: ctx }];
 """)
     run_sub(w, "Tell the owner", "CORE_SUB_61")
+    code(w, "Ask for onboarding", r"""
+// OPS-2 starts with the same customer and service; its welcome pack waits for its own approval, and nobody here waits for that.
+const ctx = Object.assign({}, $input.first().json); const q = ctx.q;
+ctx.raw = { name: q.lead_name, email: q.lead_email, service: q.service, customer_key: q.lead_key || '', source: 'SAL-4 quote ' + q.record_key };
+return [{ json: ctx }];
+""")
+    run_sub(w, "Start onboarding", "OPS2_SUB_10", wait="={{ $json.test_mode === true }}",
+            notes="Calls OPS2 SUB 10. The customer's page must not wait for the approval of the welcome pack, so this step goes on at once. "
+                  "Only a run from the test webhook waits, to show the whole result.")
+    code(w, "Build result", r"""
+return $input.all().map((item) => { const ctx = item.json; const q = ctx.q; const ob = ctx.test_mode === true ? ctx.result || null : { status: 'started' };
+  ctx.page = { title: 'Thank you', text: `You accepted our quote ${q.quote_no}. We will write to you about the next step.` };
+  ctx.result = { status: 'accepted', quote: q.record_key, invoice: 'INV-' + q.record_key, onboarding: ob }; return { json: ctx }; });
+""")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { q: undefined }) }));", notes="Ending. ctx.result.")
-    code(w, "Note the refusal", "return $input.all().map((item) => { const ctx = item.json; ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });")
+    code(w, "Note the refusal", FMT_TIME_JS + r"""
+// The customer reads the reason in plain words. The owner is told when a real customer wanted to go ahead and could not.
+return $input.all().map((item) => { const ctx = item.json; const q = ctx.q; const us = 'Our team knows that you want to go ahead, and will get in touch with you.';
+  const why = !q ? 'none' : q.status === 'accepted' ? 'accepted' : q.status === 'superseded' ? 'newer' : q.status !== 'sent' ? 'not_ready' : 'expired';
+  ctx.page = { none: { title: 'This link does not work', text: 'Nothing was accepted. Please open the link in our latest email again, or reply to that email.' },
+    accepted: { title: 'Already accepted', text: `You accepted quote ${(q || {}).quote_no} before. There is nothing more to do.` },
+    newer: { title: 'There is a newer quote', text: 'Nothing was accepted, because there is a newer version of this quote. Please use the link in our latest email. If you do not have it, please reply to us.' },
+    not_ready: { title: 'This quote is not ready yet', text: `Nothing was accepted. ${us}` },
+    expired: { title: 'This quote is too old', text: `Nothing was accepted, because this quote was good until ${fmtDate((q || {}).valid_until, 'UTC')}. ${us}` } }[why];
+  ctx.alert = ['newer', 'not_ready', 'expired'].includes(why) ? { kind: 'info', title: `${q.lead_name} tried to accept quote ${q.record_key}`,
+    text: `It could not be accepted: ${ctx.stop}. ${q.lead_name} (${q.lead_email}) wants ${q.service}, Rs ${q.total}. ${why === 'newer' ? 'The page asked them to use the newer quote.' : 'Please write to them and send a fresh quote.'}` } : { skip: true };
+  ctx.result = { status: 'refused', why: ctx.stop }; return { json: ctx }; });
+""")
+    run_sub(w, "Tell the owner (refused)", "CORE_SUB_61")
     code(w, "Return (refused)", "return $input.all().map((item) => ({ json: Object.assign({}, item.json, { q: undefined }) }));", notes="Ending for a refused link. ctx.result.")
     w.chain("Start", "Read the private code", "Find the quote", "Check the quote", "Quote still open?")
     w.link("Quote still open?", "List what to save", 0)
     w.link("Quote still open?", "Note the refusal", 1)
-    w.chain("List what to save", "Save the changes", "Ask for onboarding", "Start onboarding", "Write the owner's note", "Tell the owner", "Return")
-    w.chain("Note the refusal", "Return (refused)")
+    w.chain("List what to save", "Save the changes", "Write the owner's note", "Tell the owner", "Ask for onboarding", "Start onboarding", "Build result", "Return")
+    w.chain("Note the refusal", "Tell the owner (refused)", "Return (refused)")
     w.here = {"from": "A customer opens the link in the quote email and accepts the quote.",
               "job": "We check that the quote is still good, mark it accepted, and start the work.",
               "person": ["Look up the quote that belongs to this private link.", "Check that it is the newest one and still in date.",
-                         "Mark it accepted and prepare a bill for the finance team.", "Start the welcome steps and tell the owner."],
-              "back": "The result goes back: accepted, or refused with the reason.",
+                         "Mark it accepted and prepare a bill for the finance team.", "Tell the owner and start the welcome steps."],
+              "back": "The result goes back with a page for the customer: accepted, or why not.",
               "example": "Kiran Rao accepts the quote for six posts.",
               "people": "The owner is told each time a quote is accepted."}
     w.example = {"case": "sal4_accept", "call": 0}
@@ -330,12 +353,12 @@ return $input.all().map((item) => { const ctx = item.json; const q = ctx.q;
            ["The private link belongs to one quote, so we find that quote.",
             "It must be the newest version, already sent and still in date.",
             "A quote that is already accepted cannot be accepted again."],
-           "Table sal_quotes (CORE SUB 63), found by its token.",
+           "Table sal_quotes (CORE SUB 63), found by its token. CORE SUB 61 for the bottom row.",
            "input",
-           [["Start", "Read the private code", "Find the quote", "Check the quote", "Quote still open?", N, N], [N, N, N, N, N, "Note the refusal", "Return (refused)"]],
+           [["Start", "Read the private code", "Find the quote", "Check the quote", "Quote still open?", N, N, N], [N, N, N, N, N, "Note the refusal", "Tell the owner (refused)", "Return (refused)"]],
            grid=True,
            like="You find the paper copy and look at the date on it.",
-           cases=[("If the quote is old", ["The bottom row ends the run and gives the reason."])],
+           cases=[("If the quote is old", ["The customer reads the reason on the page.", "The owner hears that this customer wants to go ahead."])],
            comes_in=["A form sent from the private link in the email."],
            card=["The link belongs to quote {out.q.record_key}, for {out.q.lead_name}.",
                  "It is good until {out.q.valid_until|day}, so it can be accepted."])
@@ -343,13 +366,13 @@ return $input.all().map((item) => { const ctx = item.json; const q = ctx.q;
            ["We mark the quote as accepted, with the time.",
             "A bill is prepared, and the finance team sends it later.",
             "The lead is now marked as a customer.",
-            "The welcome steps for a new customer begin, and the owner gets a note."],
+            "The owner gets a note, and the welcome steps for a new customer begin."],
            "Tables sal_quotes, fin_invoices (status to_issue), sal_leads. OPS2 SUB 10 starts onboarding. CORE SUB 61 tells the owner.",
            "write",
-           [["List what to save", "Save the changes", "Ask for onboarding", "Start onboarding", "Write the owner's note", "Tell the owner", "Return"]],
+           [["List what to save", "Save the changes", "Write the owner's note", "Tell the owner", "Ask for onboarding", "Start onboarding", "Build result", "Return"]],
            like="You stamp the quote, pass it to accounts and welcome the customer.",
            card=["The quote now says {rows_updated.0.changed.status}.", "A bill is ready to send: {out.result.invoice}, for Rs {rows_added.0.row.amount}.",
-                 "The welcome email is {out.result.onboarding.status|say:not sent=written, but not sent in a test run;sent=sent}."])
+                 "The customer reads: \"{out.page.text}\""])
     return w
 
 
@@ -444,6 +467,7 @@ def build_sal4(base):
     m2 = main("SAL4_MAIN_02", "SAL4 MAIN 02 Accept", SYSTEM,
               "When the customer accepts the latest valid quote: quote accepted, invoice row for Finance, the lead becomes a "
               "customer and OPS-2 onboarding starts.", FOLDER, s, "SAL4_SUB_11", [accept], "sal4-main02-test", "Body: {token, now}.",
+              form_reply=FORM_PAGE,
               reader={
                   "story": {"job": "When a customer accepts a quotation, we record it and get the work started.",
                             "person": ["Take the form that the customer sent from the email.", "Read the house rules, and stop if the owner said stop.",
@@ -458,7 +482,7 @@ def build_sal4(base):
                   "comes_in": ["The short form, with the private code {in.token|clip:12}."],
                   "card": ["The form goes on as it came, with its private code."],
                   "hand": {"title": "HAND OVER TO THE ACCEPTANCE DESK", "like": "You pass the signed quote to the person who starts the work.",
-                           "what": ["We start a note that carries the request and all the settings.", "The desk checks the quotation and then records the acceptance.", "The result returns to this workflow after the desk has finished."],
+                           "what": ["We start a note that carries the request and all the settings.", "The desk checks the quotation and then records the acceptance.", "The customer sees a page that says if it worked, and why not."],
                            "card": ["The desk's result: {out.result.status}, for quote {out.result.quote}.", "The bill that waits for finance is {out.result.invoice}."]}})
     m3 = main("SAL4_MAIN_03", "SAL4 MAIN 03 View Quote", SYSTEM, "Shows the quote page behind the link in the message.", FOLDER, s,
               "SAL4_SUB_12", [view], "sal4-main03-test", "Body: {query: {t}, now}.", link_reply="={{ $json.page }}",

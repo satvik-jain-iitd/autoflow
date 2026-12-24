@@ -48,6 +48,10 @@
     "updated_at": "2027-03-08T06:30:00.000Z"
    }
   },
+  "page": {
+   "title": "Saved",
+   "text": "Visit B-DEMO-003: the customer came."
+  },
   "store_result": {
    "rows": [
     {
@@ -82,6 +86,12 @@
    "action": "update",
    "table": "bookings"
   },
+  "alerted": {
+   "channel": "telegram",
+   "skipped": true,
+   "reason": "not needed",
+   "at": "2027-03-08T06:30:00.750Z"
+  },
   "result": {
    "status": "saved",
    "record_key": "B-DEMO-003",
@@ -96,7 +106,7 @@
    "name": "SUP3 MAIN 03 Visit Outcome",
    "call": 0,
    "called_by": null,
-   "ended_at": "Run the diary desk",
+   "ended_at": "Show the page",
    "steps": [
     {
      "step": 1,
@@ -154,9 +164,13 @@
      "ran": true,
      "steps_that_ran": [
       "Start the note",
-      "Run the diary desk"
+      "Run the diary desk",
+      "Answer a person?",
+      "Show the page"
      ],
-     "steps_skipped": [],
+     "steps_skipped": [
+      "Return result"
+     ],
      "changed": [
       {
        "field": "Booking",
@@ -260,6 +274,16 @@
        "value": "2027-03-08T06:30:00.000Z"
       },
       {
+       "field": "page.title",
+       "how": "new",
+       "value": "Saved"
+      },
+      {
+       "field": "page.text",
+       "how": "new",
+       "value": "Visit B-DEMO-003: the customer came."
+      },
+      {
        "field": "store_result.rows",
        "how": "new",
        "value": "[{\"id\":1,\"record_key\":\"B-DEMO-003\",\"offer_key\":\"O-DEMO-003\",\"person_key\":\"P-DEMO-003\",\"name\":\"Chitra Shah\",\"email\":\"chitra.3@example.com\",\"phone\":\"+91 9837080310\",\"service\":\"Dental implant\",\"title\":\"Dental implant meeting\",\"start\":\"2027-03-08T05:30:00.000Z\",\"end\":\"2027-03-08T06:15:00.000Z\",\"status\": ...(cut)"
@@ -278,6 +302,26 @@
        "field": "store_result.table",
        "how": "new",
        "value": "bookings"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-08T06:30:00.750Z"
       },
       {
        "field": "result.status",
@@ -303,7 +347,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0yx7hgu0f6"
+       "record_key": "R-n0yx7hns0f6"
       }
      ],
      "rows_updated": [
@@ -337,7 +381,10 @@
      "steps_that_ran": [
       "Start",
       "Read the form",
+      "Find the visit",
+      "Write the outcome",
       "Save on the visit",
+      "Tell the team",
       "Build result",
       "Write run log",
       "Return"
@@ -385,6 +432,16 @@
        "value": "2027-03-08T06:30:00.000Z"
       },
       {
+       "field": "page.title",
+       "how": "new",
+       "value": "Saved"
+      },
+      {
+       "field": "page.text",
+       "how": "new",
+       "value": "Visit B-DEMO-003: the customer came."
+      },
+      {
        "field": "store_result.rows",
        "how": "new",
        "value": "[{\"id\":1,\"record_key\":\"B-DEMO-003\",\"offer_key\":\"O-DEMO-003\",\"person_key\":\"P-DEMO-003\",\"name\":\"Chitra Shah\",\"email\":\"chitra.3@example.com\",\"phone\":\"+91 9837080310\",\"service\":\"Dental implant\",\"title\":\"Dental implant meeting\",\"start\":\"2027-03-08T05:30:00.000Z\",\"end\":\"2027-03-08T06:15:00.000Z\",\"status\": ...(cut)"
@@ -403,6 +460,26 @@
        "field": "store_result.table",
        "how": "new",
        "value": "bookings"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-08T06:30:00.750Z"
       },
       {
        "field": "result.status",
@@ -428,7 +505,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0yx7hgu0f6"
+       "record_key": "R-n0yx7hns0f6"
       }
      ],
      "rows_updated": [
@@ -452,6 +529,162 @@
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
    "call": 0,
+   "called_by": "SUP3_SUB_12 > Find the visit",
+   "ended_at": "MAIN: Collect rows",
+   "steps": [
+    {
+     "step": 1,
+     "title": "READ THE REQUEST",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Read request",
+      "Other store?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_store.type",
+       "how": "new",
+       "value": "datatable"
+      },
+      {
+       "field": "_store.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "_store.table",
+       "how": "new",
+       "value": "bookings"
+      },
+      {
+       "field": "_store.table_id",
+       "how": "new",
+       "value": "table:sal_bookings"
+      },
+      {
+       "field": "_store.where",
+       "how": "new",
+       "value": [
+        {
+         "field": "record_key",
+         "value": "B-DEMO-003"
+        }
+       ]
+      },
+      {
+       "field": "_store.data",
+       "how": "new",
+       "value": {}
+      },
+      {
+       "field": "_store.limit",
+       "how": "new",
+       "value": 500
+      },
+      {
+       "field": "_store.sheet_doc",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.supabase_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_store.api_url",
+       "how": "new",
+       "value": ""
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "USE N8N'S OWN TABLES",
+     "ran": true,
+     "steps_that_ran": [
+      "MAIN: Which action?",
+      "MAIN: Take each condition",
+      "MAIN: Find rows",
+      "MAIN: Collect rows"
+     ],
+     "steps_skipped": [
+      "ALT: Use another store",
+      "MAIN: Add or update?",
+      "MAIN: Add the row",
+      "MAIN: Build the row",
+      "MAIN: List rows",
+      "MAIN: Pick the list",
+      "MAIN: Update row"
+     ],
+     "changed": [
+      {
+       "field": "_store",
+       "how": "gone"
+      },
+      {
+       "field": "store_result.rows",
+       "how": "new",
+       "value": "[{\"id\":1,\"record_key\":\"B-DEMO-003\",\"offer_key\":\"O-DEMO-003\",\"person_key\":\"P-DEMO-003\",\"name\":\"Chitra Shah\",\"email\":\"chitra.3@example.com\",\"phone\":\"+91 9837080310\",\"service\":\"Dental implant\",\"title\":\"Dental implant meeting\",\"start\":\"2027-03-08T05:30:00.000Z\",\"end\":\"2027-03-08T06:15:00.000Z\",\"status\": ...(cut)"
+      },
+      {
+       "field": "store_result.count",
+       "how": "new",
+       "value": 1
+      },
+      {
+       "field": "store_result.action",
+       "how": "new",
+       "value": "find"
+      },
+      {
+       "field": "store_result.table",
+       "how": "new",
+       "value": "bookings"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 3,
+     "title": "USE ANOTHER STORE INSTEAD",
+     "ran": false,
+     "steps_that_ran": [],
+     "steps_skipped": [
+      "ALT: Add to Sheets",
+      "ALT: Ask other tool",
+      "ALT: Build Sheets request",
+      "ALT: Build Supabase request",
+      "ALT: Call Supabase",
+      "ALT: Collect rows",
+      "ALT: Find in Sheets",
+      "ALT: List Sheets",
+      "ALT: Sheets action?",
+      "ALT: Update in Sheets",
+      "ALT: Which store?"
+     ],
+     "changed": [],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 3,
+   "workflow": "CORE_SUB_63",
+   "name": "CORE SUB 63 Record Store",
+   "call": 1,
    "called_by": "SUP3_SUB_12 > Save on the visit",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -624,7 +857,139 @@
    ]
   },
   {
-   "run": 3,
+   "run": 4,
+   "workflow": "CORE_SUB_61",
+   "name": "CORE SUB 61 Alert Team",
+   "call": 0,
+   "called_by": "SUP3_SUB_12 > Tell the team",
+   "ended_at": "Return result",
+   "steps": [
+    {
+     "step": 1,
+     "title": "WRITE THE ALERT",
+     "ran": true,
+     "steps_that_ran": [
+      "Start",
+      "Write the alert",
+      "Skip this alert?"
+     ],
+     "steps_skipped": [],
+     "changed": [
+      {
+       "field": "_alert.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "_alert.skip",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "_alert.skip_reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "_alert.chat_id",
+       "how": "new",
+       "value": "demo-team-chat"
+      },
+      {
+       "field": "_alert.slack_channel",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_to",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.email_from",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.webhook_url",
+       "how": "new",
+       "value": ""
+      },
+      {
+       "field": "_alert.html",
+       "how": "new",
+       "value": "<b>[DRY RUN] SUP-3</b> \n"
+      },
+      {
+       "field": "_alert.plain",
+       "how": "new",
+       "value": "[DRY RUN] SUP-3 \n"
+      },
+      {
+       "field": "_alert.subject",
+       "how": "new",
+       "value": "[DRY RUN] SUP-3: info"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    },
+    {
+     "step": 2,
+     "title": "SEND IT TO THE TEAM",
+     "ran": true,
+     "steps_that_ran": [
+      "Skip: no alert",
+      "Return result"
+     ],
+     "steps_skipped": [
+      "ALT: Post to Slack",
+      "ALT: Send by email",
+      "ALT: Send by web link",
+      "MAIN: Post to Telegram",
+      "Which alert channel?"
+     ],
+     "changed": [
+      {
+       "field": "alert",
+       "how": "gone"
+      },
+      {
+       "field": "_alert",
+       "how": "gone"
+      },
+      {
+       "field": "alerted.channel",
+       "how": "new",
+       "value": "telegram"
+      },
+      {
+       "field": "alerted.skipped",
+       "how": "new",
+       "value": true
+      },
+      {
+       "field": "alerted.reason",
+       "how": "new",
+       "value": "not needed"
+      },
+      {
+       "field": "alerted.at",
+       "how": "new",
+       "value": "2027-03-08T06:30:00.750Z"
+      }
+     ],
+     "rows_added": [],
+     "rows_updated": [],
+     "would_send": [],
+     "stand_ins": []
+    }
+   ]
+  },
+  {
+   "run": 5,
    "workflow": "CORE_SUB_62",
    "name": "CORE SUB 62 Write Run Log",
    "call": 0,
@@ -651,7 +1016,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0yx7hgu0f6"
+       "record_key": "R-n0yx7hns0f6"
       }
      ],
      "rows_updated": [],
@@ -661,10 +1026,10 @@
    ]
   },
   {
-   "run": 4,
+   "run": 6,
    "workflow": "CORE_SUB_63",
    "name": "CORE SUB 63 Record Store",
-   "call": 1,
+   "call": 2,
    "called_by": "CORE_SUB_62 > Save run log",
    "ended_at": "MAIN: Collect rows",
    "steps": [
@@ -707,7 +1072,7 @@
       {
        "field": "_store.data.record_key",
        "how": "new",
-       "value": "R-n0yx7hgu0f6"
+       "value": "R-n0yx7hns0f6"
       },
       {
        "field": "_store.data.system",
@@ -742,7 +1107,7 @@
       {
        "field": "_store.data.ms",
        "how": "new",
-       "value": 750
+       "value": 1000
       },
       {
        "field": "_store.data.used_fallback",
@@ -762,7 +1127,7 @@
       {
        "field": "_store.data.at",
        "how": "new",
-       "value": "2027-03-08T06:30:01.250Z"
+       "value": "2027-03-08T06:30:01.500Z"
       },
       {
        "field": "_store.limit",
@@ -813,7 +1178,7 @@
       {
        "field": "store_result.rows",
        "how": "changed",
-       "value": "[{\"id\":8,\"record_key\":\"R-n0yx7hgu0f6\",\"system\":\"SUP-3\",\"record_id\":\"B-DEMO-003\",\"path\":\"outcome:attended\",\"status\":\"saved\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":750,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-08T06:30:01.250Z\",\"createdAt\":\"2027-03-08T06:30:01.500Z\",\"updatedAt ...(cut)"
+       "value": "[{\"id\":8,\"record_key\":\"R-n0yx7hns0f6\",\"system\":\"SUP-3\",\"record_id\":\"B-DEMO-003\",\"path\":\"outcome:attended\",\"status\":\"saved\",\"settings_version\":\"1\",\"model_used\":\"\",\"ms\":1000,\"used_fallback\":false,\"dry_run\":true,\"error\":\"\",\"at\":\"2027-03-08T06:30:01.500Z\",\"createdAt\":\"2027-03-08T06:30:01.750Z\",\"updatedA ...(cut)"
       },
       {
        "field": "store_result.action",
@@ -833,7 +1198,7 @@
      "rows_added": [
       {
        "table": "core_run_log",
-       "record_key": "R-n0yx7hgu0f6"
+       "record_key": "R-n0yx7hns0f6"
       }
      ],
      "rows_updated": [],
@@ -1011,20 +1376,20 @@
    },
    {
     "id": 8,
-    "record_key": "R-n0yx7hgu0f6",
+    "record_key": "R-n0yx7hns0f6",
     "system": "SUP-3",
     "record_id": "B-DEMO-003",
     "path": "outcome:attended",
     "status": "saved",
     "settings_version": "1",
     "model_used": "",
-    "ms": 750,
+    "ms": 1000,
     "used_fallback": false,
     "dry_run": true,
     "error": "",
-    "at": "2027-03-08T06:30:01.250Z",
-    "createdAt": "2027-03-08T06:30:01.500Z",
-    "updatedAt": "2027-03-08T06:30:01.500Z"
+    "at": "2027-03-08T06:30:01.500Z",
+    "createdAt": "2027-03-08T06:30:01.750Z",
+    "updatedAt": "2027-03-08T06:30:01.750Z"
    }
   ]
  },

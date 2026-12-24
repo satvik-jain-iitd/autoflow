@@ -11,9 +11,9 @@
         60
       ],
       "parameters": {
-        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone answers a note with the word stop.\n**The job here:** We write down the stop, so nobody there gets a note again.\n**If a person did this job, they would:**\n1. Write the email address on the list of people who said stop.\n2. Add the whole company too, if the address belongs to a company.\n3. Mark the company in the list, so nobody picks it again.\n\n**What goes back:** The result goes back: who said stop, and which companies were marked.\n**Our example:** The dental clinic in Pune asks us to stop.\n**People stay in charge:** A stop is final, and a later list cannot undo it.",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** Someone answers a note, for example with the word stop.\n**The job here:** We write down a stop or an answer, so they get no more notes.\n**If a person did this job, they would:**\n1. Write the email address on the list of people who said stop.\n2. Add the whole company too, if the address belongs to a company.\n3. Mark the company in the list, so nobody picks it again.\n\n**What goes back:** The result goes back: who said stop, and which companies were marked.\n**Our example:** The dental clinic in Pune asks us to stop.\n**People stay in charge:** A stop is final, and a later list cannot undo it.",
         "width": 560,
-        "height": 480,
+        "height": 520,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN THE STOP\n**Like a person:** You cross out the name with a thick pen and write stop next to it.\n**What happens:**\n- We save the email address on the list of people who said stop.\n- If it is a company address, the whole company is on that list too.\n- A free address, such as Gmail, stands for one person only.\n- Each matching company is marked, and its next note is cancelled.\n\n**For the builder:** Tables sal_optouts, sal_prospects (CORE SUB 63). settings.outbound.free_mail.",
+        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN THE STOP\n**Like a person:** You cross out the name with a thick pen and write stop next to it.\n**What happens:**\n- We save the email address on the list of people who said stop.\n- If it is a company address, the whole company is on that list too.\n- A free address, such as Gmail, stands for one person only.\n- Each matching company is marked, and its next note is cancelled.\n- If they only answered, we mark that, and a person writes back.\n\n**For the builder:** Tables sal_optouts, sal_prospects (CORE SUB 63). settings.outbound.free_mail.",
         "width": 1160,
-        "height": 480,
+        "height": 520,
         "color": 3
       }
     },
@@ -40,7 +40,7 @@
       "typeVersion": 1,
       "position": [
         820,
-        700
+        740
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A stop from **meera@omlotusdentala.example.com**.\n\n**After this step:**\n- On the stop list now: **meera@omlotusdentala.example.com**, and the whole company **omlotusdentala.example.com**.\n- Companies marked in our list: **1**. The mark says **opted out**.",
@@ -59,7 +59,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        355.5
+        380.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -76,7 +76,7 @@
       "typeVersion": 2,
       "position": [
         1080,
-        355.5
+        380.5
       ]
     },
     {
@@ -98,7 +98,7 @@
       "typeVersion": 1.2,
       "position": [
         1260,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -107,7 +107,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const r = ctx.raw || {};\nconst email = String(r.email || r.Email || '').trim().toLowerCase(); const d = email.includes('@') ? email.split('@')[1] : String(r.domain || '').toLowerCase();\nconst domain = (O.free_mail || []).includes(d) ? '' : d;\nconst hits = (((ctx.store_result || {}).rows) || []).filter(p => (email && String(p.email || '').toLowerCase() === email) || (domain && p.record_key === domain));\nconst writes = (email || domain ? [{ action: 'insert', table: 'optouts', data: { record_key: email || domain, email, domain, reason: String(r.reason || 'replied stop'), at: ctx.now } }] : [])\n  .concat(hits.map(p => ({ action: 'update', table: 'prospects', data: { record_key: p.record_key, status: 'opted_out', next_touch_at: '', updated_at: ctx.now } })));\nctx.result = { status: email || domain ? 'opted out' : 'no email given', email, domain, prospects: hits.map(p => p.record_key) };\ndelete ctx.store_result;\nconst list = writes.length ? writes : [{ action: 'find', table: 'optouts', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map(s => ({ json: Object.assign({}, ctx, { store_request: s }) }));\n"
+        "jsCode": "const ctx = Object.assign({}, $input.first().json); const O = ctx.settings.outbound || {}; const r = ctx.raw || {};\nconst email = String(r.email || r.Email || '').trim().toLowerCase(); const d = email.includes('@') ? email.split('@')[1] : String(r.domain || '').toLowerCase();\nconst domain = (O.free_mail || []).includes(d) ? '' : d;\n// \"They answered\" only cancels the second note. Anything else, also an empty choice, is a stop: the safe side.\nconst answered = /answer|repl(y|ied)/i.test(String(r.kind || r['What did they say?'] || ''));\nconst hits = (((ctx.store_result || {}).rows) || []).filter(p => (email && String(p.email || '').toLowerCase() === email) || (domain && p.record_key === domain));\nconst writes = (!answered && (email || domain) ? [{ action: 'insert', table: 'optouts', data: { record_key: email || domain, email, domain, reason: String(r.reason || 'replied stop'), at: ctx.now } }] : [])\n  .concat(hits.map(p => ({ action: 'update', table: 'prospects', data: { record_key: p.record_key, status: answered ? 'replied' : 'opted_out', next_touch_at: '', updated_at: ctx.now } })));\nctx.result = { status: !(email || domain) ? 'no email given' : answered ? 'answered' : 'opted out', email, domain, prospects: hits.map(p => p.record_key) };\ndelete ctx.store_result;\nconst list = writes.length ? writes : [{ action: 'find', table: 'optouts', where: [{ field: 'record_key', value: '__none__' }] }];\nreturn list.map(s => ({ json: Object.assign({}, ctx, { store_request: s }) }));\n"
       },
       "id": "53c20f46-485f-a9be-1a7c-4c1f5f46ce6e",
       "name": "List what to save",
@@ -115,7 +115,7 @@
       "typeVersion": 2,
       "position": [
         1440,
-        355.5
+        380.5
       ]
     },
     {
@@ -137,7 +137,7 @@
       "typeVersion": 1.2,
       "position": [
         1620,
-        355.5
+        380.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -154,7 +154,7 @@
       "typeVersion": 2,
       "position": [
         1800,
-        355.5
+        380.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -229,7 +229,7 @@
       "key": "SAL5_SUB_13",
       "kind": "SUB",
       "system": "SAL-5",
-      "description": "Records a 'stop' for an email (and its company domain unless it is free mail) and marks every matching prospect opted out, so nobody there is written to again.",
+      "description": "Records a 'stop' for an email (and its company domain unless it is free mail) and marks every matching prospect opted out, so nobody there is written to again. For an answer that is not a stop, only marks the prospect replied, so the second note is not sent.",
       "credentials": [],
       "tables": [
         "sal_optouts",

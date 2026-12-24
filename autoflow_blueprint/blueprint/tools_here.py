@@ -55,11 +55,11 @@ ROWS = {
     "SUP2_MAIN_01": [("Groq AI", "finds the topic when our simple rules cannot."), ("Gmail", "thanks the customer by email."),
                      ("Telegram", "asks for a yes, and tells the owner about urgent messages."), ("n8n tables", "keeps the customers and their questions.")],
     "SUP2_MAIN_02": [("Telegram", "warns the team before an answer is late."), ("n8n tables", "keeps the questions and the time to answer by.")],
-    "SUP2_MAIN_03": [("n8n tables", "keeps the questions and the time of each answer.")],
+    "SUP2_MAIN_03": [("Telegram", "tells the team when a number is not in the list."), ("n8n tables", "keeps the questions and the time of each answer.")],
     "SUP3_MAIN_01": [("Gmail", "reminds each person of the visit."), ("Telegram", YES), ("n8n tables", "keeps the visits and each reminder.")],
     "SUP3_MAIN_02": [("Gmail", "sends new times when someone cannot come."), ("Telegram", "asks for a yes, and tells the team when a visit is off."),
                      ("Bookings list", "knows your free times and the booked visits."), ("n8n tables", "keeps the visits and each answer.")],
-    "SUP3_MAIN_03": [("n8n tables", "keeps the visits, and who came.")],
+    "SUP3_MAIN_03": [("Telegram", "tells the team when a number is not in the list."), ("n8n tables", "keeps the visits, and who came.")],
     "SUP4_MAIN_01": [("Gmail", "sends our answer to the customer."), ("Telegram", "asks a person to decide each case."),
                      ("n8n tables", "keeps the orders and the returns.")],
     "SUP4_MAIN_02": [("Folder for files", "keeps the photos that customers send."), ("Gmail", "sends our answer to the customer."),
@@ -93,7 +93,7 @@ ROWS = {
                      ("n8n tables", "keeps the bills and the payments.")],
     "FIN5_MAIN_01": [("Telegram", "sends the owner the list of dates."), ("n8n tables", "keeps the dates and what is done.")],
     "FIN5_MAIN_02": [("Telegram", "reminds the owner of dates that are close."), ("n8n tables", "keeps the dates and what is done.")],
-    "FIN5_MAIN_03": [("n8n tables", "keeps the dates and what is done.")],
+    "FIN5_MAIN_03": [("Telegram", "tells the team when a date is not in the list."), ("n8n tables", "keeps the dates and what is done.")],
 
     # ---- Operations
     "OPS1_MAIN_01": [("Telegram", "tells the team when the two lists do not agree."), ("n8n tables", "holds both customer lists.")],

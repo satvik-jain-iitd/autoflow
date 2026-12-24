@@ -6,6 +6,16 @@
 - Fixed in the notes of all 150: a line after a list no longer slides into the last bullet, and `install.py` and `settings.ai` no longer turn into links to strangers' sites. The rule LINK in `reader_check.js` keeps it so.
 - No tool in a table has run with a real account yet, other than the AI. Google Drive is no choice for FIN-2 and FIN-3: the next step reads the file from the folder again and cannot read it from Drive.
 
+**24 Dec 2026, evening: the workflow bugs are fixed.** 14 of the 15 bugs from the note work, 29 faults found by reading all 150 workflows, and three AI-step fixes. Not on n8n yet: a deploy needs Satvik's yes.
+- Tests: `test_bugs.js` (whole built workflows, one group per bug), `test_faults.js` (the 29 faults), `test_ai_steps.js` (the AI steps). All run without n8n, a model or the network.
+- 151 workflows now: OPS5 SUB 14 Answer One Candidate is new.
+- MKT-3 and MKT-5 are parked at Satvik's word and stay as they were. Open there: false alarms of the brand check, and a report that shows zeros when nobody put numbers in.
+- All 25 systems ran from start to end on a throwaway n8n 2.34.6, with demo data and saved AI answers: 24 passed, MKT-3 raised too many false alarms (11.5%, limit 10%). That run still had the parked changes in it. No real account was used.
+- `demo_data/unseen_2026_12_24/` has 289 new messages in English, Hindi and Hinglish. The fixed word rules of SUP-3, FIN-1 and SUP-4 fail their marks on them (see its README). What they cannot read goes to a person.
+- Bug 15 was not true as written: on n8n 2.34.6 a workflow that calls an approval once per person asks for all of them at once. What did wait for the first answer was the run's own work (marks, owner alerts). That now comes first in SAL-3, FIN-1, FIN-3 and OPS-2.
+- Seen on a throwaway n8n 2.34.6 with a stand-in mail server and Telegram, old build next to new build: bugs 1, 2, 3, 5, 6, 10, 11 and 15. Only a live account can prove the WhatsApp number (4) and the Instagram post (13).
+- n8n lessons: when several called runs wait for a person, the caller goes on after the first one that ends and gets only that result (note in `lib.run_sub`). A form can show its own page after the run (`lib.form_page`, `sysbase.main(form_reply=...)`).
+
 **24 Dec 2026: all 150 workflows are easy to read, and merged into `main`.** Each canvas now has an overview box, step boxes told the way a person would do the job (reading grade 3 to 5), a data card after each step from a demo run, and plain step names. 421 step boxes became 318. The work the steps do is unchanged: `python3 blueprint/reader/same_work.py 89d8629` proves it. How it works and how to add a workflow: `blueprint/reader/README.md`. Which demo input gives which output: `demo_data/snapshots/RESULTS.md`.
 - Not on n8n yet. A deploy needs Satvik's yes, and the live copy must be compared with the repo first (CORE SUB 50 was changed there).
 - The website still tells the story of the old build (149 workflows, 419 steps). Its data file was not rebuilt. So `docs/website/test_story.py`, `test_site.py` and `check_io.py` fail against this build until the site data is made again and the new counts are agreed. `test_graph.py` and `test_flow.py` on the file the site ships still pass.

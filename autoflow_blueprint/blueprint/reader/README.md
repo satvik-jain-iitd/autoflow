@@ -34,7 +34,7 @@ The facts on a card (in bold) come from a run of the real step code. Nobody type
 3. If you rename a step, add it to `renamed.json`. If the step has a credential, add the new name in `install/install.py`.
 4. One box = one step a person would take. Settings and the stop switch sit in the first box. Never write the value of a setting in a note.
 5. Build until the layout check and the reader check pass.
-6. Run the tests: `test_nodes.js`, `test_systems.js`, `test_decision.js`, `reader/test_reader.js`, `reader/snapshot.js --check`.
+6. Run the tests: `test_nodes.js`, `test_ai_steps.js`, `test_systems.js`, `test_decision.js`, `reader/test_reader.js`, `reader/snapshot.js --check`.
 7. Run `python3 blueprint/reader/same_work.py <commit before the round>`. It must say SAME WORK.
 8. Read every note yourself. The gate checks the words. It cannot check that a note is true.
 

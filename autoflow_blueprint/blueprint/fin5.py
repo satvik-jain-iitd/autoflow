@@ -15,7 +15,7 @@ advance tax 15 Jun, 15 Sep, 15 Dec, 15 Mar; ITR 31 Jul (ITR-1/2), 31 Aug (non-au
 report 30 Sep; AOC-4 30 days and MGT-7 60 days after the AGM; LLP Form 11 by 30 May and Form 8 by 30 Oct.
 """
 from lib import WF, code, if_, noop, run_sub, start, schedule, form_trigger
-from sysbase import settings_for, main, TZ_JS
+from sysbase import settings_for, main, TZ_JS, FORM_PAGE
 
 SYSTEM = "FIN-5"
 FOLDER = "Blueprint / FIN-5 Deadlines Tracked"
@@ -174,8 +174,9 @@ return [{ json: ctx }];
 const ctx = Object.assign({}, $input.first().json); const d = ctx.due || {};
 const due = d.due || []; const over = ctx.overdue || [];
 const days = (r) => Math.round((Date.parse(r.due_date) - Date.parse(ctx.today_local)) / 864e5);
-const lines = over.map(r => `OVERDUE since ${r.due_date}: ${r.entity_name} - ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''}`)
-  .concat(due.map(r => `${days(r) === 0 ? 'DUE TODAY' : 'in ' + days(r) + ' days (' + r.due_date + ')'}: ${r.entity_name} - ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''}`));
+// The code in square brackets is what the "done or moved" form asks for.
+const lines = over.map(r => `OVERDUE since ${r.due_date}: ${r.entity_name} - ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''} [${r.record_key}]`)
+  .concat(due.map(r => `${days(r) === 0 ? 'DUE TODAY' : 'in ' + days(r) + ' days (' + r.due_date + ')'}: ${r.entity_name} - ${r.obligation} (${r.period})${r.owner ? ' - ' + r.owner : ''} [${r.record_key}]`));
 ctx.alert = lines.length ? { kind: 'info', urgent: over.length > 0, title: `${over.length} overdue, ${due.length} coming up`, text: lines.join('\n') } : { skip: true };
 const writes = !ctx.settings.dry_run || ctx.test_mode === true;
 const ups = writes ? due.map(r => ({ action: 'update', table: 'deadlines', data: { record_key: r.record_key, reminders_sent: String(r._attempt), last_reminder_at: ctx.now } }))
@@ -223,19 +224,31 @@ return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || 
   if (key && ack) { data = { record_key: key, status: 'done', ack_no: ack, done_at: ctx.now }; status = 'done'; }
   else if (key && /^\d{4}-\d{2}-\d{2}$/.test(nd)) { data = { record_key: key, due_date: nd, overridden: notice || 'moved by hand', reminders_sent: '0', last_reminder_at: '' }; status = 'moved'; }
   else status = !key ? 'no deadline named' : 'an acknowledgement number, or a new date, is needed';
-  ctx.record_id = key; ctx.store_request = data ? { action: 'update', table: 'deadlines', data } : { action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: '__none__' }] };
-  ctx.result = { status, deadline: key }; return { json: ctx }; });
+  ctx.record_id = key; ctx.change = { key, data, status }; ctx.store_request = { action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: key || '__none__' }] };
+  return { json: ctx }; });
+""")
+    run_sub(w, "Find the date", "CORE_SUB_63")
+    code(w, "Write the change", r"""
+// A deadline that is not in the list saves nothing: its reminders go on, the person reads that on the page, and the team is told.
+return $input.all().map((item) => { const ctx = item.json; const { key, data, status } = ctx.change; const D = ((ctx.store_result || {}).rows || [])[0]; const ok = !!(D && data);
+  ctx.store_request = ok ? { action: 'update', table: 'deadlines', data } : { action: 'find', table: 'deadlines', where: [{ field: 'record_key', value: '__none__' }] };
+  ctx.result = { status: key && !D ? 'no such deadline' : status, deadline: key };
+  ctx.page = ok ? { title: 'Saved', text: status === 'done' ? `${key} is marked as done. The reminders stop.` : `${key} is moved to ${data.due_date}. The reminders start again for that day.` }
+    : { title: 'Nothing was saved', text: key && !D ? `There is no deadline "${key}" in the list. Please copy the code in square brackets from the reminder, and send the form again.` : 'Please fill in the deadline, and the acknowledgement number or a new date.' };
+  ctx.alert = key && !D ? { kind: 'info', title: `No deadline "${key}"`, text: 'Someone marked it as done or moved, but it is not in the list. Nothing was saved, and the reminders go on. Please send the form again with the code from the reminder.' } : { skip: true };
+  delete ctx.change; delete ctx.store_result; return { json: ctx }; });
 """)
     run_sub(w, "Save the change", "CORE_SUB_63")
+    run_sub(w, "Tell the team", "CORE_SUB_61")
     run_sub(w, "Write run log", "CORE_SUB_62")
     code(w, "Return", "return $input.all().map((item) => ({ json: Object.assign({}, item.json) }));", notes="Ending. ctx.result.")
-    w.chain("Start", "Read the form", "Save the change", "Write run log", "Return")
+    w.chain("Start", "Read the form", "Find the date", "Write the change", "Save the change", "Tell the team", "Write run log", "Return")
     w.here = {"from": "The owner fills in a form about one date.", "job": "We mark it as done, or we move it to a new day.",
               "person": ["Find the date in the list, and tick it or move it."], "back": "The result goes back: done, moved, or what is missing in the form.",
               "example": "The owner paid the tax for Sharma Textiles, and has the number to prove it.", "people": "The owner does the filing. This workflow only writes it down."}
     w.example = {"case": "fin5_done", "call": 0}
-    w.step("TICK IT OR MOVE IT", ["Done needs the number that the government gives as proof.", "Then the reminders for this date stop.", "Moved needs a new day, and the reminders start again.", "If something is missing, nothing is saved."],
-           "Table fin_deadlines: status, ack_no, done_at, due_date, overridden. CORE SUB 62.", "write", [["Start", "Read the form", "Save the change", "Write run log", "Return"]],
+    w.step("TICK IT OR MOVE IT", ["Done needs the number that the government gives as proof.", "Then the reminders for this date stop.", "Moved needs a new day, and the reminders start again.", "If something is missing, or the date is not in our list, nothing is saved.", "Then the owner sees that on the page, and the team hears about it."],
+           "Table fin_deadlines: status, ack_no, done_at, due_date, overridden. CORE SUB 61, CORE SUB 62.", "write", [["Start", "Read the form", "Find the date", "Write the change", "Save the change", "Tell the team", "Write run log", "Return"]],
            like="You tick the date on the wall calendar.", comes_in=["A form about \"{in.raw.Deadline}\", with the number {in.raw.Acknowledgement number}."],
            card=["The result: {out.result.status}.", "Changed in our list: {rows_updated.0.changed.status}, with the number {rows_updated.0.changed.ack_no}."])
     return w
@@ -278,7 +291,7 @@ def build_fin5(base):
                            "what": ["We start a note with the time and all the settings.", "The desk finds what is close and writes one message.", "Its result comes back here at the end."], "card": ["Close: {out.result.reminders|count}. Already late: {out.result.overdue|count}."]}})
     m3 = main("FIN5_MAIN_03", "FIN5 MAIN 03 Done or Moved", SYSTEM,
               "The owner marks a deadline done (with the acknowledgement number) or moved by a notice; reminders follow.",
-              FOLDER, s, "FIN5_SUB_12", [form], "fin5-main03-test", "Body: {deadline, ack_no, new_date, notice, now}.",
+              FOLDER, s, "FIN5_SUB_12", [form], "fin5-main03-test", "Body: {deadline, ack_no, new_date, notice, now}.", form_reply=FORM_PAGE,
               reader={
                   "story": {"job": "The owner tells us that a date is done, or that it has moved.", "person": ["Take the short form from the owner.", "Ask the calendar desk to tick the date or move it."],
                             "example": "The owner paid the tax for Sharma Textiles, and has the number to prove it.", "people": "The owner does the filing. This workflow only writes it down."},
@@ -286,5 +299,5 @@ def build_fin5(base):
                   "what": ["The owner fills in a short form after each filing.", "The same form is used when the government moves a date."], "needs": "Form Trigger, path fin5-done.",
                   "comes_in": ["A form about \"{in.Deadline}\""], "card": ["The form goes on as it came, with the number {out.Acknowledgement number}."],
                   "hand": {"title": "HAND OVER TO THE CALENDAR DESK", "like": "You ask someone to tick it on the calendar.",
-                           "what": ["We start a note with the form and all the settings.", "The desk ticks the date or moves it.", "Its result comes back here at the end."], "card": ["The desk's result: {out.result.status}."]}})
+                           "what": ["We start a note with the form and all the settings.", "The desk ticks the date or moves it.", "The owner sees a page: saved, or what is wrong.", "Its result comes back here at the end."], "card": ["The desk's result: {out.result.status}."]}})
     return subs + [m1, m2, m3]

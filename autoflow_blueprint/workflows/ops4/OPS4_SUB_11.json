@@ -11,9 +11,9 @@
         60
       ],
       "parameters": {
-        "content": "## YOU ARE HERE\n**Who hands over the work:** A worker fills in a short form after a job.\n**The job here:** We mark the job as done, or as not done.\n**If a person did this job, they would:**\n1. Find the job, and write down how it went.\n\n**What goes back:** The result goes back: done or not done.\n**Our example:** Nobody was at home, so the job could not be done.\n**People stay in charge:** The planner looks after each job that was not done.",
+        "content": "## YOU ARE HERE\n**Who hands over the work:** A worker fills in a short form after a job.\n**The job here:** We mark the job as done, or as not done.\n**If a person did this job, they would:**\n1. Find the job, and write down how it went.\n\n**What goes back:** The result goes back: done, not done, or no such job.\n**Our example:** Nobody was at home, so the job could not be done.\n**People stay in charge:** The planner looks after each job that was not done.",
         "width": 560,
-        "height": 460,
+        "height": 480,
         "color": 5
       }
     },
@@ -27,9 +27,9 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN HOW IT WENT\n**Like a person:** You write on the job card how it went.\n**What happens:**\n- Done: we save the time.\n- Not done: we save the reason, and the planner gets a message.\n- The planner can then find a new day.\n\n**For the builder:** Table ops_jobs: status, reason, done_at. CORE SUB 61 (alert).",
-        "width": 980,
-        "height": 460,
+        "content": "## STEP 1 OF 1 \u00b7 WRITE DOWN HOW IT WENT\n**Like a person:** You write on the job card how it went.\n**What happens:**\n- Done: we save the time.\n- Not done: we save the reason, and the planner gets a message.\n- The planner can then find a new day.\n- A wrong job number: nothing is saved, and the planner hears about it.\n\n**For the builder:** Table ops_jobs: status, reason, done_at. CORE SUB 61 (alert).",
+        "width": 1340,
+        "height": 480,
         "color": 3
       }
     },
@@ -40,11 +40,11 @@
       "typeVersion": 1,
       "position": [
         820,
-        680
+        700
       ],
       "parameters": {
         "content": "## DATA AFTER STEP 1\n**What comes in:**\n- A form about job **D1J02**. Done? **no**.\n\n**After this step:**\n- Saved on the job: **not done**.\n- The planner reads: \"**Nobody was at home**\"",
-        "width": 980,
+        "width": 1340,
         "height": 240,
         "color": 7
       }
@@ -59,7 +59,7 @@
       "typeVersion": 1.1,
       "position": [
         900,
-        330.5
+        355.5
       ],
       "notes": "Runs when another workflow calls this one. Takes the whole context object.",
       "notesInFlow": false
@@ -68,7 +68,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const done = !/^n/i.test(String(r.done ?? r.Done ?? 'yes'));\n  ctx.done = { job: String(r.job || r.Job || '').trim(), done, note: String(r.note || r.Note || '').trim() };\n  ctx.store_request = { action: 'update', table: 'jobs', data: { record_key: ctx.done.job || '__none__', status: done ? 'done' : 'not_done', reason: ctx.done.note, done_at: ctx.now } };\n  ctx.alert = done ? { skip: true } : { kind: 'info', title: `Job ${ctx.done.job} not done`, text: ctx.done.note || 'no reason given' };\n  ctx.result = { status: done ? 'done' : 'not_done', job: ctx.done.job }; return { json: ctx }; });\n"
+        "jsCode": "return $input.all().map((item) => { const ctx = item.json; const r = ctx.raw || {}; const done = !/^n/i.test(String(r.done ?? r.Done ?? 'yes'));\n  ctx.done = { job: String(r.job || r.Job || '').trim(), done, note: String(r.note || r.Note || '').trim() };\n  ctx.store_request = { action: 'find', table: 'jobs', where: [{ field: 'record_key', value: ctx.done.job || '__none__' }] }; return { json: ctx }; });\n"
       },
       "id": "cccdd610-f6d6-206e-189e-3c5142d75bc3",
       "name": "Read the form",
@@ -76,7 +76,46 @@
       "typeVersion": 2,
       "position": [
         1080,
-        330.5
+        355.5
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "@@WF:CORE_SUB_63@@",
+          "mode": "id",
+          "cachedResultName": "CORE SUB 63 Record Store"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "id": "77d3f682-8fec-a5bf-11e3-d1caa90e99f9",
+      "name": "Find the job",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        1260,
+        355.5
+      ],
+      "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
+      "notesInFlow": false
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// A job number that is not in the list saves nothing. The worker reads that on the page, and the planner hears about it.\nreturn $input.all().map((item) => { const ctx = item.json; const { job, done, note } = ctx.done; const J = ((ctx.store_result || {}).rows || [])[0]; const status = done ? 'done' : 'not_done';\n  ctx.store_request = J ? { action: 'update', table: 'jobs', data: { record_key: job, status, reason: note, done_at: ctx.now } } : { action: 'find', table: 'jobs', where: [{ field: 'record_key', value: '__none__' }] };\n  ctx.alert = !J ? { kind: 'info', title: `No job with the number \"${job}\"`, text: `Someone reported it as ${done ? 'done' : 'not done'}${note ? ': ' + note : ''}. It is not in the list, so nothing was saved. Please find out which job they mean.` }\n    : done ? { skip: true } : { kind: 'info', title: `Job ${job} not done`, text: note || 'no reason given' };\n  ctx.page = J ? { title: 'Saved', text: `Job ${job} is marked as ${done ? 'done' : 'not done, and the planner knows'}.` } : { title: 'Nothing was saved', text: `There is no job with the number \"${job}\". Please check the number and send the form again.` };\n  ctx.result = { status: J ? status : 'no such job', job }; delete ctx.store_result; return { json: ctx }; });\n"
+      },
+      "id": "83e430c5-8d01-1c4d-41bb-c10a25e5c3d5",
+      "name": "Write the change",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        355.5
       ]
     },
     {
@@ -97,8 +136,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1260,
-        330.5
+        1620,
+        355.5
       ],
       "notes": "Calls CORE SUB 63 Record Store. The installer fills in its id.",
       "notesInFlow": false
@@ -121,8 +160,8 @@
       "type": "n8n-nodes-base.executeWorkflow",
       "typeVersion": 1.2,
       "position": [
-        1440,
-        330.5
+        1800,
+        355.5
       ],
       "notes": "Calls CORE SUB 61 Alert Team. The installer fills in its id.",
       "notesInFlow": false
@@ -138,8 +177,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1620,
-        330.5
+        1980,
+        355.5
       ],
       "notes": "Ending. ctx.result.",
       "notesInFlow": false
@@ -158,6 +197,28 @@
       ]
     },
     "Read the form": {
+      "main": [
+        [
+          {
+            "node": "Find the job",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find the job": {
+      "main": [
+        [
+          {
+            "node": "Write the change",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the change": {
       "main": [
         [
           {

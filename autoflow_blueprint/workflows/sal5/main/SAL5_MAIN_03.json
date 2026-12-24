@@ -27,7 +27,7 @@
         60
       ],
       "parameters": {
-        "content": "## START HERE\n**Tools used here:** This workflow works with n8n's own tables.\n**The job:** When someone says stop, we make sure that the company never gets another note.\n**If a person did this job, they would:**\n1. Take the email address of the person who said stop.\n2. Read the house rules, and stop if the owner said stop.\n3. Ask the stop desk to write it down.\n4. The desk marks the person, and also the whole company.\n\n**Our example:** The dental clinic in Pune asks us to stop.\n**People stay in charge:** A stop is final, and a later list cannot undo it.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Records a 'stop' and marks every prospect with that email or company domain opted out for good.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal5-main03-test. Body: {email, reason, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
+        "content": "## START HERE\n**Tools used here:** This workflow works with n8n's own tables.\n**The job:** When someone answers a note or says stop, the company gets no more notes.\n**If a person did this job, they would:**\n1. Take the email address of the person who said stop.\n2. Read the house rules, and stop if the owner said stop.\n3. Ask the stop desk to write it down.\n4. The desk marks the person, and also the whole company.\n\n**Our example:** The dental clinic in Pune asks us to stop.\n**People stay in charge:** A stop is final, and a later list cannot undo it.\n**For the builder:** The lines below are for the person who sets this up.\n**Does:** Records a 'stop' and marks every prospect with that email or company domain opted out for good; or records an answer, so the second note is not sent.\n**Target:** Render + Supabase first (n8n on Render, its database on Supabase). Laptop Docker or Oracle as fallback.\n**Config:** Config node: business, store, templates, approval, send, switches. \n**Test:** POST a JSON body to the test webhook sal5-main03-test. Body: {email, kind (stop or answered), reason, now}. Test mode: nothing is sent, approvals are automatic.\n**Stop:** Set kill_switch = true in Config, or deactivate the workflow.\n**Owner:** Satvik",
         "width": 560,
         "height": 740,
         "color": 5
@@ -43,7 +43,7 @@
         60
       ],
       "parameters": {
-        "content": "## STEP 1 OF 2 \u00b7 TAKE THE STOP\n**Like a person:** You take a call from someone who does not want more notes.\n**What happens:**\n- Someone in the team fills in a short form.\n- It asks for the email address, and the reason if there is one.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path sal5-optout. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
+        "content": "## STEP 1 OF 2 \u00b7 TAKE THE STOP\n**Like a person:** You take a call from someone who does not want more notes.\n**What happens:**\n- Someone in the team fills in a short form.\n- It asks for the email address, and if they said stop or only answered.\n- We load the settings of this system.\n- If the stop switch is on, the run ends right here.\n- The test link at the bottom replays demo data.\n\n**For the builder:** Form Trigger, path sal5-optout. Test webhook: Header Auth 'AutoFlow Test Key'. Config node: every tunable of this system. kill_switch = true stops every run here.",
         "width": 920,
         "height": 740,
         "color": 4
@@ -99,13 +99,28 @@
     },
     {
       "parameters": {
-        "formTitle": "Record an opt-out",
-        "formDescription": "Someone replied stop. Enter their email.",
+        "formTitle": "Record an answer",
+        "formDescription": "Someone answered one of our notes. Enter their email, and what they said.",
         "formFields": {
           "values": [
             {
               "fieldLabel": "Email",
               "requiredField": true
+            },
+            {
+              "fieldLabel": "What did they say?",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Stop, do not write again"
+                  },
+                  {
+                    "option": "They answered, a person writes back"
+                  }
+                ]
+              }
             },
             {
               "fieldLabel": "Reason"
@@ -333,7 +348,7 @@
       "key": "SAL5_MAIN_03",
       "kind": "MAIN",
       "system": "SAL-5",
-      "description": "Records a 'stop' and marks every prospect with that email or company domain opted out for good.",
+      "description": "Records a 'stop' and marks every prospect with that email or company domain opted out for good; or records an answer, so the second note is not sent.",
       "credentials": [
         "Header Auth 'AutoFlow Test Key' on the test webhook"
       ],
